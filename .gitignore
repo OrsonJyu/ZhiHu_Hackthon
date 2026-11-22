@@ -1,0 +1,18 @@
+.DS_Store
+._*
+__pycache__/
+*.pyc
+node_modules/
+*.log
+.env
+.env.*
+!.env.example
+
+# Local agent and credential configuration.
+.codex/
+.agents/
+.aws/
+
+# The project's file library, linked from outside the repository by
+# scripts/library.py. No trailing slash, so the symlink matches too.
+/library

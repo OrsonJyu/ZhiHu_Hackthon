@@ -1,0 +1,8 @@
+{
+  "standard": "1.4.0",
+  "modules": [
+    "software"
+  ],
+  "exclude": [],
+  "local_name": "ZhiHu_Hackthon"
+}
