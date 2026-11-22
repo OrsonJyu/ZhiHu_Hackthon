@@ -52,13 +52,14 @@ AI 持续盯着作者已经发布的帖子，主动发现相关细节的变化�
 
 ## 调研
 
-竞品、往届作品和知乎出海业务见 [research.md](research.md)。新一轮发散的方向见 [directions.md](directions.md)。
+竞品、往届作品和知乎出海业务见 [research.md](research.md)。新一轮发散的方向见 [directions.md](directions.md)。2026-11-22 下午讨论定下的创作者侧两大块（写什么、旧回答更新什么）整理在 [creator-direction.md](creator-direction.md)，仍是想法初期。
 
 ## 当前判断
 
 - 方向已定：面向创作者（答主、发帖者）做 AI 创新，见 [D002](../../../DECISIONS.md)。
 - 创作者端的候选：I2 分层经验帖、I3 帖子生命周期管理，以及 [directions.md](directions.md) 里的 D1 经验保鲜站、D3 答主分身、D6 从读到写、D8 跨文化分层、D11 回答出海。
 - 读者端想法（I1 以及 D2、D4、D5、D9）不再作为主体。
+- 创作者侧收敛到两大块：结合画像和当下提问找新选题（含读者端可切换的受众版本，创作者审核后上线），以及找出旧回答里创作者本人能补的新视角。两块打算串成一个流程，具体步骤不定，见 [creator-direction.md](creator-direction.md)。
 - 具体做哪些功能、Demo 选什么领域、投哪条赛道，都还没定。
 
 ## 待办
