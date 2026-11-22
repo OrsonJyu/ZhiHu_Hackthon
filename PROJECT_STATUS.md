@@ -1,7 +1,7 @@
 ---
 phase: 选题与报名
 updated: 2026-11-22
-next: 在创作者方向下选定功能、Demo 领域和赛道，12-04 23:59 前完成报名
+next: 用自己的账号试读创作分析和问题发现接口，验证创作者侧两大块；选定主线、Demo 领域和赛道，12-04 23:59 前完成报名
 ---
 
 # 项目现状
@@ -19,6 +19,7 @@ next: 在创作者方向下选定功能、Demo 领域和赛道，12-04 23:59 前
 - 按项目记忆规范 1.4.0 初始化仓库（`software` 模块）。
 - 整理官网赛事简介，并存了一份官网内容快照。
 - 选题 workstream 拆成索引、调研和方向三页；新增赛道一、三的 11 个发散方向和收敛建议。
+- 整理创作者侧探索方向：新选题加受众版本、旧回答更新，两块打算串成一个流程，见 [creator-direction](docs/workstreams/active/ws-topic-selection/creator-direction.md)。
 - 文件库连接到 Google Drive 的 Zhihu Hackthon 文件夹，目前为空。
 
 ## 当前决定
