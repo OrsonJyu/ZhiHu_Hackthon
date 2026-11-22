@@ -1,7 +1,7 @@
 ---
 phase: 选题与报名
 updated: 2026-11-22
-next: 确认引擎组合、Demo 领域和赛道，12-04 23:59 前完成报名
+next: 在创作者方向下选定功能、Demo 领域和赛道，12-04 23:59 前完成报名
 ---
 
 # 项目现状
@@ -10,7 +10,7 @@ next: 确认引擎组合、Demo 领域和赛道，12-04 23:59 前完成报名
 
 ## 阶段
 
-仓库已经建好，赛事规则整理在 [HACKATHON](docs/HACKATHON.md)。选题在 [ws-topic-selection](docs/workstreams/active/ws-topic-selection/README.md) 里推进：有三个候选想法；竞品调研发现 S2 已有作品与 I1 重合，目前倾向做答主的 AI 经验管家（保鲜 + 分层 + 追问回流），Demo 领域选港粤双城生活，还没定。
+仓库已经建好，赛事规则整理在 [HACKATHON](docs/HACKATHON.md)。选题在 [ws-topic-selection](docs/workstreams/active/ws-topic-selection/README.md) 里推进：有三个候选想法；竞品调研发现 S2 已有作品与 I1 重合，方向已定为面向创作者的 AI 创新（D002），具体功能、Demo 领域和赛道还没定。
 
 关键时间：报名截止 12-04 23:59；作品提交 12-05 10:00 至 12-07 10:00；决赛 12-19 在深圳。
 
@@ -23,7 +23,9 @@ next: 确认引擎组合、Demo 领域和赛道，12-04 23:59 前完成报名
 
 ## 当前决定
 
-暂无。决定记录在 [DECISIONS](docs/DECISIONS.md)。
+- 选题方向：面向创作者（答主、发帖者）的 AI 创新。
+
+完整记录在 [DECISIONS](docs/DECISIONS.md)。
 
 ## 验证
 
@@ -37,4 +39,4 @@ next: 确认引擎组合、Demo 领域和赛道，12-04 23:59 前完成报名
 
 - 报名，组队（单人参赛也要建队），入群领取 Token。
 - 阅读官方技术指南，下载 `zhihu-cli` Skill。
-- 确认选题方向，确认 OAuth 能读到哪些数据，然后写产品说明计划书。
+- 在创作者方向下选定功能、Demo 领域和赛道；确认 OAuth 能读到哪些创作数据；然后写产品说明计划书。
