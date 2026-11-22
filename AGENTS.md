@@ -6,8 +6,9 @@
 
 1. `README.md`
 2. `PROJECT_STATUS.md`
-3. `docs/workstreams/active/` 里相关的任务
-4. `docs/DECISIONS.md`
+3. `docs/HACKATHON.md`（赛事规则，做产品和提交决定前先核对）
+4. `docs/workstreams/active/` 里相关的任务
+5. `docs/DECISIONS.md`
 
 ## 必须遵守的通用要点
 
@@ -21,8 +22,13 @@
 
 ## 项目特有规则
 
-（写这个项目独有的约束，例如范围边界、编号前缀、不能混淆的概念。没有就删除这一节。）
+- 本仓库可能作为参赛的代码仓库提交（选交加分项），代码结构和提交记录要能直接给评委看。
+- 赛事要求作品原创：用到的开源组件、参考项目和第三方素材写明来源和授权。官方建议保留 AI 交互记录、设计底稿和开发日志，开发日志放进 workstream。
+- Demo 的测试账号和演示数据不能包含真实用户数据。知乎 App Key、OAuth 密钥和 Token 不进 Git。
+- 调用知乎开放接口发布内容时，不得批量、高频或无意义地发布。
+- 官方规则以 `docs/HACKATHON.md` 为准；官网更新后，重新抓取 `/api/content`，在 `cloudfiles/official/` 存一份带日期的新快照，再改写这个文件。
 
 ## 项目结构
 
-（写规范骨架之外新增的目录及用途。）
+- `docs/HACKATHON.md`：赛事简介和规则。
+- `cloudfiles/official/`：官网内容快照，属于原始资料，不修改。

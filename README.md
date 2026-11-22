@@ -1,9 +1,10 @@
 # ZhiHu_Hackthon
 
-（一两句话说明这个项目是什么。）
+参加「知乎黑客松 S3 · 湾区共创季」的项目仓库。赛事规则、时间线和开放能力见 [docs/HACKATHON.md](docs/HACKATHON.md)。
 
 ## 从哪里开始
 
+- 赛事简介：[docs/HACKATHON.md](docs/HACKATHON.md)
 - 现状：[PROJECT_STATUS.md](PROJECT_STATUS.md)
 - 决定：[docs/DECISIONS.md](docs/DECISIONS.md)
 - 进行中的任务：[docs/workstreams/active/](docs/workstreams/active/)
