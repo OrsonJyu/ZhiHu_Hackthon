@@ -1,7 +1,7 @@
 ---
 phase: 选题与报名
-updated: 2026-11-22
-next: 用自己的账号试读创作分析和问题发现接口，验证创作者侧两大块；选定主线、Demo 领域和赛道，12-04 23:59 前完成报名
+updated: 2026-11-28
+next: 建队并拉队友；换有回答历史的账号补测 Access Secret；选定主线功能；12-05 建项目领 OAuth 凭证并用公网回调联调
 ---
 
 # 项目现状
@@ -21,6 +21,8 @@ next: 用自己的账号试读创作分析和问题发现接口，验证创作�
 - 选题 workstream 拆成索引、调研和方向三页；新增赛道一、三的 11 个发散方向和收敛建议。
 - 整理创作者侧探索方向：新选题加受众版本、旧回答更新，两块打算串成一个流程，见 [creator-direction](docs/workstreams/active/ws-topic-selection/creator-direction.md)。
 - 文件库连接到 Google Drive 的 Zhihu Hackthon 文件夹，目前为空。
+- 新增创作者方向的用户研究（[user-research](docs/workstreams/active/ws-topic-selection/user-research.md)）和知乎 CLI 接口实测（[zhihu-cli-test](docs/workstreams/active/ws-topic-selection/zhihu-cli-test.md)）。
+- 新开 [ws-submission](docs/workstreams/active/ws-submission/README.md)：参赛配置清单、倒排时间线、测试方案、提交物和提交前检查表。已报名、已入群，还没建队；每日额度已提升到官网数字。
 
 ## 当前决定
 
@@ -38,6 +40,6 @@ next: 用自己的账号试读创作分析和问题发现接口，验证创作�
 
 ## 下一步
 
-- 报名，组队（单人参赛也要建队），入群领取 Token。
+- 建队并把队友拉进来（单人参赛也要建队），见 [ws-submission](docs/workstreams/active/ws-submission/README.md)。
 - 阅读官方技术指南，下载 `zhihu-cli` Skill。
 - 在创作者方向下选定功能、Demo 领域和赛道；确认 OAuth 能读到哪些创作数据；然后写产品说明计划书。
