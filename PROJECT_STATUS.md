@@ -1,7 +1,7 @@
 ---
 phase: 选题与报名
-updated: 2026-11-22
-next: 用自己的账号试读创作分析和问题发现接口，验证创作者侧两大块；选定主线、Demo 领域和赛道，12-04 23:59 前完成报名
+updated: 2026-11-28
+next: 建队并拉队友；换有回答历史的账号补测 Access Secret；选定主线功能；12-05 建项目领 OAuth 凭证并用公网回调联调
 ---
 
 # 项目现状
@@ -9,6 +9,8 @@ next: 用自己的账号试读创作分析和问题发现接口，验证创作�
 本文件只写现在的情况，直接改写，过去的版本看 Git 历史。
 
 ## 阶段
+
+知乎 OAuth 登录的后端代码、配置模板和 Mock 测试已写好，等领到 App ID / App Key 和定下公网域名后联调，见 [ws-oauth](docs/workstreams/active/ws-oauth/README.md)。
 
 仓库已经建好，赛事规则整理在 [HACKATHON](docs/HACKATHON.md)。选题在 [ws-topic-selection](docs/workstreams/active/ws-topic-selection/README.md) 里推进：有三个候选想法；竞品调研发现 S2 已有作品与 I1 重合，方向已定为面向创作者的 AI 创新（D002），具体功能、Demo 领域和赛道还没定。
 
@@ -20,6 +22,7 @@ next: 用自己的账号试读创作分析和问题发现接口，验证创作�
 - 整理官网赛事简介，并存了一份官网内容快照。
 - 选题 workstream 拆成索引、调研和方向三页；新增赛道一、三的 11 个发散方向和收敛建议。
 - 整理创作者侧探索方向：新选题加受众版本、旧回答更新，两块打算串成一个流程，见 [creator-direction](docs/workstreams/active/ws-topic-selection/creator-direction.md)。
+- 新增知乎 OAuth 登录后端（Node.js，无依赖）、`.env.example`、示例页和 26 个 Mock 测试；本地 Mock 模式走通全流程，未做真实联调。
 - 文件库连接到 Google Drive 的 Zhihu Hackthon 文件夹，目前为空。
 
 ## 当前决定
@@ -30,7 +33,7 @@ next: 用自己的账号试读创作分析和问题发现接口，验证创作�
 
 ## 验证
 
-校验脚本通过。
+校验脚本通过；`npm test` 通过（Mock，不代表线上联调通过）。
 
 ## 限制
 
@@ -40,4 +43,5 @@ next: 用自己的账号试读创作分析和问题发现接口，验证创作�
 
 - 报名，组队（单人参赛也要建队），入群领取 Token。
 - 阅读官方技术指南，下载 `zhihu-cli` Skill。
+- 12-05 建项目后领 OAuth 凭证，用公网 HTTPS 回调实际联调，见 [ws-oauth](docs/workstreams/active/ws-oauth/README.md)。
 - 在创作者方向下选定功能、Demo 领域和赛道；确认 OAuth 能读到哪些创作数据；然后写产品说明计划书。
