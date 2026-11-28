@@ -3,14 +3,12 @@ id: ws-submission
 type: workstream
 status: active
 aliases: [参赛配置, 提交流程, 提交物, 时间线, 检查表, submission]
-related: [hackathon-s3, ws-topic-selection]
+related: [hackathon-s3, ws-topic-selection, ws-oauth]
 ---
 
-# 参赛配置清单与作品提交流程
+# 知乎S3-配置提交流程
 
-更新：2026-11-28。来源：官方 `zhihu-cli` Skill 0.7.5 的赛事文档（`references/hackathon.md`、`hackathon-oauth.md`、`oauth.md`、`open-platform.md`）、[HACKATHON](../../../HACKATHON.md)、[CLI 实测](../ws-topic-selection/zhihu-cli-test.md)，以及飞书《知乎黑客松S3-技术指南》，差异见文末。[飞书版本](https://my.feishu.cn/docx/MrWzdGrN9os55IxzuEAcPITXnWd)（团队内部讨论用，已按评论更新），内容以本文为准。OAuth 接入的设计和待办在 `ws-oauth` workstream。
-
-> 时间均为**北京时间**。伦敦现在是冬令时，北京 = 伦敦 + 8 小时：报名截止 12-04 23:59 = 伦敦 12-04 15:59；提交开放 12-05 10:00 = 伦敦 12-05 02:00；**提交截止 12-07 10:00 = 伦敦 12-07 02:00**；决赛签到 12-19 12:00 = 伦敦 04:00。
+更新：2026-11-28。[飞书版本](https://my.feishu.cn/docx/MrWzdGrN9os55IxzuEAcPITXnWd)是团队讨论用的副本，内容以本文为准。赛事规则见 [HACKATHON](../../../HACKATHON.md)，OAuth 接入见 [ws-oauth](../ws-oauth/README.md)，接口实测见 [zhihu-cli-test](../ws-topic-selection/zhihu-cli-test.md)。
 
 ## 一句话结论
 
@@ -28,7 +26,6 @@ related: [hackathon-s3, ws-topic-selection]
 | 队友报名 | ❓ 未确认 | 入口 `zhihu.com/hackathon/register?activity_code=zhihu_hackathon_2026_p3`。官方手册：参赛对象为国内外在读学生（初高中、专本科、硕士、博士）及毕业不超过 3 年的职场新人；官网另写“全球青年开发者可报名”。两人都要核对 |
 | 添加官方助手企微、加入社群 | ✅ 11-28 已入群 | 报名成功页要求扫码加小助手；赛事通知、技术答疑走群 |
 | 建队并把队友拉进来 | ⬜ | 项目大厅显示“还未创建队伍”。每人只能加入 1 队；组队截止 12-07 10:00（官网组队规则），但先报名后组队，队友须 12-04 23:59 前报名；单人参赛也要建队才能提交 |
-| 领取 800 美元看山积分 | ⬜ 可选 | 领取地址 `kstation-token.event.zhihu.com`；官方说明仅已报名且已组队可领。积分只能在看山工作台（知乎自家 Coding Agent）里用，不是给 Demo 后端的模型 API。我们用 Claude Code 开发可以不领，建队后领一份备用 |
 | 校内奖归属 | ⬜ 可选 | 按队长学校算，合作院校单校满 25 份才设奖 |
 
 ### B. 知乎开放平台（数据接口）
@@ -144,12 +141,11 @@ related: [hackathon-s3, ws-topic-selection]
 
 ## 七、要问官方的问题
 
-1. ~~额度为什么只有官网数字的 2%~~ 已解决：11-28 额度已提升到官网数字。
-2. 建队后能否在 12-05 前创建项目、领 App ID / App Key，方便先联调 OAuth？
-3. 看山积分能否用于线上 Demo 后端的模型调用？AI Works 正式发布的审核一般要多久？
-4. 回调地址能否登记多个（本地调试 + 线上）？
-5. 提交截止后（初审期间）能否修复线上 Demo 的故障？
-6. 一个队用两个队员的 Access Secret 分别调用，是否算违规的“多账号”？
+1. 建队后能否在 12-05 前创建项目、领 App ID / App Key，方便先联调 OAuth？
+2. 看山积分能否用于线上 Demo 后端的模型调用？AI Works 正式发布的审核一般要多久？
+3. 回调地址能否登记多个（本地调试 + 线上）？
+4. 提交截止后（初审期间）能否修复线上 Demo 的故障？
+5. 一个队用两个队员的 Access Secret 分别调用，是否算违规的“多账号”？
 
 ## 飞书指南补充（2026-11-28 在 Chrome 读取，文档最后修改 11-10）
 
