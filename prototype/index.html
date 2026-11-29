@@ -269,15 +269,14 @@ textarea.paste { width: 100%; min-height: 120px; border: 1px solid var(--line-2)
   <div class="wrap">
     <div class="brand">
       <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14v10H10l-4 4v-4H5z"/><path d="M9 9.5h6M9 12h3.5"/></svg></span>
-      经验选题 <span class="pill">暂名</span>
+      经验选题
     </div>
     <span class="spacer"></span>
-    <span class="pill demo">演示版</span>
     <button class="linkbtn" data-action="reset">重新开始</button>
   </div>
   <div class="wrap"><nav class="stepper" id="stepper" aria-label="步骤"></nav><div class="stepper-mobile" id="stepper-m"></div></div>
 </header>
-<div class="notice"><div class="wrap"><b>演示数据</b>：知乎上的问题、回答摘要和评论原话，是 11 月 29 日经知乎开放接口取得的真实内容；作者画像和经验卡是虚构的。</div></div>
+<div class="notice"><div class="wrap"><b>演示</b>：知乎内容为真实数据，作者和经验为虚构。</div></div>
 
 <div class="wrap layout">
   <main id="main"></main>
@@ -465,25 +464,19 @@ function render() {
 function vLogin() {
   if (!S.logged) return `
   <section class="card">
-    <div class="eyebrow">给有一线经验的知乎答主</div>
     <h1 class="h1">从你最近做过的事里，找到读者正在问、还没人答好的题</h1>
-    <p class="lead">我们先看你在知乎写过什么，再请你自己的 AI 看看你最近在忙什么，配出几道你能答的题。选好题后，帮你把细节和角度理出来，正文由你来写。</p>
     <div class="hero-points">
-      <div><b>不必完美</b>做到一半的、失败过的、还在摸索的，都有人想看。</div>
-      <div><b>你的记录不出门</b>你的 AI 在本地整理，只把你确认过的摘要发给我们。</div>
-      <div><b>AI 不写正文</b>只给角度、你自己的细节和读者的追问。</div>
+      <div><b>不必完美</b>做到一半、失败过、还在摸索，都有人想看</div>
+      <div><b>记录不出门</b>只发你确认过的摘要</div>
+      <div><b>AI 不写正文</b>正文由你来写</div>
     </div>
-    <hr class="sep">
-    <div class="between">
-      <p class="small muted">只读取：创作列表、收藏夹、关注的人。不发布、不点赞、不评论。</p>
+    <div class="row end" style="margin-top:20px">
       <button class="btn primary lg zh-btn" data-action="login"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>用知乎账号登录</button>
     </div>
   </section>`;
   return `
   <section class="card">
-    <div class="eyebrow">第 1 步 · 初步画像</div>
     <h2 class="h1">看起来你主要写这些，对吗？</h2>
-    <p class="lead">根据你在知乎的回答、收藏和关注猜的，可以改。它只用来定领域、避开你答过的题，不当作你的经历。</p>
     <div class="stats">
       <div class="stat"><b>${PROFILE.answers + PROFILE.articles}</b><span>篇回答和文章</span></div>
       <div class="stat"><b>${PROFILE.collections}</b><span>个收藏夹</span></div>
@@ -496,9 +489,8 @@ function vLogin() {
   </section>
   <section class="card">
     <h2 class="h2">你写回答，主要是为了？</h2>
-    <p class="small muted" style="margin-top:4px">会影响排序：谁问的题排前面。</p>
     <div class="options" style="margin-top:12px">
-      ${GOALS.map(g => `<button class="option ${S.goal === g.id ? "on" : ""}" data-action="goal" data-id="${g.id}"><span class="dot"></span><span><b>${g.title}</b><br><span class="small muted">${g.desc}</span></span></button>`).join("")}
+      ${GOALS.map(g => `<button class="option ${S.goal === g.id ? "on" : ""}" data-action="goal" data-id="${g.id}"><span class="dot"></span><b>${g.title}</b></button>`).join("")}
     </div>
     <div class="row end" style="margin-top:16px"><button class="btn primary" data-action="goto" data-step="2" ${S.tags.length ? "" : "disabled"}>对，下一步</button></div>
   </section>`;
@@ -511,37 +503,32 @@ function vConnect() {
   else if (t && t.kind === "app") detail = `
     <section class="card fade">
       <h2 class="h2">在 ${t.name} 里加一次连接器</h2>
-      <p class="small muted" style="margin-top:4px">只用设置一次。以后每次在 ${t.name} 里说一句话就行。</p>
       <ol class="howto" style="margin-top:14px">
-        <li><div>打开 ${t.name} 的<b>设置 → 连接器</b>，选择<b>添加自定义连接器</b>${S.tool === "chatgpt" ? `<div class="small muted">ChatGPT 需要付费版，并在设置里打开开发者模式（待实测）。</div>` : `<div class="small muted">网页版和 App 都可以加（待实测）。</div>`}</div></li>
+        <li><div>打开<b>设置 → 连接器 → 添加自定义连接器</b></div></li>
         <li><div>粘贴这个网址<div class="copybox"><code>${CONNECTOR_URL}</code><button class="btn sm plain" data-action="copy" data-text="${CONNECTOR_URL}">复制</button></div></div></li>
-        <li><div>按提示用知乎账号授权。我们靠这一步认出是你，不用复制口令。</div></li>
+        <li><div>用知乎账号授权</div></li>
       </ol>
       <div class="row end" style="margin-top:16px"><button class="btn primary" data-action="setup">已添加，下一步</button></div>
     </section>`;
   else if (t) detail = `
     <section class="card fade">
       <h2 class="h2">在终端里装一次</h2>
-      <p class="small muted" style="margin-top:4px">装好后，在 ${t.name} 里输入 <code>${t.cmd}</code> 就能用。第一次会弹出知乎授权。</p>
       <ol class="howto" style="margin-top:14px">
         ${S.tool === "claudecode" ? `
         <li><div>添加插件来源<div class="copybox"><code>/plugin marketplace add orsonjyu/zhihu_hackthon</code><button class="btn sm plain" data-action="copy" data-text="/plugin marketplace add orsonjyu/zhihu_hackthon">复制</button></div></div></li>
-        <li><div>安装插件（带技能和连接器）<div class="copybox"><code>/plugin install zhihu-topics@zhihu_hackthon</code><button class="btn sm plain" data-action="copy" data-text="/plugin install zhihu-topics@zhihu_hackthon">复制</button></div></div></li>` : `
+        <li><div>安装插件<div class="copybox"><code>/plugin install zhihu-topics@zhihu_hackthon</code><button class="btn sm plain" data-action="copy" data-text="/plugin install zhihu-topics@zhihu_hackthon">复制</button></div></div></li>` : `
         <li><div>添加连接器<div class="copybox"><code>codex mcp add zhihu-topics --url ${CONNECTOR_URL}</code><button class="btn sm plain" data-action="copy" data-text="codex mcp add zhihu-topics --url ${CONNECTOR_URL}">复制</button></div></div></li>
-        <li><div>安装技能：把 <code>zhihu-topics</code> 文件夹放进 <code>~/.agents/skills/</code><div class="small muted">安装方式还在定，正式版会给一行命令。</div></div></li>`}
+        <li><div>安装技能：把 <code>zhihu-topics</code> 文件夹放进 <code>~/.agents/skills/</code></div></li>`}
       </ol>
-      <p class="small muted" style="margin-top:12px">技能只在你主动输入时运行，读的是本机的对话记录和项目说明，整理好后先给你看。</p>
       <div class="row end" style="margin-top:16px"><button class="btn primary" data-action="setup">已安装，下一步</button></div>
     </section>`;
   return `
   <section class="card">
-    <div class="eyebrow">第 2 步 · 连接你的 AI</div>
     <h2 class="h1">你平时用哪个 AI 干活？</h2>
-    <p class="lead">我们的网页读不到你的 AI。连上之后，由你的 AI 回看你最近的对话，整理成几条经验，你看过再发给我们。</p>
     <div class="tools" style="margin-top:16px">
-      ${Object.entries(TOOLS).map(([k, v]) => `<button class="tool ${S.tool === k && !S.paste ? "on" : ""}" data-action="tool" data-id="${k}"><span class="ico ${v.ico}">${v.letter}</span><span><b>${v.name}</b><span>${v.sub}</span></span></button>`).join("")}
+      ${Object.entries(TOOLS).map(([k, v]) => `<button class="tool ${S.tool === k && !S.paste ? "on" : ""}" data-action="tool" data-id="${k}"><span class="ico ${v.ico}">${v.letter}</span><b>${v.name}</b></button>`).join("")}
     </div>
-    <p class="small muted" style="margin-top:12px">用的是豆包、DeepSeek 或别的？<button class="linkbtn" style="color:var(--blue);padding:0" data-action="paste">复制一段提示词给它</button></p>
+    <p class="small" style="margin-top:12px"><button class="linkbtn" style="color:var(--blue);padding:0" data-action="paste">用别的 AI？复制提示词</button></p>
   </section>${detail}`;
 }
 
@@ -558,11 +545,9 @@ function vPaste() {
   return `
   <section class="card fade">
     <h2 class="h2">复制提示词，粘回结果</h2>
-    <p class="small muted" style="margin-top:4px">适合不支持连接器的 AI。效果取决于它能看到多少你的历史对话。</p>
     <textarea class="paste" readonly id="pp">${esc(PASTE_PROMPT)}</textarea>
     <div class="row" style="margin-top:8px"><button class="btn sm plain" data-action="copy" data-text-from="pp">复制提示词</button></div>
     <hr class="sep">
-    <p class="small" style="margin-bottom:6px">把 AI 返回的内容粘到这里：</p>
     <textarea class="paste" placeholder='{"experiences": [...]}'></textarea>
     <div class="row end" style="margin-top:12px"><button class="btn primary" data-action="pastedone">用示例经验卡继续</button></div>
   </section>`;
@@ -572,35 +557,27 @@ function sayBlock(text, waitingLabel, action) {
   const t = tool();
   const openBtn = t.kind === "app"
     ? `<a class="btn primary" href="${t.openUrl(text)}" target="_blank" rel="noopener">${t.open}</a>`
-    : `<span class="small muted">在 ${t.name} 里输入 <code>${t.cmd}</code>，或者直接说这句话</span>`;
+    : `<code>${t.cmd}</code>`;
   return `
   <div class="say">
-    <div class="small muted">在 ${t.name} 里说一句</div>
     <q>${esc(text)}</q>
     <div class="row"><button class="btn plain" data-action="copy" data-text="${esc(text)}">复制这句话</button>${openBtn}</div>
   </div>
-  <div class="waiting"><span class="pulse"></span>${waitingLabel}<button class="linkbtn" style="color:var(--blue)" data-action="${action}">演示：模拟已收到</button></div>`;
+  <div class="waiting"><span class="pulse"></span>${waitingLabel}<span class="spacer" style="flex:1"></span><button class="linkbtn" style="color:var(--blue)" data-action="${action}">模拟收到</button></div>`;
 }
 
 function vCard() {
   const t = tool();
   if (!S.cardIn) return `
   <section class="card">
-    <div class="eyebrow">第 3 步 · 第一次取背景</div>
-    <h2 class="h1">请你的 AI 看看你最近在忙什么</h2>
-    <p class="lead">它会回看最近几周的对话${t.kind === "cli" ? "和项目说明" : "和记忆"}，每件事只写一两句，附上出处。不发对话原文，不发代码。</p>
-    <div style="margin-top:16px">${sayBlock("用知乎经验选题，看看我最近的经验能在知乎答什么题", "等你的 AI 发来经验卡，收到后这里会自动刷新…", "cardin")}</div>
+    <h2 class="h1">在 ${t.name} 里说一句</h2>
+    <div style="margin-top:16px">${sayBlock("用知乎经验选题，看看我最近的经验能在知乎答什么题", "等待经验卡…", "cardin")}</div>
   </section>`;
   const kept = EXPERIENCES.filter(e => S.keep[e.id]).length;
   return `
   <section class="card">
-    <div class="between">
-      <div><div class="eyebrow">第 3 步 · 经验卡</div><h2 class="h1">你的 AI 整理了 4 件事，发出前请看一下</h2></div>
-    </div>
-    <p class="small muted" style="margin-top:6px">来自 ${t.name} · 11 月 8 日到 28 日 · 23 段对话。按你的领域过滤掉 7 条：学习类提问 5 条，和工作无关的 2 条。</p>
-    <div class="legend" style="grid-auto-flow:column;justify-content:start;gap:14px;margin-top:10px">
-      <span><i style="background:var(--green)"></i>有结果</span><span><i style="background:var(--amber)"></i>做到一半</span><span><i style="background:var(--violet)"></i>还在摸索</span>
-    </div>
+    <h2 class="h1">发出前看一下</h2>
+    <p class="small muted" style="margin-top:6px">${t.name} · 11 月 8 日–28 日 · 23 段对话</p>
   </section>
   ${EXPERIENCES.map(e => {
     const on = S.keep[e.id], cf = CONF[e.c];
@@ -613,32 +590,27 @@ function vCard() {
         ${e.rejected ? `<dt>否掉的</dt><dd>${esc(e.rejected)}</dd>` : ""}
         <dt>结果</dt><dd>${esc(e.outcome)}</dd>
       </dl>
-      <div class="exp-foot">${on ? `<span>出处：${e.sources.map(esc).join("；")}</span><span>·</span><span>在 ${e.seen} 段对话里出现</span>` : "<span>这条不会发出</span>"}</div>
+      ${on ? `<div class="exp-foot">${e.sources.map(x => `<span>${esc(x)}</span>`).join("<span>·</span>")}</div>` : ""}
     </article>`;
   }).join("")}
-  <section class="card flat">
-    <div class="between">
-      <p class="small muted">只发送上面打开的 ${kept} 条摘要和出处。公司名、同事、代码已在你的 AI 里去掉。</p>
-      <button class="btn primary" data-action="goto" data-step="4" ${kept ? "" : "disabled"}>确认，去找题</button>
-    </div>
-  </section>`;
+  <div class="row end">
+    <button class="btn primary" data-action="goto" data-step="4" ${kept ? "" : "disabled"}>发送 ${kept} 条，去找题</button>
+  </div>`;
 }
 
 const PIPE = [
-  { h: "把每段经历换成读者会怎么问", d: () => `生成 ${QUERIES.length} 组问法：同行、服务对象、想入行的人三类都有`, chips: true },
-  { h: "在知乎找题", d: () => "知乎搜索 14 次，问题推荐 3 次，找到 63 道候选题" },
-  { h: "过滤", d: () => "去掉要的是知识汇总的 9 道、你答过的 2 道、和你领域无关的 11 道" },
-  { h: "看现有回答缺什么", d: () => "拉取排序靠前几道题的回答摘要，找讲“我当时怎么做”的少的题" },
-  { h: "排序", d: () => "先看对不对得上你的一段真经历，再按缺口、有人在问、时效、你的经历打分" },
+  { h: "换成读者的问法", d: () => `${QUERIES.length} 组`, chips: true },
+  { h: "在知乎找题", d: () => "63 道" },
+  { h: "去掉知识汇总、答过的、不相关的", d: () => "剩 41 道" },
+  { h: "看现有回答缺什么", d: () => "45 条回答摘要" },
+  { h: "对上你的经历，排序", d: () => "4 道" },
 ];
 function vMatch() {
   return `
   <section class="card">
-    <div class="eyebrow">第 4 步 · 配对</div>
     <h2 class="h1">正在用你的经历找题</h2>
-    <p class="lead">这一步不用你做什么，大约半分钟。</p>
     <ul class="pipeline" id="pipe">
-      ${PIPE.map((p, i) => `<li data-i="${i}" class="${S.matchDone ? "on" : ""}"><span class="s"></span><div><b>${p.h}</b><div class="small muted">${p.d()}</div>${p.chips ? `<div class="qchips">${QUERIES.map(q => `<span class="qchip"><i>${q.r}</i>${esc(q.t)}</span>`).join("")}</div>` : ""}</div></li>`).join("")}
+      ${PIPE.map((p, i) => `<li data-i="${i}" class="${S.matchDone ? "on" : ""}"><span class="s"></span><div><b>${p.h}</b> <span class="small muted">${p.d()}</span>${p.chips ? `<div class="qchips">${QUERIES.map(q => `<span class="qchip"><i>${q.r}</i>${esc(q.t)}</span>`).join("")}</div>` : ""}</div></li>`).join("")}
     </ul>
     <div class="row end" style="margin-top:12px"><button class="btn primary" id="seeres" data-action="goto" data-step="5" ${S.matchDone ? "" : "disabled"}>看配到的题</button></div>
   </section>`;
@@ -668,31 +640,28 @@ function vPick() {
   const shown = S.more ? list : list.slice(0, 3);
   return `
   <section class="card">
-    <div class="eyebrow">第 5 步 · 选题</div>
     <h2 class="h1">这几道题，读者在问，你答得上</h2>
-    <p class="lead">按“这道题需要被回答”排序：现有回答缺得多、有人在问的排前面。你的经历有没有结果只占小头，做到一半的也会推。</p>
   </section>
   <section class="card" style="padding:0 6px">
     <div class="tabs">${[["all", "全部"], ["peer", "同行"], ["client", "服务对象"], ["newbie", "想入行的人"]].map(([k, l]) => `<button class="tabbtn ${S.filter === k ? "on" : ""}" data-action="filter" data-id="${k}">${l}<small>${counts[k]}</small></button>`).join("")}</div>
   </section>
-  ${shown.length ? shown.map((q, i) => qCard(q, all.indexOf(q) + 1)).join("") : `<section class="card flat"><p class="muted">这类读者的题，这次没配到对得上你经历的。门槛是真经历，宁可少推。</p></section>`}
+  ${shown.length ? shown.map((q, i) => qCard(q, all.indexOf(q) + 1)).join("") : `<section class="card flat"><p class="muted">这次没配到</p></section>`}
   ${!S.more && list.length > 3 ? `<div class="row" style="justify-content:center"><button class="btn plain" data-action="more">换一批 · 再看 ${list.length - 3} 道</button></div>` : ""}`;
 }
 
 function qCard(q, rank) {
   const e = expById(q.exp), cf = CONF[e.c];
-  if (S.dismissed.includes(q.id)) return `<section class="card qcard dismissed"><div class="between"><p class="small muted">已记下：“${esc(e.title)}”不是你的经历，以后少推相关的题，也会提醒你的 AI 下次别这么整理。</p><button class="btn sm plain" data-action="undo" data-id="${q.id}">撤销</button></div></section>`;
+  if (S.dismissed.includes(q.id)) return `<section class="card qcard dismissed"><div class="between"><p class="small muted">已记下，以后少推这类题</p><button class="btn sm plain" data-action="undo" data-id="${q.id}">撤销</button></div></section>`;
   return `
   <section class="card qcard">
-    <div class="rank">第 ${rank} 位</div>
     <a class="qtitle" href="${q.url}" target="_blank" rel="noopener">${esc(q.title)}</a>
-    <div class="qmeta"><span class="tag blue">${READER[q.reader]}</span>${q.s.fresh === 3 ? `<span class="tag gray">今年的新问题</span>` : ""}<span>${q.created}</span>${q.sampled ? `<span>抽看 ${q.sampled} 条回答摘要</span>` : ""}</div>
+    <div class="qmeta"><span class="tag blue">${READER[q.reader]}</span>${q.s.fresh === 3 ? `<span class="tag gray">今年的新问题</span>` : ""}<span>${q.created}</span></div>
     <dl class="facts">
-      <dt>现有回答缺什么</dt><dd>${esc(q.gap)}${q.quote ? `<blockquote class="quote">${esc(q.quote.text)}<cite>${q.quote.cite}</cite></blockquote>` : ""}</dd>
-      <dt>为什么是你</dt><dd class="you">${esc(q.why)}<div class="small muted" style="margin-top:4px"><span class="tag ${cf.cls}" style="margin-right:6px">${cf.label}</span>出处：${e.sources.map(esc).join("；")}</div></dd>
+      <dt>现有回答缺什么</dt><dd>${esc(q.gap)}${q.quote ? `<blockquote class="quote">${esc(q.quote.text)}</blockquote>` : ""}</dd>
+      <dt>为什么是你</dt><dd class="you">${esc(q.why)}</dd>
     </dl>
     ${q.encourage ? `<div class="encourage"><b>不必完美</b><span>${esc(q.encourage)}</span></div>` : ""}
-    ${q.related.length ? `<div class="related">写一篇，也能回答这些相近的问题：${q.related.map(r => `<a href="${r.u}" target="_blank" rel="noopener">${esc(r.t)}<span class="muted">（${r.d}）</span></a>`).join("")}</div>` : ""}
+    ${q.related.length ? `<div class="related">相近问题${q.related.map(r => `<a href="${r.u}" target="_blank" rel="noopener">${esc(r.t)}<span class="muted">（${r.d}）</span></a>`).join("")}</div>` : ""}
     <div class="meters">
       <div class="meter"><span>缺口 · ${LEVEL[q.s.gap]}</span>${pips(q.s.gap)}</div>
       <div class="meter"><span>有人在问 · ${LEVEL[q.s.demand]}</span>${pips(q.s.demand)}</div>
@@ -707,47 +676,37 @@ function vAngles() {
   const q = qById(S.chosen) || QUESTIONS[0], e = expById(q.exp);
   const head = `
   <section class="card">
-    <div class="eyebrow">第 6 步 · 你选的题</div>
     <a class="qtitle" href="${q.url}" target="_blank" rel="noopener" style="font-size:20px">${esc(q.title)}</a>
-    <div class="qmeta"><span class="tag blue">${READER[q.reader]}</span><span>对得上：${esc(e.title)}</span></div>
+    <div class="qmeta"><span class="tag blue">${READER[q.reader]}</span></div>
   </section>`;
   if (!S.deepIn) return head + `
   <section class="card">
-    <h2 class="h2">再请你的 AI 回去看一眼细节</h2>
-    <p class="small muted" style="margin-top:4px">这次只回看经验卡里那几段对话和文件，取这道题要的细节。代码一律不发，发出前你再确认一次。</p>
-    <div style="margin:14px 0 4px"><div class="small" style="font-weight:600">你的 AI 会拿到的细节清单</div>
-      <ul class="checklist"><li>当时的条件：团队多大、什么阶段、用什么工具</li><li>前后对比：改之前怎样，改之后怎样，有没有数字</li><li>怎么取舍的：考虑过哪些方案，为什么不选</li><li>踩过的坑，和还没解决的问题</li><li>读者的追问里，你的经历能回答哪几条</li></ul>
-    </div>
-    <div style="margin-top:16px">${sayBlock(q.say, "等你的 AI 发来细节，收到后这里会自动刷新…", "deepin")}</div>
+    <h2 class="h2">请你的 AI 补细节</h2>
+    <div style="margin-top:14px">${sayBlock(q.say, "等待细节…", "deepin")}</div>
   </section>`;
   const outline = q.angles.map((a, i) => `${i + 1}. ${a.h}`).join("\n");
   return head + `
   <section class="card">
-    <div class="between"><h2 class="h2">可以从这 ${q.angles.length} 个角度展开</h2><span class="tag green">细节已收到</span></div>
-    <p class="small muted" style="margin-top:4px">${esc(q.fetched)}</p>
-    <p class="small muted" style="margin-top:2px">左边是你自己的细节，右边是读者想知道的。每个角度下说一段或写一段，我们不替你写正文。</p>
+    <div class="between"><h2 class="h2">${q.angles.length} 个角度</h2><span class="tag green">细节已收到</span></div>
   </section>
   ${q.angles.map((a, i) => `
   <article class="angle">
     <div class="angle-head"><span class="no">${i + 1}</span><h3>${esc(a.h)}</h3></div>
     <div class="angle-grid">
-      <div><div class="lbl">你的细节</div><p>${a.you ? esc(a.you) : `<span class="ask">${esc(a.ask)}</span>`}</p></div>
-      <div><div class="lbl">读者想知道的${a.src ? ` · ${a.src}` : ""}</div><p>${a.reader ? esc(a.reader) : `<span class="muted">—</span>`}</p></div>
+      <div><div class="lbl">你</div><p>${a.you ? esc(a.you) : `<span class="ask">${esc(a.ask)}</span>`}</p></div>
+      <div><div class="lbl">读者</div><p>${a.reader ? esc(a.reader) : `<span class="muted">—</span>`}</p></div>
     </div>
-    <textarea data-note="${q.id}-${i}" placeholder="${a.you ? "在这里说一段或写一段，比如当时具体怎么做的" : "补一句就行"}">${esc(S.notes[q.id + "-" + i] || "")}</textarea>
+    <textarea data-note="${q.id}-${i}" placeholder="${a.you ? "说一段或写一段" : "补一句"}">${esc(S.notes[q.id + "-" + i] || "")}</textarea>
   </article>`).join("")}
-  <section class="card flat">
-    <div class="between">
-      <p class="small muted">知乎开放接口没有发布功能，最后一步在知乎里完成。</p>
-      <div class="row"><button class="btn plain" data-action="copyoutline">复制提纲和笔记</button><a class="btn primary" href="${q.url}" target="_blank" rel="noopener">去知乎写回答</a></div>
-    </div>
-  </section>
+  <div class="row end">
+      <div class="row"><button class="btn plain" data-action="copyoutline">复制提纲</button><a class="btn primary" href="${q.url}" target="_blank" rel="noopener">去知乎写回答</a></div>
+  </div>
   <div class="row" style="justify-content:center"><button class="linkbtn" data-action="goto" data-step="5">← 换一道题</button></div>`;
 }
 
 const ASIDE = {
   1: { t: "这一步读了什么", rows: [["读取", "创作列表的标题和摘要、收藏夹、关注的人。用知乎登录授权，只读。"], ["拿不到", "最近看了什么、点赞过什么。知乎开放接口不提供，所以“最近在忙什么”交给第 3 步。"], ["本页", "演示账号，画像数字和领域是虚构的。"]] },
-  2: { t: "为什么要连你的 AI", rows: [["原因", "你最近踩的坑、刚改的做法，都在你和 AI 的对话里，知乎上看不到。"], ["怎么连", "Claude、ChatGPT 加连接器；Claude Code、Codex 装插件或技能；其他 AI 用提示词。"], ["限制", "我们的网页不能主动去读你的 AI。每次都是你在 AI 里说一句，由它读、整理、发过来。"], ["状态", "连接器地址还没上线，安装方式为示意。"]] },
+  2: { t: "为什么要连你的 AI", rows: [["原因", "你最近踩的坑、刚改的做法，都在你和 AI 的对话里，知乎上看不到。"], ["怎么连", "Claude、ChatGPT 加连接器；Claude Code、Codex 装插件或技能；其他 AI 用提示词。"], ["限制", "我们的网页不能主动去读你的 AI。每次都是你在 AI 里说一句，由它读、整理、发过来。"], ["条件", "ChatGPT 加自定义连接器要付费版并打开开发者模式（待实测）。"], ["状态", "连接器地址还没上线，安装方式为示意。"]] },
   3: { t: "第一次取背景：广而浅", rows: [["只要", "每件事一两句摘要，加出处（对话标题和日期）。"], ["不要", "对话原文、代码、文件内容。"], ["规则", "只取你自己的话和决定；只要在做的事，不要在学的知识；做到一半、失败的也要。"], ["本页", "经验卡和出处是虚构的。"]] },
   4: { t: "配对用到的接口", rows: [["知乎", "搜索为主（每天 5000 次）；问题推荐为辅（每天 100 次）；回答摘要只拉排序靠前的题。"], ["我们的模型", "把经验换成读者问法、判断现有回答缺什么。这一版用提前算好的结果。"], ["本页", "问法是 11 月 29 日实际用过的搜索词；次数和过滤数为示意。"]] },
   5: { t: "这些题怎么来的", rows: [["真实", "问题、提出时间、回答摘要、评论原话：11 月 29 日经知乎开放接口取得。"], ["虚构", "“为什么是你”一栏和出处，来自虚构的经验卡。"], ["排序", "门槛：对得上你的一段真经历。打分：缺口 40%、有人在问 30%、时效 20%、你的经历 10%，再按你写回答的目的加分。"]] },
@@ -757,11 +716,7 @@ function vAside() {
   const a = ASIDE[S.step];
   return `
   <div class="aside-card"><h4>${a.t}</h4><dl>${a.rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl></div>
-  <div class="aside-card"><h4>六步在做什么</h4><dl>
-    <div><dt>1–2 · 认识你</dt><dd>知乎粗看你写什么，再连上你自己的 AI。</dd></div>
-    <div><dt>3–5 · 找题</dt><dd>你的 AI 整理经验，我们在知乎配题、排序，你来选。</dd></div>
-    <div><dt>6 · 开始写</dt><dd>你的 AI 补细节，我们配上读者的追问，你来写。</dd></div>
-  </dl></div>`;
+`;
 }
 
 /* ---------- 交互 ---------- */

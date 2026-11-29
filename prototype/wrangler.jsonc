@@ -1,0 +1,8 @@
+// Cloudflare 部署配置：把本文件夹作为静态站点发布到 zhihu.tanghao.space。
+// 在本文件夹运行 `npx wrangler deploy`（需先 `npx wrangler login`）。
+{
+  "name": "zhihu-demo",
+  "compatibility_date": "2025-06-01",
+  "assets": { "directory": "." },
+  "routes": [{ "pattern": "zhihu.tanghao.space", "custom_domain": true }]
+}

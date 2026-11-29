@@ -20,3 +20,14 @@
 **还没做的**：这一版不调大模型，配对结果是提前写好的；连接器地址 `zhihu.tanghao.space/mcp` 还没上线，安装命令为示意；"在 Claude / ChatGPT 中打开"的预填链接还要实测。
 
 **第三方素材**：无外部库、字体和图片，配色参考知乎的视觉风格。
+
+## 部署
+
+部署到 Cloudflare（域名 tanghao.space 由 Cloudflare 管理）。在本文件夹运行：
+
+```sh
+npx wrangler login    # 第一次需要，在浏览器里授权
+npx wrangler deploy   # 发布到 https://zhihu.tanghao.space
+```
+
+`wrangler.jsonc` 把本文件夹作为静态站点发布，并绑定自定义域名；`.assetsignore` 排除配置和说明文件。
