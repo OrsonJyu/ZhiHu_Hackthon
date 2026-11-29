@@ -1,0 +1,815 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>经验选题</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+:root {
+  --bg: #f6f6f6; --card: #ffffff; --sunk: #f8f9fa; --ink: #121212; --ink-2: #444a55; --muted: #8590a6;
+  --line: #ebebeb; --line-2: #dfe3ea; --blue: #1772f6; --blue-ink: #175199; --blue-soft: #ebf3fe; --blue-line: #c9dcfb;
+  --green: #00965e; --green-soft: #e7f6ef; --amber: #b86e00; --amber-soft: #fdf3e2; --violet: #6b4fd8; --violet-soft: #f0ecfd;
+  --red: #e0362c; --shadow: 0 1px 2px rgba(18,18,18,.04), 0 4px 16px rgba(18,18,18,.05); --on-blue: #ffffff;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121212; --card: #1b1c1f; --sunk: #222327; --ink: #e8e8e8; --ink-2: #c3c7cf; --muted: #8a93a6;
+  --line: #2b2d32; --line-2: #34373d; --blue: #3d8bff; --blue-ink: #79acff; --blue-soft: rgba(61,139,255,.14); --blue-line: rgba(61,139,255,.35);
+  --green: #3ccf91; --green-soft: rgba(60,207,145,.13); --amber: #f0b453; --amber-soft: rgba(240,180,83,.13); --violet: #a995ff; --violet-soft: rgba(169,149,255,.14);
+  --red: #ff6b60; --shadow: 0 1px 2px rgba(0,0,0,.3), 0 6px 20px rgba(0,0,0,.25); --on-blue: #ffffff; color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --bg: #121212; --card: #1b1c1f; --sunk: #222327; --ink: #e8e8e8; --ink-2: #c3c7cf; --muted: #8a93a6;
+  --line: #2b2d32; --line-2: #34373d; --blue: #3d8bff; --blue-ink: #79acff; --blue-soft: rgba(61,139,255,.14); --blue-line: rgba(61,139,255,.35);
+  --green: #3ccf91; --green-soft: rgba(60,207,145,.13); --amber: #f0b453; --amber-soft: rgba(240,180,83,.13); --violet: #a995ff; --violet-soft: rgba(169,149,255,.14);
+  --red: #ff6b60; --shadow: 0 1px 2px rgba(0,0,0,.3), 0 6px 20px rgba(0,0,0,.25); --on-blue: #ffffff; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.7 -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+a { color: var(--blue-ink); text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1, h2, h3 { text-wrap: balance; margin: 0; }
+p { margin: 0; text-wrap: pretty; }
+button { font: inherit; }
+code, .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 13px; }
+
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--card); }
+.topbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 9; background: var(--card); border-bottom: 1px solid var(--line); }
+.wrap { max-width: 1080px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.topbar .wrap { display: flex; align-items: center; gap: 12px; height: 56px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 16px; color: var(--ink); }
+.mark { width: 30px; height: 30px; border-radius: 8px; background: var(--blue); display: grid; place-items: center; }
+.mark svg { width: 18px; height: 18px; }
+.pill { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; line-height: 20px; padding: 0 8px; border-radius: 999px; background: var(--sunk); color: var(--muted); font-weight: 500; white-space: nowrap; }
+.topbar .spacer { flex: 1; }
+.linkbtn { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 13px; padding: 6px 4px; }
+.linkbtn:hover { color: var(--blue); }
+
+.stepper { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0; padding-block: 14px; }
+.step { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); background: none; border: 0; padding: 0; cursor: default; text-align: left; min-width: 0; }
+.step .n { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 600; border: 1.5px solid var(--line-2); color: var(--muted); background: var(--card); }
+.step .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.step::after { content: ""; flex: 1; height: 1.5px; background: var(--line-2); margin-right: 8px; min-width: 8px; }
+.step:last-child::after { display: none; }
+.step.done { color: var(--ink-2); cursor: pointer; }
+.step.done .n { background: var(--blue); border-color: var(--blue); color: var(--on-blue); }
+.step.done::after { background: var(--blue); }
+.step.now { color: var(--ink); font-weight: 600; }
+.step.now .n { border-color: var(--blue); color: var(--blue); box-shadow: 0 0 0 4px var(--blue-soft); }
+.stepper-mobile { display: none; padding-block: 10px; font-size: 13px; color: var(--ink-2); }
+.bar { height: 3px; border-radius: 3px; background: var(--line); margin-top: 8px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--blue); border-radius: 3px; transition: width .3s; }
+
+.notice { background: var(--amber-soft); color: var(--ink-2); font-size: 13px; }
+.notice .wrap { padding-block: 8px; }
+.notice b { color: var(--amber); font-weight: 600; }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 288px; gap: 20px; padding-block: 20px 64px; align-items: start; }
+main { min-width: 0; display: grid; gap: 16px; }
+aside { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 72px); display: grid; gap: 12px; min-width: 0; }
+
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); padding: 20px 22px; min-width: 0; }
+.card.flat { box-shadow: none; }
+.eyebrow { font-size: 12px; letter-spacing: .04em; color: var(--muted); font-weight: 500; margin-bottom: 6px; }
+.h1 { font-size: 22px; line-height: 1.4; font-weight: 700; }
+.h2 { font-size: 17px; line-height: 1.5; font-weight: 600; }
+.lead { color: var(--ink-2); margin-top: 8px; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+.stack { display: grid; gap: 12px; }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.row.end { justify-content: flex-end; }
+.between { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+hr.sep { border: 0; border-top: 1px solid var(--line); margin: 16px 0; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; padding: 0 16px; border-radius: 6px; border: 1px solid transparent; cursor: pointer; font-size: 14px; font-weight: 500; white-space: nowrap; text-decoration: none !important; transition: background .15s, border-color .15s, color .15s; }
+.btn.primary { background: var(--blue); color: var(--on-blue); }
+.btn.primary:hover { filter: brightness(1.06); }
+.btn.primary:disabled { opacity: .45; cursor: not-allowed; }
+.btn.ghost { background: var(--blue-soft); color: var(--blue); }
+.btn.ghost:hover { border-color: var(--blue-line); }
+.btn.plain { background: var(--card); color: var(--ink-2); border-color: var(--line-2); }
+.btn.plain:hover { border-color: var(--muted); }
+.btn.lg { height: 42px; padding: 0 22px; font-size: 15px; }
+.btn.sm { height: 30px; padding: 0 12px; font-size: 13px; }
+
+.chip { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 999px; background: var(--blue-soft); color: var(--blue); font-size: 13px; font-weight: 500; }
+.chip button { background: none; border: 0; color: inherit; opacity: .6; cursor: pointer; padding: 0; font-size: 15px; line-height: 1; }
+.chip button:hover { opacity: 1; }
+.chip-input { height: 30px; border-radius: 999px; border: 1px dashed var(--line-2); background: transparent; color: var(--ink); padding: 0 12px; font: inherit; font-size: 13px; width: 120px; }
+.chip-input:focus { outline: none; border-color: var(--blue); }
+.tag { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 4px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+.tag.blue { background: var(--blue-soft); color: var(--blue); }
+.tag.green { background: var(--green-soft); color: var(--green); }
+.tag.amber { background: var(--amber-soft); color: var(--amber); }
+.tag.violet { background: var(--violet-soft); color: var(--violet); }
+.tag.gray { background: var(--sunk); color: var(--muted); }
+
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
+.stat { background: var(--sunk); border-radius: 8px; padding: 12px 14px; }
+.stat b { display: block; font-size: 20px; font-weight: 700; }
+.stat span { font-size: 12px; color: var(--muted); }
+
+.options { display: grid; gap: 8px; }
+.option { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--line-2); border-radius: 8px; padding: 12px 14px; cursor: pointer; background: var(--card); text-align: left; color: inherit; width: 100%; }
+.option:hover { border-color: var(--blue-line); }
+.option.on { border-color: var(--blue); background: var(--blue-soft); }
+.option .dot { flex: none; width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--line-2); margin-top: 4px; background: var(--card); }
+.option.on .dot { border: 5px solid var(--blue); }
+.option b { font-weight: 600; }
+
+.tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.tool { display: flex; gap: 12px; align-items: center; border: 1px solid var(--line-2); border-radius: 10px; padding: 14px; cursor: pointer; background: var(--card); text-align: left; color: inherit; min-width: 0; }
+.tool:hover { border-color: var(--blue-line); }
+.tool.on { border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-soft); }
+.tool .ico { flex: none; width: 36px; height: 36px; border-radius: 8px; display: grid; place-items: center; font-weight: 700; font-size: 14px; color: var(--on-blue); }
+.tool .ico.a { background: #c96442; } .tool .ico.b { background: #10a37f; } .tool .ico.c { background: #3a3a3a; } .tool .ico.d { background: #2b5fd9; }
+.tool b { display: block; font-weight: 600; font-size: 14px; }
+.tool span { font-size: 12px; color: var(--muted); }
+
+.howto { counter-reset: s; display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.howto li { counter-increment: s; display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; }
+.howto li::before { content: counter(s); width: 22px; height: 22px; border-radius: 50%; background: var(--sunk); color: var(--ink-2); font-size: 12px; font-weight: 600; display: grid; place-items: center; margin-top: 2px; }
+.copybox { display: flex; align-items: center; gap: 8px; background: var(--sunk); border: 1px solid var(--line); border-radius: 6px; padding: 6px 6px 6px 12px; margin-top: 6px; min-width: 0; }
+.copybox code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; color: var(--ink); }
+
+.say { border: 1px solid var(--blue-line); background: var(--blue-soft); border-radius: 10px; padding: 16px 18px; }
+.say q { display: block; font-size: 17px; font-weight: 600; color: var(--ink); quotes: "“" "”"; margin: 4px 0 12px; }
+.waiting { display: flex; align-items: center; gap: 10px; color: var(--ink-2); font-size: 14px; padding: 14px 0 2px; }
+.pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--blue); animation: pulse 1.4s ease-in-out infinite; flex: none; }
+@keyframes pulse { 0%, 100% { opacity: .25; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.15); } }
+
+.exp { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px 14px 18px; position: relative; background: var(--card); }
+.exp::before { content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px; border-radius: 0 3px 3px 0; background: var(--line-2); }
+.exp.c-done::before { background: var(--green); } .exp.c-half::before { background: var(--amber); } .exp.c-open::before { background: var(--violet); }
+.exp.off { opacity: .5; }
+.exp.off .exp-body { display: none; }
+.exp-head { display: flex; gap: 10px; align-items: flex-start; }
+.exp-head h3 { font-size: 15px; font-weight: 600; flex: 1; min-width: 0; }
+.exp-body { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 4px 12px; margin-top: 10px; font-size: 14px; }
+.exp-body dt { color: var(--muted); font-size: 13px; }
+.exp-body dd { margin: 0; color: var(--ink-2); }
+.exp-foot { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; font-size: 12px; color: var(--muted); }
+.switch { flex: none; position: relative; width: 36px; height: 20px; border-radius: 999px; background: var(--line-2); border: 0; cursor: pointer; padding: 0; transition: background .15s; }
+.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+.switch.on { background: var(--blue); }
+.switch.on::after { transform: translateX(16px); }
+
+.pipeline { display: grid; gap: 0; margin: 6px 0 0; padding: 0; list-style: none; }
+.pipeline li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; padding: 10px 0; border-bottom: 1px dashed var(--line); opacity: .35; transition: opacity .3s; }
+.pipeline li:last-child { border-bottom: 0; }
+.pipeline li.on { opacity: 1; }
+.pipeline .s { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--line-2); margin-top: 3px; display: grid; place-items: center; }
+.pipeline li.on .s { background: var(--green); border-color: var(--green); }
+.pipeline li.on .s::after { content: ""; width: 8px; height: 4px; border-left: 2px solid #fff; border-bottom: 2px solid #fff; transform: rotate(-45deg) translate(1px, -1px); }
+.pipeline li.run .s { border-color: var(--blue); border-top-color: transparent; animation: spin .8s linear infinite; background: none; }
+.pipeline li.run .s::after { display: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.qchips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.qchip { font-size: 12px; padding: 2px 8px; border-radius: 4px; background: var(--sunk); color: var(--ink-2); }
+.qchip i { font-style: normal; color: var(--muted); margin-right: 4px; }
+
+.tabs { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding: 0 4px; }
+.tabbtn { background: none; border: 0; border-bottom: 2px solid transparent; padding: 10px 10px; color: var(--ink-2); cursor: pointer; font-size: 14px; margin-bottom: -1px; }
+.tabbtn.on { color: var(--ink); font-weight: 600; border-bottom-color: var(--blue); }
+.tabbtn small { color: var(--muted); font-weight: 400; margin-left: 2px; }
+
+.qcard { padding: 20px 22px; }
+.qcard .rank { font-size: 12px; color: var(--muted); font-weight: 500; }
+.qtitle { font-size: 18px; line-height: 1.5; font-weight: 600; color: var(--ink); margin-top: 4px; display: block; }
+.qtitle:hover { color: var(--blue-ink); text-decoration: none; }
+.qmeta { display: flex; gap: 6px 12px; flex-wrap: wrap; align-items: center; margin-top: 8px; font-size: 13px; color: var(--muted); }
+.facts { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 10px 14px; margin-top: 14px; font-size: 14px; }
+.facts dt { color: var(--muted); font-size: 13px; padding-top: 1px; }
+.facts dd { margin: 0; color: var(--ink-2); min-width: 0; }
+.facts dd.you { color: var(--ink); }
+.quote { margin: 8px 0 0; padding: 2px 0 2px 12px; border-left: 3px solid var(--line-2); color: var(--ink-2); font-size: 13.5px; }
+.quote cite { display: block; font-style: normal; color: var(--muted); font-size: 12px; margin-top: 2px; }
+.encourage { display: flex; gap: 8px; align-items: flex-start; background: var(--violet-soft); color: var(--ink-2); border-radius: 8px; padding: 10px 12px; margin-top: 14px; font-size: 13.5px; }
+.encourage b { color: var(--violet); font-weight: 600; flex: none; }
+.related { margin-top: 12px; font-size: 13px; color: var(--muted); }
+.related a { display: block; margin-top: 2px; }
+.meters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 16px; }
+.meter { background: var(--sunk); border-radius: 6px; padding: 8px 10px; min-width: 0; }
+.meter span { display: block; font-size: 12px; color: var(--muted); }
+.meter .pips { display: flex; gap: 3px; margin-top: 4px; }
+.meter .pips i { flex: 1; height: 4px; border-radius: 2px; background: var(--line-2); }
+.meter .pips i.on { background: var(--blue); }
+.meter.soft .pips i.on { background: var(--muted); }
+.qactions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+.qcard.dismissed { padding: 14px 22px; }
+
+.angle { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--card); }
+.angle-head { display: flex; gap: 10px; align-items: baseline; padding: 14px 16px; border-bottom: 1px solid var(--line); background: var(--sunk); }
+.angle-head .no { font-weight: 700; color: var(--blue); font-size: 14px; }
+.angle-head h3 { font-size: 15px; font-weight: 600; }
+.angle-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.angle-grid > div { padding: 12px 16px; min-width: 0; }
+.angle-grid > div + div { border-left: 1px solid var(--line); }
+.angle-grid .lbl { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.angle-grid p { font-size: 14px; color: var(--ink-2); }
+.ask { color: var(--amber); font-weight: 500; }
+.angle textarea { display: block; width: 100%; border: 0; border-top: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-size: 14px; padding: 12px 16px; resize: vertical; min-height: 72px; }
+.angle textarea:focus { outline: 2px solid var(--blue-line); outline-offset: -2px; }
+.checklist { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 14px; color: var(--ink-2); }
+.checklist li { display: flex; gap: 8px; }
+.checklist li::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--blue); margin-top: 9px; }
+
+.aside-card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+.aside-card h4 { margin: 0 0 10px; font-size: 13px; font-weight: 600; color: var(--ink); display: flex; align-items: center; gap: 6px; }
+.aside-card dl { margin: 0; display: grid; gap: 10px; }
+.aside-card dt { font-size: 12px; color: var(--muted); }
+.aside-card dd { margin: 2px 0 0; font-size: 13px; color: var(--ink-2); line-height: 1.6; }
+.legend { display: grid; gap: 6px; font-size: 12px; color: var(--ink-2); }
+.legend span { display: flex; align-items: center; gap: 6px; }
+.legend i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+details.aside-more summary { cursor: pointer; font-size: 13px; color: var(--ink-2); }
+
+textarea.paste { width: 100%; min-height: 120px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--sunk); color: var(--ink); font-family: ui-monospace, Menlo, monospace; font-size: 12px; padding: 10px; }
+.toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%) translateY(20px); background: var(--ink); color: var(--bg); padding: 8px 16px; border-radius: 999px; font-size: 13px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 20; }
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.hero-points { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 18px; }
+.hero-points div { background: var(--sunk); border-radius: 8px; padding: 12px; font-size: 13px; color: var(--ink-2); }
+.hero-points b { display: block; color: var(--ink); font-size: 14px; margin-bottom: 2px; }
+.zh-btn svg { width: 16px; height: 16px; }
+.fade { animation: fade .25s ease; }
+@keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  aside { position: static; }
+}
+@media (max-width: 720px) {
+  .stepper { display: none; }
+  .stepper-mobile { display: block; }
+  .card, .qcard { padding: 16px; }
+  .tools, .hero-points, .stats { grid-template-columns: minmax(0, 1fr); }
+  .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .meters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .facts { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .facts dd { margin-bottom: 8px; }
+  .angle-grid { grid-template-columns: minmax(0, 1fr); }
+  .angle-grid > div + div { border-left: 0; border-top: 1px solid var(--line); }
+  .exp-body { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .exp-body dd { margin-bottom: 6px; }
+  .h1 { font-size: 20px; }
+  .topbar .pill.demo { display: none; }
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <div class="brand">
+      <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14v10H10l-4 4v-4H5z"/><path d="M9 9.5h6M9 12h3.5"/></svg></span>
+      经验选题 <span class="pill">暂名</span>
+    </div>
+    <span class="spacer"></span>
+    <span class="pill demo">演示版</span>
+    <button class="linkbtn" data-action="reset">重新开始</button>
+  </div>
+  <div class="wrap"><nav class="stepper" id="stepper" aria-label="步骤"></nav><div class="stepper-mobile" id="stepper-m"></div></div>
+</header>
+<div class="notice"><div class="wrap"><b>演示数据</b>：知乎上的问题、回答摘要和评论原话，是 11 月 29 日经知乎开放接口取得的真实内容；作者画像和经验卡是虚构的。</div></div>
+
+<div class="wrap layout">
+  <main id="main"></main>
+  <aside id="aside"></aside>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ---------- 演示数据 ---------- */
+// 知乎问题、回答摘要和评论原话：2026-11-29 经知乎开放接口取得（只用摘要，不含答主信息）。
+// 作者画像、经验卡、对话出处：虚构。
+const CONNECTOR_URL = "https://zhihu.tanghao.space/mcp";
+
+const STEPS = ["登录知乎", "连接 AI", "确认经验", "配对", "选题", "整理角度"];
+
+const PROFILE = { answers: 12, articles: 3, collections: 4, following: 86, tags: ["后端开发", "AI 编程", "技术管理"] };
+
+const GOALS = [
+  { id: "peer", title: "在同行里积累影响力", desc: "同行问的题排前面" },
+  { id: "client", title: "接咨询、找客户", desc: "服务对象（老板、业务方）问的题排前面" },
+  { id: "newbie", title: "带新人、做培训", desc: "想入行、刚入行的人问的题排前面" },
+];
+
+const TOOLS = {
+  claude: { name: "Claude", sub: "网页和 App", ico: "a", letter: "C", kind: "app", open: "在 Claude 中打开",
+    openUrl: q => "https://claude.ai/new?q=" + encodeURIComponent(q) },
+  chatgpt: { name: "ChatGPT", sub: "网页和 App", ico: "b", letter: "G", kind: "app", open: "在 ChatGPT 中打开",
+    openUrl: q => "https://chatgpt.com/?q=" + encodeURIComponent(q) },
+  claudecode: { name: "Claude Code", sub: "命令行编程助手", ico: "c", letter: "&gt;_", kind: "cli", cmd: "/zhihu-topics" },
+  codex: { name: "Codex", sub: "命令行编程助手", ico: "d", letter: "&gt;_", kind: "cli", cmd: "$zhihu-topics" },
+};
+
+const EXPERIENCES = [
+  { id: "e1", c: "done", title: "AI 写代码后，代码审查排队一周",
+    situation: "6 人小组都用上 AI 编程助手后，提交量翻倍，单个 PR 从两百行涨到五六百行，审查排队一周。",
+    change: "以前逐行审；11 月起只审测试和接口改动。",
+    practice: "先让 AI 写测试，人只看测试和接口；“禁止跨层调用”写成 lint 规则，不靠人盯。",
+    rejected: "AI 建议全部交给 AI 审，你否了：出了事说不清是谁批的。",
+    outcome: "排队从一周降到两天（你在对话里自述）。",
+    seen: 4, sources: ["11 月 12 日 · 审查排队太久", "11 月 18 日 · 审查流程调整"] },
+  { id: "e2", c: "half", title: "新服务选型，没用 AI 推荐的新框架",
+    situation: "新建一个对账服务，AI 推荐了一个较新的框架。",
+    change: "以前选型看性能和社区；这次多看了一条：AI 对它熟不熟。",
+    practice: "选了团队和 AI 都熟的老框架，生成的代码一次跑通的多，出了问题也好查。",
+    rejected: "新框架：AI 生成的代码常混进旧版本写法，排查比写还慢。",
+    outcome: "刚上线两周，结果还没出来。",
+    seen: 2, sources: ["11 月 21 日 · 对账服务选型"] },
+  { id: "e3", c: "done", title: "用 AI 重构老模块，第一次回滚了",
+    situation: "让 AI 一次重构整个订单模块，测试没覆盖到的分支出了问题。",
+    change: "",
+    practice: "第二次先补测试，再一次只让 AI 改一个文件，每改一次跑一遍测试。",
+    rejected: "AI 建议一次改完再统一测，你否了。",
+    outcome: "第一次上线后回滚；第二次没出事，多花了三天。",
+    seen: 3, sources: ["11 月 8 日 · 订单模块重构", "11 月 15 日 · 回滚复盘"] },
+  { id: "e4", c: "open", title: "组里新人代码全靠 AI 写，怎么带",
+    situation: "两个应届生的代码基本都让 AI 写，出了问题说不清原因。",
+    change: "以前新人靠写小功能练手，现在这一步被 AI 跳过了。",
+    practice: "正在试：提交前先口头讲一遍思路，讲不清就先不提。",
+    rejected: "",
+    outcome: "还在试，没有结论。",
+    seen: 2, sources: ["11 月 25 日 · 新人代码问题"] },
+];
+
+const CONF = { done: { label: "有结果", cls: "green" }, half: { label: "做到一半", cls: "amber" }, open: { label: "还在摸索", cls: "violet" } };
+const READER = { peer: "同行在问", client: "服务对象在问", newbie: "想入行的人在问" };
+
+const QUERIES = [
+  { r: "同行", t: "AI 写代码 Code Review" }, { r: "同行", t: "代码审查 变慢" }, { r: "同行", t: "技术选型 怎么选" },
+  { r: "同行", t: "重构 老代码" }, { r: "同行", t: "技术债 怎么处理" }, { r: "同行", t: "带团队 技术管理" },
+  { r: "服务对象", t: "团队用了 AI 编程 交付质量" }, { r: "服务对象", t: "外包 代码 质量 怎么验收" }, { r: "服务对象", t: "AI 编程 能不能少招人" },
+  { r: "想入行的人", t: "新人 程序员 成长" }, { r: "想入行的人", t: "AI 时代 还要学编程吗" }, { r: "想入行的人", t: "应届生 后端 怎么入门" },
+];
+
+const QUESTIONS = [
+  { id: "review", exp: "e1", reader: "peer",
+    title: "为什么团队引入 AI 编程助手后，代码审查反而变慢了？",
+    url: "https://www.zhihu.com/question/2081315796362474610", created: "2026 年 9 月提出", sampled: 26,
+    gap: "抽看的 26 条回答里，多数在讲原因：瓶颈搬家、引用行业报告、打比方。讲自己团队的只有 3 条左右，几乎没人讲改了流程以后排队变了多少。",
+    quote: { text: "你说“一天变两天”，我想先拆开看看：这两天有多少是在读代码，有多少是在等人。", cite: "这道题下的一条回答" },
+    why: "你 11 月把审查改成只看测试和接口，排队从一周降到两天。这正是现有回答缺的“改了之后怎样”。",
+    related: [
+      { t: "AI 写代码太快，Review 不过来，要不要违背祖训放弃 Review？", u: "https://www.zhihu.com/question/2094239068095602796", d: "2026 年 10 月" },
+      { t: "AI写代码，你还在自己review吗，如何保证正确性？", u: "https://www.zhihu.com/question/2075991494582875755", d: "2026 年 8 月" },
+    ],
+    s: { gap: 3, fresh: 3, demand: 3, ground: 3 },
+    say: "继续写知乎那道“代码审查变慢”的题",
+    fetched: "回看了 11 月 12 日、11 月 18 日两段对话，和 1 个文件（审查规范.md）的摘要。没有发送代码。",
+    angles: [
+      { h: "为什么我们组的审查会变慢", you: "6 人小组，提交量翻倍，单个 PR 从两百行涨到五六百行，排队一周。", reader: "“这两天有多少是在读代码，有多少是在等人。”", src: "这道题下的一条回答" },
+      { h: "我们改了什么", you: "人只审测试和接口改动；“禁止跨层调用”写成 lint 规则。", reader: "“把「禁止跨层调用」写成 lint rule 比写在 AGENTS.md 里管用得多——agent 会绕过文档，但绕不过报错。”", src: "相近内容下的评论" },
+      { h: "为什么没全交给 AI 审", you: "出了事说不清是谁批的。", reader: "“会批 diff 不代表你会审，人还得盯住该不该合、出事谁背锅。”", src: "相近内容下的评论" },
+      { h: "还没解决的", you: null, ask: "这里要你补一句：现在还卡在哪？比如跨团队的改动怎么审。", reader: "", src: "" },
+    ] },
+  { id: "select", exp: "e2", reader: "peer",
+    title: "为什么很多程序员在工作中越来越倾向于“保守技术选型”？",
+    url: "https://www.zhihu.com/question/1999554244387304361", created: "2026 年 1 月提出", sampled: 16,
+    gap: "抽看的 16 条回答多在讲道理：“Boring is good”、风险控制、最佳实践。讲自己经历的只有 1 条。有一条提到了新变化，但只有一句，没展开。",
+    quote: { text: "当年选成熟技术是为了可控稳定。现在选成熟技术是为了AI在这个语言上的表现~。", cite: "这道题下的一条回答" },
+    why: "你选型时多看了一条“AI 对它熟不熟”，正好是那条没展开的新变化。",
+    encourage: "结果还没出也能写。讲清楚你为什么这么选、打算看哪些指标，读者就用得上。",
+    related: [],
+    s: { gap: 3, fresh: 2, demand: 2, ground: 2 },
+    say: "继续写知乎那道“保守技术选型”的题",
+    fetched: "回看了 11 月 21 日的对话，和 1 个文件（选型对比.md）的摘要。没有发送代码。",
+    angles: [
+      { h: "以前怎么选，这次多看了哪一条", you: "以前看性能和社区，这次多看了“AI 对它熟不熟”。", reader: "“现在选成熟技术是为了AI在这个语言上的表现~。”", src: "这道题下的一条回答" },
+      { h: "为什么没用 AI 推荐的新框架", you: "AI 生成的代码常混进旧版本写法，排查比写还慢。", reader: "“很多看似保守的策略是验证以后的最优解，新技术需要试点验证以后再推广”", src: "这道题下的评论" },
+      { h: "上线两周，能说的和还不能说的", you: null, ask: "这里要你补一句：你打算看哪些指标来判断选对了？", reader: "", src: "" },
+    ] },
+  { id: "newbie", exp: "e4", reader: "newbie",
+    title: "如果从入行第一天起就有 AI 帮忙写代码，程序员该怎么成长？",
+    url: "https://www.zhihu.com/question/2094233983907094709", created: "2026 年 10 月提出", sampled: 3,
+    gap: "搜到的回答多是答主讲自己怎么学。评论里有人在问“新人怎么培养”，但带新人的人怎么做，几乎没人讲。",
+    quote: { text: "老手才能问出合适的问题，新手都不知道该问什么问题。", cite: "这道题下一条回答的评论" },
+    why: "你正在试“提交前先讲一遍思路”。带新人的一线做法，正是这道题缺的。",
+    encourage: "还在摸索也值得写。读者想知道同行正在怎么试，不一定要一个标准答案。",
+    related: [
+      { t: "AI正在拿走初级程序员的“练级场”，新人还怎么熬成高手？", u: "https://www.zhihu.com/question/2032939979454859157", d: "2026 年 4 月" },
+    ],
+    s: { gap: 3, fresh: 3, demand: 2, ground: 1 },
+    say: "继续写知乎那道“新人怎么成长”的题",
+    fetched: "回看了 11 月 25 日的对话摘要。没有发送代码，也没有新人的名字。",
+    angles: [
+      { h: "组里新人现在是怎么写代码的", you: "两个应届生，代码基本都让 AI 写，出了问题说不清原因。", reader: "“老手才能问出合适的问题，新手都不知道该问什么问题。”", src: "这道题下的评论" },
+      { h: "我正在试的办法", you: "提交前先口头讲一遍思路，讲不清就先不提。", reader: "“新人需要的“练级场”，应当包含亲自判断、尝试、纠错和复盘的机会。”", src: "相近问题下的一条回答" },
+      { h: "还没想明白的", you: null, ask: "这里要你补一句：试了之后，哪里还不对劲？", reader: "“等5年就知道如何培养新人了”", src: "这道题下的评论" },
+    ] },
+  { id: "refactor", exp: "e3", reader: "peer",
+    title: "用 Claude Code 写代码，总是改出新bug、测试也出问题，怎么办？",
+    url: "https://www.zhihu.com/question/1997281495581206278", created: "2026 年 1 月提出", sampled: 0,
+    gap: "这道题的回答摘要这一版还没拉取（只拉排序靠前的几道）。题目本身问的就是“改出新 bug 怎么办”，你的回滚经历对得上。",
+    quote: null,
+    why: "你第一次重构回滚过，第二次改成先补测试、一次只改一个文件。失败过再改好的经历，读者最想看。",
+    related: [],
+    s: { gap: 2, fresh: 2, demand: 2, ground: 3 },
+    say: "继续写知乎那道“AI 改出新 bug”的题",
+    fetched: "回看了 11 月 8 日、11 月 15 日两段对话的摘要。没有发送代码。",
+    angles: [
+      { h: "第一次为什么回滚", you: "让 AI 一次改了整个订单模块，测试没覆盖到的分支出了问题。", reader: "题目原话：“总是改出新bug、测试也出问题”", src: "" },
+      { h: "第二次怎么改的", you: "先补测试，再一次只让 AI 改一个文件，每改一次跑一遍测试。", reader: "“你们是使用的 BDD 吗？”", src: "相近文章下的评论" },
+      { h: "多花的三天值不值", you: null, ask: "这里要你补一句：多花三天换来了什么？", reader: "", src: "" },
+    ] },
+];
+
+/* ---------- 状态 ---------- */
+const initial = () => ({ step: 1, reached: 1, logged: false, tags: PROFILE.tags.slice(), goal: "peer", tool: null, setupDone: false,
+  cardIn: false, keep: { e1: true, e2: true, e3: true, e4: true }, matchDone: false, filter: "all", more: false, dismissed: [],
+  chosen: null, deepIn: false, notes: {}, paste: false });
+let S = load() || initial();
+let matchTimer = null;
+
+function load() { try { const v = JSON.parse(localStorage.getItem("jxt-demo") || "null"); return v && v.step ? v : null; } catch (e) { return null; } }
+function save() { try { localStorage.setItem("jxt-demo", JSON.stringify(S)); } catch (e) {} }
+function set(patch) { Object.assign(S, patch); if (S.step > S.reached) S.reached = S.step; save(); render(); }
+function go(step) { set({ step }); window.scrollTo({ top: 0, behavior: "smooth" }); }
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const expById = id => EXPERIENCES.find(e => e.id === id);
+const qById = id => QUESTIONS.find(q => q.id === id);
+const tool = () => TOOLS[S.tool] || TOOLS.claude;
+
+/* 排序：门槛是对得上一段保留的真经历；打分更看重“这道题需要被回答”，作者有没有结果只占小头 */
+function ranked() {
+  const w = { gap: .4, demand: .3, fresh: .2, ground: .1 };
+  return QUESTIONS.filter(q => S.keep[q.exp])
+    .map(q => ({ q, score: Object.keys(w).reduce((a, k) => a + w[k] * q.s[k], 0) + (q.reader === S.goal ? .5 : 0) }))
+    .sort((a, b) => b.score - a.score).map(x => x.q);
+}
+
+/* ---------- 渲染 ---------- */
+function render() {
+  document.getElementById("stepper").innerHTML = STEPS.map((t, i) => {
+    const n = i + 1, cls = n === S.step ? "now" : n <= S.reached ? "done" : "";
+    return `<button class="step ${cls}" ${n <= S.reached && n !== S.step ? `data-action="goto" data-step="${n}"` : "disabled"} aria-current="${n === S.step ? "step" : "false"}"><span class="n">${n}</span><span class="t">${t}</span></button>`;
+  }).join("");
+  document.getElementById("stepper-m").innerHTML = `第 ${S.step} 步，共 6 步 · <b>${STEPS[S.step - 1]}</b><div class="bar"><i style="width:${S.step / 6 * 100}%"></i></div>`;
+  const views = [vLogin, vConnect, vCard, vMatch, vPick, vAngles];
+  const main = document.getElementById("main");
+  main.innerHTML = views[S.step - 1]();
+  main.classList.remove("fade"); void main.offsetWidth; main.classList.add("fade");
+  document.getElementById("aside").innerHTML = vAside();
+  if (S.step === 4) runMatch();
+}
+
+function vLogin() {
+  if (!S.logged) return `
+  <section class="card">
+    <div class="eyebrow">给有一线经验的知乎答主</div>
+    <h1 class="h1">从你最近做过的事里，找到读者正在问、还没人答好的题</h1>
+    <p class="lead">我们先看你在知乎写过什么，再请你自己的 AI 看看你最近在忙什么，配出几道你能答的题。选好题后，帮你把细节和角度理出来，正文由你来写。</p>
+    <div class="hero-points">
+      <div><b>不必完美</b>做到一半的、失败过的、还在摸索的，都有人想看。</div>
+      <div><b>你的记录不出门</b>你的 AI 在本地整理，只把你确认过的摘要发给我们。</div>
+      <div><b>AI 不写正文</b>只给角度、你自己的细节和读者的追问。</div>
+    </div>
+    <hr class="sep">
+    <div class="between">
+      <p class="small muted">只读取：创作列表、收藏夹、关注的人。不发布、不点赞、不评论。</p>
+      <button class="btn primary lg zh-btn" data-action="login"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>用知乎账号登录</button>
+    </div>
+  </section>`;
+  return `
+  <section class="card">
+    <div class="eyebrow">第 1 步 · 初步画像</div>
+    <h2 class="h1">看起来你主要写这些，对吗？</h2>
+    <p class="lead">根据你在知乎的回答、收藏和关注猜的，可以改。它只用来定领域、避开你答过的题，不当作你的经历。</p>
+    <div class="stats">
+      <div class="stat"><b>${PROFILE.answers + PROFILE.articles}</b><span>篇回答和文章</span></div>
+      <div class="stat"><b>${PROFILE.collections}</b><span>个收藏夹</span></div>
+      <div class="stat"><b>${PROFILE.following}</b><span>个关注的人</span></div>
+    </div>
+    <div class="row" style="margin-top:16px">
+      ${S.tags.map((t, i) => `<span class="chip">${esc(t)}<button aria-label="删除 ${esc(t)}" data-action="rmtag" data-i="${i}">×</button></span>`).join("")}
+      <input class="chip-input" id="tagin" placeholder="+ 加一个领域" maxlength="12" data-enter="addtag">
+    </div>
+  </section>
+  <section class="card">
+    <h2 class="h2">你写回答，主要是为了？</h2>
+    <p class="small muted" style="margin-top:4px">会影响排序：谁问的题排前面。</p>
+    <div class="options" style="margin-top:12px">
+      ${GOALS.map(g => `<button class="option ${S.goal === g.id ? "on" : ""}" data-action="goal" data-id="${g.id}"><span class="dot"></span><span><b>${g.title}</b><br><span class="small muted">${g.desc}</span></span></button>`).join("")}
+    </div>
+    <div class="row end" style="margin-top:16px"><button class="btn primary" data-action="goto" data-step="2" ${S.tags.length ? "" : "disabled"}>对，下一步</button></div>
+  </section>`;
+}
+
+function vConnect() {
+  const t = S.tool && TOOLS[S.tool];
+  let detail = "";
+  if (S.paste) detail = vPaste();
+  else if (t && t.kind === "app") detail = `
+    <section class="card fade">
+      <h2 class="h2">在 ${t.name} 里加一次连接器</h2>
+      <p class="small muted" style="margin-top:4px">只用设置一次。以后每次在 ${t.name} 里说一句话就行。</p>
+      <ol class="howto" style="margin-top:14px">
+        <li><div>打开 ${t.name} 的<b>设置 → 连接器</b>，选择<b>添加自定义连接器</b>${S.tool === "chatgpt" ? `<div class="small muted">ChatGPT 需要付费版，并在设置里打开开发者模式（待实测）。</div>` : `<div class="small muted">网页版和 App 都可以加（待实测）。</div>`}</div></li>
+        <li><div>粘贴这个网址<div class="copybox"><code>${CONNECTOR_URL}</code><button class="btn sm plain" data-action="copy" data-text="${CONNECTOR_URL}">复制</button></div></div></li>
+        <li><div>按提示用知乎账号授权。我们靠这一步认出是你，不用复制口令。</div></li>
+      </ol>
+      <div class="row end" style="margin-top:16px"><button class="btn primary" data-action="setup">已添加，下一步</button></div>
+    </section>`;
+  else if (t) detail = `
+    <section class="card fade">
+      <h2 class="h2">在终端里装一次</h2>
+      <p class="small muted" style="margin-top:4px">装好后，在 ${t.name} 里输入 <code>${t.cmd}</code> 就能用。第一次会弹出知乎授权。</p>
+      <ol class="howto" style="margin-top:14px">
+        ${S.tool === "claudecode" ? `
+        <li><div>添加插件来源<div class="copybox"><code>/plugin marketplace add orsonjyu/zhihu_hackthon</code><button class="btn sm plain" data-action="copy" data-text="/plugin marketplace add orsonjyu/zhihu_hackthon">复制</button></div></div></li>
+        <li><div>安装插件（带技能和连接器）<div class="copybox"><code>/plugin install zhihu-topics@zhihu_hackthon</code><button class="btn sm plain" data-action="copy" data-text="/plugin install zhihu-topics@zhihu_hackthon">复制</button></div></div></li>` : `
+        <li><div>添加连接器<div class="copybox"><code>codex mcp add zhihu-topics --url ${CONNECTOR_URL}</code><button class="btn sm plain" data-action="copy" data-text="codex mcp add zhihu-topics --url ${CONNECTOR_URL}">复制</button></div></div></li>
+        <li><div>安装技能：把 <code>zhihu-topics</code> 文件夹放进 <code>~/.agents/skills/</code><div class="small muted">安装方式还在定，正式版会给一行命令。</div></div></li>`}
+      </ol>
+      <p class="small muted" style="margin-top:12px">技能只在你主动输入时运行，读的是本机的对话记录和项目说明，整理好后先给你看。</p>
+      <div class="row end" style="margin-top:16px"><button class="btn primary" data-action="setup">已安装，下一步</button></div>
+    </section>`;
+  return `
+  <section class="card">
+    <div class="eyebrow">第 2 步 · 连接你的 AI</div>
+    <h2 class="h1">你平时用哪个 AI 干活？</h2>
+    <p class="lead">我们的网页读不到你的 AI。连上之后，由你的 AI 回看你最近的对话，整理成几条经验，你看过再发给我们。</p>
+    <div class="tools" style="margin-top:16px">
+      ${Object.entries(TOOLS).map(([k, v]) => `<button class="tool ${S.tool === k && !S.paste ? "on" : ""}" data-action="tool" data-id="${k}"><span class="ico ${v.ico}">${v.letter}</span><span><b>${v.name}</b><span>${v.sub}</span></span></button>`).join("")}
+    </div>
+    <p class="small muted" style="margin-top:12px">用的是豆包、DeepSeek 或别的？<button class="linkbtn" style="color:var(--blue);padding:0" data-action="paste">复制一段提示词给它</button></p>
+  </section>${detail}`;
+}
+
+const PASTE_PROMPT = `请回看我最近几周和你的对话与记忆，整理我在工作中的一手经验，用于在知乎上回答问题。规则：
+1. 只取我自己说的话和做的决定，你的建议不算，除非我明确采纳或否掉。
+2. 只要“在做的事”，不要“在学的知识”；和我的专业无关的丢掉。
+3. 每条写清：遇到的事、什么变了、我的做法、我否掉的方案、结果。做到一半、失败的、还在摸索的也要。
+4. 公司名、客户、同事、代码、账号一律去掉。
+5. 每条注明出处：对话标题和日期。
+按这个 JSON 格式输出，先给我看：
+{"experiences":[{"title":"","situation":"","change":"","practice":"","rejected":"","outcome":"","sources":[{"ref":"","date":""}],"confidence":"有结果 | 做到一半 | 还在摸索"}]}`;
+
+function vPaste() {
+  return `
+  <section class="card fade">
+    <h2 class="h2">复制提示词，粘回结果</h2>
+    <p class="small muted" style="margin-top:4px">适合不支持连接器的 AI。效果取决于它能看到多少你的历史对话。</p>
+    <textarea class="paste" readonly id="pp">${esc(PASTE_PROMPT)}</textarea>
+    <div class="row" style="margin-top:8px"><button class="btn sm plain" data-action="copy" data-text-from="pp">复制提示词</button></div>
+    <hr class="sep">
+    <p class="small" style="margin-bottom:6px">把 AI 返回的内容粘到这里：</p>
+    <textarea class="paste" placeholder='{"experiences": [...]}'></textarea>
+    <div class="row end" style="margin-top:12px"><button class="btn primary" data-action="pastedone">用示例经验卡继续</button></div>
+  </section>`;
+}
+
+function sayBlock(text, waitingLabel, action) {
+  const t = tool();
+  const openBtn = t.kind === "app"
+    ? `<a class="btn primary" href="${t.openUrl(text)}" target="_blank" rel="noopener">${t.open}</a>`
+    : `<span class="small muted">在 ${t.name} 里输入 <code>${t.cmd}</code>，或者直接说这句话</span>`;
+  return `
+  <div class="say">
+    <div class="small muted">在 ${t.name} 里说一句</div>
+    <q>${esc(text)}</q>
+    <div class="row"><button class="btn plain" data-action="copy" data-text="${esc(text)}">复制这句话</button>${openBtn}</div>
+  </div>
+  <div class="waiting"><span class="pulse"></span>${waitingLabel}<button class="linkbtn" style="color:var(--blue)" data-action="${action}">演示：模拟已收到</button></div>`;
+}
+
+function vCard() {
+  const t = tool();
+  if (!S.cardIn) return `
+  <section class="card">
+    <div class="eyebrow">第 3 步 · 第一次取背景</div>
+    <h2 class="h1">请你的 AI 看看你最近在忙什么</h2>
+    <p class="lead">它会回看最近几周的对话${t.kind === "cli" ? "和项目说明" : "和记忆"}，每件事只写一两句，附上出处。不发对话原文，不发代码。</p>
+    <div style="margin-top:16px">${sayBlock("用知乎经验选题，看看我最近的经验能在知乎答什么题", "等你的 AI 发来经验卡，收到后这里会自动刷新…", "cardin")}</div>
+  </section>`;
+  const kept = EXPERIENCES.filter(e => S.keep[e.id]).length;
+  return `
+  <section class="card">
+    <div class="between">
+      <div><div class="eyebrow">第 3 步 · 经验卡</div><h2 class="h1">你的 AI 整理了 4 件事，发出前请看一下</h2></div>
+    </div>
+    <p class="small muted" style="margin-top:6px">来自 ${t.name} · 11 月 8 日到 28 日 · 23 段对话。按你的领域过滤掉 7 条：学习类提问 5 条，和工作无关的 2 条。</p>
+    <div class="legend" style="grid-auto-flow:column;justify-content:start;gap:14px;margin-top:10px">
+      <span><i style="background:var(--green)"></i>有结果</span><span><i style="background:var(--amber)"></i>做到一半</span><span><i style="background:var(--violet)"></i>还在摸索</span>
+    </div>
+  </section>
+  ${EXPERIENCES.map(e => {
+    const on = S.keep[e.id], cf = CONF[e.c];
+    return `<article class="exp c-${e.c} ${on ? "" : "off"}">
+      <div class="exp-head"><h3>${esc(e.title)}</h3><span class="tag ${cf.cls}">${cf.label}</span><button class="switch ${on ? "on" : ""}" role="switch" aria-checked="${on}" aria-label="保留这条" data-action="keep" data-id="${e.id}"></button></div>
+      <dl class="exp-body">
+        <dt>遇到的事</dt><dd>${esc(e.situation)}</dd>
+        ${e.change ? `<dt>什么变了</dt><dd>${esc(e.change)}</dd>` : ""}
+        <dt>你的做法</dt><dd>${esc(e.practice)}</dd>
+        ${e.rejected ? `<dt>否掉的</dt><dd>${esc(e.rejected)}</dd>` : ""}
+        <dt>结果</dt><dd>${esc(e.outcome)}</dd>
+      </dl>
+      <div class="exp-foot">${on ? `<span>出处：${e.sources.map(esc).join("；")}</span><span>·</span><span>在 ${e.seen} 段对话里出现</span>` : "<span>这条不会发出</span>"}</div>
+    </article>`;
+  }).join("")}
+  <section class="card flat">
+    <div class="between">
+      <p class="small muted">只发送上面打开的 ${kept} 条摘要和出处。公司名、同事、代码已在你的 AI 里去掉。</p>
+      <button class="btn primary" data-action="goto" data-step="4" ${kept ? "" : "disabled"}>确认，去找题</button>
+    </div>
+  </section>`;
+}
+
+const PIPE = [
+  { h: "把每段经历换成读者会怎么问", d: () => `生成 ${QUERIES.length} 组问法：同行、服务对象、想入行的人三类都有`, chips: true },
+  { h: "在知乎找题", d: () => "知乎搜索 14 次，问题推荐 3 次，找到 63 道候选题" },
+  { h: "过滤", d: () => "去掉要的是知识汇总的 9 道、你答过的 2 道、和你领域无关的 11 道" },
+  { h: "看现有回答缺什么", d: () => "拉取排序靠前几道题的回答摘要，找讲“我当时怎么做”的少的题" },
+  { h: "排序", d: () => "先看对不对得上你的一段真经历，再按缺口、有人在问、时效、你的经历打分" },
+];
+function vMatch() {
+  return `
+  <section class="card">
+    <div class="eyebrow">第 4 步 · 配对</div>
+    <h2 class="h1">正在用你的经历找题</h2>
+    <p class="lead">这一步不用你做什么，大约半分钟。</p>
+    <ul class="pipeline" id="pipe">
+      ${PIPE.map((p, i) => `<li data-i="${i}" class="${S.matchDone ? "on" : ""}"><span class="s"></span><div><b>${p.h}</b><div class="small muted">${p.d()}</div>${p.chips ? `<div class="qchips">${QUERIES.map(q => `<span class="qchip"><i>${q.r}</i>${esc(q.t)}</span>`).join("")}</div>` : ""}</div></li>`).join("")}
+    </ul>
+    <div class="row end" style="margin-top:12px"><button class="btn primary" id="seeres" data-action="goto" data-step="5" ${S.matchDone ? "" : "disabled"}>看配到的题</button></div>
+  </section>`;
+}
+function runMatch() {
+  if (S.matchDone) return;
+  clearTimeout(matchTimer);
+  const items = [...document.querySelectorAll("#pipe li")];
+  let i = 0;
+  const tick = () => {
+    if (S.step !== 4) return;
+    items.forEach((el, k) => { el.classList.toggle("on", k < i); el.classList.toggle("run", k === i); });
+    if (i >= items.length) { S.matchDone = true; save(); document.getElementById("seeres").disabled = false; return; }
+    i++; matchTimer = setTimeout(tick, 750);
+  };
+  tick();
+}
+
+function pips(n, soft) { return `<div class="pips">${[1, 2, 3].map(k => `<i class="${k <= n ? "on" : ""}"></i>`).join("")}</div>`; }
+const LEVEL = ["", "低", "中", "高"];
+
+function vPick() {
+  const all = ranked();
+  const counts = { all: all.length, peer: 0, client: 0, newbie: 0 };
+  all.forEach(q => counts[q.reader]++);
+  let list = all.filter(q => S.filter === "all" || q.reader === S.filter);
+  const shown = S.more ? list : list.slice(0, 3);
+  return `
+  <section class="card">
+    <div class="eyebrow">第 5 步 · 选题</div>
+    <h2 class="h1">这几道题，读者在问，你答得上</h2>
+    <p class="lead">按“这道题需要被回答”排序：现有回答缺得多、有人在问的排前面。你的经历有没有结果只占小头，做到一半的也会推。</p>
+  </section>
+  <section class="card" style="padding:0 6px">
+    <div class="tabs">${[["all", "全部"], ["peer", "同行"], ["client", "服务对象"], ["newbie", "想入行的人"]].map(([k, l]) => `<button class="tabbtn ${S.filter === k ? "on" : ""}" data-action="filter" data-id="${k}">${l}<small>${counts[k]}</small></button>`).join("")}</div>
+  </section>
+  ${shown.length ? shown.map((q, i) => qCard(q, all.indexOf(q) + 1)).join("") : `<section class="card flat"><p class="muted">这类读者的题，这次没配到对得上你经历的。门槛是真经历，宁可少推。</p></section>`}
+  ${!S.more && list.length > 3 ? `<div class="row" style="justify-content:center"><button class="btn plain" data-action="more">换一批 · 再看 ${list.length - 3} 道</button></div>` : ""}`;
+}
+
+function qCard(q, rank) {
+  const e = expById(q.exp), cf = CONF[e.c];
+  if (S.dismissed.includes(q.id)) return `<section class="card qcard dismissed"><div class="between"><p class="small muted">已记下：“${esc(e.title)}”不是你的经历，以后少推相关的题，也会提醒你的 AI 下次别这么整理。</p><button class="btn sm plain" data-action="undo" data-id="${q.id}">撤销</button></div></section>`;
+  return `
+  <section class="card qcard">
+    <div class="rank">第 ${rank} 位</div>
+    <a class="qtitle" href="${q.url}" target="_blank" rel="noopener">${esc(q.title)}</a>
+    <div class="qmeta"><span class="tag blue">${READER[q.reader]}</span>${q.s.fresh === 3 ? `<span class="tag gray">今年的新问题</span>` : ""}<span>${q.created}</span>${q.sampled ? `<span>抽看 ${q.sampled} 条回答摘要</span>` : ""}</div>
+    <dl class="facts">
+      <dt>现有回答缺什么</dt><dd>${esc(q.gap)}${q.quote ? `<blockquote class="quote">${esc(q.quote.text)}<cite>${q.quote.cite}</cite></blockquote>` : ""}</dd>
+      <dt>为什么是你</dt><dd class="you">${esc(q.why)}<div class="small muted" style="margin-top:4px"><span class="tag ${cf.cls}" style="margin-right:6px">${cf.label}</span>出处：${e.sources.map(esc).join("；")}</div></dd>
+    </dl>
+    ${q.encourage ? `<div class="encourage"><b>不必完美</b><span>${esc(q.encourage)}</span></div>` : ""}
+    ${q.related.length ? `<div class="related">写一篇，也能回答这些相近的问题：${q.related.map(r => `<a href="${r.u}" target="_blank" rel="noopener">${esc(r.t)}<span class="muted">（${r.d}）</span></a>`).join("")}</div>` : ""}
+    <div class="meters">
+      <div class="meter"><span>缺口 · ${LEVEL[q.s.gap]}</span>${pips(q.s.gap)}</div>
+      <div class="meter"><span>有人在问 · ${LEVEL[q.s.demand]}</span>${pips(q.s.demand)}</div>
+      <div class="meter"><span>时效 · ${LEVEL[q.s.fresh]}</span>${pips(q.s.fresh)}</div>
+      <div class="meter soft"><span>你的经历 · ${cf.label}</span>${pips(q.s.ground)}</div>
+    </div>
+    <div class="qactions"><button class="btn primary" data-action="choose" data-id="${q.id}">写这道</button><button class="btn plain" data-action="dismiss" data-id="${q.id}">这不是我的经历</button></div>
+  </section>`;
+}
+
+function vAngles() {
+  const q = qById(S.chosen) || QUESTIONS[0], e = expById(q.exp);
+  const head = `
+  <section class="card">
+    <div class="eyebrow">第 6 步 · 你选的题</div>
+    <a class="qtitle" href="${q.url}" target="_blank" rel="noopener" style="font-size:20px">${esc(q.title)}</a>
+    <div class="qmeta"><span class="tag blue">${READER[q.reader]}</span><span>对得上：${esc(e.title)}</span></div>
+  </section>`;
+  if (!S.deepIn) return head + `
+  <section class="card">
+    <h2 class="h2">再请你的 AI 回去看一眼细节</h2>
+    <p class="small muted" style="margin-top:4px">这次只回看经验卡里那几段对话和文件，取这道题要的细节。代码一律不发，发出前你再确认一次。</p>
+    <div style="margin:14px 0 4px"><div class="small" style="font-weight:600">你的 AI 会拿到的细节清单</div>
+      <ul class="checklist"><li>当时的条件：团队多大、什么阶段、用什么工具</li><li>前后对比：改之前怎样，改之后怎样，有没有数字</li><li>怎么取舍的：考虑过哪些方案，为什么不选</li><li>踩过的坑，和还没解决的问题</li><li>读者的追问里，你的经历能回答哪几条</li></ul>
+    </div>
+    <div style="margin-top:16px">${sayBlock(q.say, "等你的 AI 发来细节，收到后这里会自动刷新…", "deepin")}</div>
+  </section>`;
+  const outline = q.angles.map((a, i) => `${i + 1}. ${a.h}`).join("\n");
+  return head + `
+  <section class="card">
+    <div class="between"><h2 class="h2">可以从这 ${q.angles.length} 个角度展开</h2><span class="tag green">细节已收到</span></div>
+    <p class="small muted" style="margin-top:4px">${esc(q.fetched)}</p>
+    <p class="small muted" style="margin-top:2px">左边是你自己的细节，右边是读者想知道的。每个角度下说一段或写一段，我们不替你写正文。</p>
+  </section>
+  ${q.angles.map((a, i) => `
+  <article class="angle">
+    <div class="angle-head"><span class="no">${i + 1}</span><h3>${esc(a.h)}</h3></div>
+    <div class="angle-grid">
+      <div><div class="lbl">你的细节</div><p>${a.you ? esc(a.you) : `<span class="ask">${esc(a.ask)}</span>`}</p></div>
+      <div><div class="lbl">读者想知道的${a.src ? ` · ${a.src}` : ""}</div><p>${a.reader ? esc(a.reader) : `<span class="muted">—</span>`}</p></div>
+    </div>
+    <textarea data-note="${q.id}-${i}" placeholder="${a.you ? "在这里说一段或写一段，比如当时具体怎么做的" : "补一句就行"}">${esc(S.notes[q.id + "-" + i] || "")}</textarea>
+  </article>`).join("")}
+  <section class="card flat">
+    <div class="between">
+      <p class="small muted">知乎开放接口没有发布功能，最后一步在知乎里完成。</p>
+      <div class="row"><button class="btn plain" data-action="copyoutline">复制提纲和笔记</button><a class="btn primary" href="${q.url}" target="_blank" rel="noopener">去知乎写回答</a></div>
+    </div>
+  </section>
+  <div class="row" style="justify-content:center"><button class="linkbtn" data-action="goto" data-step="5">← 换一道题</button></div>`;
+}
+
+const ASIDE = {
+  1: { t: "这一步读了什么", rows: [["读取", "创作列表的标题和摘要、收藏夹、关注的人。用知乎登录授权，只读。"], ["拿不到", "最近看了什么、点赞过什么。知乎开放接口不提供，所以“最近在忙什么”交给第 3 步。"], ["本页", "演示账号，画像数字和领域是虚构的。"]] },
+  2: { t: "为什么要连你的 AI", rows: [["原因", "你最近踩的坑、刚改的做法，都在你和 AI 的对话里，知乎上看不到。"], ["怎么连", "Claude、ChatGPT 加连接器；Claude Code、Codex 装插件或技能；其他 AI 用提示词。"], ["限制", "我们的网页不能主动去读你的 AI。每次都是你在 AI 里说一句，由它读、整理、发过来。"], ["状态", "连接器地址还没上线，安装方式为示意。"]] },
+  3: { t: "第一次取背景：广而浅", rows: [["只要", "每件事一两句摘要，加出处（对话标题和日期）。"], ["不要", "对话原文、代码、文件内容。"], ["规则", "只取你自己的话和决定；只要在做的事，不要在学的知识；做到一半、失败的也要。"], ["本页", "经验卡和出处是虚构的。"]] },
+  4: { t: "配对用到的接口", rows: [["知乎", "搜索为主（每天 5000 次）；问题推荐为辅（每天 100 次）；回答摘要只拉排序靠前的题。"], ["我们的模型", "把经验换成读者问法、判断现有回答缺什么。这一版用提前算好的结果。"], ["本页", "问法是 11 月 29 日实际用过的搜索词；次数和过滤数为示意。"]] },
+  5: { t: "这些题怎么来的", rows: [["真实", "问题、提出时间、回答摘要、评论原话：11 月 29 日经知乎开放接口取得。"], ["虚构", "“为什么是你”一栏和出处，来自虚构的经验卡。"], ["排序", "门槛：对得上你的一段真经历。打分：缺口 40%、有人在问 30%、时效 20%、你的经历 10%，再按你写回答的目的加分。"]] },
+  6: { t: "第二次取背景：窄而深", rows: [["只回看", "经验卡出处里的那几段对话和文件。"], ["不发", "代码、文件原文、同事和公司的名字。"], ["AI 不写正文", "只给角度、你自己的细节和读者的追问。"], ["本页", "“你的细节”是虚构的，“读者想知道的”是知乎上的真实内容。"]] },
+};
+function vAside() {
+  const a = ASIDE[S.step];
+  return `
+  <div class="aside-card"><h4>${a.t}</h4><dl>${a.rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl></div>
+  <div class="aside-card"><h4>六步在做什么</h4><dl>
+    <div><dt>1–2 · 认识你</dt><dd>知乎粗看你写什么，再连上你自己的 AI。</dd></div>
+    <div><dt>3–5 · 找题</dt><dd>你的 AI 整理经验，我们在知乎配题、排序，你来选。</dd></div>
+    <div><dt>6 · 开始写</dt><dd>你的 AI 补细节，我们配上读者的追问，你来写。</dd></div>
+  </dl></div>`;
+}
+
+/* ---------- 交互 ---------- */
+function toast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("show"), 1600); }
+function copy(text) {
+  const ok = () => toast("已复制");
+  const fallback = () => { const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); ok(); } catch (e) { toast("请手动选中复制"); } ta.remove(); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, fallback); else fallback();
+}
+
+document.addEventListener("click", ev => {
+  const el = ev.target.closest("[data-action]");
+  if (!el) return;
+  const a = el.dataset.action, id = el.dataset.id;
+  switch (a) {
+    case "reset": clearTimeout(matchTimer); S = initial(); save(); render(); break;
+    case "goto": go(+el.dataset.step); break;
+    case "login": set({ logged: true }); break;
+    case "rmtag": S.tags.splice(+el.dataset.i, 1); set({}); break;
+    case "goal": set({ goal: id, matchDone: S.matchDone }); break;
+    case "tool": set({ tool: id, paste: false }); break;
+    case "paste": set({ paste: true, tool: S.tool || "claude" }); break;
+    case "pastedone": set({ setupDone: true, cardIn: true, step: 3 }); break;
+    case "setup": set({ setupDone: true }); go(3); break;
+    case "cardin": set({ cardIn: true }); break;
+    case "keep": S.keep[id] = !S.keep[id]; set({ matchDone: false }); break;
+    case "filter": set({ filter: id }); break;
+    case "more": set({ more: true }); break;
+    case "dismiss": set({ dismissed: S.dismissed.concat(id) }); break;
+    case "undo": set({ dismissed: S.dismissed.filter(x => x !== id) }); break;
+    case "choose": set({ chosen: id, deepIn: false, step: 6 }); window.scrollTo({ top: 0, behavior: "smooth" }); break;
+    case "deepin": set({ deepIn: true }); break;
+    case "copy": copy(el.dataset.textFrom ? document.getElementById(el.dataset.textFrom).value : el.dataset.text); break;
+    case "copyoutline": {
+      const q = qById(S.chosen);
+      copy(q.title + "\n\n" + q.angles.map((x, i) => `${i + 1}. ${x.h}\n   我的细节：${x.you || "（待补）"}\n   ${S.notes[q.id + "-" + i] ? "笔记：" + S.notes[q.id + "-" + i] : ""}`).join("\n"));
+      break;
+    }
+  }
+});
+document.addEventListener("keydown", ev => {
+  if (ev.key === "Enter" && ev.target.dataset && ev.target.dataset.enter === "addtag") {
+    const v = ev.target.value.trim(); if (v && !S.tags.includes(v)) { S.tags.push(v); set({}); document.getElementById("tagin").focus(); }
+  }
+});
+document.addEventListener("input", ev => { const k = ev.target.dataset && ev.target.dataset.note; if (k) { S.notes[k] = ev.target.value; save(); } });
+
+render();
+</script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 ---
 phase: 选题与报名
 updated: 2026-11-29
-next: 建队并拉队友；换有回答历史的账号补测 Access Secret；选定主线功能；12-05 建项目领 OAuth 凭证并用公网回调联调
+next: 评审理想层选题原型；搭连接器（MCP）和 Claude Code / Codex 技能；接入大模型做配对；建队并拉队友；12-05 领 OAuth 凭证联调
 ---
 
 # 项目现状
@@ -26,7 +26,7 @@ next: 建队并拉队友；换有回答历史的账号补测 Access Secret；选
 - 文件库连接到 Google Drive 的 Zhihu Hackthon 文件夹，目前为空。
 - 新增创作者方向的用户研究（[user-research](docs/workstreams/active/ws-topic-selection/user-research.md)，已按飞书终稿更新：从作者的工作经验出发做选题和旧回答更新）和知乎 CLI 接口实测（[zhihu-cli-test](docs/workstreams/active/ws-topic-selection/zhihu-cli-test.md)）。
 - 新开 [ws-submission](docs/workstreams/active/ws-submission/README.md)：参赛配置清单、倒排时间线、测试方案、提交物和提交前检查表。已报名、已入群，还没建队；每日额度已提升到官网数字。
-- 新建 [prototype/](prototype/README.md) 文件夹，之后存放网页 Demo，目前只有说明。
+- 新增理想层选题的第一版网页原型 [prototype/index.html](prototype/index.html)：六步可点击，以 Claude / ChatGPT（含 Claude Code / Codex）为例；知乎问题和回答摘要是真实数据，作者经验是虚构的，还不调大模型。
 
 ## 当前决定
 
@@ -47,4 +47,5 @@ next: 建队并拉队友；换有回答历史的账号补测 Access Secret；选
 - 建队并把队友拉进来（单人参赛也要建队），见 [ws-submission](docs/workstreams/active/ws-submission/README.md)。
 - 阅读官方技术指南，下载 `zhihu-cli` Skill。
 - 12-05 建项目后领 OAuth 凭证，用公网 HTTPS 回调实际联调，见 [ws-oauth](docs/workstreams/active/ws-oauth/README.md)。
-- 在创作者方向下选定功能、Demo 领域和赛道；确认 OAuth 能读到哪些创作数据；然后写产品说明计划书。
+- 评审原型；做连接器（MCP）和 Claude Code / Codex 技能，实测 Claude、ChatGPT 的自定义连接器和预填对话链接。
+- 在创作者方向下选定功能、Demo 领域和赛道；然后写产品说明计划书。
