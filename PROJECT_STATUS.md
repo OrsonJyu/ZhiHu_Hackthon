@@ -1,6 +1,6 @@
 ---
 phase: 选题与报名
-updated: 2026-11-28
+updated: 2026-11-29
 next: 建队并拉队友；换有回答历史的账号补测 Access Secret；选定主线功能；12-05 建项目领 OAuth 凭证并用公网回调联调
 ---
 
@@ -26,6 +26,7 @@ next: 建队并拉队友；换有回答历史的账号补测 Access Secret；选
 - 文件库连接到 Google Drive 的 Zhihu Hackthon 文件夹，目前为空。
 - 新增创作者方向的用户研究（[user-research](docs/workstreams/active/ws-topic-selection/user-research.md)，已按飞书终稿更新：从作者的工作经验出发做选题和旧回答更新）和知乎 CLI 接口实测（[zhihu-cli-test](docs/workstreams/active/ws-topic-selection/zhihu-cli-test.md)）。
 - 新开 [ws-submission](docs/workstreams/active/ws-submission/README.md)：参赛配置清单、倒排时间线、测试方案、提交物和提交前检查表。已报名、已入群，还没建队；每日额度已提升到官网数字。
+- 新建 [prototype/](prototype/README.md) 文件夹，之后存放网页 Demo，目前只有说明。
 
 ## 当前决定
 
