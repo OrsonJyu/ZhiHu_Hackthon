@@ -394,15 +394,19 @@ function sig() {
   switch (S.view) {
     case "connect": return "c" + !!r.connected;
     case "write": return "w" + !!r.connected + JSON.stringify((r.details || {})[S.pick] || null);
-    case "home": case "seek": return "h" + JSON.stringify(r.matches || null);
+    case "home": case "seek": return "h" + stalled() + JSON.stringify(r.matches || null);
     case "ask": return "a" + !!r.connected + JSON.stringify(r.card || null);
     case "notes": return "n" + JSON.stringify(r.card || null);
     default: return "";
   }
 }
+/* AI 搜到了候选题，却过了一阵还没把配好的题发来：多半是它只在对话里列了题。这时网页直接给出要对它说的话 */
+const stalled = () => !S.demo && !R().matches && R().candidates > 0 && Date.now() - (S.candAt || 0) > 40000;
+let wasStalled = false;
 function apply(snap) {
   if (S.demo || (S.remote && S.remote.v === snap.v)) return;
   const before = sig(), view = S.view;
+  if ((snap.candidates || 0) !== (R().candidates || 0)) S.candAt = Date.now();
   S.remote = snap;
   if (S.view === "ask" && snap.card) { S.view = "notes"; S.waiting = false; }
   if (S.view === "write" && snap.details && snap.details[S.pick]) S.waiting = false;
@@ -413,6 +417,10 @@ function apply(snap) {
 let ticks = 0;
 async function poll() {
   if (S.demo || document.hidden || S.view === "welcome") return;
+  if (stalled() !== wasStalled) { // 等够了：从“还在找题”换成提醒
+    wasStalled = stalled();
+    if (S.view === "seek" && seekDone && wasStalled) set({ view: "home", ready: true }); else if (S.view === "home") render();
+  }
   const settled = (S.view === "notes" || S.view === "home" || S.view === "write") && !S.waiting && R().matches;
   if (settled && ++ticks % 4) return;
   try {
@@ -508,6 +516,12 @@ const V = {
     const tabs = [["all", "全部"]].concat(Object.entries(READER).filter(([k]) => count(k)).map(([k, l]) => [k, l + "在问"]));
     const list = all.filter(q => S.filter === "all" || q.reader === S.filter);
     const left = all.filter(q => !S.gone.includes(q.id)).length;
+    if (stalled()) return `
+    <section class="say card">
+      <div class="to">${esc(tool().name)} 找到了 ${R().candidates} 道候选题，还没发到这里。对它说</div>
+      <blockquote>“把挑好的题发到经验选题网页”</blockquote>
+      <div class="row"><button class="btn" data-do="copy" data-text="把挑好的题发到经验选题网页">复制</button></div>
+    </section>`;
     if (!S.demo && !R().matches) return `<div class="seek" style="padding:72px 0"><p>${esc(tool().name)} 还在找题</p></div>`;
     if (!left) return `<h1 class="h">暂时没有对得上的题</h1><p class="empty"><button class="quiet" data-do="notes">看看你的经验</button></p>`;
     return `
@@ -588,7 +602,7 @@ function seek() {
   const tick = () => {
     if (S.view !== "seek") return;
     if (++i < lines.length) { el.textContent = lines[i]; timer = setTimeout(tick, 1150); return; }
-    if (S.demo || R().matches) return set({ view: "home", ready: true });
+    if (S.demo || R().matches || stalled()) return set({ view: "home", ready: true });
     seekDone = true; el.textContent = `${tool().name} 还在找题`; /* 题到了由 apply 接着走 */
   };
   timer = setTimeout(tick, 1150);

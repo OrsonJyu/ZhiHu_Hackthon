@@ -134,7 +134,7 @@ async function callTool(name, args, ctx) {
       case "submit_experience_card": {
         const card = await call("putCard", args);
         const lines = card.experiences.map(e => `- ${e.id}：${e.title}（${phaseName[e.phase]}）`).join("\n");
-        return text(`已收到 ${card.experiences.length} 条经验，网页会自动刷新。\n${lines}\n\n网页：${ctx.link}\n\n下一步：为每条经验想两三种读者的问法，调用 find_zhihu_questions。提交配好的题时，用上面的编号填 experience_id。`);
+        return text(`已收到 ${card.experiences.length} 条经验，网页会自动刷新。\n${lines}\n\n网页：${ctx.link}\n\n下一步：调用 find_zhihu_questions 找题，挑好后调用 submit_topic_matches 把题发到网页，用上面的编号填 experience_id。到 submit_topic_matches 成功才算做完，不要中途停下来在对话里列题。`);
       }
 
       case "find_zhihu_questions": {
@@ -167,7 +167,7 @@ async function callTool(name, args, ctx) {
         if (!/^\d{5,25}$/.test(id)) throw new ToolError("question_id 不对：用 find_zhihu_questions 返回的 question_id。");
         const { answers, total } = await ctx.zhihu.answers(id);
         await call("noteAnswers", id, answers, total);
-        return text(JSON.stringify({ question_id: id, ...(total ? { answers_total: total } : {}), answers_listed: answers.length, answers }, null, 1) + "\n\n最多列出前 20 条回答的摘要，answers_total 是这道题的回答总数。数一数列出的摘要里讲了自己亲历做法的有几条：提交这道题时，answers_seen 填 answers_listed，answers_firsthand 填你数出来的数。");
+        return text(JSON.stringify({ question_id: id, ...(total ? { answers_total: total } : {}), answers_listed: answers.length, answers }, null, 1) + "\n\n最多列出前 20 条回答的摘要，answers_total 是这道题的回答总数。数一数列出的摘要里讲了自己亲历做法的有几条：提交这道题时，answers_seen 填 answers_listed，answers_firsthand 填你数出来的数。\n\n看完之后记得调用 submit_topic_matches 把挑好的题发到网页，不要只在对话里列出来。");
       }
 
       case "submit_topic_matches": {

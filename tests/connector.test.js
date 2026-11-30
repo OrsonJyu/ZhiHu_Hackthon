@@ -142,6 +142,9 @@ test('完整流程：取规则、发经验卡、找题、发配对、选题、�
   const review = all.find(q => q.question_id === REVIEW);
   assert.ok(review, '能找到“代码审查反而变慢”这道题');
   assert.deepEqual(s.zhihu.calls.search, ['AI 编程助手 代码审查 变慢', '新人 AI 写代码 怎么成长'], '每个查询都实时调一次知乎搜索');
+  assert.match(found.content[0].text, /必须调用 submit_topic_matches/, '每一步都提醒把题发到网页');
+  const mid = await s.get(`/api/s/${TOKEN}`);
+  assert.deepEqual([mid.candidates, mid.matches], [3, null], '网页看得到“找到了候选题但还没发来”');
   assert.match(found.content[0].text, /刚刚实时取得/);
   assert.equal(payload.results[1].articles_skipped, 4);
   assert.match(payload.results[1].hint, /搜到的都是文章/, '只搜到文章时，让 AI 换成提问的句式');

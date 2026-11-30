@@ -117,8 +117,9 @@ export class SessionStore {
   }
 
   async snapshot() {
-    const [m, card, matches, pick, details] = await Promise.all(["meta", "card", "matches", "pick", "details"].map(k => this.s.get(k)));
-    return { v: (m && m.v) || 0, connected: !!(m && m.connected), client: (m && m.client) || "", card: card || null, matches: matches || null, pick: pick || null, details: details || {} };
+    const [m, card, matches, pick, details, seen] = await Promise.all(["meta", "card", "matches", "pick", "details", "seen"].map(k => this.s.get(k)));
+    // candidates：这次找到过几道候选题。有候选却迟迟没有 matches，说明 AI 找完了没发过来，网页据此提醒
+    return { v: (m && m.v) || 0, candidates: Object.keys(seen || {}).length, connected: !!(m && m.connected), client: (m && m.client) || "", card: card || null, matches: matches || null, pick: pick || null, details: details || {} };
   }
 
   async putCard(input) {
@@ -166,6 +167,7 @@ export class SessionStore {
     const ids = Object.keys(seen);
     for (const id of ids.slice(0, Math.max(0, ids.length - 80))) delete seen[id];
     await this.s.put("seen", seen);
+    await this.bump();
   }
 
   // 某道题现有回答的摘要（实时取得），只补到这次找到过的题上
