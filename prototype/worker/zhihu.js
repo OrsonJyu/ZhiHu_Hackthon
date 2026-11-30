@@ -1,4 +1,4 @@
-// 知乎开放接口：每次找题都实时调用，不用缓存。
+// 知乎开放接口：每次找题都实时调用，不用缓存。接口契约见官方 zhihu-cli 技能文档的 references/http-api.md。
 // 凭证是 Access Secret，只放在服务端（wrangler secret put ZHIHU_ACCESS_SECRET），不进源码和日志。
 
 const BASE = "https://developer.zhihu.com";
@@ -6,7 +6,15 @@ const EPOCH = 1292780000; // 知乎新编号的起点（秒），用采集到的
 
 export class ZhihuError extends Error {}
 
-export const urlOf = id => `https://www.zhihu.com/question/${id}`;
+// 接口返回的链接带着溯源参数（utm_medium、utm_source），拼问题链接时原样带上
+export const urlOf = (id, trace) => `https://www.zhihu.com/question/${id}${trace ? "?" + trace : ""}`;
+export function traceOf(url) {
+  try {
+    const from = new URL(url).searchParams, keep = new URLSearchParams();
+    for (const k of ["utm_medium", "utm_source"]) if (from.get(k)) keep.set(k, from.get(k));
+    return keep.toString();
+  } catch (e) { return ""; }
+}
 export const questionIdOf = url => (/zhihu\.com\/question\/(\d+)/.exec(String(url || "")) || [])[1] || null;
 
 // 问题编号里带着创建时间；老的短编号算不出来
@@ -34,7 +42,7 @@ export function groupByQuestion(results) {
     const id = questionIdOf(pick(r, "Url", "url"));
     if (!id) continue;
     let q = map.get(id);
-    if (!q) map.set(id, q = { question_id: id, title: title(pick(r, "Title", "title")), url: urlOf(id), asked: askedFromId(id), answers_seen: 0, answer_excerpts: [], reader_comments: [] });
+    if (!q) map.set(id, q = { question_id: id, title: title(pick(r, "Title", "title")), url: urlOf(id, traceOf(pick(r, "Url", "url"))), asked: askedFromId(id), answers_seen: 0, answer_excerpts: [], reader_comments: [] });
     if (!/\/answer\//.test(pick(r, "Url", "url"))) continue;
     q.answers_seen++;
     const text = clean(pick(r, "ContentText", "Summary", "content_text"), 140);
@@ -76,10 +84,23 @@ export function zhihuClient(env, { fetch: doFetch = fetch, gapMs = 1100 } = {}) 
       const code = body && body.Code;
       if (code === 30001 && attempt < 2) { await wait(gapMs + 400); continue; } // 每秒频控，等一下重试
       if (code === 20001 || res.status === 401 || res.status === 403) throw new ZhihuError("知乎接口鉴权失败：服务端的凭证无效或已过期。");
-      if (code === 30002) throw new ZhihuError("知乎接口今天的额度用完了，明天再试。");
-      if (code === 30001) throw new ZhihuError("知乎接口限流了，过几秒再试。");
+      if (code === 30001) throw new ZhihuError(await limited(path)); // 频控、并发和当日额度用完都是这个码
       throw new ZhihuError(`知乎接口返回错误 ${code ?? ""}：${clean(body && body.Message, 120)}（HTTP ${res.status}）`);
     }
+  }
+
+  // 30001 分不清是限流还是额度用完：查一下额度（查询本身不耗额度）再告诉对方
+  const GROUP = { "/content/zhihu_search": "zhihu_search", "/content/question_answers": "question_discovery", "/user/question_recommendations": "question_discovery" };
+  async function limited(path) {
+    const id = GROUP[path];
+    if (id) {
+      try {
+        const rows = await call("/quota", { APIIDs: id });
+        const row = (Array.isArray(rows) ? rows : []).find(r => r.APIID === id);
+        if (row && Number(row.RemainingQuota) <= 0) return `知乎接口今天的额度用完了（${row.APIName || id}每天 ${row.TotalQuota} 次），明天再试。`;
+      } catch (e) { /* 查不到就给通用提示 */ }
+    }
+    return "知乎接口限流了，过几秒再试。";
   }
 
   return {
@@ -89,10 +110,19 @@ export function zhihuClient(env, { fetch: doFetch = fetch, gapMs = 1100 } = {}) 
       const list = items(await call("/content/zhihu_search", { Query: query, Count: 10 }));
       return { questions: groupByQuestion(list), total: list.length, articles: list.filter(r => !questionIdOf(pick(r, "Url", "url"))).length };
     },
-    // 一道题下现有回答的摘要
+    // 按主题推荐问题：只有题目和链接。主题要短（两三个词），整句话会跑题。和回答列表共用每天的“问题发现”额度
+    async recommend(topic, count = 10) {
+      const list = items(await call("/user/question_recommendations", { Query: topic, Count: count }));
+      return list.map(r => {
+        const raw = pick(r, "Url", "url"), id = questionIdOf(raw);
+        return id && { question_id: id, title: title(pick(r, "Title", "title")), url: urlOf(id, traceOf(raw)), ...(askedFromId(id) ? { asked: askedFromId(id) } : {}), answers_seen: 0, answer_excerpts: [], reader_comments: [] };
+      }).filter(q => q && q.title);
+    },
+    // 一道题下现有回答的摘要，和这道题一共有多少个回答
     async answers(questionId, limit = 20) {
       const data = await call("/content/question_answers", { QuestionUrl: urlOf(questionId), Limit: limit });
-      return items(data).map(a => clean(pick(a, "Summary", "ContentText", "summary"), 160)).filter(Boolean);
+      const total = Number(pick(data.Paging || {}, "Totals", "Total"));
+      return { answers: items(data).map(a => clean(pick(a, "Summary", "ContentText", "summary"), 160)).filter(Boolean), total: Number.isFinite(total) && total > 0 ? total : null };
     },
   };
 }

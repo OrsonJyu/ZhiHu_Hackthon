@@ -72,13 +72,13 @@ export function cleanMatches(input, card, seen) {
     if (!why) throw new Invalid(`${where}缺少 why_you：用一句话写用户的哪段经历对得上。`);
     const total = int(m.answers_seen, 60), first = int(m.answers_firsthand, 60);
     out.push({
-      id: qid, experience: exp, title, url: urlOf(qid),
+      id: qid, experience: exp, title, url: (cached && cached.url) || urlOf(qid),
       asked: (cached && cached.asked) || askedFromId(qid),
       reader: READERS[str(m.reader, 10)] || "peer",
       why, gap: str(m.gap, 80),
       ...(total && first != null && first <= total ? { dots: { n: total, k: first } } : {}),
       related: (Array.isArray(m.related_question_ids) ? m.related_question_ids : []).slice(0, 3)
-        .map(r => seen[str(r, 30)]).filter(Boolean).filter(r => r.question_id !== qid).map(r => ({ title: r.title, url: urlOf(r.question_id) })),
+        .map(r => seen[str(r, 30)]).filter(Boolean).filter(r => r.question_id !== qid).map(r => ({ title: r.title, url: r.url || urlOf(r.question_id) })),
     });
   }
   return out;
@@ -169,10 +169,10 @@ export class SessionStore {
   }
 
   // 某道题现有回答的摘要（实时取得），只补到这次找到过的题上
-  async noteAnswers(questionId, answers) {
+  async noteAnswers(questionId, answers, total) {
     const seen = (await this.s.get("seen")) || {};
     if (!seen[questionId]) return;
-    seen[questionId] = { ...seen[questionId], answer_excerpts: answers.slice(0, 8), answers_listed: answers.length };
+    seen[questionId] = { ...seen[questionId], answer_excerpts: answers.slice(0, 8), answers_listed: answers.length, ...(total ? { answers_total: total } : {}) };
     await this.s.put("seen", seen);
   }
 

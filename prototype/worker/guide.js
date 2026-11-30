@@ -50,7 +50,9 @@ export const GUIDE = `# 经验选题：整理经验的规则
 ## 五、之后的步骤
 
 1. 用户确认后，调用 submit_experience_card。
-2. 为每条经验想两三种读者的问法，调用 find_zhihu_questions。读者有三类：同行、用户的服务对象、想入行或转行的人。问法要像读者带着处境在提问，用完整的问句，例如“AI 写代码后 Review 变慢怎么办”；只堆关键词常常只搜到文章，搜不到题。
+2. 调用 find_zhihu_questions 找题，两种找法一起用：
+   - queries：为每条经验想两三种读者的问法。读者有三类：同行、用户的服务对象、想入行或转行的人。问法要像读者带着处境在提问，用完整的问句，例如“AI 写代码后 Review 变慢怎么办”；只堆关键词常常只搜到文章，搜不到题。
+   - topics：最值得写的两三条经验各给一个主题词，两三个词就够，例如“AI 代码审查”。主题词用来让知乎推荐问题，写成整句话会跑题。
 3. 按 find_zhihu_questions 返回的选题原则挑题，调用 submit_topic_matches。
 4. 告诉用户题已经在网页上了，请他回到网页选一道。`;
 
@@ -107,16 +109,17 @@ export const TOOLS = [
   {
     name: "find_zhihu_questions",
     title: "在知乎找题",
-    description: "按读者的问法实时搜索知乎，返回候选题：题目、提出时间、搜到的回答摘要和读者评论。只发送你写的查询词。一次最多 8 个查询，大约每秒查一个。",
+    description: "实时在知乎找候选题，两种找法：queries 走知乎搜索，返回题目、提出时间、搜到的回答摘要和读者评论；topics 走知乎的问题推荐，只返回题目。只发送你写的查询词和主题词。大约每秒查一个。",
     inputSchema: obj({
-      queries: { type: "array", minItems: 1, maxItems: 8, items: s("读者会怎么问，一句话或几个关键词"), description: "每条经验两三种问法；经验多就分几次调用" },
-    }, ["queries"]),
+      queries: { type: "array", maxItems: 8, items: s("读者会怎么问，写成完整的问句"), description: "每条经验两三种问法；经验多就分几次调用" },
+      topics: { type: "array", maxItems: 3, items: s("主题词，两三个词，如“AI 代码审查”"), description: "最值得写的两三条经验各一个主题词。这个接口每天额度少，一次最多 3 个" },
+    }),
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
   {
     name: "get_question_answers",
     title: "看一道题现有的回答",
-    description: "实时取一道知乎问题下现有回答的摘要（最多 20 条），用来判断现有回答缺什么。每天额度少，只对最想推荐的两三道题调用。",
+    description: "实时取一道知乎问题下现有回答的摘要（最多 20 条）和回答总数，用来判断现有回答缺什么。每天额度少，只对最想推荐的两三道题调用。",
     inputSchema: obj({ question_id: s("find_zhihu_questions 返回的 question_id") }, ["question_id"]),
     annotations: { readOnlyHint: true, openWorldHint: false },
   },

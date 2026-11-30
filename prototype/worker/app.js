@@ -138,31 +138,36 @@ async function callTool(name, args, ctx) {
       }
 
       case "find_zhihu_questions": {
-        const queries = (Array.isArray(args.queries) ? args.queries : []).map(q => String(q).slice(0, 80)).filter(Boolean).slice(0, 8);
-        if (!queries.length) throw new ToolError("queries 不能为空。");
+        const list = (v, max, len) => (Array.isArray(v) ? v : []).map(x => String(x).trim().slice(0, len)).filter(Boolean).slice(0, max);
+        const queries = list(args.queries, 8, 80), topics = list(args.topics, 3, 24);
+        if (!queries.length && !topics.length) throw new ToolError("queries 和 topics 至少给一个。");
         const seen = new Set();
+        const fresh = (found, max) => found.filter(q => !seen.has(q.question_id) && seen.add(q.question_id)).slice(0, max);
         const results = [];
-        const fresh = list => list.filter(q => !seen.has(q.question_id) && seen.add(q.question_id)).slice(0, 6);
         for (const query of queries) { // 接口有每秒频控，一条一条来
           const found = await ctx.zhihu.search(query);
-          const entry = { query, questions: fresh(found.questions) };
-          // 实测：偏门的说法常常只搜到专栏文章，文章不是题。告诉 AI 换成提问的句式再搜
+          const entry = { query, from: "知乎搜索", questions: fresh(found.questions, 6) };
+          // 实测：偏门的说法常常只搜到专栏文章，文章不是题
           if (found.articles) entry.articles_skipped = found.articles;
-          if (!found.questions.length) entry.hint = found.articles ? "这个查询搜到的都是文章，没有问题。换成读者提问的句式再搜一次，比如“……怎么办”“为什么……”“……值得吗”。" : "没有搜到内容，换个说法。";
+          if (!found.questions.length) entry.hint = found.articles ? "这个查询搜到的都是文章，没有问题。换成读者提问的句式再搜，或者把主题词放进 topics。" : "没有搜到内容，换个说法。";
+          results.push(entry);
+        }
+        for (const topic of topics) {
+          const entry = { topic, from: "知乎问题推荐（只有题目，没有回答摘要；可能混进不相干的题）", questions: fresh(await ctx.zhihu.recommend(topic, 10), 10) };
           results.push(entry);
         }
         const all = results.flatMap(r => r.questions);
         if (all.length) await call("noteSeen", all);
-        const note = `数据：知乎搜索，刚刚实时取得。answers_seen 只是这次搜索里出现的回答数，不是这道题的全部回答。${all.length ? "" : "这几种问法没有搜到题，换几种更贴近读者处境的说法再试一次。"}`;
+        const note = `数据：知乎开放接口，刚刚实时取得。answers_seen 只是这次搜索里出现的回答数，不是这道题的全部回答。${all.length ? "" : "没有找到题，换几种说法再试一次。"}`;
         return text(JSON.stringify({ note, results }, null, 1) + "\n\n" + PICK_RULES);
       }
 
       case "get_question_answers": {
         const id = String(args.question_id || "").trim();
         if (!/^\d{5,25}$/.test(id)) throw new ToolError("question_id 不对：用 find_zhihu_questions 返回的 question_id。");
-        const answers = await ctx.zhihu.answers(id);
-        await call("noteAnswers", id, answers);
-        return text(JSON.stringify({ question_id: id, answers_listed: answers.length, answers }, null, 1) + "\n\n最多列出前 20 条回答的摘要。数一数其中讲了自己亲历做法的有几条：提交这道题时，answers_seen 填 answers_listed，answers_firsthand 填你数出来的数。");
+        const { answers, total } = await ctx.zhihu.answers(id);
+        await call("noteAnswers", id, answers, total);
+        return text(JSON.stringify({ question_id: id, ...(total ? { answers_total: total } : {}), answers_listed: answers.length, answers }, null, 1) + "\n\n最多列出前 20 条回答的摘要，answers_total 是这道题的回答总数。数一数列出的摘要里讲了自己亲历做法的有几条：提交这道题时，answers_seen 填 answers_listed，answers_firsthand 填你数出来的数。");
       }
 
       case "submit_topic_matches": {
@@ -175,7 +180,7 @@ async function callTool(name, args, ctx) {
         if (task.error) return text(task.error, true);
         const { match: m, experience: e } = task;
         let answers = null;
-        try { answers = await ctx.zhihu.answers(m.id); } catch (err) { if (!(err instanceof ZhihuError)) throw err; } // 取不到就只用找题时见过的
+        try { answers = (await ctx.zhihu.answers(m.id)).answers; } catch (err) { if (!(err instanceof ZhihuError)) throw err; } // 取不到就只用找题时见过的
         const voices = buildVoices(task.seen, answers);
         await call("setVoices", m.id, voices);
         const out = {

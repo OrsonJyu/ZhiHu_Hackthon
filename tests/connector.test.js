@@ -11,7 +11,7 @@ import { zhihuClient, groupByQuestion, askedFromId, ZhihuError } from '../protot
 const REVIEW = '2081315796362474610';
 // 假的知乎：搜索按关键词给固定的题，回答列表给固定的摘要
 function fakeZhihu(overrides = {}) {
-  const calls = { search: [], answers: [] };
+  const calls = { search: [], answers: [], recommend: [] };
   return {
     calls,
     configured: true,
@@ -23,9 +23,13 @@ function fakeZhihu(overrides = {}) {
       ] };
       return { total: 4, articles: 4, questions: [] };
     },
+    async recommend(topic) {
+      calls.recommend.push(topic);
+      return [{ question_id: '2094233983907094709', title: '如果从入行第一天起就有 AI 帮忙写代码，程序员该怎么成长？', url: 'https://www.zhihu.com/question/2094233983907094709?utm_source=abc', asked: '2026-10', answers_seen: 0, answer_excerpts: [], reader_comments: [] }];
+    },
     async answers(id) {
       calls.answers.push(id);
-      return ['先说结论：因为团队引入 AI 后，写代码的人把思考的债务转移给了审代码的人。后面还有很多。', '动不动几万行代码的改动，你让我审查什么。'];
+      return { total: 26, answers: ['先说结论：因为团队引入 AI 后，写代码的人把思考的债务转移给了审代码的人。后面还有很多。', '动不动几万行代码的改动，你让我审查什么。'] };
     },
     ...overrides,
   };
@@ -132,7 +136,7 @@ test('完整流程：取规则、发经验卡、找题、发配对、选题、�
   assert.equal(snap.card.tool, 'Claude Code');
   assert.ok(s.stores.get(TOKEN).alarm > Date.now(), '到期时间已设');
 
-  const found = await s.tool(MCP, 'find_zhihu_questions', { queries: ['AI 编程助手 代码审查 变慢', '新人 AI 写代码 怎么成长'] });
+  const found = await s.tool(MCP, 'find_zhihu_questions', { queries: ['AI 编程助手 代码审查 变慢', '新人 AI 写代码 怎么成长'], topics: ['新人 成长'] });
   const payload = JSON.parse(found.content[0].text.split('\n\n选题原则')[0]);
   const all = payload.results.flatMap(r => r.questions);
   const review = all.find(q => q.question_id === REVIEW);
@@ -142,14 +146,18 @@ test('完整流程：取规则、发经验卡、找题、发配对、选题、�
   assert.equal(payload.results[1].articles_skipped, 4);
   assert.match(payload.results[1].hint, /搜到的都是文章/, '只搜到文章时，让 AI 换成提问的句式');
   assert.deepEqual(payload.results[1].questions, []);
+  assert.deepEqual(s.zhihu.calls.recommend, ['新人 成长'], '主题词走知乎的问题推荐');
+  assert.match(payload.results[2].from, /问题推荐/);
+  assert.equal(payload.results[2].questions[0].question_id, '2094233983907094709');
 
   const listed = await s.tool(MCP, 'get_question_answers', { question_id: REVIEW });
-  assert.equal(JSON.parse(listed.content[0].text.split('\n\n最多列出')[0]).answers_listed, 2);
+  const listedData = JSON.parse(listed.content[0].text.split('\n\n最多列出')[0]);
+  assert.deepEqual([listedData.answers_total, listedData.answers_listed], [26, 2]);
   assert.deepEqual(s.zhihu.calls.answers, [REVIEW]);
 
   const matched = await s.tool(MCP, 'submit_topic_matches', { matches: [
     { experience_id: 'x1', question_id: review.question_id, reader: '同行', why_you: '你把审查改成只看测试和接口，排队从一周降到两天。', gap: '26 个回答，3 个讲了自己怎么做', answers_seen: 26, answers_firsthand: 3, related_question_ids: ['2094239068095602796', '999'] },
-    { experience_id: 'x2', url: 'https://www.zhihu.com/question/2094233983907094709', title: '如果从入行第一天起就有 AI 帮忙写代码，程序员该怎么成长？', reader: '新人', why_you: '你正在试：提交前先口头讲一遍思路。' },
+    { experience_id: 'x2', question_id: '2094233983907094709', reader: '新人', why_you: '你正在试：提交前先口头讲一遍思路。' },
   ] });
   assert.equal(matched.isError, false);
   snap = await s.get(`/api/s/${TOKEN}`);
@@ -158,6 +166,7 @@ test('完整流程：取规则、发经验卡、找题、发配对、选题、�
   assert.deepEqual(snap.matches[0].related.map(r => r.title), ['AI 写代码太快，Review 不过来，要不要违背祖训放弃 Review？'], '相近的题只认这次搜到过的');
   assert.equal(snap.matches[0].reader, 'peer');
   assert.equal(snap.matches[1].asked, '2026-10');
+  assert.equal(snap.matches[1].url, 'https://www.zhihu.com/question/2094233983907094709?utm_source=abc', '接口给的溯源参数原样保留');
   assert.equal(snap.matches[1].reader, 'newbie');
 
   const early = await s.tool(MCP, 'get_writing_task');
@@ -261,7 +270,7 @@ function mockFetch(replies) {
   return { fetch, requests };
 }
 const SEARCH_OK = { Code: 0, Data: { Items: [
-  { Title: '为什么团队引入 <em>AI</em> 编程助手后，代码审查反而变慢了？', Url: `https://www.zhihu.com/question/${REVIEW}/answer/2082951199930717145`, ContentType: 'Answer', ContentText: '先说结论：\n写代码的人把思考的债务转移给了审代码的人。', VoteUpCount: 12, CommentInfoList: [{ Content: '会批 diff 不代表你会审，人还得盯住该不该合。' }, { Content: '加我微信领资料' }] },
+  { Title: '为什么团队引入 <em>AI</em> 编程助手后，代码审查反而变慢了？', Url: `https://www.zhihu.com/question/${REVIEW}/answer/2082951199930717145?utm_medium=openapi_platform&utm_source=c2f0&x=1`, ContentType: 'Answer', ContentText: '先说结论：\n写代码的人把思考的债务转移给了审代码的人。', VoteUpCount: 12, CommentInfoList: [{ Content: '会批 diff 不代表你会审，人还得盯住该不该合。' }, { Content: '加我微信领资料' }] },
   { Title: '为什么团队引入 AI 编程助手后，代码审查反而变慢了？', Url: `https://www.zhihu.com/question/${REVIEW}/answer/2082951199930717999`, ContentType: 'Answer', ContentText: '动不动几万行代码的改动，你让我审查什么。' },
   { Title: '一篇专栏文章', Url: 'https://zhuanlan.zhihu.com/p/2101060029101168227', ContentType: 'Article', ContentText: '文章不是题' },
   { Title: '老问题', Url: 'https://www.zhihu.com/question/355728035/answer/1', ContentType: 'Answer', ContentText: '旧编号' },
@@ -280,6 +289,7 @@ test('知乎客户端：带凭证实时调搜索接口，结果按问题归并',
   assert.deepEqual(qs.map(q => q.question_id), [REVIEW, '355728035'], '文章不算题');
   assert.equal(qs[0].title, '为什么团队引入 AI 编程助手后，代码审查反而变慢了？', '去掉高亮标签');
   assert.equal(qs[0].answers_seen, 2);
+  assert.equal(qs[0].url, `https://www.zhihu.com/question/${REVIEW}?utm_medium=openapi_platform&utm_source=c2f0`, '问题链接带上溯源参数');
   assert.equal(qs[0].asked, '2026-09');
   assert.deepEqual(qs[0].reader_comments, ['会批 diff 不代表你会审，人还得盯住该不该合。'], '广告评论不要');
   assert.equal(qs[1].asked, undefined, '旧编号算不出时间');
@@ -289,15 +299,14 @@ test('知乎客户端：带凭证实时调搜索接口，结果按问题归并',
 });
 
 test('知乎客户端：回答列表、限流重试、各种错误', async () => {
-  const ok = mockFetch([{ Code: 30001, Message: 'second limit exceeded' }, { Code: 0, Data: { Items: [{ Summary: '第一条回答的摘要。' }, { Summary: '' }], Paging: { IsEnd: true } } }]);
+  const ok = mockFetch([{ Code: 30001, Message: 'second limit exceeded' }, { Code: 0, Data: { Items: [{ Summary: '第一条回答的摘要。' }, { Summary: '' }], Paging: { IsEnd: false, NextOffset: 20, Totals: 26 } } }]);
   const client = zhihuClient({ ZHIHU_ACCESS_SECRET: 's' }, { fetch: ok.fetch, gapMs: 0 });
-  assert.deepEqual(await client.answers(REVIEW), ['第一条回答的摘要。']);
+  assert.deepEqual(await client.answers(REVIEW), { answers: ['第一条回答的摘要。'], total: 26 });
   assert.equal(ok.requests.length, 2, '被限流后重试一次');
   assert.equal(ok.requests[0].url.searchParams.get('QuestionUrl'), `https://www.zhihu.com/question/${REVIEW}`);
 
   const cases = [
     [{ Code: 20001, Message: 'Authorization failed' }, /鉴权失败/],
-    [{ Code: 30002, Message: 'quota' }, /额度用完了/],
     [{ Code: 10001, Message: 'invalid param Query' }, /10001：invalid param Query/],
     ['<html>bad gateway</html>', /连不上知乎接口/],
   ];
@@ -305,6 +314,19 @@ test('知乎客户端：回答列表、限流重试、各种错误', async () =>
     const c = zhihuClient({ ZHIHU_ACCESS_SECRET: 's' }, { fetch: mockFetch([reply]).fetch, gapMs: 0 });
     await assert.rejects(() => c.search('x'), (e) => e instanceof ZhihuError && pattern.test(e.message));
   }
+  // 一直被限流：查额度，分清是限流还是当天用完
+  const usedUp = mockFetch([{ Code: 30001 }, { Code: 30001 }, { Code: 30001 }, { Code: 0, Data: [{ APIID: 'zhihu_search', APIName: '知乎搜索', TotalQuota: 5000, RemainingQuota: 0 }] }]);
+  await assert.rejects(() => zhihuClient({ ZHIHU_ACCESS_SECRET: 's' }, { fetch: usedUp.fetch, gapMs: 0 }).search('x'), /知乎搜索每天 5000 次/);
+  assert.equal(usedUp.requests[3].url.pathname, '/api/v1/quota');
+  const throttled = mockFetch([{ Code: 30001 }, { Code: 30001 }, { Code: 30001 }, { Code: 0, Data: [{ APIID: 'zhihu_search', TotalQuota: 5000, RemainingQuota: 4000 }] }]);
+  await assert.rejects(() => zhihuClient({ ZHIHU_ACCESS_SECRET: 's' }, { fetch: throttled.fetch, gapMs: 0 }).search('x'), /限流了/);
+
+  const rec = mockFetch([{ Code: 0, Data: { Items: [{ Title: '新人怎么成长？', Url: 'https://www.zhihu.com/question/2094233983907094709?utm_source=c2f0' }, { Title: '没有链接的', Url: '' }] } }]);
+  const recs = await zhihuClient({ ZHIHU_ACCESS_SECRET: 's' }, { fetch: rec.fetch, gapMs: 0 }).recommend('新人 成长');
+  assert.equal(rec.requests[0].url.pathname, '/api/v1/user/question_recommendations');
+  assert.deepEqual([rec.requests[0].url.searchParams.get('Query'), rec.requests[0].url.searchParams.get('Count')], ['新人 成长', '10']);
+  assert.deepEqual(recs.map(q => [q.question_id, q.asked, q.url]), [['2094233983907094709', '2026-10', 'https://www.zhihu.com/question/2094233983907094709?utm_source=c2f0']]);
+
   const none = mockFetch([SEARCH_OK]);
   const unconfigured = zhihuClient({}, { fetch: none.fetch, gapMs: 0 });
   assert.equal(unconfigured.configured, false);
