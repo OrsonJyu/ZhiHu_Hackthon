@@ -40,7 +40,7 @@
 
 | 作者说 | 他的 AI 依次调用 | 网页上发生什么 |
 |-|-|-|
-| 用经验选题看看我最近的经验，能在知乎答什么题 | `start_topic_search` 取整理经验的规则；整理后先给作者看，确认了再 `submit_experience_card` | 出现经验列表 |
+| 用经验选题看看我最近的经验，能在知乎答什么题 | `start_topic_search` 取整理经验的规则（回看最近半年，这只是给 AI 的指示，服务端管不了；各工具自己留多久的记录是另一回事，比如 Claude Code 默认只留 30 天）；整理后先给作者看，确认了再 `submit_experience_card` | 出现经验列表 |
 | （同一轮接着做） | `find_zhihu_questions` 按读者的问法实时搜知乎；`get_question_answers` 看最想推荐的两三道题现有的回答；`submit_topic_matches` 发配好的题 | 出现题目卡片 |
 | 用经验选题继续写知乎那道"……"的题 | `get_writing_task` 取选中的题、对得上的经验和出处、读者原话；回到原来的对话取细节，作者确认后 `submit_writing_details` | 出现写作角度 |
 
