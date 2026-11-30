@@ -123,7 +123,7 @@ test('完整流程：取规则、发经验卡、找题、发配对、选题、�
   const s = stack();
 
   const guide = await s.tool(MCP, 'start_topic_search');
-  assert.match(guide.content[0].text, /先给用户看/);
+  assert.match(guide.content[0].text, /不用等确认：整理好就直接调用 submit_experience_card/);
   assert.match(guide.content[0].text, /^当前状态：网页上现在是空的/, '先告诉 AI 网页上真有什么，免得它凭记忆以为提交过');
   assert.ok((await s.get(`/api/s/${TOKEN}`)).started > 0, '网页看得到 AI 已经开始整理');
 
