@@ -124,6 +124,8 @@ test('完整流程：取规则、发经验卡、找题、发配对、选题、�
 
   const guide = await s.tool(MCP, 'start_topic_search');
   assert.match(guide.content[0].text, /先给用户看/);
+  assert.match(guide.content[0].text, /^当前状态：网页上现在是空的/, '先告诉 AI 网页上真有什么，免得它凭记忆以为提交过');
+  assert.ok((await s.get(`/api/s/${TOKEN}`)).started > 0, '网页看得到 AI 已经开始整理');
 
   const sent = await s.tool(MCP, 'submit_experience_card', CARD);
   assert.equal(sent.isError, false);
@@ -231,8 +233,11 @@ test('重新发卡会清掉旧的配对；重置只清数据，配对和已连�
   assert.equal((await s.get(`/api/s/${TOKEN}`)).matches.length, 1);
   await s.tool(MCP, 'submit_experience_card', CARD);
   assert.equal((await s.get(`/api/s/${TOKEN}`)).matches, null);
+  assert.match((await s.tool(MCP, 'start_topic_search')).content[0].text, /^当前状态：网页上现在有 2 条经验，还没有配好的题/);
   await s.post(`/api/s/${TOKEN}/reset`, {});
   const snap = await s.get(`/api/s/${TOKEN}`);
+  assert.equal(snap.started, null, '重置后“已经开始整理”也清掉');
+  assert.match((await s.tool(MCP, 'start_topic_search')).content[0].text, /^当前状态：网页上现在是空的/, '重置后再问，状态如实是空的');
   assert.equal(snap.card, null);
   assert.equal(snap.matches, null);
   assert.equal(snap.connected, true, '作者的 AI 里还存着这个地址，不用重新加连接器');

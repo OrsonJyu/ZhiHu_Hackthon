@@ -418,7 +418,7 @@ function sig() {
     case "connect": return "c" + !!r.connected;
     case "write": return "w" + !!r.connected + JSON.stringify((r.details || {})[S.pick] || null);
     case "home": case "seek": return "h" + stalled() + JSON.stringify(r.matches || null);
-    case "ask": return "a" + !!r.connected + JSON.stringify(r.card || null);
+    case "ask": return "a" + !!r.connected + !!r.started + JSON.stringify(r.card || null);
     case "notes": return "n" + JSON.stringify(r.card || null);
     default: return "";
   }
@@ -583,7 +583,10 @@ const V = {
 /* 说了话却没动静，多半是那个对话里还没加载连接器：服务端没见过这个令牌的请求时直接说出来 */
 const linked = () => S.demo || !!R().connected;
 const waitClass = () => linked() ? "live" : "off";
-const waitText = () => linked() ? `正在等 ${esc(tool().name)}` : `${esc(tool().name)} 还没连上连接器，新开一个对话再说一次`;
+/* AI 取过规则却还没发来经验卡：它整理完会先给作者看，多半正等着确认 */
+const sorting = kind => kind === "notesin" && !S.demo && !!R().started && !R().card;
+const waitText = kind => !linked() ? `${esc(tool().name)} 还没连上连接器，新开一个对话再说一次`
+  : sorting(kind) ? `${esc(tool().name)} 在整理经验，整理完会先给你看，去它那边确认` : `正在等 ${esc(tool().name)}`;
 
 function say(text, done) {
   const t = tool();
@@ -598,7 +601,7 @@ function say(text, done) {
       ${t.url ? `<a class="btn" href="${esc(t.app(text))}" data-do="opened" data-then="${done}">在 ${t.name} 中打开 ↗</a>
       <a class="quiet" href="${esc(t.url(text))}" target="_blank" rel="noopener" data-do="opened" data-then="${done}">网页版</a>` : ""}
     </div>
-    <div class="wait ${S.waiting ? waitClass() : ""}">${S.waiting ? `<span>${waitText()}</span><span class="grow"></span>` : ""}${alt}</div>
+    <div class="wait ${S.waiting || sorting(done) ? waitClass() : ""}">${S.waiting || sorting(done) ? `<span>${waitText(done)}</span><span class="grow"></span>` : ""}${alt}</div>
   </section>`;
 }
 
@@ -636,7 +639,7 @@ function arrive(kind) { if (kind === "notesin") set({ view: "notes", waiting: fa
 function awaitAI(kind) {
   S.waiting = true; save();
   const w = document.querySelector(".say .wait");
-  if (w && !w.firstElementChild.matches("span")) { w.classList.add(waitClass()); w.insertAdjacentHTML("afterbegin", `<span>${waitText()}</span><span class="grow"></span>`); }
+  if (w && !w.firstElementChild.matches("span")) { w.classList.add(waitClass()); w.insertAdjacentHTML("afterbegin", `<span>${waitText(kind)}</span><span class="grow"></span>`); }
   clearTimeout(timer);
   if (S.demo) timer = setTimeout(() => arrive(kind), 2400); else poll();
 }

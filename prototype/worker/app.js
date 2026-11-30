@@ -127,9 +127,13 @@ async function callTool(name, args, ctx) {
   };
   try {
     switch (name) {
-      case "start_topic_search":
-        await call("hello", "");
-        return text(GUIDE);
+      case "start_topic_search": {
+        const now = await call("start");
+        const status = now.card
+          ? `网页上现在有 ${now.card} 条经验${now.matches ? `和 ${now.matches} 道配好的题` : "，还没有配好的题"}。这次重新整理后再提交，会替换它们。`
+          : "网页上现在是空的：没有经验卡，也没有题。以前的对话里提交过的都不算数，这次要重新整理、重新提交、重新搜题。";
+        return text(`当前状态：${status}\n\n${GUIDE}`);
+      }
 
       case "submit_experience_card": {
         const card = await call("putCard", args);

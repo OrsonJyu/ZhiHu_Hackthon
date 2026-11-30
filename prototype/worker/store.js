@@ -116,10 +116,18 @@ export class SessionStore {
     await this.bump({ connected: true, client: client || m.client });
   }
 
+  // AI 取规则时调用：记下开始时间，并把网页上现在真有什么告诉它，免得它凭上一轮的记忆以为已经提交过
+  async start() {
+    await this.bump({ connected: true, started: Date.now() });
+    const [card, matches] = await Promise.all(["card", "matches"].map(k => this.s.get(k)));
+    return { card: card ? card.experiences.length : 0, matches: matches ? matches.length : 0 };
+  }
+
   async snapshot() {
     const [m, card, matches, pick, details, seen] = await Promise.all(["meta", "card", "matches", "pick", "details", "seen"].map(k => this.s.get(k)));
     // candidates：这次找到过几道候选题。有候选却迟迟没有 matches，说明 AI 找完了没发过来，网页据此提醒
-    return { v: (m && m.v) || 0, candidates: Object.keys(seen || {}).length, connected: !!(m && m.connected), client: (m && m.client) || "", card: card || null, matches: matches || null, pick: pick || null, details: details || {} };
+    // started：AI 取过规则的时间。取了规则却没有经验卡，多半是它整理完在等作者确认
+    return { v: (m && m.v) || 0, started: (m && m.started) || null, candidates: Object.keys(seen || {}).length, connected: !!(m && m.connected), client: (m && m.client) || "", card: card || null, matches: matches || null, pick: pick || null, details: details || {} };
   }
 
   async putCard(input) {
