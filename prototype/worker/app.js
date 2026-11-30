@@ -107,7 +107,7 @@ async function rpc(method, params, ctx) {
     case "notifications/initialized": case "notifications/cancelled": return null;
     case "ping": return {};
     case "tools/list": await ctx.session.call("hello", ""); return { tools: TOOLS };
-    case "tools/call": return callTool(params.name, params.arguments || {}, ctx);
+    case "tools/call": await ctx.session.call("hello", ""); return callTool(params.name, params.arguments || {}, ctx);
     case "resources/list": return { resources: [] };
     case "resources/templates/list": return { resourceTemplates: [] };
     case "prompts/list": return { prompts: [] };

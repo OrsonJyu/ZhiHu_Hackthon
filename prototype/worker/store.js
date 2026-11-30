@@ -193,5 +193,10 @@ export class SessionStore {
     return { question: task.match, angles };
   }
 
-  async reset() { await this.s.deleteAll(); }
+  // 重置只清数据。配对还在：作者的 AI 里存着这个地址，所以“已连上”要留着，不用重新加连接器
+  async reset() {
+    const m = await this.meta();
+    await this.s.deleteAll();
+    if (m.connected) await this.bump({ created: Date.now(), v: m.v, connected: true, client: m.client });
+  }
 }

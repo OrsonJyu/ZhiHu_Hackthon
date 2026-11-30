@@ -615,7 +615,8 @@ document.addEventListener("click", ev => {
   if (!el || !el.dataset.do) return;
   const id = el.dataset.id;
   switch (el.dataset.do) {
-    case "reset": send("reset"); S = fresh(); save(); render(); window.scrollTo(0, 0); break;
+    /* 重置只清数据，配对令牌留着：连接器地址已经加在作者的 AI 里，换掉它两边就对不上了 */
+    case "reset": { send("reset"); const token = S.token; S = fresh(); S.token = token; save(); render(); window.scrollTo(0, 0); break; }
     case "login": set({ view: "connect" }); poll(); break;
     case "tool": set({ tool: id }, true); break;
     case "connected": set({ view: "ask" }); break;

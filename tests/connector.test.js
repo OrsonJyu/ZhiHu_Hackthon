@@ -220,7 +220,7 @@ test('输入不对时返回能看懂的错误，不改动已有数据', async ()
   assert.equal(unknown.isError, true);
 });
 
-test('重新发卡会清掉旧的配对；重置会清空整个令牌', async () => {
+test('重新发卡会清掉旧的配对；重置只清数据，配对和已连上的状态留着', async () => {
   const s = stack();
   await s.tool(MCP, 'submit_experience_card', CARD);
   await s.tool(MCP, 'find_zhihu_questions', { queries: ['代码审查'] });
@@ -231,7 +231,15 @@ test('重新发卡会清掉旧的配对；重置会清空整个令牌', async ()
   await s.post(`/api/s/${TOKEN}/reset`, {});
   const snap = await s.get(`/api/s/${TOKEN}`);
   assert.equal(snap.card, null);
-  assert.equal(snap.connected, false);
+  assert.equal(snap.matches, null);
+  assert.equal(snap.connected, true, '作者的 AI 里还存着这个地址，不用重新加连接器');
+  const again = await s.tool(MCP, 'submit_experience_card', CARD);
+  assert.equal(again.isError, false, '重置后同一个地址接着用');
+  assert.equal((await s.get(`/api/s/${TOKEN}`)).card.experiences.length, 2);
+
+  const never = stack();
+  await never.post(`/api/s/${TOKEN}/reset`, {});
+  assert.equal((await never.get(`/api/s/${TOKEN}`)).connected, false, '没连过的令牌，重置后也不会变成已连上');
 });
 
 test('地址里不带令牌时，用会话编号配对，并把网页链接还给用户', async () => {
