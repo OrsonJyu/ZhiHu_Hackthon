@@ -228,11 +228,12 @@ const ICON = {
   claude: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M16 4v24M4 16h24M7.5 7.5l17 17M24.5 7.5l-17 17"/></svg>',
   chatgpt: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2"><circle cx="16" cy="16" r="11"/><circle cx="16" cy="16" r="4"/></svg>',
 };
-/* Claude Code 和 Claude、Codex 和 ChatGPT 各算一家：同一个连接器地址，命令行里多一条添加命令 */
+/* Claude Code 和 Claude、Codex 和 ChatGPT 各算一家：同一个连接器地址，命令行里多一条添加命令。
+   app 是唤起桌面应用并填好那句话的链接（codex://new?prompt= 见 ChatGPT 桌面应用自己的链接校验；claude:// 的还没实测），url 是网页版 */
 const TOOLS = {
-  claude: { name: "Claude", url: q => "https://claude.ai/new?q=" + encodeURIComponent(q),
+  claude: { name: "Claude", app: q => "claude://claude.ai/new?q=" + encodeURIComponent(q), url: q => "https://claude.ai/new?q=" + encodeURIComponent(q),
     where: "设置 → 连接器 → 添加自定义连接器", cli: "Claude Code", cmd: u => "claude mcp add --transport http zhihu-topics " + u },
-  chatgpt: { name: "ChatGPT", url: q => "https://chatgpt.com/?q=" + encodeURIComponent(q),
+  chatgpt: { name: "ChatGPT", app: q => "codex://new?prompt=" + encodeURIComponent(q), url: q => "https://chatgpt.com/?q=" + encodeURIComponent(q),
     where: "设置 → 应用与连接器 → 高级设置，打开开发者模式后点“创建”", cli: "Codex", cmd: u => "codex mcp add zhihu-topics --url " + u },
 };
 
@@ -556,7 +557,8 @@ function say(text, done) {
     <blockquote>“${esc(text)}”</blockquote>
     <div class="row">
       <button class="btn ${t.url ? "line" : ""}" data-do="copy" data-text="${esc(text)}" data-then="${done}">复制</button>
-      ${t.url ? `<a class="btn" href="${t.url(text)}" target="_blank" rel="noopener" data-do="opened" data-then="${done}">在 ${t.name} 中打开 ↗</a>` : ""}
+      ${t.url ? `<a class="btn" href="${esc(t.app(text))}" data-do="opened" data-then="${done}">在 ${t.name} 中打开 ↗</a>
+      <a class="quiet" href="${esc(t.url(text))}" target="_blank" rel="noopener" data-do="opened" data-then="${done}">网页版</a>` : ""}
     </div>
     <div class="wait ${S.waiting ? waitClass() : ""}">${S.waiting ? `<span>${waitText()}</span><span class="grow"></span>` : ""}${alt}</div>
   </section>`;
