@@ -1,7 +1,7 @@
 // 给作者自己的 AI 看的说明和工具定义。提取规则来自 research/topic-principles-and-connector.md 第二节。
 
 export const INSTRUCTIONS = `「经验选题」帮知乎作者从最近的工作经验里找到值得回答的问题。
-用户说想看看最近的经验能在知乎答什么题时，先调用 start_topic_search，按它返回的规则做。
+用户提到“经验选题”，或想看看最近的经验能在知乎答什么题时，先调用 start_topic_search，按它返回的规则做，不要跳过它自己去找题。
 用户说要继续写某道知乎题时，调用 get_writing_task。
 所有要发出去的内容都先给用户看，等他确认。不要替用户写回答正文。`;
 
@@ -77,7 +77,7 @@ export const TOOLS = [
   {
     name: "start_topic_search",
     title: "开始找题",
-    description: "用户想知道自己最近的工作经验能在知乎回答什么问题时，先调用这个工具。它返回整理经验的规则和后续步骤，不发送任何数据。",
+    description: "「经验选题」的入口。用户提到“经验选题”，或想知道自己最近的工作经验能在知乎回答什么问题时，先调用这个工具，再做别的。它返回整理经验的规则和后续步骤，不发送任何数据。",
     inputSchema: obj({}),
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
@@ -139,7 +139,7 @@ export const TOOLS = [
   {
     name: "get_writing_task",
     title: "取写作任务",
-    description: "用户在网页上选了一道题、说要继续写时调用。返回选中的题、对得上的经验和出处、读者的原话，以及要回到原来的对话里补哪些细节。",
+    description: "用户在「经验选题」网页上选了一道题、说要继续写时调用。返回选中的题、对得上的经验和出处、读者的原话，以及要回到原来的对话里补哪些细节。",
     inputSchema: obj({}),
     annotations: { readOnlyHint: true, openWorldHint: false },
   },

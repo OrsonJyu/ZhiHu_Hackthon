@@ -93,6 +93,7 @@ mark { background: linear-gradient(transparent 58%, var(--mark) 58%); color: inh
 .setup li::before { content: counter(n); display: grid; place-items: center; width: 22px; height: 22px; margin-top: 2px; border-radius: 50%; border: 1px solid var(--line); color: var(--ink-2); font-size: 12px; font-weight: 600; line-height: 1; }
 .setup .row { margin-top: 24px; justify-content: flex-end; }
 .setup .alt { margin-top: 18px; padding-left: 34px; }
+.setup .alt .meta { margin-top: 8px; }
 .setup .wait { margin-top: 22px; }
 .copy { display: flex; align-items: center; gap: 10px; background: var(--wash); border-radius: 10px; padding: 8px 8px 8px 14px; margin-top: 8px; min-width: 0; }
 .copy code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; }
@@ -107,6 +108,8 @@ textarea.box { display: block; width: 100%; min-height: 110px; margin-top: 8px; 
 .say blockquote code { font-size: .82em; font-weight: 500; background: var(--wash); padding: 4px 12px; border-radius: 8px; }
 .wait { display: flex; align-items: center; gap: 9px; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--mute); min-height: 40px; }
 .wait.ok::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--live); }
+.wait.off::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; border: 1.5px solid var(--mute); }
+.wait.off { color: var(--ink); }
 .wait.live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ink); animation: pulse 1.2s ease-in-out infinite; }
 
 /* 经验 */
@@ -367,7 +370,7 @@ function questions() {
     const short = m.title.length > 18 ? m.title.slice(0, 18) + "…" : m.title;
     return { id: m.id, note: m.experience, reader: m.reader, date: m.asked ? `${m.asked.slice(0, 4)} 年 ${day(m.asked)}` : "",
       title: m.title, url: m.url, gap: m.gap || m.dots ? Object.assign({ text: m.gap }, m.dots) : null, mine: m.why,
-      related: m.related.map(r => [r.title, r.url]), say: `继续写知乎那道“${short}”的题`,
+      related: m.related.map(r => [r.title, r.url]), say: `用经验选题继续写知乎那道“${short}”的题`,
       angles: d ? d.angles.map(a => ({ h: a.heading, you: a.yours, voice: a.voice, cite: a.cite, ask: a.ask }))
         : S.deep[m.id] ? own.map(([h, you]) => ({ h, you })) : [] };
   });
@@ -389,9 +392,10 @@ function sig() {
   const r = R();
   switch (S.view) {
     case "connect": return "c" + !!r.connected;
-    case "write": return "w" + JSON.stringify((r.details || {})[S.pick] || null);
+    case "write": return "w" + !!r.connected + JSON.stringify((r.details || {})[S.pick] || null);
     case "home": case "seek": return "h" + JSON.stringify(r.matches || null);
-    case "notes": case "ask": return "n" + JSON.stringify(r.card || null);
+    case "ask": return "a" + !!r.connected + JSON.stringify(r.card || null);
+    case "notes": return "n" + JSON.stringify(r.card || null);
     default: return "";
   }
 }
@@ -457,7 +461,7 @@ const V = {
         <li><div>在 ${t.name} 打开 ${t.where}</div></li>
         <li><div>名称填“经验选题”，地址粘贴${copyBox(connectorUrl())}</div></li>
       </ol>
-      <details class="alt"><summary class="fold">在 ${t.cli} 里用</summary>${copyBox(t.cmd(connectorUrl()))}</details>
+      <details class="alt"><summary class="fold">在 ${t.cli} 里用</summary>${copyBox(t.cmd(connectorUrl()))}<div class="meta">加完后新开一个对话</div></details>
       <div class="wait ${on ? "ok" : "live"}"><span>${on ? "已连上" : `等 ${t.name} 连上`}</span><span class="grow"></span><button class="btn" data-do="connected">下一步</button></div>`;
     else if (S.tool === "other") setup = `
       <ol>
@@ -474,7 +478,7 @@ const V = {
     ${setup ? `<div class="setup card in">${setup}</div>` : ""}`;
   },
 
-  ask: () => say("看看我最近的经验，能在知乎答什么题", "notesin"),
+  ask: () => say("用经验选题看看我最近的经验，能在知乎答什么题", "notesin"),
 
   notes: () => {
     const list = notes(), n = kept().length, first = !S.ready;
@@ -537,6 +541,11 @@ const V = {
   },
 };
 
+/* 说了话却没动静，多半是那个对话里还没加载连接器：服务端没见过这个令牌的请求时直接说出来 */
+const linked = () => S.demo || !!R().connected;
+const waitClass = () => linked() ? "live" : "off";
+const waitText = () => linked() ? `正在等 ${esc(tool().name)}` : `${esc(tool().name)} 还没连上连接器，新开一个对话再说一次`;
+
 function say(text, done) {
   const t = tool();
   const alt = done === "notesin" ? `<button class="quiet" data-do="demo">先看示例</button>`
@@ -549,7 +558,7 @@ function say(text, done) {
       <button class="btn ${t.url ? "line" : ""}" data-do="copy" data-text="${esc(text)}" data-then="${done}">复制</button>
       ${t.url ? `<a class="btn" href="${t.url(text)}" target="_blank" rel="noopener" data-do="opened" data-then="${done}">在 ${t.name} 中打开 ↗</a>` : ""}
     </div>
-    <div class="wait ${S.waiting ? "live" : ""}">${S.waiting ? `<span>正在等 ${esc(t.name)}</span><span class="grow"></span>` : ""}${alt}</div>
+    <div class="wait ${S.waiting ? waitClass() : ""}">${S.waiting ? `<span>${waitText()}</span><span class="grow"></span>` : ""}${alt}</div>
   </section>`;
 }
 
@@ -587,7 +596,7 @@ function arrive(kind) { if (kind === "notesin") set({ view: "notes", waiting: fa
 function awaitAI(kind) {
   S.waiting = true; save();
   const w = document.querySelector(".say .wait");
-  if (w && !w.classList.contains("live")) { w.classList.add("live"); w.insertAdjacentHTML("afterbegin", `<span>正在等 ${esc(tool().name)}</span><span class="grow"></span>`); }
+  if (w && !w.firstElementChild.matches("span")) { w.classList.add(waitClass()); w.insertAdjacentHTML("afterbegin", `<span>${waitText()}</span><span class="grow"></span>`); }
   clearTimeout(timer);
   if (S.demo) timer = setTimeout(() => arrive(kind), 2400); else poll();
 }
