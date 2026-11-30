@@ -1,13 +1,13 @@
-// Cloudflare 部署配置：发布到 zhihu.tanghao.space。
+// Cloudflare 部署配置：orsonjyu 的个人部署，发布到 demo.orsonjyu.space，和队友的 zhihu.tanghao.space（zhihu-demo）互不影响。
 // index.html 作为静态页面直接响应；/mcp（连接器）和 /api（网页取数据）由 worker/ 里的代码处理。
 // 在本文件夹运行 `npx wrangler deploy`（需先 `npx wrangler login`）；本地联调用 `npx wrangler dev`。
 {
-  "name": "zhihu-demo",
+  "name": "orsonjyu-demo",
   "main": "worker/index.js",
   "compatibility_date": "2025-06-01",
   "assets": { "directory": "." },
   // 一个配对令牌对应一个 Session 对象，存经验卡、配好的题和写作角度，24 小时后清掉
   "durable_objects": { "bindings": [{ "name": "SESSIONS", "class_name": "Session" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Session"] }],
-  "routes": [{ "pattern": "zhihu.tanghao.space", "custom_domain": true }]
+  "routes": [{ "pattern": "demo.orsonjyu.space", "custom_domain": true }]
 }
