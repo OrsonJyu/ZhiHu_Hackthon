@@ -39,7 +39,8 @@ nav { display: flex; gap: 22px; }
 nav button { background: none; border: 0; padding: 4px 0; color: var(--mute); font-size: 14px; border-bottom: 1.5px solid transparent; }
 nav button.on { color: var(--ink); font-weight: 500; border-bottom-color: var(--ink); }
 .grow { flex: 1; }
-.ai { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--ink-2); }
+.ai { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--ink-2); background: none; border: 0; padding: 4px 0; }
+.ai:hover { color: var(--ink); }
 .ai::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--live); }
 
 main { flex: 1; padding-block: 36px 96px; }
@@ -206,7 +207,6 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
   .draft { padding: 14px 18px 16px; }
   .two { grid-auto-flow: row; }
   .two > div + div { border-left: 0; margin-left: 0; padding-left: 0; border-top: 1px solid var(--line); margin-top: 14px; padding-top: 14px; }
-  .ai span { display: none; }
 }
 </style>
 </head>
@@ -321,21 +321,44 @@ const PASTE_PROMPT = `请回看我最近几周和你的对话与记忆，整理�
 按这个 JSON 格式输出，先给我看：
 {"experiences":[{"title":"","situation":"","change":"","practice":"","rejected":"","outcome":"","sources":[{"ref":"","date":""}],"confidence":"有结果 | 做到一半 | 还在摸索"}]}`;
 
-/* ---------- 状态 ---------- */
+/* ---------- 状态 ----------
+   每个 AI 一份：各有各的配对令牌和数据，存在各自的格子里（jxt-4:claude、jxt-4:chatgpt……），互不覆盖 */
 function newToken() { return Array.from(crypto.getRandomValues(new Uint8Array(20)), b => "abcdefghijklmnopqrstuvwxyz0123456789"[b % 36]).join(""); }
 const fresh = () => ({ view: "welcome", tool: null, token: newToken(), demo: false, remote: null, keep: {}, ready: false,
   filter: "all", gone: [], pick: null, deep: {}, drafts: {}, waiting: false });
-let S = load() || fresh();
+const slot = t => "jxt-4:" + (t || "none");
+const guess = name => /codex|chatgpt|openai/i.test(name || "") ? "chatgpt" : /claude|anthropic/i.test(name || "") ? "claude" : null;
+function read(key) { try { const v = JSON.parse(localStorage.getItem(key) || "null"); return v && v.view && v.token ? Object.assign(fresh(), v, { waiting: false }) : null; } catch (e) { return null; } }
+function boot() {
+  let active = null;
+  try { active = localStorage.getItem("jxt-4:active"); } catch (e) {}
+  if (active !== null) return read(slot(active)) || fresh();
+  const old = read("jxt-3"); /* 上一版只有一份：按连上来的客户端归到对应的 AI */
+  if (old && !old.tool) old.tool = guess(old.remote && (old.remote.client || (old.remote.card && old.remote.card.tool)));
+  return old || fresh();
+}
+let S = boot();
 let timer = null, seekDone = false;
-function load() { try { const v = JSON.parse(localStorage.getItem("jxt-3") || "null"); return v && v.view && v.token ? Object.assign(fresh(), v, { waiting: false }) : null; } catch (e) { return null; } }
-function save() { try { localStorage.setItem("jxt-3", JSON.stringify(S)); } catch (e) {} }
+function save() { try { localStorage.setItem(slot(S.tool), JSON.stringify(S)); localStorage.setItem("jxt-4:active", S.tool || ""); } catch (e) {} }
+/* 换一个 AI：收好当前这份，取出那个 AI 的那份（没有就新开一份，带新的配对令牌） */
+function switchTo(tool) {
+  save();
+  S = read(slot(tool)) || fresh();
+  Object.assign(S, { tool, view: "connect", waiting: false });
+  save(); render(); poll();
+}
 function set(patch, keepScroll) { Object.assign(S, patch); save(); render(); if (!keepScroll) window.scrollTo(0, 0); }
 
 /* 自己的 AI 发来的网页链接带着令牌：接过来，直接等它的经验卡 */
 function adopt() {
   const m = /[#&]s=([a-z0-9]{16,40})/.exec(location.hash);
   if (!m) return false;
-  if (S.token !== m[1]) { S = fresh(); S.token = m[1]; S.view = "ask"; save(); }
+  if (S.token !== m[1]) {
+    save();
+    const mine = ["claude", "chatgpt", "other"].map(t => read(slot(t))).find(s => s && s.token === m[1]); /* 是已有的某个 AI 的配对，就切过去 */
+    S = mine || Object.assign(fresh(), { token: m[1], view: "ask" });
+    save();
+  }
   try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
   return true;
 }
@@ -408,6 +431,7 @@ function apply(snap) {
   const before = sig(), view = S.view;
   if ((snap.candidates || 0) !== (R().candidates || 0)) S.candAt = Date.now();
   S.remote = snap;
+  if (!S.tool) S.tool = guess(snap.client) || guess(snap.card && snap.card.tool); /* 用链接接回来的配对：按连上来的客户端认出是哪个 AI */
   if (S.view === "ask" && snap.card) { S.view = "notes"; S.waiting = false; }
   if (S.view === "write" && snap.details && snap.details[S.pick]) S.waiting = false;
   if (S.view === "seek" && seekDone && snap.matches) { S.view = "home"; S.ready = true; }
@@ -438,8 +462,8 @@ function render() {
   const app = S.ready && ["home", "notes", "write"].includes(S.view);
   document.getElementById("head").innerHTML = `
     <button class="word" data-do="${app ? "home" : ""}">经验选题</button>
-    ${app ? `<nav><button class="${S.view !== "notes" ? "on" : ""}" data-do="home">题</button><button class="${S.view === "notes" ? "on" : ""}" data-do="notes">经验</button></nav>
-    <span class="grow"></span><span class="ai"><span>${esc(tool().name)}</span></span>` : ""}`;
+    ${app ? `<nav><button class="${S.view !== "notes" ? "on" : ""}" data-do="home">题</button><button class="${S.view === "notes" ? "on" : ""}" data-do="notes">经验</button></nav>` : ""}
+    ${S.tool && !["welcome", "connect"].includes(S.view) ? `<span class="grow"></span><button class="ai" data-do="switch" aria-label="换一个 AI"><span>${esc(tool().name)}</span></button>` : ""}`;
   document.getElementById("src").textContent = S.demo ? "示例数据：知乎上的问题、回答和评论是真实内容，作者与经验为虚构" : "知乎上的问题、回答和评论由知乎开放接口实时取得";
   const main = document.getElementById("main");
   main.className = ["welcome", "ask", "seek"].includes(S.view) ? "center" : "";
@@ -630,10 +654,12 @@ document.addEventListener("click", ev => {
   const id = el.dataset.id;
   switch (el.dataset.do) {
     /* 重置只清数据，配对令牌留着：连接器地址已经加在作者的 AI 里，换掉它两边就对不上了 */
-    case "reset": { send("reset"); const token = S.token; S = fresh(); S.token = token; save(); render(); window.scrollTo(0, 0); break; }
+    case "reset": { send("reset"); const { token, tool: t } = S; S = Object.assign(fresh(), { token, tool: t }); save(); render(); window.scrollTo(0, 0); break; }
     case "login": set({ view: "connect" }); poll(); break;
-    case "tool": set({ tool: id }, true); break;
-    case "connected": set({ view: "ask" }); break;
+    case "tool": if (id !== S.tool) switchTo(id); break;
+    case "switch": set({ view: "connect" }); break;
+    /* 这个 AI 以前发来过东西，就直接回到它的题或经验 */
+    case "connected": set({ view: S.demo ? (S.ready ? "home" : "notes") : R().matches ? "home" : R().card ? "notes" : "ask", ready: S.ready || (!S.demo && !!R().matches) }); break;
     case "demo": S.demo = true; arrive("notesin"); break;
     case "copy": copy(el.dataset.text); if (el.dataset.then) awaitAI(el.dataset.then); break;
     case "opened": awaitAI(el.dataset.then); break;
