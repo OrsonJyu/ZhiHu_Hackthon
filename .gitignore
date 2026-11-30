@@ -16,3 +16,6 @@ node_modules/
 # The project's file library, linked from outside the repository by
 # scripts/library.py. No trailing slash, so the symlink matches too.
 /library
+
+# Wrangler 的本地状态和缓存。
+.wrangler/

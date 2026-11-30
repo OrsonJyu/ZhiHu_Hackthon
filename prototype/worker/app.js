@@ -1,0 +1,179 @@
+// 连接器（MCP，Streamable HTTP，无状态 JSON 响应）和网页用的接口。
+// sessions(token) 返回一个带 call(方法名, ...参数) 的对象：线上是 Durable Object，测试里是内存实现。
+import { INSTRUCTIONS, GUIDE, PICK_RULES, WRITE_RULES, TOOLS } from "./guide.js";
+import { search, collected } from "./search.js";
+
+const VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
+const TOKEN = /^[a-z0-9]{16,40}$/;
+const MAX_BODY = 100 * 1024;
+const SERVER = { name: "zhihu-topics", title: "经验选题", version: "0.1.0" };
+
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Accept, Authorization, Mcp-Session-Id, Mcp-Protocol-Version, Last-Event-ID",
+  "Access-Control-Expose-Headers": "Mcp-Session-Id",
+  "Access-Control-Max-Age": "86400",
+};
+const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...CORS, ...headers } });
+
+export function newToken() {
+  const bytes = crypto.getRandomValues(new Uint8Array(20));
+  return [...bytes].map(b => "abcdefghijklmnopqrstuvwxyz0123456789"[b % 36]).join("");
+}
+
+async function readJson(request) {
+  const text = await request.text();
+  if (text.length > MAX_BODY) return { error: "too large" };
+  try { return { value: JSON.parse(text) }; } catch (e) { return { error: "parse" }; }
+}
+
+export async function handle(request, sessions) {
+  const url = new URL(request.url);
+  const path = url.pathname.replace(/\/+$/, "") || "/";
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+
+  let m;
+  if ((m = /^\/mcp(?:\/([^/]+))?$/.exec(path))) return mcp(request, url, sessions, m[1]);
+  if ((m = /^\/api\/s\/([^/]+)(?:\/(pick|reset))?$/.exec(path))) return api(request, sessions, m[1], m[2]);
+  return json({ error: "not found" }, 404);
+}
+
+/* ---------- 网页用的接口 ---------- */
+async function api(request, sessions, token, action) {
+  if (!TOKEN.test(token)) return json({ error: "bad token" }, 400);
+  const session = sessions(token);
+  if (!action && request.method === "GET") return json(await session.call("snapshot"));
+  if (request.method !== "POST") return json({ error: "method not allowed" }, 405);
+  if (action === "reset") { await session.call("reset"); return json({ ok: true }); }
+  if (action === "pick") {
+    const body = await readJson(request);
+    if (body.error) return json({ error: "bad request" }, 400);
+    const r = await session.call("setPick", body.value && body.value.question_id);
+    return r && r.invalid ? json({ error: r.invalid }, 400) : json({ ok: true });
+  }
+  return json({ error: "not found" }, 404);
+}
+
+/* ---------- 连接器 ---------- */
+async function mcp(request, url, sessions, pathToken) {
+  if (pathToken && !TOKEN.test(pathToken)) return json({ error: "bad token" }, 404);
+  if (request.method === "GET") return new Response(null, { status: 405, headers: { Allow: "POST, DELETE", ...CORS } }); // 不提供服务端推送
+  if (request.method === "DELETE") return new Response(null, { status: 204, headers: CORS });
+  if (request.method !== "POST") return new Response(null, { status: 405, headers: { Allow: "POST, DELETE", ...CORS } });
+
+  const body = await readJson(request);
+  const rpcError = (id, code, message) => ({ jsonrpc: "2.0", id: id ?? null, error: { code, message } });
+  if (body.error) return json(rpcError(null, body.error === "parse" ? -32700 : -32600, body.error === "parse" ? "Parse error" : "Request too large"), 400);
+
+  // 配对：网页给的地址里带令牌；没带的（比如固定地址装的插件）用会话编号，发卡后把网页链接还给用户
+  const header = (request.headers.get("mcp-session-id") || "").toLowerCase();
+  const token = pathToken || (TOKEN.test(header) ? header : newToken());
+  const ctx = { session: sessions(token), link: `${url.origin}/#s=${token}` };
+
+  const batch = Array.isArray(body.value);
+  const messages = batch ? body.value : [body.value];
+  const replies = [];
+  for (const msg of messages) {
+    if (!msg || typeof msg !== "object" || msg.jsonrpc !== "2.0") { replies.push(rpcError(msg && msg.id, -32600, "Invalid Request")); continue; }
+    if (typeof msg.method !== "string") continue; // 客户端对我们的回应，没有可处理的
+    const isCall = msg.id !== undefined && msg.id !== null;
+    try {
+      const result = await rpc(msg.method, msg.params || {}, ctx);
+      if (isCall) replies.push(result === undefined ? rpcError(msg.id, -32601, `Method not found: ${msg.method}`) : { jsonrpc: "2.0", id: msg.id, result });
+    } catch (e) {
+      if (isCall) replies.push(rpcError(msg.id, -32603, "Internal error"));
+    }
+  }
+  const headers = { "Mcp-Session-Id": token };
+  if (!replies.length) return new Response(null, { status: 202, headers: { ...CORS, ...headers } });
+  return json(batch ? replies : replies[0], 200, headers);
+}
+
+async function rpc(method, params, ctx) {
+  switch (method) {
+    case "initialize": {
+      const client = params.clientInfo && (params.clientInfo.title || params.clientInfo.name);
+      await ctx.session.call("hello", String(client || "").slice(0, 40));
+      return {
+        protocolVersion: VERSIONS.includes(params.protocolVersion) ? params.protocolVersion : VERSIONS[0],
+        capabilities: { tools: { listChanged: false } },
+        serverInfo: SERVER,
+        instructions: INSTRUCTIONS,
+      };
+    }
+    case "notifications/initialized": case "notifications/cancelled": return null;
+    case "ping": return {};
+    case "tools/list": await ctx.session.call("hello", ""); return { tools: TOOLS };
+    case "tools/call": return callTool(params.name, params.arguments || {}, ctx);
+    case "resources/list": return { resources: [] };
+    case "resources/templates/list": return { resourceTemplates: [] };
+    case "prompts/list": return { prompts: [] };
+    default: return undefined;
+  }
+}
+
+const text = (t, isError = false) => ({ content: [{ type: "text", text: t }], isError });
+const phaseName = { done: "有结果", half: "做到一半", open: "还在摸索" };
+const readerName = { peer: "同行", client: "服务对象", newbie: "新人" };
+
+async function callTool(name, args, ctx) {
+  const call = async (op, ...a) => {
+    const r = await ctx.session.call(op, ...a);
+    if (r && r.invalid) throw new ToolError(r.invalid);
+    return r;
+  };
+  try {
+    switch (name) {
+      case "start_topic_search":
+        await call("hello", "");
+        return text(GUIDE);
+
+      case "submit_experience_card": {
+        const card = await call("putCard", args);
+        const lines = card.experiences.map(e => `- ${e.id}：${e.title}（${phaseName[e.phase]}）`).join("\n");
+        return text(`已收到 ${card.experiences.length} 条经验，网页会自动刷新。\n${lines}\n\n网页：${ctx.link}\n\n下一步：为每条经验想两三种读者的问法，调用 find_zhihu_questions。提交配好的题时，用上面的编号填 experience_id。`);
+      }
+
+      case "find_zhihu_questions": {
+        const queries = (Array.isArray(args.queries) ? args.queries : []).map(q => String(q).slice(0, 80)).filter(Boolean).slice(0, 10);
+        if (!queries.length) throw new ToolError("queries 不能为空。");
+        const seen = new Set();
+        const results = queries.map(query => ({ query, questions: search(query, 5).filter(q => !seen.has(q.question_id) && seen.add(q.question_id)) }));
+        const total = results.reduce((n, r) => n + r.questions.length, 0);
+        const note = `数据：知乎开放接口，${collected} 采集并缓存，覆盖 15 个职业的常见问法。回答只有摘要。${total ? "" : "这几种问法没有找到题，换几种更贴近读者处境的说法再试一次。"}`;
+        return text(JSON.stringify({ note, results }, null, 1) + "\n\n" + PICK_RULES);
+      }
+
+      case "submit_topic_matches": {
+        const matches = await call("putMatches", args);
+        return text(`已把 ${matches.length} 道题放到网页上：\n${matches.map((m, i) => `${i + 1}. ${m.title}`).join("\n")}\n\n网页：${ctx.link}\n\n告诉用户：题已经在网页上了，请他回到网页选一道想写的。不要替他写回答。`);
+      }
+
+      case "get_writing_task": {
+        const task = await call("task");
+        if (task.error) return text(task.error, true);
+        const { match: m, experience: e } = task;
+        const out = {
+          question: { title: m.title, url: m.url, asked: m.asked || undefined, reader: readerName[m.reader], gap: m.gap || undefined },
+          experience: { title: e.title, situation: e.situation, change: e.change, practice: e.practice, rejected: e.rejected, outcome: e.outcome, confidence: phaseName[e.phase], sources: e.sources },
+          reader_voices: task.voices,
+        };
+        return text(JSON.stringify(out, null, 1) + "\n\n" + WRITE_RULES);
+      }
+
+      case "submit_writing_details": {
+        const r = await call("putDetails", args);
+        return text(`已把 ${r.angles.length} 个写作角度放到网页上，对应的题是：${r.question.title}\n\n网页：${ctx.link}\n\n告诉用户：可以回到网页开始写了。正文由他自己写，不要替他写。`);
+      }
+
+      default:
+        return text(`没有这个工具：${name}`, true);
+    }
+  } catch (e) {
+    if (e instanceof ToolError) return text(e.message, true);
+    throw e;
+  }
+}
+
+class ToolError extends Error {}

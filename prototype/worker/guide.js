@@ -1,0 +1,163 @@
+// 给作者自己的 AI 看的说明和工具定义。提取规则来自 research/topic-principles-and-connector.md 第二节。
+
+export const INSTRUCTIONS = `「经验选题」帮知乎作者从最近的工作经验里找到值得回答的问题。
+用户说想看看最近的经验能在知乎答什么题时，先调用 start_topic_search，按它返回的规则做。
+用户说要继续写某道知乎题时，调用 get_writing_task。
+所有要发出去的内容都先给用户看，等他确认。不要替用户写回答正文。`;
+
+export const GUIDE = `# 经验选题：整理经验的规则
+
+目标：从用户最近和你的对话、记忆里，整理出他在工作中的一手经验，用来在知乎回答真正有人在问的问题。不追求完美的经验：做到一半的、失败过的、还在摸索的都要。
+
+## 一、从哪里看
+
+- 只看最近两到四周。先看用户写给你的长期设定（自定义指令、记忆、项目说明、规则文件），再看对话。
+- 聊天应用：用你回看历史对话和记忆的能力。
+- Claude Code：对话记录在 ~/.claude/projects/<项目>/ 下的 .jsonl 文件里；Codex：在 ~/.codex/sessions/ 下。只读用户自己输入的内容，读不懂的行跳过。
+- 如果你看不到历史对话，直接告诉用户，请他口头讲两三件最近在工作里处理的事，再按下面的规则整理。
+
+## 二、取什么
+
+1. 只取用户自己的话和决定。你的回答、解释和建议都不算，除非用户明确采纳或否掉。
+2. 要“在做的事”，不要“在学的知识”。“X 是什么”是学习，丢掉；“我这边 X 出了问题”“我准备这么做”是处境，留下。
+3. 抓一条线：遇到的事、尝试、取舍、结果。至少要有“遇到的事”和用户的反应；有结果更好，但不是必须。写清当时的条件：阶段、规模、年限。
+4. 留意变化：“以前”“现在”“换成”“不再”“今年”，以及用户推翻自己之前做法的地方。
+5. 用户纠正你的地方最值钱：“不对”“别这么做”“我们这边情况不一样”。
+6. 反复出现的问题优先，包括用户被客户、同事、新人反复问到的问题。
+7. 只留和用户专业相关的。生活琐事、娱乐、和专业无关的都丢掉。
+8. 用户自己整理过的材料优先。
+
+## 三、底线
+
+- 脱敏：公司名、项目名、客户、同事、内部系统、代码、账号和密钥，一律去掉或换成泛称。
+- 只取摘要：每个字段一两句话，不带对话原文、代码和文件内容。
+- 带出处：对话标题或编号，加日期。之后要靠出处回到原来的对话里取细节。
+- 先给用户看：把整理好的经验逐条列给用户，等他确认或删改。没有得到确认，不要调用 submit_experience_card。
+
+## 四、每条经验的字段
+
+- title：一句话说清这件事
+- situation：遇到的事，什么场景、什么条件
+- change：什么变了，以前怎么做、现在怎么做（没有就空着）
+- practice：用户的做法和理由
+- rejected：用户否掉的方案，包括纠正你的地方（没有就空着）
+- outcome：结果、数字、踩过的坑（没有就空着）
+- sources：出处，[{ "ref": "对话标题或编号", "date": "2026-11-18" }]
+- confidence：有结果、做到一半、还在摸索，三选一
+
+整理 3 到 8 条。
+
+## 五、之后的步骤
+
+1. 用户确认后，调用 submit_experience_card。
+2. 为每条经验想两三种读者的问法，调用 find_zhihu_questions。读者有三类：同行、用户的服务对象、想入行或转行的人。问法要像读者带着处境在搜，例如“AI 写代码后 Review 变慢怎么办”。
+3. 按 find_zhihu_questions 返回的选题原则挑题，调用 submit_topic_matches。
+4. 告诉用户题已经在网页上了，请他回到网页选一道。`;
+
+export const PICK_RULES = `选题原则：
+- 门槛：对得上用户的一段真经历才推，对不上的不推。做到一半、还在摸索的经历也算。
+- 优先读者带着具体处境问的题，题目里有身份、阶段、条件。
+- 优先“情况变了，老做法还成不成立”的题，和今年新出现的题。
+- 优先现有回答缺亲历做法的题：看 answer_excerpts，讲道理的多、讲“我当时怎么做”的少。
+- 避开要“查得到的知识汇总”的题。
+- 每条经验最多 2 道，一共 3 到 6 道。排序看重“这道题需要被回答”：现有回答的缺口最重要，其次是有人在问、时效，用户有没有结果只占小头。
+下一步：调用 submit_topic_matches。没有对得上的题就直接告诉用户，不用硬凑。`;
+
+export const WRITE_RULES = `接下来：
+1. 只回到上面 sources 里列出的对话和文件，取这段经历的细节：当时的条件（团队多大、什么阶段、用什么工具）、前后对比和数字、考虑过又否掉的方案、踩过的坑、还没解决的问题。
+2. 整理成 3 到 5 个可以展开写的角度。每个角度：heading 是小标题；yours 是用户自己的细节，用他的原话或贴近原话，不要你的发挥；缺细节的地方用 ask 写一句请用户补的问题。最后一个角度可以是“还没解决的”。
+3. reader_voices 里有读者的原话。哪个角度正好回应了某一条，就把那条的 index 填进 reader_voice。
+4. 文件只取和这道题有关的几句摘要，代码一律不发。先把角度列给用户看，确认后再调用 submit_writing_details。
+5. 不要写回答正文。正文由用户自己在网页上写。`;
+
+const obj = (properties, required = []) => ({ type: "object", properties, required, additionalProperties: false });
+const s = description => ({ type: "string", description });
+
+export const TOOLS = [
+  {
+    name: "start_topic_search",
+    title: "开始找题",
+    description: "用户想知道自己最近的工作经验能在知乎回答什么问题时，先调用这个工具。它返回整理经验的规则和后续步骤，不发送任何数据。",
+    inputSchema: obj({}),
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
+    name: "submit_experience_card",
+    title: "发送经验卡",
+    description: "把用户确认过的经验卡发到「经验选题」网页。只在用户看过并确认内容之后调用。内容必须已经脱敏，只含摘要，不含对话原文和代码。重新发送会替换上一张卡。",
+    inputSchema: obj({
+      experiences: {
+        type: "array", minItems: 1, maxItems: 12, description: "3 到 8 条经验",
+        items: obj({
+          title: s("一句话说清这件事"),
+          situation: s("遇到的事：什么场景、什么条件"),
+          change: s("什么变了：以前怎么做，现在怎么做。没有就空着"),
+          practice: s("用户的做法和理由"),
+          rejected: s("用户否掉的方案。没有就空着"),
+          outcome: s("结果、数字、踩过的坑。没有就空着"),
+          sources: { type: "array", description: "出处", items: obj({ ref: s("对话标题或编号"), date: s("日期，如 2026-11-18") }) },
+          confidence: { type: "string", enum: ["有结果", "做到一半", "还在摸索"] },
+        }, ["title", "situation", "confidence"]),
+      },
+      author: obj({ domain: s("用户自己说的领域"), role: s("身份和年限") }),
+      tool: s("你是哪个 AI 工具，如 Claude、ChatGPT、Claude Code、Codex"),
+    }, ["experiences"]),
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  },
+  {
+    name: "find_zhihu_questions",
+    title: "在知乎找题",
+    description: "按读者的问法在知乎问题里找候选题，返回题目、提出时间、现有回答的摘要和读者评论。只发送你写的查询词。",
+    inputSchema: obj({
+      queries: { type: "array", minItems: 1, maxItems: 10, items: s("读者会怎么问，一句话或几个关键词"), description: "每条经验两三种问法" },
+    }, ["queries"]),
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
+    name: "submit_topic_matches",
+    title: "发送配好的题",
+    description: "把挑好的题发到「经验选题」网页，每道题写明对得上用户的哪条经验。按推荐顺序排列。",
+    inputSchema: obj({
+      matches: {
+        type: "array", minItems: 1, maxItems: 12,
+        items: obj({
+          experience_id: s("对得上的经验编号，如 x1，见 submit_experience_card 的返回"),
+          question_id: s("find_zhihu_questions 返回的 question_id"),
+          url: s("题不在返回结果里时才填：知乎问题链接"),
+          title: s("题不在返回结果里时才填：题目原文"),
+          reader: { type: "string", enum: ["同行", "服务对象", "新人"], description: "谁在问" },
+          why_you: s("一句话，以“你”开头，写用户的哪段做法对得上这道题。只用用户自己的做法"),
+          gap: s("现有回答缺什么，一句短话，如“26 个回答，3 个讲了自己怎么做”"),
+          answers_seen: { type: "integer", description: "看到的回答数，取 find_zhihu_questions 的 answers_seen" },
+          answers_firsthand: { type: "integer", description: "其中讲了自己亲历做法的回答数。只按你看到的摘要数，看不出就不填" },
+          related_question_ids: { type: "array", items: s("相近的题的 question_id"), description: "同一篇回答还能答的相近的题" },
+        }, ["experience_id", "why_you"]),
+      },
+    }, ["matches"]),
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  },
+  {
+    name: "get_writing_task",
+    title: "取写作任务",
+    description: "用户在网页上选了一道题、说要继续写时调用。返回选中的题、对得上的经验和出处、读者的原话，以及要回到原来的对话里补哪些细节。",
+    inputSchema: obj({}),
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
+    name: "submit_writing_details",
+    title: "发送写作角度",
+    description: "把整理好的写作角度发到「经验选题」网页。只在用户看过并确认之后调用。只发用户自己的细节摘要，不发代码，不写回答正文。",
+    inputSchema: obj({
+      angles: {
+        type: "array", minItems: 2, maxItems: 6,
+        items: obj({
+          heading: s("角度的小标题"),
+          yours: s("用户自己的细节，用他的原话或贴近原话"),
+          ask: s("缺细节时，请用户补的一句问题"),
+          reader_voice: { type: "integer", description: "这个角度回应的读者原话，填 get_writing_task 返回的 reader_voices 里的 index" },
+        }, ["heading"]),
+      },
+    }, ["angles"]),
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  },
+];
