@@ -142,9 +142,19 @@ async function callTool(name, args, ctx) {
         if (!queries.length) throw new ToolError("queries 不能为空。");
         const seen = new Set();
         const results = [];
+        const fresh = list => list.filter(q => !seen.has(q.question_id) && seen.add(q.question_id)).slice(0, 6);
+        let recommended = 0;
         for (const query of queries) { // 接口有每秒频控，一条一条来
           const found = await ctx.zhihu.search(query);
-          results.push({ query, questions: found.filter(q => !seen.has(q.question_id) && seen.add(q.question_id)).slice(0, 6) });
+          const entry = { query, questions: fresh(found.questions) };
+          if (found.articles) entry.articles_skipped = found.articles; // 搜到的专栏文章不是题
+          // 搜索没搜到题时，用问题推荐补一下。它每天额度少，一次调用最多补两个查询
+          if (!found.questions.length && recommended < 2) {
+            recommended++;
+            try { entry.questions = fresh(await ctx.zhihu.recommend(query)); if (entry.questions.length) entry.source = "搜索没有搜到题，这几道来自知乎的问题推荐，可能跑题，没有回答摘要"; }
+            catch (err) { if (!(err instanceof ZhihuError)) throw err; }
+          }
+          results.push(entry);
         }
         const all = results.flatMap(r => r.questions);
         if (all.length) await call("noteSeen", all);

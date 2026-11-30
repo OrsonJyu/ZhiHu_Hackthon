@@ -24,6 +24,7 @@ const clean = (s, max) => {
 };
 const pick = (o, ...keys) => { for (const k of keys) if (o && o[k] != null) return o[k]; return undefined; };
 const items = data => Array.isArray(data) ? data : (pick(data, "Items", "items", "Results", "List") || []);
+const title = s => clean(s, 140).replace(/\s*-\s*知乎$/, "").slice(0, 120); // 搜索结果的标题带着“ - 知乎”的尾巴
 const junk = c => c.length < 8 || /(私信|加我|VX|微信|公众号|http)/i.test(c);
 
 // 搜索结果是一条条回答和文章：按问题归并，文章不是题，丢掉
@@ -33,7 +34,7 @@ export function groupByQuestion(results) {
     const id = questionIdOf(pick(r, "Url", "url"));
     if (!id) continue;
     let q = map.get(id);
-    if (!q) map.set(id, q = { question_id: id, title: clean(pick(r, "Title", "title"), 120), url: urlOf(id), asked: askedFromId(id), answers_seen: 0, answer_excerpts: [], reader_comments: [] });
+    if (!q) map.set(id, q = { question_id: id, title: title(pick(r, "Title", "title")), url: urlOf(id), asked: askedFromId(id), answers_seen: 0, answer_excerpts: [], reader_comments: [] });
     if (!/\/answer\//.test(pick(r, "Url", "url"))) continue;
     q.answers_seen++;
     const text = clean(pick(r, "ContentText", "Summary", "content_text"), 140);
@@ -83,9 +84,15 @@ export function zhihuClient(env, { fetch: doFetch = fetch, gapMs = 1100 } = {}) 
 
   return {
     configured: !!secret,
-    // 知乎搜索：返回按问题归并的候选题
+    // 知乎搜索：返回按问题归并的候选题，以及搜到了几条、其中几篇是文章（文章不是题）
     async search(query) {
-      return groupByQuestion(items(await call("/content/zhihu_search", { Query: query, Count: 10 })));
+      const list = items(await call("/content/zhihu_search", { Query: query, Count: 10 }));
+      return { questions: groupByQuestion(list), total: list.length, articles: list.filter(r => !questionIdOf(pick(r, "Url", "url"))).length };
+    },
+    // 问题推荐：只有题目和链接。每天额度少，只在搜索搜不到题时补一下
+    async recommend(query, count = 6) {
+      const list = items(await call("/user/question_recommendations", { Query: query, Count: count }));
+      return list.map(r => { const id = questionIdOf(pick(r, "Url", "url")); return id && { question_id: id, title: title(pick(r, "Title", "title")), url: urlOf(id), ...(askedFromId(id) ? { asked: askedFromId(id) } : {}), answers_seen: 0, answer_excerpts: [], reader_comments: [] }; }).filter(q => q && q.title);
     },
     // 一道题下现有回答的摘要
     async answers(questionId, limit = 20) {

@@ -11,17 +11,21 @@ import { zhihuClient, groupByQuestion, askedFromId, ZhihuError } from '../protot
 const REVIEW = '2081315796362474610';
 // 假的知乎：搜索按关键词给固定的题，回答列表给固定的摘要
 function fakeZhihu(overrides = {}) {
-  const calls = { search: [], answers: [] };
+  const calls = { search: [], answers: [], recommend: [] };
   return {
     calls,
     configured: true,
     async search(query) {
       calls.search.push(query);
-      if (/审查|Review/i.test(query)) return [
+      if (/审查|Review/i.test(query)) return { total: 3, articles: 0, questions: [
         { question_id: REVIEW, title: '为什么团队引入 AI 编程助手后，代码审查反而变慢了？', url: `https://www.zhihu.com/question/${REVIEW}`, asked: '2026-09', answers_seen: 2, answer_excerpts: ['动不动几万行代码的改动，你让我审查什么。'], reader_comments: ['会批 diff 不代表你会审，人还得盯住该不该合。'] },
         { question_id: '2094239068095602796', title: 'AI 写代码太快，Review 不过来，要不要违背祖训放弃 Review？', url: 'https://www.zhihu.com/question/2094239068095602796', asked: '2026-10', answers_seen: 1, answer_excerpts: [], reader_comments: [] },
-      ];
-      return [];
+      ] };
+      return { total: 4, articles: 4, questions: [] };
+    },
+    async recommend(query) {
+      calls.recommend.push(query);
+      return [{ question_id: '2094233983907094709', title: '如果从入行第一天起就有 AI 帮忙写代码，程序员该怎么成长？', url: 'https://www.zhihu.com/question/2094233983907094709', asked: '2026-10', answers_seen: 0, answer_excerpts: [], reader_comments: [] }];
     },
     async answers(id) {
       calls.answers.push(id);
@@ -139,6 +143,10 @@ test('完整流程：取规则、发经验卡、找题、发配对、选题、�
   assert.ok(review, '能找到“代码审查反而变慢”这道题');
   assert.deepEqual(s.zhihu.calls.search, ['AI 编程助手 代码审查 变慢', '新人 AI 写代码 怎么成长'], '每个查询都实时调一次知乎搜索');
   assert.match(found.content[0].text, /刚刚实时取得/);
+  assert.deepEqual(s.zhihu.calls.recommend, ['新人 AI 写代码 怎么成长'], '搜索没搜到题的查询，用问题推荐补');
+  assert.equal(payload.results[1].articles_skipped, 4);
+  assert.match(payload.results[1].source, /问题推荐/);
+  assert.equal(payload.results[1].questions[0].question_id, '2094233983907094709');
 
   const listed = await s.tool(MCP, 'get_question_answers', { question_id: REVIEW });
   assert.equal(JSON.parse(listed.content[0].text.split('\n\n最多列出')[0]).answers_listed, 2);
@@ -267,7 +275,9 @@ const SEARCH_OK = { Code: 0, Data: { Items: [
 test('知乎客户端：带凭证实时调搜索接口，结果按问题归并', async () => {
   const m = mockFetch([SEARCH_OK]);
   const client = zhihuClient({ ZHIHU_ACCESS_SECRET: 'test-secret' }, { fetch: m.fetch, gapMs: 0 });
-  const qs = await client.search('AI 代码审查');
+  const found = await client.search('AI 代码审查');
+  assert.deepEqual([found.total, found.articles], [4, 1]);
+  const qs = found.questions;
   assert.equal(m.requests.length, 1);
   assert.equal(m.requests[0].url.origin + m.requests[0].url.pathname, 'https://developer.zhihu.com/api/v1/content/zhihu_search');
   assert.equal(m.requests[0].url.searchParams.get('Query'), 'AI 代码审查');
@@ -280,6 +290,12 @@ test('知乎客户端：带凭证实时调搜索接口，结果按问题归并',
   assert.equal(qs[1].asked, undefined, '旧编号算不出时间');
   assert.equal(askedFromId('355728035'), null);
   assert.equal(groupByQuestion([]).length, 0);
+  assert.equal(groupByQuestion([{ Title: '为什么代码审查变慢了? - 知乎', Url: `https://www.zhihu.com/question/${REVIEW}/answer/1` }])[0].title, '为什么代码审查变慢了?', '去掉标题里“ - 知乎”的尾巴');
+
+  const rec = mockFetch([{ Code: 0, Data: { Items: [{ Title: '新人怎么成长？', Url: 'https://www.zhihu.com/question/2094233983907094709' }, { Title: '没有链接的', Url: '' }] } }]);
+  const recs = await zhihuClient({ ZHIHU_ACCESS_SECRET: 's' }, { fetch: rec.fetch, gapMs: 0 }).recommend('新人 成长');
+  assert.equal(rec.requests[0].url.pathname, '/api/v1/user/question_recommendations');
+  assert.deepEqual(recs.map(q => [q.question_id, q.asked]), [['2094233983907094709', '2026-10']]);
 });
 
 test('知乎客户端：回答列表、限流重试、各种错误', async () => {
