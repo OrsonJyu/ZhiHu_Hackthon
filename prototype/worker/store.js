@@ -1,6 +1,6 @@
-// 一次配对（一个令牌）对应的数据：经验卡、配好的题、选中的题、写作细节。
+// 一次配对（一个令牌）对应的数据：经验卡、这次找到过的题、配好的题、选中的题、写作细节。
 // 只依赖 get / put / deleteAll / getAlarm / setAlarm 这几个存储方法，测试时用内存实现代替。
-import { byId, askedFromId, urlOf, voices } from "./search.js";
+import { askedFromId, urlOf } from "./zhihu.js";
 
 export const TTL_MS = 24 * 60 * 60 * 1000;
 
@@ -36,27 +36,38 @@ export function cleanCard(input) {
   return { experiences, author, tool: str(input.tool, 40) };
 }
 
-export function cleanMatches(input, card) {
+// 读者原话：这道题下的评论，和回答的第一句。写作时放在作者的经历旁边，只能按编号选用
+export function buildVoices(entry, answers) {
+  const out = [];
+  for (const c of (entry && entry.reader_comments) || []) out.push({ text: c, from: "这道题下的评论" });
+  for (const a of answers || (entry && entry.answer_excerpts) || []) {
+    const first = (a.match(/^[^。！？!?]{10,80}[。！？!?]/) || [])[0];
+    if (first && !out.some(v => v.text === first)) out.push({ text: first, from: "这道题下的一条回答" });
+  }
+  return out.slice(0, 6).map((v, i) => ({ index: i + 1, ...v }));
+}
+
+export function cleanMatches(input, card, seen) {
   const list = input && Array.isArray(input.matches) ? input.matches : null;
   if (!list || !list.length) throw new Invalid("matches 不能为空。没有对得上的题时，直接告诉用户，不用提交。");
   const ids = new Set(card.experiences.map(e => e.id));
-  const seen = new Set();
+  const used = new Set();
   const out = [];
   for (const [i, m] of list.slice(0, 12).entries()) {
     const where = `第 ${i + 1} 道题`;
     const exp = str(m && m.experience_id, 8);
     if (!ids.has(exp)) throw new Invalid(`${where}的 experience_id 不对，可用的是：${[...ids].join("、")}。`);
     let qid = str(m.question_id, 30), title, cached = null;
-    if (qid) cached = byId(qid);
+    if (qid) cached = seen[qid] || null;
     if (cached) title = cached.title;
     else {
       const u = /^https:\/\/www\.zhihu\.com\/question\/(\d+)/.exec(str(m.url, 200));
       title = str(m.title, 120);
-      if (!u || !title) throw new Invalid(`${where}不在缓存里：要么用 find_zhihu_questions 返回的 question_id，要么同时给出知乎问题的 url（https://www.zhihu.com/question/…）和 title。`);
+      if (!u || !title) throw new Invalid(`${where}不是这次 find_zhihu_questions 找到的题：要么用它返回的 question_id，要么同时给出知乎问题的 url（https://www.zhihu.com/question/…）和 title。`);
       qid = u[1];
     }
-    if (seen.has(qid)) continue;
-    seen.add(qid);
+    if (used.has(qid)) continue;
+    used.add(qid);
     const why = str(m.why_you, 140);
     if (!why) throw new Invalid(`${where}缺少 why_you：用一句话写用户的哪段经历对得上。`);
     const total = int(m.answers_seen, 60), first = int(m.answers_firsthand, 60);
@@ -67,7 +78,7 @@ export function cleanMatches(input, card) {
       why, gap: str(m.gap, 80),
       ...(total && first != null && first <= total ? { dots: { n: total, k: first } } : {}),
       related: (Array.isArray(m.related_question_ids) ? m.related_question_ids : []).slice(0, 3)
-        .map(r => byId(str(r, 30))).filter(Boolean).filter(r => r.id !== qid).map(r => ({ title: r.title, url: urlOf(r.id) })),
+        .map(r => seen[str(r, 30)]).filter(Boolean).filter(r => r.question_id !== qid).map(r => ({ title: r.title, url: urlOf(r.question_id) })),
     });
   }
   return out;
@@ -81,7 +92,7 @@ export function cleanDetails(input, task) {
     if (!heading) throw new Invalid(`第 ${i + 1} 个角度缺少 heading。`);
     const yours = str(a.yours, 300), ask = str(a.ask, 80);
     if (!yours && !ask) throw new Invalid(`第 ${i + 1} 个角度要么给 yours（用户自己的细节），要么给 ask（请用户补的一句话）。`);
-    const v = task.voices.find(x => x.index === Number(a.reader_voice));
+    const v = (task.voices || []).find(x => x.index === Number(a.reader_voice));
     return { heading, yours, ask, ...(v ? { voice: v.text, cite: v.from } : {}) };
   });
 }
@@ -113,7 +124,7 @@ export class SessionStore {
   async putCard(input) {
     const card = cleanCard(input);
     await this.s.put("card", card);
-    await this.s.delete(["matches", "pick", "details"]);
+    await this.s.delete(["matches", "pick", "details", "voices"]);
     await this.bump({ connected: true });
     return card;
   }
@@ -123,7 +134,7 @@ export class SessionStore {
   async putMatches(input) {
     const card = await this.card();
     if (!card) throw new Invalid("还没有经验卡：先调用 submit_experience_card。");
-    const matches = cleanMatches(input, card);
+    const matches = cleanMatches(input, card, (await this.s.get("seen")) || {});
     await this.s.put("matches", matches);
     await this.bump();
     return matches;
@@ -144,7 +155,31 @@ export class SessionStore {
     if (!pick) return { error: "用户还没有在网页上选题：请他先在「经验选题」网页上点“写这道”。" };
     const m = matches.find(x => x.id === pick.id);
     if (!m) return { error: "选中的题已经不在列表里，请用户在网页上重新选一道。" };
-    return { match: m, experience: card.experiences.find(e => e.id === m.experience), voices: voices(m.id) };
+    const [seen, voices] = await Promise.all(["seen", "voices"].map(k => this.s.get(k)));
+    return { match: m, experience: card.experiences.find(e => e.id === m.experience), seen: (seen || {})[m.id] || null, voices: (voices || {})[m.id] || null };
+  }
+
+  // 记下这次实时找到的题，配题时据此核对题目和链接；只留最近的 80 道
+  async noteSeen(questions) {
+    const seen = (await this.s.get("seen")) || {};
+    for (const q of questions) seen[q.question_id] = { ...(seen[q.question_id] || {}), ...q };
+    const ids = Object.keys(seen);
+    for (const id of ids.slice(0, Math.max(0, ids.length - 80))) delete seen[id];
+    await this.s.put("seen", seen);
+  }
+
+  // 某道题现有回答的摘要（实时取得），只补到这次找到过的题上
+  async noteAnswers(questionId, answers) {
+    const seen = (await this.s.get("seen")) || {};
+    if (!seen[questionId]) return;
+    seen[questionId] = { ...seen[questionId], answer_excerpts: answers.slice(0, 8), answers_listed: answers.length };
+    await this.s.put("seen", seen);
+  }
+
+  async setVoices(questionId, voices) {
+    const all = (await this.s.get("voices")) || {};
+    all[questionId] = voices;
+    await this.s.put("voices", all);
   }
 
   async putDetails(input) {

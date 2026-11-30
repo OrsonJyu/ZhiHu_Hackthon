@@ -36,25 +36,27 @@
 
 **怎么配对**：网页打开时生成一个随机令牌，连接器地址里带着它，所以不用登录。作者把这个地址加进 Claude 或 ChatGPT 的自定义连接器（Claude Code、Codex 用一条命令加），网页那边会显示"已连上"。之后作者的 AI 发来的东西都记在这个令牌下，网页每两秒取一次。数据 24 小时后清掉。地址里没带令牌时（比如以后做成固定地址的插件），连接器会在返回里给一个带令牌的网页链接，点开也能接上。
 
-**六个工具**，对应流程里作者在 AI 里说的两句话：
+**七个工具**，对应流程里作者在 AI 里说的两句话：
 
 | 作者说 | 他的 AI 依次调用 | 网页上发生什么 |
 |-|-|-|
 | 用经验选题看看我最近的经验，能在知乎答什么题 | `start_topic_search` 取整理经验的规则；整理后先给作者看，确认了再 `submit_experience_card` | 出现经验列表 |
-| （同一轮接着做） | `find_zhihu_questions` 按读者的问法找题；`submit_topic_matches` 发配好的题 | 出现题目卡片 |
+| （同一轮接着做） | `find_zhihu_questions` 按读者的问法实时搜知乎；`get_question_answers` 看最想推荐的两三道题现有的回答；`submit_topic_matches` 发配好的题 | 出现题目卡片 |
 | 用经验选题继续写知乎那道"……"的题 | `get_writing_task` 取选中的题、对得上的经验和出处、读者原话；回到原来的对话取细节，作者确认后 `submit_writing_details` | 出现写作角度 |
 
 **这一版的边界**：
 
 - 整理经验、想读者问法、判断哪道题对得上，都由作者自己的 AI 做，我们这边不调大模型。
-- 找题用的是 11-29 经知乎开放接口采集并缓存的 654 道题（15 个职业的常见问法），不是实时搜索。缓存由 `scripts/build-corpus.py` 从项目文件 `research/data/` 生成。作者的 AI 也可以提交缓存之外的知乎问题链接。
-- 读者原话只能从缓存里按编号选，AI 不能自己写，保证是知乎上的真实内容。
+- 找题每次都实时调知乎开放接口，不用缓存：`find_zhihu_questions` 调知乎搜索（`/content/zhihu_search`，每个查询一次，按问题归并搜到的回答），`get_question_answers` 和取写作任务时调回答列表（`/content/question_answers`）。代码在 `worker/zhihu.js`。接口有每秒频控，查询一个一个发，大约每秒一个。
+- 服务端要配知乎凭证才能找题：在本文件夹运行 `npx wrangler secret put ZHIHU_ACCESS_SECRET`，粘贴 Access Secret。凭证只存在 Cloudflare 上，不进源码。没配时工具会直接告诉作者的 AI"服务端还没有配置知乎凭证"。本地联调把凭证写进 `.dev.vars`（已在 `.gitignore` 里）。
+- 额度：知乎搜索每天 5000 次；回答列表和问题推荐共用每天 100 次，所以规则里让 AI 一次最多查 3 道题的回答。
+- 作者的 AI 只能提交这次搜到过的题，或者同时给出知乎问题链接和题目原文。读者原话只能从接口返回的评论和回答里按编号选，AI 不能自己写，保证是知乎上的真实内容。
 - 没有登录，"用知乎登录"仍是示意；令牌就是凭证，知道地址的人都能读写这一次配对的数据。12-05 拿到知乎登录凭证后再换成正式授权。
 - 用的是别的 AI（粘贴提示词）那条路还走示例数据。
 
 两句话都点名"经验选题"：那个对话里没加载到连接器时，模型会直说没有这个工具，而不是自己找题、自己写。服务端没收到过这个令牌的请求时，网页等待处会提示"还没连上连接器，新开一个对话再说一次"。
 
-**验证到哪一步**：协议和数据流有自动测试（仓库根目录 `npm test`，`tests/connector.test.js`）；本地起服务后，用真实浏览器点完了整条流程；用真实的 Claude Code 客户端连过，握手和工具列表正常。**还没验证**：Claude、ChatGPT 的桌面应用里添加自定义连接器的实际步骤和菜单名称；模型会不会按规则先给作者看再发送；"在 Claude 中打开"的预填链接（`claude://claude.ai/new?q=`）。
+**验证到哪一步**：协议和数据流有自动测试（仓库根目录 `npm test`，`tests/connector.test.js`），知乎接口客户端用模拟的 HTTP 响应测；本地起服务、接一个假的知乎接口，用真实浏览器点完了整条流程；真实的 Claude Code 和 Codex 客户端都连上过，Codex 里走通了"整理经验、给作者看、确认后发到网页"。知乎接口的地址和路径用不带凭证的请求确认过存在；**带凭证的真实调用还没跑过**，请求参数名（`Query`、`Count`、`QuestionUrl`、`Limit`）是按同一套接口里已知的写法推的，配好凭证后要实测。**还没验证**：Claude、ChatGPT 的桌面应用里添加自定义连接器的实际步骤和菜单名称；模型会不会按规则先给作者看再发送；"在 Claude 中打开"的预填链接（`claude://claude.ai/new?q=`）。
 
 "在 ChatGPT 中打开"唤起的是桌面应用：`codex://new?prompt=…` 会新开一个对话并填好那句话，这个格式是从桌面应用自己的链接校验里读出来的；旁边的"网页版"仍是 `chatgpt.com/?q=`。
 
@@ -69,4 +71,4 @@ npx wrangler login    # 第一次需要，在浏览器里授权
 npx wrangler deploy   # 发布到 https://zhihu.tanghao.space
 ```
 
-`wrangler.jsonc` 把 `index.html` 作为静态页面发布，`worker/` 处理 `/mcp` 和 `/api`，并绑定自定义域名；`.assetsignore` 排除配置、说明和服务端代码。本地联调用 `npx wrangler dev`，网页和连接器都在 `http://localhost:8787`。
+`wrangler.jsonc` 把 `index.html` 作为静态页面发布，`worker/` 处理 `/mcp` 和 `/api`，并绑定自定义域名；`.assetsignore` 排除配置、说明、服务端代码和本地凭证文件。本地联调用 `npx wrangler dev`，网页和连接器都在 `http://localhost:8787`。

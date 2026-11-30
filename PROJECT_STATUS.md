@@ -1,7 +1,7 @@
 ---
 phase: 选题与报名
 updated: 2026-11-30
-next: 在 Claude、ChatGPT 桌面应用里实测连接器；找题从缓存换成实时搜索；建队并拉队友；12-05 领 OAuth 凭证联调
+next: 给服务端配上知乎凭证，实测实时找题；在 Claude 桌面应用里实测连接器；建队并拉队友；12-05 领 OAuth 凭证联调
 ---
 
 # 项目现状
@@ -28,7 +28,7 @@ next: 在 Claude、ChatGPT 桌面应用里实测连接器；找题从缓存换�
 - 新开 [ws-submission](docs/workstreams/active/ws-submission/README.md)：参赛配置清单、倒排时间线、测试方案、提交物和提交前检查表。已报名、已入群，还没建队；每日额度已提升到官网数字。
 - 新增理想层选题的第一版网页原型 [prototype/index.html](prototype/index.html)：六步可点击，以 Claude / ChatGPT（含 Claude Code / Codex）为例；知乎问题和回答摘要是真实数据，作者经验是虚构的，还不调大模型。
 - 11-30 重新设计原型界面：去掉步骤条和说明栏，不沿用知乎配色，改成"题、经验、写"三个地方的产品式界面，见 [prototype](prototype/README.md)。同日改用非衬线字体和卡片式排版，已部署到 zhihu.tanghao.space。
-- 11-30 做了连接器第一版：远程 MCP 服务 `zhihu.tanghao.space/mcp`，作者自己的 AI 把经验卡、配好的题和写作角度发到网页，网页不再模拟回传。找题用 11-29 缓存的 654 道知乎问题，整理和配对由作者的 AI 做。见 [prototype](prototype/README.md) 的"连接器"一节。
+- 11-30 做了连接器第一版：远程 MCP 服务 `zhihu.tanghao.space/mcp`，作者自己的 AI 把经验卡、配好的题和写作角度发到网页，网页不再模拟回传。找题每次实时调知乎搜索（服务端要配 Access Secret，还没配），整理和配对由作者的 AI 做。Codex 桌面应用里已走通"整理经验、确认、发到网页"。见 [prototype](prototype/README.md) 的"连接器"一节。
 
 ## 当前决定
 
@@ -49,5 +49,5 @@ next: 在 Claude、ChatGPT 桌面应用里实测连接器；找题从缓存换�
 - 建队并把队友拉进来（单人参赛也要建队），见 [ws-submission](docs/workstreams/active/ws-submission/README.md)。
 - 阅读官方技术指南，下载 `zhihu-cli` Skill。
 - 12-05 建项目后领 OAuth 凭证，用公网 HTTPS 回调实际联调，见 [ws-oauth](docs/workstreams/active/ws-oauth/README.md)。
-- 评审原型；在 Claude、ChatGPT 桌面应用里实测自定义连接器和预填对话链接；找题从缓存换成实时调知乎搜索；给 Claude Code / Codex 做读本机对话记录的技能。
+- 评审原型；给服务端配上知乎凭证，实测实时找题和接口参数；在 Claude 桌面应用里实测自定义连接器和预填对话链接；给 Claude Code / Codex 做读本机对话记录的技能。
 - 在创作者方向下选定功能、Demo 领域和赛道；然后写产品说明计划书。

@@ -19,3 +19,4 @@ node_modules/
 
 # Wrangler 的本地状态和缓存。
 .wrangler/
+.dev.vars

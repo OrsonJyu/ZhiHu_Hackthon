@@ -2,8 +2,9 @@
 import { DurableObject } from "cloudflare:workers";
 import { handle } from "./app.js";
 import { SessionStore, Invalid } from "./store.js";
+import { zhihuClient } from "./zhihu.js";
 
-const OPS = new Set(["hello", "snapshot", "putCard", "putMatches", "setPick", "task", "putDetails", "reset"]);
+const OPS = new Set(["hello", "snapshot", "putCard", "putMatches", "setPick", "task", "putDetails", "reset", "noteSeen", "noteAnswers", "setVoices"]);
 
 // 一个令牌一个对象，数据 24 小时后由闹钟清掉
 export class Session extends DurableObject {
@@ -19,7 +20,7 @@ export class Session extends DurableObject {
 export default {
   async fetch(request, env) {
     const sessions = token => env.SESSIONS.get(env.SESSIONS.idFromName(token));
-    try { return await handle(request, sessions); }
+    try { return await handle(request, sessions, zhihuClient(env)); }
     catch (e) { return new Response(JSON.stringify({ error: "internal error" }), { status: 500, headers: { "Content-Type": "application/json" } }); }
   },
 };

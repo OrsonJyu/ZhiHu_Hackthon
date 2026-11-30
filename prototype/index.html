@@ -432,7 +432,7 @@ function render() {
     <button class="word" data-do="${app ? "home" : ""}">经验选题</button>
     ${app ? `<nav><button class="${S.view !== "notes" ? "on" : ""}" data-do="home">题</button><button class="${S.view === "notes" ? "on" : ""}" data-do="notes">经验</button></nav>
     <span class="grow"></span><span class="ai"><span>${esc(tool().name)}</span></span>` : ""}`;
-  document.getElementById("src").textContent = S.demo ? "示例数据：知乎上的问题、回答和评论是真实内容，作者与经验为虚构" : "知乎上的问题、回答和评论来自知乎开放接口，11 月 29 日缓存";
+  document.getElementById("src").textContent = S.demo ? "示例数据：知乎上的问题、回答和评论是真实内容，作者与经验为虚构" : "知乎上的问题、回答和评论由知乎开放接口实时取得";
   const main = document.getElementById("main");
   main.className = ["welcome", "ask", "seek"].includes(S.view) ? "center" : "";
   main.innerHTML = `<div class="wrap in">${V[S.view]()}</div>`;

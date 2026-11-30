@@ -58,7 +58,7 @@ export const PICK_RULES = `选题原则：
 - 门槛：对得上用户的一段真经历才推，对不上的不推。做到一半、还在摸索的经历也算。
 - 优先读者带着具体处境问的题，题目里有身份、阶段、条件。
 - 优先“情况变了，老做法还成不成立”的题，和今年新出现的题。
-- 优先现有回答缺亲历做法的题：看 answer_excerpts，讲道理的多、讲“我当时怎么做”的少。
+- 优先现有回答缺亲历做法的题：看 answer_excerpts，讲道理的多、讲“我当时怎么做”的少。对最想推荐的两三道题，可以调用 get_question_answers 看这道题现有的回答（这个接口每天额度少，一次最多查 3 道）。
 - 避开要“查得到的知识汇总”的题。
 - 每条经验最多 2 道，一共 3 到 6 道。排序看重“这道题需要被回答”：现有回答的缺口最重要，其次是有人在问、时效，用户有没有结果只占小头。
 下一步：调用 submit_topic_matches。没有对得上的题就直接告诉用户，不用硬凑。`;
@@ -107,10 +107,17 @@ export const TOOLS = [
   {
     name: "find_zhihu_questions",
     title: "在知乎找题",
-    description: "按读者的问法在知乎问题里找候选题，返回题目、提出时间、现有回答的摘要和读者评论。只发送你写的查询词。",
+    description: "按读者的问法实时搜索知乎，返回候选题：题目、提出时间、搜到的回答摘要和读者评论。只发送你写的查询词。一次最多 8 个查询，大约每秒查一个。",
     inputSchema: obj({
-      queries: { type: "array", minItems: 1, maxItems: 10, items: s("读者会怎么问，一句话或几个关键词"), description: "每条经验两三种问法" },
+      queries: { type: "array", minItems: 1, maxItems: 8, items: s("读者会怎么问，一句话或几个关键词"), description: "每条经验两三种问法；经验多就分几次调用" },
     }, ["queries"]),
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
+    name: "get_question_answers",
+    title: "看一道题现有的回答",
+    description: "实时取一道知乎问题下现有回答的摘要（最多 20 条），用来判断现有回答缺什么。每天额度少，只对最想推荐的两三道题调用。",
+    inputSchema: obj({ question_id: s("find_zhihu_questions 返回的 question_id") }, ["question_id"]),
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
   {
@@ -128,7 +135,7 @@ export const TOOLS = [
           reader: { type: "string", enum: ["同行", "服务对象", "新人"], description: "谁在问" },
           why_you: s("一句话，以“你”开头，写用户的哪段做法对得上这道题。只用用户自己的做法"),
           gap: s("现有回答缺什么，一句短话，如“26 个回答，3 个讲了自己怎么做”"),
-          answers_seen: { type: "integer", description: "看到的回答数，取 find_zhihu_questions 的 answers_seen" },
+          answers_seen: { type: "integer", description: "看到的回答数。查过 get_question_answers 就填它的 answers_listed，否则不填" },
           answers_firsthand: { type: "integer", description: "其中讲了自己亲历做法的回答数。只按你看到的摘要数，看不出就不填" },
           related_question_ids: { type: "array", items: s("相近的题的 question_id"), description: "同一篇回答还能答的相近的题" },
         }, ["experience_id", "why_you"]),

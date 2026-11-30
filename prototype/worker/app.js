@@ -1,7 +1,9 @@
 // 连接器（MCP，Streamable HTTP，无状态 JSON 响应）和网页用的接口。
 // sessions(token) 返回一个带 call(方法名, ...参数) 的对象：线上是 Durable Object，测试里是内存实现。
+// zhihu 是知乎接口的客户端（search、answers），线上实时调用，测试里换成假的。
 import { INSTRUCTIONS, GUIDE, PICK_RULES, WRITE_RULES, TOOLS } from "./guide.js";
-import { search, collected } from "./search.js";
+import { buildVoices } from "./store.js";
+import { ZhihuError } from "./zhihu.js";
 
 const VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const TOKEN = /^[a-z0-9]{16,40}$/;
@@ -28,13 +30,13 @@ async function readJson(request) {
   try { return { value: JSON.parse(text) }; } catch (e) { return { error: "parse" }; }
 }
 
-export async function handle(request, sessions) {
+export async function handle(request, sessions, zhihu) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, "") || "/";
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
 
   let m;
-  if ((m = /^\/mcp(?:\/([^/]+))?$/.exec(path))) return mcp(request, url, sessions, m[1]);
+  if ((m = /^\/mcp(?:\/([^/]+))?$/.exec(path))) return mcp(request, url, sessions, zhihu, m[1]);
   if ((m = /^\/api\/s\/([^/]+)(?:\/(pick|reset))?$/.exec(path))) return api(request, sessions, m[1], m[2]);
   return json({ error: "not found" }, 404);
 }
@@ -56,7 +58,7 @@ async function api(request, sessions, token, action) {
 }
 
 /* ---------- 连接器 ---------- */
-async function mcp(request, url, sessions, pathToken) {
+async function mcp(request, url, sessions, zhihu, pathToken) {
   if (pathToken && !TOKEN.test(pathToken)) return json({ error: "bad token" }, 404);
   if (request.method === "GET") return new Response(null, { status: 405, headers: { Allow: "POST, DELETE", ...CORS } }); // 不提供服务端推送
   if (request.method === "DELETE") return new Response(null, { status: 204, headers: CORS });
@@ -69,7 +71,7 @@ async function mcp(request, url, sessions, pathToken) {
   // 配对：网页给的地址里带令牌；没带的（比如固定地址装的插件）用会话编号，发卡后把网页链接还给用户
   const header = (request.headers.get("mcp-session-id") || "").toLowerCase();
   const token = pathToken || (TOKEN.test(header) ? header : newToken());
-  const ctx = { session: sessions(token), link: `${url.origin}/#s=${token}` };
+  const ctx = { session: sessions(token), zhihu, link: `${url.origin}/#s=${token}` };
 
   const batch = Array.isArray(body.value);
   const messages = batch ? body.value : [body.value];
@@ -136,13 +138,26 @@ async function callTool(name, args, ctx) {
       }
 
       case "find_zhihu_questions": {
-        const queries = (Array.isArray(args.queries) ? args.queries : []).map(q => String(q).slice(0, 80)).filter(Boolean).slice(0, 10);
+        const queries = (Array.isArray(args.queries) ? args.queries : []).map(q => String(q).slice(0, 80)).filter(Boolean).slice(0, 8);
         if (!queries.length) throw new ToolError("queries 不能为空。");
         const seen = new Set();
-        const results = queries.map(query => ({ query, questions: search(query, 5).filter(q => !seen.has(q.question_id) && seen.add(q.question_id)) }));
-        const total = results.reduce((n, r) => n + r.questions.length, 0);
-        const note = `数据：知乎开放接口，${collected} 采集并缓存，覆盖 15 个职业的常见问法。回答只有摘要。${total ? "" : "这几种问法没有找到题，换几种更贴近读者处境的说法再试一次。"}`;
+        const results = [];
+        for (const query of queries) { // 接口有每秒频控，一条一条来
+          const found = await ctx.zhihu.search(query);
+          results.push({ query, questions: found.filter(q => !seen.has(q.question_id) && seen.add(q.question_id)).slice(0, 6) });
+        }
+        const all = results.flatMap(r => r.questions);
+        if (all.length) await call("noteSeen", all);
+        const note = `数据：知乎搜索，刚刚实时取得。answers_seen 只是这次搜索里出现的回答数，不是这道题的全部回答。${all.length ? "" : "这几种问法没有搜到题，换几种更贴近读者处境的说法再试一次。"}`;
         return text(JSON.stringify({ note, results }, null, 1) + "\n\n" + PICK_RULES);
+      }
+
+      case "get_question_answers": {
+        const id = String(args.question_id || "").trim();
+        if (!/^\d{5,25}$/.test(id)) throw new ToolError("question_id 不对：用 find_zhihu_questions 返回的 question_id。");
+        const answers = await ctx.zhihu.answers(id);
+        await call("noteAnswers", id, answers);
+        return text(JSON.stringify({ question_id: id, answers_listed: answers.length, answers }, null, 1) + "\n\n最多列出前 20 条回答的摘要。数一数其中讲了自己亲历做法的有几条：提交这道题时，answers_seen 填 answers_listed，answers_firsthand 填你数出来的数。");
       }
 
       case "submit_topic_matches": {
@@ -154,10 +169,14 @@ async function callTool(name, args, ctx) {
         const task = await call("task");
         if (task.error) return text(task.error, true);
         const { match: m, experience: e } = task;
+        let answers = null;
+        try { answers = await ctx.zhihu.answers(m.id); } catch (err) { if (!(err instanceof ZhihuError)) throw err; } // 取不到就只用找题时见过的
+        const voices = buildVoices(task.seen, answers);
+        await call("setVoices", m.id, voices);
         const out = {
           question: { title: m.title, url: m.url, asked: m.asked || undefined, reader: readerName[m.reader], gap: m.gap || undefined },
           experience: { title: e.title, situation: e.situation, change: e.change, practice: e.practice, rejected: e.rejected, outcome: e.outcome, confidence: phaseName[e.phase], sources: e.sources },
-          reader_voices: task.voices,
+          reader_voices: voices,
         };
         return text(JSON.stringify(out, null, 1) + "\n\n" + WRITE_RULES);
       }
@@ -171,7 +190,7 @@ async function callTool(name, args, ctx) {
         return text(`没有这个工具：${name}`, true);
     }
   } catch (e) {
-    if (e instanceof ToolError) return text(e.message, true);
+    if (e instanceof ToolError || e instanceof ZhihuError) return text(e.message, true);
     throw e;
   }
 }

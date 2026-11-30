@@ -1,11 +1,35 @@
-// 连接器测试：用内存存储代替 Durable Object，按 MCP 客户端的方式走完整流程。
+// 连接器测试：用内存存储代替 Durable Object、用假的知乎客户端代替实时接口，按 MCP 客户端的方式走完整流程。
+// 真实的知乎接口客户端另外用模拟的 HTTP 响应测（见文件末尾）。
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { handle } from '../prototype/worker/app.js';
-import { search, tokens, askedFromId } from '../prototype/worker/search.js';
 import { SessionStore, Invalid } from '../prototype/worker/store.js';
+import { zhihuClient, groupByQuestion, askedFromId, ZhihuError } from '../prototype/worker/zhihu.js';
+
+const REVIEW = '2081315796362474610';
+// 假的知乎：搜索按关键词给固定的题，回答列表给固定的摘要
+function fakeZhihu(overrides = {}) {
+  const calls = { search: [], answers: [] };
+  return {
+    calls,
+    configured: true,
+    async search(query) {
+      calls.search.push(query);
+      if (/审查|Review/i.test(query)) return [
+        { question_id: REVIEW, title: '为什么团队引入 AI 编程助手后，代码审查反而变慢了？', url: `https://www.zhihu.com/question/${REVIEW}`, asked: '2026-09', answers_seen: 2, answer_excerpts: ['动不动几万行代码的改动，你让我审查什么。'], reader_comments: ['会批 diff 不代表你会审，人还得盯住该不该合。'] },
+        { question_id: '2094239068095602796', title: 'AI 写代码太快，Review 不过来，要不要违背祖训放弃 Review？', url: 'https://www.zhihu.com/question/2094239068095602796', asked: '2026-10', answers_seen: 1, answer_excerpts: [], reader_comments: [] },
+      ];
+      return [];
+    },
+    async answers(id) {
+      calls.answers.push(id);
+      return ['先说结论：因为团队引入 AI 后，写代码的人把思考的债务转移给了审代码的人。后面还有很多。', '动不动几万行代码的改动，你让我审查什么。'];
+    },
+    ...overrides,
+  };
+}
 
 function memoryStorage() {
   const map = new Map();
@@ -21,7 +45,7 @@ function memoryStorage() {
   };
 }
 
-function stack() {
+function stack(zhihu = fakeZhihu()) {
   const stores = new Map();
   const sessions = (token) => ({
     async call(op, ...args) {
@@ -32,14 +56,14 @@ function stack() {
   });
   const base = 'https://demo.test';
   let id = 0;
-  const post = (path, body, headers = {}) => handle(new Request(base + path, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', ...headers }, body: JSON.stringify(body) }), sessions);
+  const post = (path, body, headers = {}) => handle(new Request(base + path, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', ...headers }, body: JSON.stringify(body) }), sessions, zhihu);
   const rpc = async (path, method, params, headers) => {
     const res = await post(path, { jsonrpc: '2.0', id: ++id, method, params }, headers);
     return { res, body: await res.json() };
   };
   const tool = async (path, name, args = {}) => (await rpc(path, 'tools/call', { name, arguments: args })).body.result;
-  const get = async (path) => (await handle(new Request(base + path), sessions)).json();
-  return { stores, post, rpc, tool, get, base };
+  const get = async (path) => (await handle(new Request(base + path), sessions, zhihu)).json();
+  return { stores, post, rpc, tool, get, base, zhihu };
 }
 
 const TOKEN = 'abcdefghij0123456789';
@@ -84,10 +108,10 @@ test('不认识的协议版本退回到我们支持的最新版；不认识的�
   assert.equal(getRes.status, 405);
 });
 
-test('工具列表：六个工具，都有输入格式', async () => {
+test('工具列表：七个工具，都有输入格式', async () => {
   const s = stack();
   const { body } = await s.rpc(MCP, 'tools/list', {});
-  assert.deepEqual(body.result.tools.map(t => t.name), ['start_topic_search', 'submit_experience_card', 'find_zhihu_questions', 'submit_topic_matches', 'get_writing_task', 'submit_writing_details']);
+  assert.deepEqual(body.result.tools.map(t => t.name), ['start_topic_search', 'submit_experience_card', 'find_zhihu_questions', 'get_question_answers', 'submit_topic_matches', 'get_writing_task', 'submit_writing_details']);
   for (const t of body.result.tools) assert.equal(t.inputSchema.type, 'object');
 });
 
@@ -111,20 +135,24 @@ test('完整流程：取规则、发经验卡、找题、发配对、选题、�
   const found = await s.tool(MCP, 'find_zhihu_questions', { queries: ['AI 编程助手 代码审查 变慢', '新人 AI 写代码 怎么成长'] });
   const payload = JSON.parse(found.content[0].text.split('\n\n选题原则')[0]);
   const all = payload.results.flatMap(r => r.questions);
-  const review = all.find(q => q.question_id === '2081315796362474610');
+  const review = all.find(q => q.question_id === REVIEW);
   assert.ok(review, '能找到“代码审查反而变慢”这道题');
-  assert.equal(review.url, 'https://www.zhihu.com/question/2081315796362474610');
-  assert.equal(review.asked, '2026-09');
-  assert.ok(review.answer_excerpts.length > 0);
+  assert.deepEqual(s.zhihu.calls.search, ['AI 编程助手 代码审查 变慢', '新人 AI 写代码 怎么成长'], '每个查询都实时调一次知乎搜索');
+  assert.match(found.content[0].text, /刚刚实时取得/);
+
+  const listed = await s.tool(MCP, 'get_question_answers', { question_id: REVIEW });
+  assert.equal(JSON.parse(listed.content[0].text.split('\n\n最多列出')[0]).answers_listed, 2);
+  assert.deepEqual(s.zhihu.calls.answers, [REVIEW]);
 
   const matched = await s.tool(MCP, 'submit_topic_matches', { matches: [
-    { experience_id: 'x1', question_id: review.question_id, reader: '同行', why_you: '你把审查改成只看测试和接口，排队从一周降到两天。', gap: '26 个回答，3 个讲了自己怎么做', answers_seen: 26, answers_firsthand: 3 },
+    { experience_id: 'x1', question_id: review.question_id, reader: '同行', why_you: '你把审查改成只看测试和接口，排队从一周降到两天。', gap: '26 个回答，3 个讲了自己怎么做', answers_seen: 26, answers_firsthand: 3, related_question_ids: ['2094239068095602796', '999'] },
     { experience_id: 'x2', url: 'https://www.zhihu.com/question/2094233983907094709', title: '如果从入行第一天起就有 AI 帮忙写代码，程序员该怎么成长？', reader: '新人', why_you: '你正在试：提交前先口头讲一遍思路。' },
   ] });
   assert.equal(matched.isError, false);
   snap = await s.get(`/api/s/${TOKEN}`);
   assert.equal(snap.matches.length, 2);
   assert.deepEqual(snap.matches[0].dots, { n: 26, k: 3 });
+  assert.deepEqual(snap.matches[0].related.map(r => r.title), ['AI 写代码太快，Review 不过来，要不要违背祖训放弃 Review？'], '相近的题只认这次搜到过的');
   assert.equal(snap.matches[0].reader, 'peer');
   assert.equal(snap.matches[1].asked, '2026-10');
   assert.equal(snap.matches[1].reader, 'newbie');
@@ -143,6 +171,8 @@ test('完整流程：取规则、发经验卡、找题、发配对、选题、�
   assert.equal(taskData.question.title, review.title);
   assert.equal(taskData.experience.sources[0].ref, '审查流程调整');
   assert.ok(taskData.reader_voices.length > 0, '带上读者原话');
+  assert.deepEqual(s.zhihu.calls.answers, [REVIEW, REVIEW], '取写作任务时再实时取一次这道题的回答');
+  assert.deepEqual(taskData.reader_voices.map(v => v.from), ['这道题下的评论', '这道题下的一条回答', '这道题下的一条回答']);
 
   const voice = taskData.reader_voices[0];
   const details = await s.tool(MCP, 'submit_writing_details', { angles: [
@@ -163,11 +193,13 @@ test('输入不对时返回能看懂的错误，不改动已有数据', async ()
   const s = stack();
   const empty = await s.tool(MCP, 'submit_experience_card', { experiences: [] });
   assert.equal(empty.isError, true);
-  const noCard = await s.tool(MCP, 'submit_topic_matches', { matches: [{ experience_id: 'x1', question_id: '2081315796362474610', why_you: '你……' }] });
+  const noCard = await s.tool(MCP, 'submit_topic_matches', { matches: [{ experience_id: 'x1', question_id: REVIEW, why_you: '你……' }] });
   assert.match(noCard.content[0].text, /还没有经验卡/);
 
   await s.tool(MCP, 'submit_experience_card', CARD);
-  const wrongExp = await s.tool(MCP, 'submit_topic_matches', { matches: [{ experience_id: 'x9', question_id: '2081315796362474610', why_you: '你……' }] });
+  const wrongExp = await s.tool(MCP, 'submit_topic_matches', { matches: [{ experience_id: 'x9', question_id: REVIEW, why_you: '你……' }] });
+  const notSearched = await s.tool(MCP, 'submit_topic_matches', { matches: [{ experience_id: 'x1', question_id: REVIEW, why_you: '你……' }] });
+  assert.match(notSearched.content[0].text, /不是这次 find_zhihu_questions 找到的题/, '没搜到过的题不能只凭编号提交');
   assert.match(wrongExp.content[0].text, /experience_id 不对/);
   const notZhihu = await s.tool(MCP, 'submit_topic_matches', { matches: [{ experience_id: 'x1', url: 'https://example.com/question/1', title: '别处的题', why_you: '你……' }] });
   assert.equal(notZhihu.isError, true, '只收知乎的问题链接');
@@ -179,7 +211,9 @@ test('输入不对时返回能看懂的错误，不改动已有数据', async ()
 test('重新发卡会清掉旧的配对；重置会清空整个令牌', async () => {
   const s = stack();
   await s.tool(MCP, 'submit_experience_card', CARD);
-  await s.tool(MCP, 'submit_topic_matches', { matches: [{ experience_id: 'x1', question_id: '2081315796362474610', why_you: '你……' }] });
+  await s.tool(MCP, 'find_zhihu_questions', { queries: ['代码审查'] });
+  await s.tool(MCP, 'submit_topic_matches', { matches: [{ experience_id: 'x1', question_id: REVIEW, why_you: '你……' }] });
+  assert.equal((await s.get(`/api/s/${TOKEN}`)).matches.length, 1);
   await s.tool(MCP, 'submit_experience_card', CARD);
   assert.equal((await s.get(`/api/s/${TOKEN}`)).matches, null);
   await s.post(`/api/s/${TOKEN}/reset`, {});
@@ -205,11 +239,69 @@ test('令牌格式不对的请求被拒绝', async () => {
   assert.equal((await handle(new Request(s.base + '/api/s/UPPER'), () => ({}))).status, 400);
 });
 
-test('找题：按两个字一组比对，不相干的查询不返回结果', () => {
-  assert.ok(tokens('代码审查 AI').has('代码'));
-  assert.ok(tokens('代码审查 AI').has('ai'));
-  assert.equal(search('量子力学 薛定谔方程 推导').length, 0);
-  const hits = search('保守技术选型 程序员');
-  assert.ok(hits.some(q => q.title.includes('保守技术选型')));
-  assert.equal(askedFromId('355728035'), null, '旧编号算不出时间');
+test('知乎接口出错时，把原因告诉作者的 AI，不编结果', async () => {
+  const down = stack(fakeZhihu({ async search() { throw new ZhihuError('知乎接口今天的额度用完了，明天再试。'); } }));
+  const r = await down.tool(MCP, 'find_zhihu_questions', { queries: ['代码审查'] });
+  assert.equal(r.isError, true);
+  assert.match(r.content[0].text, /额度用完了/);
+});
+
+/* ---------- 真实的知乎接口客户端，用模拟的 HTTP 响应 ---------- */
+
+function mockFetch(replies) {
+  const requests = [];
+  const fetch = async (url, init) => {
+    requests.push({ url: new URL(url), headers: init.headers });
+    const body = replies.length > 1 ? replies.shift() : replies[0];
+    return new Response(typeof body === 'string' ? body : JSON.stringify(body), { status: 200 });
+  };
+  return { fetch, requests };
+}
+const SEARCH_OK = { Code: 0, Data: { Items: [
+  { Title: '为什么团队引入 <em>AI</em> 编程助手后，代码审查反而变慢了？', Url: `https://www.zhihu.com/question/${REVIEW}/answer/2082951199930717145`, ContentType: 'Answer', ContentText: '先说结论：\n写代码的人把思考的债务转移给了审代码的人。', VoteUpCount: 12, CommentInfoList: [{ Content: '会批 diff 不代表你会审，人还得盯住该不该合。' }, { Content: '加我微信领资料' }] },
+  { Title: '为什么团队引入 AI 编程助手后，代码审查反而变慢了？', Url: `https://www.zhihu.com/question/${REVIEW}/answer/2082951199930717999`, ContentType: 'Answer', ContentText: '动不动几万行代码的改动，你让我审查什么。' },
+  { Title: '一篇专栏文章', Url: 'https://zhuanlan.zhihu.com/p/2101060029101168227', ContentType: 'Article', ContentText: '文章不是题' },
+  { Title: '老问题', Url: 'https://www.zhihu.com/question/355728035/answer/1', ContentType: 'Answer', ContentText: '旧编号' },
+] } };
+
+test('知乎客户端：带凭证实时调搜索接口，结果按问题归并', async () => {
+  const m = mockFetch([SEARCH_OK]);
+  const client = zhihuClient({ ZHIHU_ACCESS_SECRET: 'test-secret' }, { fetch: m.fetch, gapMs: 0 });
+  const qs = await client.search('AI 代码审查');
+  assert.equal(m.requests.length, 1);
+  assert.equal(m.requests[0].url.origin + m.requests[0].url.pathname, 'https://developer.zhihu.com/api/v1/content/zhihu_search');
+  assert.equal(m.requests[0].url.searchParams.get('Query'), 'AI 代码审查');
+  assert.equal(m.requests[0].headers.Authorization, 'Bearer test-secret');
+  assert.deepEqual(qs.map(q => q.question_id), [REVIEW, '355728035'], '文章不算题');
+  assert.equal(qs[0].title, '为什么团队引入 AI 编程助手后，代码审查反而变慢了？', '去掉高亮标签');
+  assert.equal(qs[0].answers_seen, 2);
+  assert.equal(qs[0].asked, '2026-09');
+  assert.deepEqual(qs[0].reader_comments, ['会批 diff 不代表你会审，人还得盯住该不该合。'], '广告评论不要');
+  assert.equal(qs[1].asked, undefined, '旧编号算不出时间');
+  assert.equal(askedFromId('355728035'), null);
+  assert.equal(groupByQuestion([]).length, 0);
+});
+
+test('知乎客户端：回答列表、限流重试、各种错误', async () => {
+  const ok = mockFetch([{ Code: 30001, Message: 'second limit exceeded' }, { Code: 0, Data: { Items: [{ Summary: '第一条回答的摘要。' }, { Summary: '' }], Paging: { IsEnd: true } } }]);
+  const client = zhihuClient({ ZHIHU_ACCESS_SECRET: 's' }, { fetch: ok.fetch, gapMs: 0 });
+  assert.deepEqual(await client.answers(REVIEW), ['第一条回答的摘要。']);
+  assert.equal(ok.requests.length, 2, '被限流后重试一次');
+  assert.equal(ok.requests[0].url.searchParams.get('QuestionUrl'), `https://www.zhihu.com/question/${REVIEW}`);
+
+  const cases = [
+    [{ Code: 20001, Message: 'Authorization failed' }, /鉴权失败/],
+    [{ Code: 30002, Message: 'quota' }, /额度用完了/],
+    [{ Code: 10001, Message: 'invalid param Query' }, /10001：invalid param Query/],
+    ['<html>bad gateway</html>', /连不上知乎接口/],
+  ];
+  for (const [reply, pattern] of cases) {
+    const c = zhihuClient({ ZHIHU_ACCESS_SECRET: 's' }, { fetch: mockFetch([reply]).fetch, gapMs: 0 });
+    await assert.rejects(() => c.search('x'), (e) => e instanceof ZhihuError && pattern.test(e.message));
+  }
+  const none = mockFetch([SEARCH_OK]);
+  const unconfigured = zhihuClient({}, { fetch: none.fetch, gapMs: 0 });
+  assert.equal(unconfigured.configured, false);
+  await assert.rejects(() => unconfigured.search('x'), /还没有配置知乎凭证/);
+  assert.equal(none.requests.length, 0, '没有凭证时不发请求');
 });
