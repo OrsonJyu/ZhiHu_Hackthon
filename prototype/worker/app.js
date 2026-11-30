@@ -143,17 +143,12 @@ async function callTool(name, args, ctx) {
         const seen = new Set();
         const results = [];
         const fresh = list => list.filter(q => !seen.has(q.question_id) && seen.add(q.question_id)).slice(0, 6);
-        let recommended = 0;
         for (const query of queries) { // 接口有每秒频控，一条一条来
           const found = await ctx.zhihu.search(query);
           const entry = { query, questions: fresh(found.questions) };
-          if (found.articles) entry.articles_skipped = found.articles; // 搜到的专栏文章不是题
-          // 搜索没搜到题时，用问题推荐补一下。它每天额度少，一次调用最多补两个查询
-          if (!found.questions.length && recommended < 2) {
-            recommended++;
-            try { entry.questions = fresh(await ctx.zhihu.recommend(query)); if (entry.questions.length) entry.source = "搜索没有搜到题，这几道来自知乎的问题推荐，可能跑题，没有回答摘要"; }
-            catch (err) { if (!(err instanceof ZhihuError)) throw err; }
-          }
+          // 实测：偏门的说法常常只搜到专栏文章，文章不是题。告诉 AI 换成提问的句式再搜
+          if (found.articles) entry.articles_skipped = found.articles;
+          if (!found.questions.length) entry.hint = found.articles ? "这个查询搜到的都是文章，没有问题。换成读者提问的句式再搜一次，比如“……怎么办”“为什么……”“……值得吗”。" : "没有搜到内容，换个说法。";
           results.push(entry);
         }
         const all = results.flatMap(r => r.questions);

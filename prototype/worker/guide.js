@@ -50,7 +50,7 @@ export const GUIDE = `# 经验选题：整理经验的规则
 ## 五、之后的步骤
 
 1. 用户确认后，调用 submit_experience_card。
-2. 为每条经验想两三种读者的问法，调用 find_zhihu_questions。读者有三类：同行、用户的服务对象、想入行或转行的人。问法要像读者带着处境在搜，例如“AI 写代码后 Review 变慢怎么办”。
+2. 为每条经验想两三种读者的问法，调用 find_zhihu_questions。读者有三类：同行、用户的服务对象、想入行或转行的人。问法要像读者带着处境在提问，用完整的问句，例如“AI 写代码后 Review 变慢怎么办”；只堆关键词常常只搜到文章，搜不到题。
 3. 按 find_zhihu_questions 返回的选题原则挑题，调用 submit_topic_matches。
 4. 告诉用户题已经在网页上了，请他回到网页选一道。`;
 

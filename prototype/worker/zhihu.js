@@ -89,11 +89,6 @@ export function zhihuClient(env, { fetch: doFetch = fetch, gapMs = 1100 } = {}) 
       const list = items(await call("/content/zhihu_search", { Query: query, Count: 10 }));
       return { questions: groupByQuestion(list), total: list.length, articles: list.filter(r => !questionIdOf(pick(r, "Url", "url"))).length };
     },
-    // 问题推荐：只有题目和链接。每天额度少，只在搜索搜不到题时补一下
-    async recommend(query, count = 6) {
-      const list = items(await call("/user/question_recommendations", { Query: query, Count: count }));
-      return list.map(r => { const id = questionIdOf(pick(r, "Url", "url")); return id && { question_id: id, title: title(pick(r, "Title", "title")), url: urlOf(id), ...(askedFromId(id) ? { asked: askedFromId(id) } : {}), answers_seen: 0, answer_excerpts: [], reader_comments: [] }; }).filter(q => q && q.title);
-    },
     // 一道题下现有回答的摘要
     async answers(questionId, limit = 20) {
       const data = await call("/content/question_answers", { QuestionUrl: urlOf(questionId), Limit: limit });
