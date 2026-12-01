@@ -686,8 +686,59 @@ document.addEventListener("input", ev => {
   const c = document.getElementById("count"); if (c) c.textContent = words(qOf(S.pick)) + " 字";
 });
 
+/* ---------- 网页自带工具 ----------
+   在 ChatGPT 桌面应用的内置浏览器里打开本页时，它的 Work 和 Codex 能直接发现这里登记的工具（WebMCP，官方叫 site tools），
+   作者不用加连接器，也不用配对。工具还是连接器那七个：定义从服务端取，调用时由网页用自己的配对令牌转给服务端，逻辑只有一份。
+   别的浏览器没有 document.modelContext，这段什么都不做。 */
+async function siteTools() {
+  const mc = document.modelContext;
+  if (!mc || typeof mc.registerTool !== "function") return;
+  let seq = 0;
+  const greeted = new Set();
+  const rpc = async (method, params) => {
+    const r = await fetch(connectorUrl(), { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: ++seq, method, params: params || {} }) });
+    const reply = await r.json();
+    if (reply.error) throw new Error(reply.error.message || "连接器出错");
+    return reply.result;
+  };
+  /* 工具被调用，说明是 ChatGPT 桌面应用在用这一页：切到 ChatGPT 那一份数据，页面进入等经验的状态 */
+  const attend = async () => {
+    if (S.demo) { const { token } = S; S = Object.assign(fresh(), { token, tool: "chatgpt" }); }
+    if (S.tool !== "chatgpt") { save(); S = read(slot("chatgpt")) || fresh(); S.tool = "chatgpt"; }
+    if (["welcome", "connect"].includes(S.view)) S.view = R().matches ? "home" : R().card ? "notes" : "ask";
+    if (S.view === "home") S.ready = true;
+    save(); render();
+    if (!greeted.has(S.token)) { greeted.add(S.token); await rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "ChatGPT 桌面应用" } }).catch(() => {}); }
+  };
+  const add = t => Promise.resolve(mc.registerTool(t)).then(() => 1, e => (console.warn("site tool", t.name, e), 0));
+
+  let count = await add({
+    name: "get_page_state",
+    description: "读「经验选题」这一页现在的状态：停在哪一步、有几条经验、几道配好的题、选中了哪道题。只读，不发送任何数据。",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    annotations: { readOnlyHint: true },
+    execute: async () => ({ step: S.view, experiences: notes().length, experiences_kept: kept().length, questions: S.demo ? 0 : questions().length,
+      picked: S.pick && qOf(S.pick) ? qOf(S.pick).title : null, showing_sample: !!S.demo }),
+  });
+  let tools = [];
+  try { tools = (await rpc("tools/list")).tools || []; } catch (e) { console.warn("site tools", e); }
+  for (const t of tools) count += await add({
+    name: t.name, description: t.description, inputSchema: t.inputSchema, annotations: t.annotations,
+    execute: async args => {
+      await attend();
+      const res = await rpc("tools/call", { name: t.name, arguments: args || {} });
+      poll();
+      const out = (res.content || []).map(c => c.text || "").join("\n");
+      return res.isError ? { error: out } : { result: out };
+    },
+  });
+  document.documentElement.dataset.siteTools = count;
+}
+
 render();
 poll();
+siteTools();
 </script>
 </body>
 </html>

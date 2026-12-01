@@ -1,7 +1,7 @@
 ---
 phase: 选题与报名
-updated: 2026-11-30
-next: 给服务端配上知乎凭证，实测实时找题；在 Claude 桌面应用里实测连接器；建队并拉队友；12-05 领 OAuth 凭证联调
+updated: 2026-12-01
+next: 在 ChatGPT 桌面应用里实测网页自带工具（site tools）；在 Claude 桌面应用里实测连接器；建队并拉队友；12-05 领 OAuth 凭证联调
 ---
 
 # 项目现状
@@ -29,6 +29,7 @@ next: 给服务端配上知乎凭证，实测实时找题；在 Claude 桌面应
 - 新增理想层选题的第一版网页原型 [prototype/index.html](prototype/index.html)：六步可点击，以 Claude / ChatGPT（含 Claude Code / Codex）为例；知乎问题和回答摘要是真实数据，作者经验是虚构的，还不调大模型。
 - 11-30 重新设计原型界面：去掉步骤条和说明栏，不沿用知乎配色，改成"题、经验、写"三个地方的产品式界面，见 [prototype](prototype/README.md)。同日改用非衬线字体和卡片式排版，已部署到 zhihu.tanghao.space。
 - 11-30 做了连接器第一版：远程 MCP 服务 `zhihu.tanghao.space/mcp`，作者自己的 AI 把经验卡、配好的题和写作角度发到网页，网页不再模拟回传。找题每次实时调知乎搜索（服务端要配 Access Secret，还没配），整理和配对由作者的 AI 做。Codex 桌面应用里已走通"整理经验、确认、发到网页"。见 [prototype](prototype/README.md) 的"连接器"一节。
+- 12-01 给原型网页加了自带工具（WebMCP）：在 ChatGPT 桌面应用的内置浏览器里打开时，Work 和 Codex 不用加连接器就能调用同一套工具。只用模拟的浏览器接口测过，真实应用里待实测。见 [prototype](prototype/README.md) 的"网页自带工具"一节。
 
 ## 当前决定
 
