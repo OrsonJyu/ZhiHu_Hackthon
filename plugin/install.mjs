@@ -4,12 +4,14 @@
 //      node plugin/install.mjs --remove   卸掉
 // 做三件事：
 //   1. 把 plugin/zhihu-topics 复制到 ~/.codex/plugins/zhihu-topics；
-//   2. 给这台机器生成一个配对令牌，写进复制出来的 mcp.json（令牌只留在本机，不进 Git；重装时沿用旧的）；
+//   2. 给这台机器生成一个配对令牌，写进复制出来的 mcp.json（令牌只留在本机，不进 Git；重装时沿用旧的），
+//      并把里面转发脚本的路径换成这台机器上的绝对路径；
 //   3. 在 ~/.agents/plugins/marketplace.json 里登记这个插件（已有别的插件时只加一项，不动别的）。
 //   4. 应用里已经装过的话，把它缓存里的那一份（~/.codex/plugins/cache/<来源>/zhihu-topics/<版本>/）也换成新的：
 //      应用启动时读的是缓存里的拷贝，不换的话改动要卸了重装才生效。
 // 之后重启 ChatGPT 桌面应用，在 Plugins 里选「本机插件」这个来源，点安装。
-// 注意 mcp.json 里的服务器条目只写 type 和 url：12-01 实测，桌面应用（26.1120）的加载器遇到别的字段
+// 连接器是本机启动的一个转发脚本（mcp/bridge.sh），不是直接写远程地址：12-01 实测，Work 对话只用得上本机启动的连接器。
+// 注意 mcp.json 里的服务器条目不要加别的字段：桌面应用（26.1120）的加载器遇到不认的字段
 // （比如文档里写的 extensions.com.openai.auth）会报 unknown field，把整个连接器丢掉，插件看着装上了却没有工具。
 // 格式依据：https://developers.openai.com/plugins/build/plugins（Install a local plugin manually，2026-12-01 读）
 import { randomBytes } from "node:crypto";
@@ -42,7 +44,7 @@ if (process.argv.includes("--remove")) {
 
 // 重装时沿用旧令牌：令牌换了，网页和面板上已有的数据就对不上了
 let token = "";
-try { token = (/\/mcp\/([a-z0-9]{16,40})\/panel/.exec(readJson(join(target, "mcp.json")).mcpServers[NAME].url) || [])[1] || ""; } catch (e) {}
+try { token = (/\/mcp\/([a-z0-9]{16,40})\/panel/.exec(JSON.stringify(readJson(join(target, "mcp.json")).mcpServers[NAME])) || [])[1] || ""; } catch (e) {} // 旧版写在 url 里，现在在 args 里
 if (!token) token = [...randomBytes(20)].map(b => "abcdefghijklmnopqrstuvwxyz0123456789"[b % 36]).join("");
 
 const place = dir => {
@@ -50,7 +52,8 @@ const place = dir => {
   mkdirSync(dirname(dir), { recursive: true });
   cpSync(source, dir, { recursive: true });
   const mcp = readJson(join(dir, "mcp.json"));
-  mcp.mcpServers[NAME].url = mcp.mcpServers[NAME].url.replace("TOKEN", token);
+  // 转发脚本用绝对路径：不依赖应用启动它时站在哪个目录
+  mcp.mcpServers[NAME].args = [join(dir, "mcp", "bridge.sh"), mcp.mcpServers[NAME].args[1].replace("TOKEN", token)];
   writeJson(join(dir, "mcp.json"), mcp);
 };
 place(target);
