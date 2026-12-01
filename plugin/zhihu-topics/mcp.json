@@ -3,8 +3,9 @@
   "mcpServers": {
     "zhihu-topics": {
       "type": "stdio",
-      "command": "/bin/sh",
-      "args": ["./mcp/bridge.sh", "https://zhihu.tanghao.space/mcp/TOKEN/panel"]
+      "command": "sh",
+      "args": ["${PLUGIN_ROOT}/mcp/bridge.sh", "https://zhihu.tanghao.space/mcp/TOKEN/panel"],
+      "cwd": "${PLUGIN_ROOT}"
     }
   }
 }
