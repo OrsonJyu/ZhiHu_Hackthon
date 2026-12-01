@@ -97,6 +97,7 @@ ChatGPT 桌面应用的内置浏览器支持 WebMCP（官方叫 site tools，说
 **做了什么**
 
 - 连接器多一个地址 `/mcp/<令牌>/panel`，只给插件用：七个工具照旧，另加 `open_topic_panel`（声明对话旁入口 `entrypoints: [{ type: "thread" }]`）和面板自己用的 `get_panel_state`，并能用 `resources/read` 取到面板的 HTML。原来的 `/mcp/<令牌>` 不变，网页和别的连接器看不到这两个工具。代码在 `worker/panel.js`。
+- 在插件地址下，`start_topic_search` 也带着面板（`_meta.ui.resourceUri`）：ChatGPT 一开始找题，宿主就把面板显示出来，作者不用自己去找入口。12-01 第一次实测时面板没有自己打开，原因就是当时只声明了手动入口。面板这时直接显示进度，上一轮留下的旧数据不显示，题配好后给一个"去网页选一道"的按钮（`ui/open-link`）。
 - 面板只有一句话和一个"发送"按钮。点了以后用 `ui/message` 把话发进当前对话（默认就是立即发送），然后等 ChatGPT 把经验写回来，显示收到的经验标题。底部一行小字是试验用的核对项，五条路各通不通。
 - 仓库根目录的 `plugin/zhihu-topics/` 是插件本体（`plugin.json` 和 `mcp.json`）。`node plugin/install.mjs` 把它装到本机的个人插件源：复制到 `~/.codex/plugins/`，生成一个只留在本机的配对令牌，登记到 `~/.agents/plugins/marketplace.json`。不进公开目录，不用审核。重启桌面应用后在 Plugins 里安装。`--remove` 卸掉。
 

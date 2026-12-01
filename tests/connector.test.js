@@ -289,6 +289,10 @@ test('插件地址：多一个对话旁面板，普通连接器地址不受影�
   assert.deepEqual(open._meta['openai/ui'].entrypoints, [{ type: 'thread' }]);
   assert.deepEqual(open.inputSchema.properties, {});
   assert.deepEqual(tools.find(t => t.name === 'get_panel_state')._meta.ui.visibility, ['app']);
+  // 开始找题的工具带着面板：ChatGPT 一调用，宿主就把面板显示出来。普通地址下它不带
+  assert.equal(tools.find(t => t.name === 'start_topic_search')._meta.ui.resourceUri, 'ui://zhihu-topics/panel');
+  assert.equal(plain.body.result.tools.find(t => t.name === 'start_topic_search')._meta, undefined);
+  assert.equal(tools.filter(t => t._meta && t._meta.ui).length, 3);
 
   // 面板入口被打开时，宿主用空参数调这个工具
   assert.equal((await s.tool(PANEL, 'open_topic_panel', {})).isError, false);

@@ -4,7 +4,7 @@
 import { INSTRUCTIONS, GUIDE, PICK_RULES, WRITE_RULES, TOOLS } from "./guide.js";
 import { buildVoices } from "./store.js";
 import { ZhihuError } from "./zhihu.js";
-import { PANEL_URI, PANEL_MIME, PANEL_TOOL, PANEL_STATE_TOOL, PANEL_TOOLS, panelResource, panelState, panelHtml } from "./panel.js";
+import { PANEL_URI, PANEL_MIME, PANEL_TOOL, PANEL_STATE_TOOL, withPanel, panelResource, panelState, panelHtml } from "./panel.js";
 
 const VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const TOKEN = /^[a-z0-9]{16,40}$/;
@@ -109,7 +109,7 @@ async function rpc(method, params, ctx) {
     }
     case "notifications/initialized": case "notifications/cancelled": return null;
     case "ping": return {};
-    case "tools/list": await ctx.session.call("hello", ""); return { tools: ctx.panel ? [...TOOLS, ...PANEL_TOOLS] : TOOLS };
+    case "tools/list": await ctx.session.call("hello", ""); return { tools: ctx.panel ? withPanel(TOOLS) : TOOLS };
     case "tools/call": await ctx.session.call("hello", ""); return callTool(params.name, params.arguments || {}, ctx);
     case "resources/list": return { resources: ctx.panel ? [panelResource(ctx.origin)] : [] };
     case "resources/read": {

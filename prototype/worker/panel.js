@@ -10,6 +10,8 @@ export const PANEL_URI = "ui://zhihu-topics/panel";
 export const PANEL_MIME = "text/html;profile=mcp-app";
 export const PANEL_TOOL = "open_topic_panel";
 export const PANEL_STATE_TOOL = "get_panel_state";
+// ChatGPT 一调用这个工具（开始找题），宿主就把面板显示出来：作者不用自己去找入口
+export const PANEL_BOUND = "start_topic_search";
 
 const empty = { type: "object", properties: {}, additionalProperties: false };
 
@@ -33,6 +35,9 @@ export const PANEL_TOOLS = [
   },
 ];
 
+/* 插件地址下的工具表：原来的工具照旧，开始找题那个带上面板，再加面板自己的两个 */
+export const withPanel = tools => [...tools.map(t => (t.name === PANEL_BOUND ? { ...t, _meta: { ...t._meta, ui: { resourceUri: PANEL_URI } } } : t)), ...PANEL_TOOLS];
+
 export const panelResource = origin => ({
   uri: PANEL_URI,
   name: "topic_panel",
@@ -55,7 +60,7 @@ export function panelState(snap) {
 const SAY = "用经验选题看看我最近的经验，能在知乎答什么题";
 
 export function panelHtml(token, origin) {
-  const boot = JSON.stringify({ token, origin, say: SAY, tool: PANEL_STATE_TOOL }).replace(/</g, "\\u003c");
+  const boot = JSON.stringify({ token, origin, say: SAY, tool: PANEL_STATE_TOOL, bound: PANEL_BOUND }).replace(/</g, "\\u003c");
   return `<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -87,6 +92,7 @@ button { font: inherit; cursor: pointer; }
 .btn { height: 42px; padding: 0 24px; border-radius: 999px; border: 1px solid var(--btn); background: var(--btn); color: var(--on-btn); font-size: 14.5px; font-weight: 500; }
 .btn:hover { opacity: .86; }
 .btn:disabled { opacity: .3; cursor: not-allowed; }
+a.btn { display: inline-flex; align-items: center; text-decoration: none; margin-top: 18px; }
 .wait { display: flex; align-items: center; gap: 9px; margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--mute); min-height: 36px; }
 .wait:empty { display: none; }
 .wait::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--mute); }
@@ -154,6 +160,8 @@ window.addEventListener("message", ev => {
   if (!msg || msg.jsonrpc !== "2.0") return;
   if (msg.method) {
     if (msg.method === "ui/notifications/host-context-changed") theme(msg.params);
+    /* 面板是被 ChatGPT 调工具带出来的：它已经在干活了，直接进入等结果 */
+    if (msg.method === "ui/notifications/tool-input" || msg.method === "ui/notifications/tool-result") working();
     /* 宿主来问的：一律答应，免得它等 */
     if (msg.id !== undefined && msg.id !== null) post({ jsonrpc: "2.0", id: msg.id, result: {} });
     return;
@@ -184,19 +192,43 @@ async function probe() {
   const d = viaDirect().then(s => (check("direct", true), s), e => (check("direct", false, e.message), null));
   const [a, b] = await Promise.all([t, d]);
   via = b ? viaDirect : a ? viaTool : null;
-  show(b || a);
+  if (byModel) poll(); else show(b || a);
 }
 
-let waiting = false, timer = null, tries = 0;
+let waiting = false, timer = null, tries = 0, byModel = false, base = null, fresh = false;
+const PAGE = BOOT.origin + "/#s=" + BOOT.token;
+/* 去网页：请宿主打开链接，它不管就按普通链接开 */
+document.addEventListener("click", ev => {
+  const a = ev.target.closest("#open");
+  if (!a) return;
+  ev.preventDefault();
+  request("ui/open-link", { url: PAGE }, 4000).catch(() => window.open(PAGE, "_blank", "noopener"));
+});
+function working() {
+  if (byModel) return;
+  byModel = true; waiting = true; tries = 0;
+  $("send").disabled = true;
+  wait("live", "ChatGPT 在整理经验");
+  $("got").innerHTML = ""; /* 这一轮会换掉旧的，先不显示上一轮的 */
+  poll();
+}
 function wait(cls, text) { const w = $("wait"); w.className = "wait " + cls; w.textContent = text; }
 function show(s) {
   if (!s) return;
   const ex = s.experiences || [], qs = s.questions || [];
+  /* 被 ChatGPT 带出来时，服务器上可能还留着上一轮的经验和题：内容没变之前都算旧的，不显示 */
+  if (byModel && !fresh) {
+    const sig = JSON.stringify([ex.map(e => e.title), qs.map(q => q.title)]);
+    if (base === null) base = sig;
+    if (sig === base) return;
+    fresh = true;
+  }
   if (ex.length) check("data", true, ex.length + " 条");
   $("got").innerHTML = (ex.length ? "<h2>收到 " + ex.length + " 条经验</h2><ol>" + ex.map(e => "<li>" + esc(e.title) + "</li>").join("") + "</ol>" : "")
     + (qs.length ? "<h2>配好 " + qs.length + " 道题</h2><ol>" + qs.map(q => "<li>" + esc(q.title) + "</li>").join("") + "</ol>" : "");
+  if (qs.length) $("got").insertAdjacentHTML("beforeend", "<a class='btn' id='open' target='_blank' rel='noopener' href='" + esc(PAGE) + "'>去网页选一道</a>");
   if (!waiting) return;
-  if (qs.length) { waiting = false; wait("ok", "题已经配好"); }
+  if (qs.length) { waiting = false; wait("ok", "题已经配好"); $("send").disabled = false; }
   else if (ex.length) wait("live", "经验到了，ChatGPT 在找题");
   else if (s.started) wait("live", "ChatGPT 在整理经验");
 }
@@ -234,11 +266,13 @@ $("send").addEventListener("click", send);
     const r = await request("ui/initialize", { protocolVersion: "2026-01-26", appInfo: { name: "zhihu-topics-panel", version: "0.1.0" }, appCapabilities: {} }, 8000);
     post({ jsonrpc: "2.0", method: "ui/notifications/initialized", params: {} });
     theme(r.hostContext);
+    const info = r.hostContext && r.hostContext.toolInfo;
+    if (info && info.tool && info.tool.name === BOOT.bound) working();
     check("host", true, (r.hostInfo && r.hostInfo.name) || "");
   } catch (e) {
     check("host", false, e.message);
   }
-  $("send").disabled = false;
+  if (!byModel) $("send").disabled = false;
   probe();
 })();
 </script>
