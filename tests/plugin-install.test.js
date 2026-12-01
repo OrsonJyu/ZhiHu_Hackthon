@@ -30,16 +30,26 @@ test('安装：生成本机令牌，登记到个人插件源；重装沿用令�
   assert.deepEqual(m.plugins[0], other);
   assert.deepEqual(m.plugins[1].source, { source: 'local', path: './.codex/plugins/zhihu-topics' });
 
-  run(home);
+  // 应用里已经装过：它读的是缓存里的拷贝，重装时一起换掉
+  const cached = join(home, '.codex', 'plugins', 'cache', 'local', 'zhihu-topics', '0.1.0');
+  mkdirSync(cached, { recursive: true });
+  writeFileSync(join(cached, 'mcp.json'), JSON.stringify({ mcpServers: { 'zhihu-topics': { url: 'https://old.example/mcp', extensions: {} } } }));
+  mkdirSync(join(home, '.codex', 'plugins', 'cache', 'openai', 'figma', '1.0.0'), { recursive: true });
+
+  assert.match(run(home), /已更新应用里装好的那一份：1 处/);
   assert.equal(json(mcp).mcpServers['zhihu-topics'].url, url, '重装不换令牌');
   assert.equal(json(market).plugins.length, 2);
+  assert.deepEqual(json(join(cached, 'mcp.json')), json(mcp));
+  assert.equal(existsSync(join(home, '.codex', 'plugins', 'cache', 'openai', 'zhihu-topics')), false, '不在别的来源下凭空造一份');
 
   run(home, '--remove');
   assert.equal(existsSync(mcp), false);
   assert.deepEqual(json(market).plugins, [other]);
 });
 
-test('仓库里的插件文件不带真实令牌', () => {
+test('仓库里的插件文件不带真实令牌；服务器条目只有应用认的字段', () => {
   const repo = json(new URL('../plugin/zhihu-topics/mcp.json', import.meta.url).pathname);
   assert.equal(repo.mcpServers['zhihu-topics'].url, 'https://zhihu.tanghao.space/mcp/TOKEN/panel');
+  // 桌面应用的加载器遇到 url、headers、type 之外的字段会丢掉整个连接器
+  assert.deepEqual(Object.keys(repo.mcpServers['zhihu-topics']).sort(), ['type', 'url']);
 });

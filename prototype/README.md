@@ -103,6 +103,12 @@ ChatGPT 桌面应用的内置浏览器支持 WebMCP（官方叫 site tools，说
 
 **验证到哪一步**：协议有自动测试（`tests/connector.test.js`、`tests/plugin-install.test.js`）；面板在一个模拟宿主的网页里用真实浏览器跑过，握手、发消息、读状态、显示经验都通。**还没验证**的正是这次试验要回答的：真实应用里面板入口出不出现、点了是不是直接发出去、个人套餐下 ChatGPT 能不能调用往网页写数据的工具。
 
+**实测里踩到的坑**（12-01，ChatGPT 桌面应用 26.1120）：
+
+- 文档写着把认证方式放在 `mcp.json` 服务器条目的 `extensions.com.openai.auth` 里，但应用的加载器只认 `type`、`url`、`headers`，遇到 `extensions` 报 `unknown field`，把整个连接器丢掉。界面上插件照样显示"已安装"，只是一个工具都没有，模型就自己上网搜题。现在条目里只留 `type` 和 `url`。
+- 本机 `~/.codex/config.toml` 里如果还有同名的 `[mcp_servers.zhihu-topics]`（之前用 `codex mcp add` 加的），应用用的是它，插件的连接器不会被调用。测插件前要先删掉。
+- 应用启动时读的是 `~/.codex/plugins/cache/` 里的拷贝，不是源目录。安装脚本会把已装的那一份一起更新。
+
 **已知的缺口**：插件的连接器地址里带着令牌，靠安装脚本在每台机器上生成。要进公开目录就不能这样做，得换成登录（OAuth）来认人。
 
 

@@ -6,10 +6,14 @@
 //   1. 把 plugin/zhihu-topics 复制到 ~/.codex/plugins/zhihu-topics；
 //   2. 给这台机器生成一个配对令牌，写进复制出来的 mcp.json（令牌只留在本机，不进 Git；重装时沿用旧的）；
 //   3. 在 ~/.agents/plugins/marketplace.json 里登记这个插件（已有别的插件时只加一项，不动别的）。
+//   4. 应用里已经装过的话，把它缓存里的那一份（~/.codex/plugins/cache/<来源>/zhihu-topics/<版本>/）也换成新的：
+//      应用启动时读的是缓存里的拷贝，不换的话改动要卸了重装才生效。
 // 之后重启 ChatGPT 桌面应用，在 Plugins 里选「本机插件」这个来源，点安装。
+// 注意 mcp.json 里的服务器条目只写 type 和 url：12-01 实测，桌面应用（26.1120）的加载器遇到别的字段
+// （比如文档里写的 extensions.com.openai.auth）会报 unknown field，把整个连接器丢掉，插件看着装上了却没有工具。
 // 格式依据：https://developers.openai.com/plugins/build/plugins（Install a local plugin manually，2026-12-01 读）
 import { randomBytes } from "node:crypto";
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -30,7 +34,7 @@ if (existsSync(marketFile)) {
 const others = market.plugins.filter(p => p && p.name !== NAME);
 
 if (process.argv.includes("--remove")) {
-  rmSync(target, { recursive: true, force: true });
+  rmSync(target, { recursive: true, force: true }); // 应用里装好的那一份请在 Plugins 里卸载
   if (existsSync(marketFile)) writeJson(marketFile, { ...market, plugins: others });
   console.log("已卸掉。重启 ChatGPT 桌面应用后生效。");
   process.exit(0);
@@ -41,12 +45,21 @@ let token = "";
 try { token = (/\/mcp\/([a-z0-9]{16,40})\/panel/.exec(readJson(join(target, "mcp.json")).mcpServers[NAME].url) || [])[1] || ""; } catch (e) {}
 if (!token) token = [...randomBytes(20)].map(b => "abcdefghijklmnopqrstuvwxyz0123456789"[b % 36]).join("");
 
-rmSync(target, { recursive: true, force: true });
-mkdirSync(dirname(target), { recursive: true });
-cpSync(source, target, { recursive: true });
-const mcp = readJson(join(target, "mcp.json"));
-mcp.mcpServers[NAME].url = mcp.mcpServers[NAME].url.replace("TOKEN", token);
-writeJson(join(target, "mcp.json"), mcp);
+const place = dir => {
+  rmSync(dir, { recursive: true, force: true });
+  mkdirSync(dirname(dir), { recursive: true });
+  cpSync(source, dir, { recursive: true });
+  const mcp = readJson(join(dir, "mcp.json"));
+  mcp.mcpServers[NAME].url = mcp.mcpServers[NAME].url.replace("TOKEN", token);
+  writeJson(join(dir, "mcp.json"), mcp);
+};
+place(target);
+
+// 应用里已装的拷贝
+const cache = join(home, ".codex", "plugins", "cache");
+const dirs = (dir) => { try { return readdirSync(dir, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => join(dir, d.name)); } catch (e) { return []; } };
+const installed = dirs(cache).flatMap(market => dirs(join(market, NAME)));
+installed.forEach(place);
 
 writeJson(marketFile, { ...market, plugins: [...others, {
   name: NAME,
@@ -57,8 +70,8 @@ writeJson(marketFile, { ...market, plugins: [...others, {
 
 console.log(`已放好：${target}
 已登记：${marketFile}（来源名：${(market.interface && market.interface.displayName) || market.name}）
-
+${installed.length ? `已更新应用里装好的那一份：${installed.length} 处\n` : ""}
 接下来：
 1. 完全退出并重新打开 ChatGPT 桌面应用。
-2. 打开 Plugins，选上面这个来源，找到「经验选题」，点安装。
-3. 新开一个对话，在对话旁边的面板里打开「经验选题」，点“发送”。`);
+2. ${installed.length ? "插件已经装过，不用再点安装。" : "打开 Plugins，选上面这个来源，找到「经验选题」，点安装。"}
+3. 新开一个对话，发起一次经验选题。`);

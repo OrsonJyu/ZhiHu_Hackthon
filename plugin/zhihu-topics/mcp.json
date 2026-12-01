@@ -3,8 +3,7 @@
   "mcpServers": {
     "zhihu-topics": {
       "type": "streamable-http",
-      "url": "https://zhihu.tanghao.space/mcp/TOKEN/panel",
-      "extensions": { "com.openai": { "auth": { "type": "none" } } }
+      "url": "https://zhihu.tanghao.space/mcp/TOKEN/panel"
     }
   }
 }
