@@ -88,6 +88,10 @@ mark { background: linear-gradient(transparent 58%, var(--mark) 58%); color: inh
 .tool:hover { border-color: var(--mute); transform: translateY(-1px); }
 .tool.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
 .tool svg { width: 30px; height: 30px; }
+.tool { position: relative; }
+.tool .linked { position: absolute; top: 10px; right: 12px; display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 400; color: var(--mute); }
+.tool .linked::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--live); }
+.tools ~ .next { margin-top: 20px; justify-content: flex-end; }
 .setup { margin-top: 20px; padding: 24px; }
 .setup ol { list-style: none; margin: 0; padding: 0; counter-reset: n; display: grid; gap: 18px; }
 .setup li { counter-increment: n; display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: start; }
@@ -487,9 +491,13 @@ const V = {
     </section>`,
 
   connect: () => {
-    const t = TOOLS[S.tool], on = !!R().connected;
+    /* 认得出已经连着的 AI：在 ChatGPT 桌面应用里打开，ChatGPT 不用加连接器；别的 AI 看连接器有没有连上来过 */
+    const live = k => (k === "chatgpt" && inApp()) || (k === S.tool && !!R().connected);
+    const t = TOOLS[S.tool], on = live(S.tool);
     let setup = "";
-    if (t) setup = `
+    const direct = S.tool === "chatgpt" && inApp();
+    if (direct) setup = "";
+    else if (t) setup = `
       <ol>
         <li><div>在 ${t.name} 打开 ${t.where}</div></li>
         <li><div>名称填“经验选题”，地址粘贴${copyBox(connectorUrl())}</div></li>
@@ -505,10 +513,10 @@ const V = {
     return `
     <h1 class="h">你平时和哪个 AI 一起工作？</h1>
     <div class="tools">
-      ${Object.entries(TOOLS).map(([k, v]) => `<button class="tool card ${S.tool === k ? "on" : ""}" data-do="tool" data-id="${k}">${ICON[k]}${v.name}</button>`).join("")}
+      ${Object.entries(TOOLS).map(([k, v]) => `<button class="tool card ${S.tool === k ? "on" : ""}" data-do="tool" data-id="${k}">${live(k) ? `<span class="linked">已连接</span>` : ""}${ICON[k]}${v.name}</button>`).join("")}
     </div>
     ${S.tool === "other" ? "" : `<p style="margin-top:14px"><button class="quiet" data-do="tool" data-id="other">用的是别的 AI</button></p>`}
-    ${setup ? `<div class="setup card in">${setup}</div>` : ""}`;
+    ${direct ? `<div class="row next"><button class="btn" data-do="connected">下一步</button></div>` : setup ? `<div class="setup card in">${setup}</div>` : ""}`;
   },
 
   ask: () => say("用经验选题看看我最近的经验，能在知乎答什么题", "notesin"),
@@ -544,7 +552,7 @@ const V = {
     <section class="say card">
       <div class="to">${esc(tool().name)} 找到了 ${R().candidates} 道候选题，还没发到这里。对它说</div>
       <blockquote>“把挑好的题发到经验选题网页”</blockquote>
-      <div class="row">${noter() ? `<button class="btn" data-do="hand" data-text="把挑好的题发到经验选题网页">放进对话框</button>` : ""}<button class="btn ${noter() ? "line" : ""}" data-do="copy" data-text="把挑好的题发到经验选题网页">复制</button></div>
+      <div class="row">${beside() ? `<button class="btn" data-do="hand" data-text="把挑好的题发到经验选题网页">放进对话框</button>` : ""}<button class="btn ${beside() ? "line" : ""}" data-do="copy" data-text="把挑好的题发到经验选题网页">复制</button></div>
     </section>`;
     if (!S.demo && !R().matches) return `<div class="seek" style="padding:72px 0"><p>${esc(tool().name)} 还在找题</p></div>`;
     if (!left) return `<h1 class="h">暂时没有对得上的题</h1><p class="empty"><button class="quiet" data-do="notes">看看你的经验</button></p>`;
@@ -581,10 +589,12 @@ const V = {
 };
 
 /* 说了话却没动静，多半是那个对话里还没加载连接器：服务端没见过这个令牌的请求时直接说出来 */
-/* ChatGPT 桌面应用的内置浏览器：有网页自带工具或批注接口。这时不用加连接器，网页上的按钮能把话放进旁边的对话框 */
+/* ChatGPT 桌面应用的内置浏览器：有网页自带工具或批注接口。这时 ChatGPT 不用加连接器，网页上的按钮能把话放进旁边的对话框 */
 const noter = () => { const a = document.oai && document.oai.annotation; return a && typeof a.request === "function" ? a : null; };
 const inApp = () => !!((document.modelContext && typeof document.modelContext.registerTool === "function") || noter());
-const linked = () => S.demo || inApp() || !!R().connected;
+/* 选的是别的 AI 时，旁边的对话框不是它的：不显示“放进对话框”，也不算连上 */
+const beside = () => S.tool === "chatgpt" ? noter() : null;
+const linked = () => S.demo || (S.tool === "chatgpt" && inApp()) || !!R().connected;
 const waitClass = () => linked() ? "live" : "off";
 /* AI 取过规则、还没发来经验卡：它在回看对话，整理完会直接发过来 */
 const sorting = kind => kind === "notesin" && !S.demo && !!R().started && !R().card;
@@ -600,7 +610,7 @@ function say(text, done) {
     <div class="to">对 ${esc(t.name)} 说</div>
     <blockquote>“${esc(text)}”</blockquote>
     <div class="row">
-      ${noter() ? `<button class="btn" data-do="hand" data-text="${esc(text)}" data-then="${done}">放进对话框</button>
+      ${beside() ? `<button class="btn" data-do="hand" data-text="${esc(text)}" data-then="${done}">放进对话框</button>
       <button class="btn line" data-do="copy" data-text="${esc(text)}" data-then="${done}">复制</button>
       ${t.url ? `<a class="quiet" href="${esc(t.app(text))}" data-do="opened" data-then="${done}">新开对话 ↗</a>` : ""}`
       : `<button class="btn ${t.url ? "line" : ""}" data-do="copy" data-text="${esc(text)}" data-then="${done}">复制</button>
@@ -664,7 +674,8 @@ document.addEventListener("click", ev => {
   switch (el.dataset.do) {
     /* 重置只清数据，配对令牌留着：连接器地址已经加在作者的 AI 里，换掉它两边就对不上了 */
     case "reset": { send("reset"); const { token, tool: t } = S; S = Object.assign(fresh(), { token, tool: t }); save(); render(); window.scrollTo(0, 0); break; }
-    case "login": if (inApp()) { switchTo("chatgpt"); set({ view: R().matches ? "home" : R().card ? "notes" : "ask", ready: S.ready || !!R().matches }); } else set({ view: "connect" }); poll(); break;
+    /* 选 AI 这一步一直在；在 ChatGPT 桌面应用里先替作者选中认出来的那个 */
+    case "login": if (inApp() && !S.tool) switchTo("chatgpt"); else set({ view: "connect" }); poll(); break;
     /* 把这句话连同卡片交给旁边的对话框，由作者自己按发送（浏览器不让网页替人发消息）。要在点击当下调用，不能先等别的 */
     case "hand": {
       const quote = el.closest(".say").querySelector("blockquote");

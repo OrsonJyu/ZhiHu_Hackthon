@@ -84,7 +84,7 @@ ChatGPT 桌面应用的内置浏览器支持 WebMCP（官方叫 site tools，说
 
 反方向（网页把话交给对话框）用的是内置浏览器的批注接口 `document.oai.annotation.request`（说明见 [learn.chatgpt.com/docs/annotations-extensibility](https://learn.chatgpt.com/docs/annotations-extensibility)）。在这个浏览器里：
 
-- "用知乎登录"之后不再让作者选 AI、加连接器，直接到"对 ChatGPT 说"。
+- "用知乎登录"之后照常选 AI。ChatGPT 那一格标"已连接"并先选中，不用加连接器，点"下一步"到"对 ChatGPT 说"。选别的 AI 仍按原来的步骤加连接器，也不出现下面这个按钮。
 - 那句话旁边多一个"放进对话框"按钮：把这句话作为预填的批注交给旁边的对话框，作者按发送。官方不让网页替人发消息，所以最后一下必须是作者按的；接口没接受时退回复制。
 - 想做到点了就直接执行，只有把网页做成插件的对话旁面板才行（面板发消息默认立即发送），代价是要装插件。这一版没做。
 
