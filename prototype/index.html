@@ -320,6 +320,7 @@ const QUESTIONS = [
     ] },
 ];
 
+const ASK = "用经验选题看看我最近的经验，能在知乎答什么题";
 const PASTE_PROMPT = `请回看我最近半年和你的对话与记忆，整理我在工作中的一手经验，用于在知乎上回答问题。
 1. 只取我自己说的话和做的决定。你的建议不算，除非我明确采纳或否掉。
 2. 只要“在做的事”，不要“在学的知识”；和我的专业无关的丢掉。
@@ -538,7 +539,7 @@ const V = {
     ${direct ? `<div class="row next"><button class="btn" data-do="connected">下一步</button></div>` : setup ? `<div class="setup card in">${setup}</div>` : ""}`;
   },
 
-  ask: () => say("用经验选题看看我最近的经验，能在知乎答什么题", "notesin"),
+  ask: () => say(ASK, "notesin"),
 
   notes: () => {
     const list = notes(), n = kept().length, first = !S.ready;
@@ -756,12 +757,13 @@ const H = P && (() => {
   };
 })();
 /* 刚发出去，或者 AI 正在干这件事：这段时间不摆“发送”，免得发两遍 */
-let sentAt = 0;
+let sentAt = 0, sentFor = null;
 const recent = t => Date.now() - t < 300000;
-const busy = kind => (S.waiting && Date.now() - sentAt < 90000) || (kind === "deepin" ? detailing() : !S.demo && !!R().started && (!R().card || stale()) && recent(R().started));
+const forWhat = kind => kind === "deepin" ? S.pick : "ask";
+const busy = kind => (S.waiting && sentFor === forWhat(kind) && Date.now() - sentAt < 90000) || (kind === "deepin" ? detailing() : !S.demo && !!R().started && (!R().card || stale()) && recent(R().started));
 async function tell(text, kind) {
   if (S.demo) return awaitAI(kind);
-  sentAt = Date.now(); S.waiting = true; save(); render();
+  sentAt = Date.now(); sentFor = forWhat(kind); S.waiting = true; save(); render();
   const how = await H.say(text);
   if (how === "failed") { sentAt = 0; render(); copy(text, "没发出去，已复制"); }
   poll();
@@ -794,13 +796,20 @@ document.addEventListener("click", ev => {
     case "deepin": arrive("deepin"); break;
     case "keep": S.keep[id] = !keepOn(id); set({}, true); break;
     case "seek": set({ view: "seek" }); break;
-    case "resync": if (S.demo) toast(`已请 ${tool().name} 再看一次`); else set({ view: "ask" }); break;
+    /* 面板里由页面主导：点了就把话发进对话，不用再点一次“发送” */
+    case "resync": if (S.demo) toast(`已请 ${tool().name} 再看一次`); else { set({ view: "ask" }); if (P && !busy("notesin")) tell(ASK, "notesin"); } break;
     case "home": if (S.ready) set({ view: "home" }); break;
     case "notes": set({ view: "notes" }); break;
     case "filter": set({ filter: id }, true); break;
     case "gone": set({ gone: S.gone.concat(id) }, true); break;
     case "undo": set({ gone: S.gone.filter(x => x !== id) }, true); break;
-    case "pick": if (!S.demo) send("pick", { question_id: id }); set({ view: "write", pick: id }); break;
+    case "pick": {
+      const told = S.demo ? null : send("pick", { question_id: id });
+      set({ view: "write", pick: id });
+      const q = qOf(id); /* 面板里：这道题还没有写作角度，就直接请 AI 去取。先等服务器记下选了哪道 */
+      if (P && !S.demo && q && !q.angles.length && !busy("deepin")) Promise.resolve(told).then(() => { if (S.view === "write" && S.pick === id) tell(q.say, "deepin"); });
+      break;
+    }
     case "copyall": { const q = qOf(S.pick); copy(q.angles.map((a, i) => S.drafts[q.id + "-" + i] || "").filter(Boolean).join("\n\n") || q.angles.map(a => a.h).join("\n")); break; }
   }
 });
