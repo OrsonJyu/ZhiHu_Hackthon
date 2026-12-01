@@ -1,0 +1,20 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "zhihu-topics",
+  "version": "0.1.0",
+  "description": "从你最近的工作经验里，找到知乎上正好有人在问的题",
+  "homepage": "https://zhihu.tanghao.space",
+  "repository": "https://github.com/OrsonJyu/ZhiHu_Hackthon",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "经验选题",
+        "shortDescription": "从你最近的工作经验里，找到知乎上正好有人在问的题",
+        "category": "Productivity",
+        "capabilities": ["Read", "Write"],
+        "websiteURL": "https://zhihu.tanghao.space",
+        "defaultPrompt": ["用经验选题看看我最近的经验，能在知乎答什么题"]
+      }
+    }
+  }
+}

@@ -4,6 +4,7 @@
 import { INSTRUCTIONS, GUIDE, PICK_RULES, WRITE_RULES, TOOLS } from "./guide.js";
 import { buildVoices } from "./store.js";
 import { ZhihuError } from "./zhihu.js";
+import { PANEL_URI, PANEL_MIME, PANEL_TOOL, PANEL_STATE_TOOL, PANEL_TOOLS, panelResource, panelState, panelHtml } from "./panel.js";
 
 const VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const TOKEN = /^[a-z0-9]{16,40}$/;
@@ -36,6 +37,8 @@ export async function handle(request, sessions, zhihu) {
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
 
   let m;
+  // /mcp/<令牌>/panel 是插件用的地址：同一套工具，多一个对话旁面板
+  if ((m = /^\/mcp\/([^/]+)\/panel$/.exec(path))) return mcp(request, url, sessions, zhihu, m[1], true);
   if ((m = /^\/mcp(?:\/([^/]+))?$/.exec(path))) return mcp(request, url, sessions, zhihu, m[1]);
   if ((m = /^\/api\/s\/([^/]+)(?:\/(pick|reset))?$/.exec(path))) return api(request, sessions, m[1], m[2]);
   return json({ error: "not found" }, 404);
@@ -58,7 +61,7 @@ async function api(request, sessions, token, action) {
 }
 
 /* ---------- 连接器 ---------- */
-async function mcp(request, url, sessions, zhihu, pathToken) {
+async function mcp(request, url, sessions, zhihu, pathToken, panel = false) {
   if (pathToken && !TOKEN.test(pathToken)) return json({ error: "bad token" }, 404);
   if (request.method === "GET") return new Response(null, { status: 405, headers: { Allow: "POST, DELETE", ...CORS } }); // 不提供服务端推送
   if (request.method === "DELETE") return new Response(null, { status: 204, headers: CORS });
@@ -71,7 +74,7 @@ async function mcp(request, url, sessions, zhihu, pathToken) {
   // 配对：网页给的地址里带令牌；没带的（比如固定地址装的插件）用会话编号，发卡后把网页链接还给用户
   const header = (request.headers.get("mcp-session-id") || "").toLowerCase();
   const token = pathToken || (TOKEN.test(header) ? header : newToken());
-  const ctx = { session: sessions(token), zhihu, link: `${url.origin}/#s=${token}` };
+  const ctx = { session: sessions(token), zhihu, link: `${url.origin}/#s=${token}`, panel, token, origin: url.origin };
 
   const batch = Array.isArray(body.value);
   const messages = batch ? body.value : [body.value];
@@ -99,16 +102,22 @@ async function rpc(method, params, ctx) {
       await ctx.session.call("hello", String(client || "").slice(0, 40));
       return {
         protocolVersion: VERSIONS.includes(params.protocolVersion) ? params.protocolVersion : VERSIONS[0],
-        capabilities: { tools: { listChanged: false } },
+        capabilities: ctx.panel ? { tools: { listChanged: false }, resources: {} } : { tools: { listChanged: false } },
         serverInfo: SERVER,
         instructions: INSTRUCTIONS,
       };
     }
     case "notifications/initialized": case "notifications/cancelled": return null;
     case "ping": return {};
-    case "tools/list": await ctx.session.call("hello", ""); return { tools: TOOLS };
+    case "tools/list": await ctx.session.call("hello", ""); return { tools: ctx.panel ? [...TOOLS, ...PANEL_TOOLS] : TOOLS };
     case "tools/call": await ctx.session.call("hello", ""); return callTool(params.name, params.arguments || {}, ctx);
-    case "resources/list": return { resources: [] };
+    case "resources/list": return { resources: ctx.panel ? [panelResource(ctx.origin)] : [] };
+    case "resources/read": {
+      if (!ctx.panel || params.uri !== PANEL_URI) return undefined;
+      // 面板里带着这个安装自己的令牌，直接向服务器取状态时用
+      return { contents: [{ uri: PANEL_URI, mimeType: PANEL_MIME, text: panelHtml(ctx.token, ctx.origin),
+        _meta: { ui: { csp: { connectDomains: [ctx.origin] }, prefersBorder: false }, "openai/ui": { availableDisplayModes: ["inline", "fullscreen"] } } }] };
+    }
     case "resources/templates/list": return { resourceTemplates: [] };
     case "prompts/list": return { prompts: [] };
     default: return undefined;
@@ -126,6 +135,11 @@ async function callTool(name, args, ctx) {
     return r;
   };
   try {
+    if (ctx.panel && name === PANEL_TOOL) return { content: [{ type: "text", text: "「经验选题」面板已打开。" }], structuredContent: {}, isError: false };
+    if (ctx.panel && name === PANEL_STATE_TOOL) {
+      const state = panelState(await ctx.session.call("snapshot"));
+      return { content: [{ type: "text", text: JSON.stringify(state) }], structuredContent: state, isError: false };
+    }
     switch (name) {
       case "start_topic_search": {
         const now = await call("start");

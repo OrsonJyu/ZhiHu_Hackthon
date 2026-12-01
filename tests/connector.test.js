@@ -267,6 +267,53 @@ test('令牌格式不对的请求被拒绝', async () => {
   assert.equal((await handle(new Request(s.base + '/api/s/UPPER'), () => ({}))).status, 400);
 });
 
+test('插件地址：多一个对话旁面板，普通连接器地址不受影响', async () => {
+  const s = stack();
+  const PANEL = `${MCP}/panel`;
+
+  // 普通地址：没有面板工具，也没有面板资源
+  const plain = await s.rpc(MCP, 'tools/list', {});
+  assert.equal(plain.body.result.tools.length, 7);
+  assert.deepEqual((await s.rpc(MCP, 'resources/list', {})).body.result.resources, []);
+  assert.equal((await s.rpc(MCP, 'resources/read', { uri: 'ui://zhihu-topics/panel' })).body.error.code, -32601);
+  assert.equal((await s.tool(MCP, 'get_panel_state')).isError, true);
+
+  // 插件地址：握手声明有资源；工具多两个
+  const init = await s.rpc(PANEL, 'initialize', { protocolVersion: '2025-11-25', clientInfo: { name: 'codex' } });
+  assert.ok(init.body.result.capabilities.resources);
+  assert.equal(init.res.headers.get('mcp-session-id'), TOKEN);
+  const { tools } = (await s.rpc(PANEL, 'tools/list', {})).body.result;
+  assert.equal(tools.length, 9);
+  const open = tools.find(t => t.name === 'open_topic_panel');
+  assert.equal(open._meta.ui.resourceUri, 'ui://zhihu-topics/panel');
+  assert.deepEqual(open._meta['openai/ui'].entrypoints, [{ type: 'thread' }]);
+  assert.deepEqual(open.inputSchema.properties, {});
+  assert.deepEqual(tools.find(t => t.name === 'get_panel_state')._meta.ui.visibility, ['app']);
+
+  // 面板入口被打开时，宿主用空参数调这个工具
+  assert.equal((await s.tool(PANEL, 'open_topic_panel', {})).isError, false);
+
+  // 面板内容：一段 HTML，带着这个安装自己的令牌，只允许连我们自己的域名
+  const list = (await s.rpc(PANEL, 'resources/list', {})).body.result.resources;
+  assert.equal(list[0].uri, 'ui://zhihu-topics/panel');
+  const [content] = (await s.rpc(PANEL, 'resources/read', { uri: 'ui://zhihu-topics/panel' })).body.result.contents;
+  assert.equal(content.mimeType, 'text/html;profile=mcp-app');
+  assert.match(content.text, /^<!doctype html>/);
+  assert.ok(content.text.includes(`"token":"${TOKEN}"`));
+  assert.ok(content.text.includes('ui/message'));
+  assert.deepEqual(content._meta.ui.csp.connectDomains, [s.base]);
+  assert.equal((await s.rpc(PANEL, 'resources/read', { uri: 'ui://other' })).body.error.code, -32601);
+
+  // 面板读状态：和普通地址用的是同一份数据
+  assert.deepEqual((await s.tool(PANEL, 'get_panel_state')).structuredContent, { connected: true, started: false, experiences: [], questions: [] });
+  await s.tool(MCP, 'start_topic_search');
+  await s.tool(PANEL, 'submit_experience_card', CARD);
+  const state = (await s.tool(PANEL, 'get_panel_state')).structuredContent;
+  assert.equal(state.started, true);
+  assert.deepEqual(state.experiences.map(e => e.title), CARD.experiences.map(e => e.title));
+  assert.equal((await s.get(`/api/s/${TOKEN}`)).card.experiences.length, 2);
+});
+
 test('知乎接口出错时，把原因告诉作者的 AI，不编结果', async () => {
   const down = stack(fakeZhihu({ async search() { throw new ZhihuError('知乎接口今天的额度用完了，明天再试。'); } }));
   const r = await down.tool(MCP, 'find_zhihu_questions', { queries: ['代码审查'] });

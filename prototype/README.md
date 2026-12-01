@@ -90,6 +90,23 @@ ChatGPT 桌面应用的内置浏览器支持 WebMCP（官方叫 site tools，说
 
 **验证到哪一步**：用真实浏览器加一个假的 `document.modelContext` 测过，八个工具都登记上，取规则、发经验卡后页面自动刷新，没有这个接口的浏览器照常工作。批注接口同样只用假的 `document.oai.annotation` 测过。**还没验证**：在真实的 ChatGPT 桌面应用里是否出现 Site tools 图标、"放进对话框"点下去的实际样子（官方写的是账号有权限时可用）、Work 和 Codex 是否都能调、发经验时会弹几次确认。官方说明这项功能只在桌面应用的内置浏览器里有效，关掉页面工具就失效。
 
+## 插件的对话旁面板（2026-12-01，试验，待实测）
+
+网页里的按钮做不到"点一下就在对话里执行"：12-01 在真实的 ChatGPT 桌面应用里试过，"放进对话框"弹出的是一个批注气泡，要先点确认、再按发送，一共三下。官方文档里只有插件的面板能直接发消息，所以先做一个最小的面板验证这条路，通了再把整个网页搬进去。
+
+**做了什么**
+
+- 连接器多一个地址 `/mcp/<令牌>/panel`，只给插件用：七个工具照旧，另加 `open_topic_panel`（声明对话旁入口 `entrypoints: [{ type: "thread" }]`）和面板自己用的 `get_panel_state`，并能用 `resources/read` 取到面板的 HTML。原来的 `/mcp/<令牌>` 不变，网页和别的连接器看不到这两个工具。代码在 `worker/panel.js`。
+- 面板只有一句话和一个"发送"按钮。点了以后用 `ui/message` 把话发进当前对话（默认就是立即发送），然后等 ChatGPT 把经验写回来，显示收到的经验标题。底部一行小字是试验用的核对项，五条路各通不通。
+- 仓库根目录的 `plugin/zhihu-topics/` 是插件本体（`plugin.json` 和 `mcp.json`）。`node plugin/install.mjs` 把它装到本机的个人插件源：复制到 `~/.codex/plugins/`，生成一个只留在本机的配对令牌，登记到 `~/.agents/plugins/marketplace.json`。不进公开目录，不用审核。重启桌面应用后在 Plugins 里安装。`--remove` 卸掉。
+
+**格式依据**（2026-12-01 逐字读过）：[MCP Apps 草案](https://github.com/modelcontextprotocol/ext-apps/blob/main/specification/draft/apps.mdx)、[OpenAI MCP Extensions 规范](https://github.com/openai/mcp-extensions/blob/main/docs/spec.md)、[Package your plugin](https://developers.openai.com/plugins/build/plugins)。
+
+**验证到哪一步**：协议有自动测试（`tests/connector.test.js`、`tests/plugin-install.test.js`）；面板在一个模拟宿主的网页里用真实浏览器跑过，握手、发消息、读状态、显示经验都通。**还没验证**的正是这次试验要回答的：真实应用里面板入口出不出现、点了是不是直接发出去、个人套餐下 ChatGPT 能不能调用往网页写数据的工具。
+
+**已知的缺口**：插件的连接器地址里带着令牌，靠安装脚本在每台机器上生成。要进公开目录就不能这样做，得换成登录（OAuth）来认人。
+
+
 ## 部署
 
 部署到 Cloudflare（域名 tanghao.space 由 Cloudflare 管理）。在本文件夹运行：
