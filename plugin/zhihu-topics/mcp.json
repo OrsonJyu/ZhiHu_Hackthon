@@ -2,10 +2,8 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
   "mcpServers": {
     "zhihu-topics": {
-      "type": "stdio",
-      "command": "sh",
-      "args": ["${PLUGIN_ROOT}/mcp/bridge.sh", "https://zhihu.tanghao.space/mcp/TOKEN/panel"],
-      "cwd": "${PLUGIN_ROOT}"
+      "type": "streamable-http",
+      "url": "https://zhihu.tanghao.space/mcp/TOKEN/panel"
     }
   }
 }

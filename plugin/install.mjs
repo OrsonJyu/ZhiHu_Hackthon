@@ -9,11 +9,10 @@
 //   4. 应用里已经装过的话，把它缓存里的那一份（~/.codex/plugins/cache/<来源>/zhihu-topics/<版本>/）也换成新的：
 //      应用启动时读的是缓存里的拷贝，不换的话改动要卸了重装才生效。
 // 之后重启 ChatGPT 桌面应用，在 Plugins 里选「本机插件」这个来源，点安装。
-// 连接器是本机启动的一个转发脚本（mcp/bridge.sh），不是直接写远程地址：12-01 实测，Work 对话只用得上本机启动的连接器。
-// mcp.json 的写法照官方文档的本机连接器例子：命令只能是裸命令名或 ./ 开头的插件内路径（应用里写死的规则），
-// 脚本位置用 ${PLUGIN_ROOT}。条目里不要加别的字段：桌面应用（26.1120）的加载器遇到不认的字段
+// 注意 mcp.json 里的服务器条目只写 type 和 url：12-01 实测，桌面应用（26.1120）的加载器遇到别的字段
 // （比如文档里写的 extensions.com.openai.auth）会报 unknown field，把整个连接器丢掉，插件看着装上了却没有工具。
-// 格式依据：https://developers.openai.com/plugins/deploy/desktop-only（Configure a local MCP server，2026-12-01 读）
+// 试过把连接器改成本机启动的转发脚本（type stdio），想让 Work 对话也用上：应用认，Codex 对话能用，
+// 但 Work 对话不替本机安装的插件启动本机程序，所以改回远程地址。经过记在 prototype/README.md。
 // 格式依据：https://developers.openai.com/plugins/build/plugins（Install a local plugin manually，2026-12-01 读）
 import { randomBytes } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -45,7 +44,7 @@ if (process.argv.includes("--remove")) {
 
 // 重装时沿用旧令牌：令牌换了，网页和面板上已有的数据就对不上了
 let token = "";
-try { token = (/\/mcp\/([a-z0-9]{16,40})\/panel/.exec(JSON.stringify(readJson(join(target, "mcp.json")).mcpServers[NAME])) || [])[1] || ""; } catch (e) {} // 旧版写在 url 里，现在在 args 里
+try { token = (/\/mcp\/([a-z0-9]{16,40})\/panel/.exec(JSON.stringify(readJson(join(target, "mcp.json")).mcpServers[NAME])) || [])[1] || ""; } catch (e) {} // 在整个条目里找：试验期间有一版把地址写在 args 里
 if (!token) token = [...randomBytes(20)].map(b => "abcdefghijklmnopqrstuvwxyz0123456789"[b % 36]).join("");
 
 const place = dir => {
@@ -53,7 +52,7 @@ const place = dir => {
   mkdirSync(dirname(dir), { recursive: true });
   cpSync(source, dir, { recursive: true });
   const mcp = readJson(join(dir, "mcp.json"));
-  mcp.mcpServers[NAME].args = mcp.mcpServers[NAME].args.map(a => a.replace("TOKEN", token));
+  mcp.mcpServers[NAME].url = mcp.mcpServers[NAME].url.replace("TOKEN", token);
   writeJson(join(dir, "mcp.json"), mcp);
 };
 place(target);
