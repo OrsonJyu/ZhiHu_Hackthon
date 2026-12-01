@@ -196,6 +196,10 @@ test('完整流程：取规则、发经验卡、找题、发配对、选题、�
   assert.deepEqual(taskData.reader_voices.map(v => v.from), ['这道题下的评论', '这道题下的一条回答', '这道题下的一条回答']);
 
   const voice = taskData.reader_voices[0];
+  // AI 取了写作任务：网页看得到它在取哪道题的细节
+  const working = (await s.get(`/api/s/${TOKEN}`)).task;
+  assert.equal(working.id, review.question_id);
+  assert.ok(working.at > 0);
   const details = await s.tool(MCP, 'submit_writing_details', { angles: [
     { heading: '为什么我们组的审查会变慢', yours: '6 人小组，提交量翻倍，排队一周。', reader_voice: voice.index },
     { heading: '我们改了什么', yours: '人只审测试和接口改动。', reader_voice: 999 },

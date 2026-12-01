@@ -130,7 +130,7 @@ export class SessionStore {
     // candidates：这次找到过几道候选题。有候选却迟迟没有 matches，说明 AI 找完了没发过来，网页据此提醒
     // started：AI 取过规则的时间。取了规则却没有经验卡，多半是它整理完在等作者确认
     // card_at：经验卡发来的时间。比 started 早，说明 AI 又开了新一轮，这张卡是上一轮的
-    return { v: (m && m.v) || 0, started: (m && m.started) || null, card_at: (m && card && m.cardAt) || null, candidates: Object.keys(seen || {}).length, connected: !!(m && m.connected), client: (m && m.client) || "", card: card || null, matches: matches || null, pick: pick || null, details: details || {} };
+    return { v: (m && m.v) || 0, started: (m && m.started) || null, card_at: (m && card && m.cardAt) || null, task: m && m.taskAt ? { id: m.taskFor, at: m.taskAt } : null, candidates: Object.keys(seen || {}).length, connected: !!(m && m.connected), client: (m && m.client) || "", card: card || null, matches: matches || null, pick: pick || null, details: details || {} };
   }
 
   async putCard(input) {
@@ -189,10 +189,12 @@ export class SessionStore {
     await this.s.put("seen", seen);
   }
 
+  // AI 取写作任务时调用：存下读者原话，并记下它开始取哪道题的细节，网页据此显示“在取细节”
   async setVoices(questionId, voices) {
     const all = (await this.s.get("voices")) || {};
     all[questionId] = voices;
     await this.s.put("voices", all);
+    await this.bump({ taskAt: Date.now(), taskFor: questionId });
   }
 
   async putDetails(input) {
