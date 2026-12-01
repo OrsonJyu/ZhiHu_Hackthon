@@ -552,7 +552,7 @@ const V = {
     <section class="say card">
       <div class="to">${esc(tool().name)} 找到了 ${R().candidates} 道候选题，还没发到这里。对它说</div>
       <blockquote>“把挑好的题发到经验选题网页”</blockquote>
-      <div class="row">${beside() ? `<button class="btn" data-do="hand" data-text="把挑好的题发到经验选题网页">放进对话框</button>` : ""}<button class="btn ${beside() ? "line" : ""}" data-do="copy" data-text="把挑好的题发到经验选题网页">复制</button></div>
+      <div class="row"><button class="btn" data-do="copy" data-text="把挑好的题发到经验选题网页">复制</button></div>
     </section>`;
     if (!S.demo && !R().matches) return `<div class="seek" style="padding:72px 0"><p>${esc(tool().name)} 还在找题</p></div>`;
     if (!left) return `<h1 class="h">暂时没有对得上的题</h1><p class="empty"><button class="quiet" data-do="notes">看看你的经验</button></p>`;
@@ -589,11 +589,12 @@ const V = {
 };
 
 /* 说了话却没动静，多半是那个对话里还没加载连接器：服务端没见过这个令牌的请求时直接说出来 */
-/* ChatGPT 桌面应用的内置浏览器：有网页自带工具或批注接口。这时 ChatGPT 不用加连接器，网页上的按钮能把话放进旁边的对话框 */
+/* ChatGPT 桌面应用的内置浏览器：有网页自带工具或批注接口，据此认出 ChatGPT，不用加连接器。
+   批注接口本身不再用来递话：12-01 实测它弹的是批注气泡，要点三下，不如复制 */
 const noter = () => { const a = document.oai && document.oai.annotation; return a && typeof a.request === "function" ? a : null; };
 const inApp = () => !!((document.modelContext && typeof document.modelContext.registerTool === "function") || noter());
-/* 选的是别的 AI 时，旁边的对话框不是它的：不显示“放进对话框”，也不算连上 */
-const beside = () => S.tool === "chatgpt" ? noter() : null;
+/* 选的是别的 AI 时，旁边的对话框不是它的：不算连上 */
+const beside = () => S.tool === "chatgpt" && inApp();
 const linked = () => S.demo || (S.tool === "chatgpt" && inApp()) || !!R().connected;
 const waitClass = () => linked() ? "live" : "off";
 /* AI 取过规则、还没发来经验卡：它在回看对话，整理完会直接发过来 */
@@ -610,8 +611,7 @@ function say(text, done) {
     <div class="to">对 ${esc(t.name)} 说</div>
     <blockquote>“${esc(text)}”</blockquote>
     <div class="row">
-      ${beside() ? `<button class="btn" data-do="hand" data-text="${esc(text)}" data-then="${done}">放进对话框</button>
-      <button class="btn line" data-do="copy" data-text="${esc(text)}" data-then="${done}">复制</button>
+      ${beside() ? `<button class="btn" data-do="copy" data-text="${esc(text)}" data-then="${done}">复制</button>
       ${t.url ? `<a class="quiet" href="${esc(t.app(text))}" data-do="opened" data-then="${done}">新开对话 ↗</a>` : ""}`
       : `<button class="btn ${t.url ? "line" : ""}" data-do="copy" data-text="${esc(text)}" data-then="${done}">复制</button>
       ${t.url ? `<a class="btn" href="${esc(t.app(text))}" data-do="opened" data-then="${done}">在 ${t.name} 中打开 ↗</a>
@@ -676,15 +676,6 @@ document.addEventListener("click", ev => {
     case "reset": { send("reset"); const { token, tool: t } = S; S = Object.assign(fresh(), { token, tool: t }); save(); render(); window.scrollTo(0, 0); break; }
     /* 选 AI 这一步一直在；在 ChatGPT 桌面应用里先替作者选中认出来的那个 */
     case "login": if (inApp() && !S.tool) switchTo("chatgpt"); else set({ view: "connect" }); poll(); break;
-    /* 把这句话连同卡片交给旁边的对话框，由作者自己按发送（浏览器不让网页替人发消息）。要在点击当下调用，不能先等别的 */
-    case "hand": {
-      const quote = el.closest(".say").querySelector("blockquote");
-      let ok = false;
-      try { ok = !!noter().request(quote, { initialComment: el.dataset.text.slice(0, 240), omitScreenshot: true }).accepted; } catch (e) {}
-      if (!ok) { copy(el.dataset.text); }
-      if (el.dataset.then) awaitAI(el.dataset.then);
-      break;
-    }
     case "tool": if (id !== S.tool) switchTo(id); break;
     case "switch": set({ view: "connect" }); break;
     /* 这个 AI 以前发来过东西，就直接回到它的题或经验 */
