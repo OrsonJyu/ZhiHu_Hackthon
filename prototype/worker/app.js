@@ -1,10 +1,11 @@
 // 连接器（MCP，Streamable HTTP，无状态 JSON 响应）和网页用的接口。
 // sessions(token) 返回一个带 call(方法名, ...参数) 的对象：线上是 Durable Object，测试里是内存实现。
 // zhihu 是知乎接口的客户端（search、answers），线上实时调用，测试里换成假的。
+// page() 取网页（index.html）的内容：插件的对话旁面板里放的就是这份网页。
 import { INSTRUCTIONS, GUIDE, PICK_RULES, WRITE_RULES, TOOLS } from "./guide.js";
 import { buildVoices } from "./store.js";
 import { ZhihuError } from "./zhihu.js";
-import { PANEL_URI, PANEL_MIME, PANEL_TOOL, PANEL_STATE_TOOL, withPanel, panelResource, panelState, panelHtml } from "./panel.js";
+import { PANEL_URI, PANEL_MIME, PANEL_TOOL, PANEL_STATE_TOOL, withPanel, panelResource, panelPage, panelFallback } from "./panel.js";
 
 const VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const TOKEN = /^[a-z0-9]{16,40}$/;
@@ -31,14 +32,14 @@ async function readJson(request) {
   try { return { value: JSON.parse(text) }; } catch (e) { return { error: "parse" }; }
 }
 
-export async function handle(request, sessions, zhihu) {
+export async function handle(request, sessions, zhihu, page) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, "") || "/";
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
 
   let m;
   // /mcp/<令牌>/panel 是插件用的地址：同一套工具，多一个对话旁面板
-  if ((m = /^\/mcp\/([^/]+)\/panel$/.exec(path))) return mcp(request, url, sessions, zhihu, m[1], true);
+  if ((m = /^\/mcp\/([^/]+)\/panel$/.exec(path))) return mcp(request, url, sessions, zhihu, m[1], page || true);
   if ((m = /^\/mcp(?:\/([^/]+))?$/.exec(path))) return mcp(request, url, sessions, zhihu, m[1]);
   if ((m = /^\/api\/s\/([^/]+)(?:\/(pick|reset))?$/.exec(path))) return api(request, sessions, m[1], m[2]);
   return json({ error: "not found" }, 404);
@@ -114,8 +115,10 @@ async function rpc(method, params, ctx) {
     case "resources/list": return { resources: ctx.panel ? [panelResource(ctx.origin)] : [] };
     case "resources/read": {
       if (!ctx.panel || params.uri !== PANEL_URI) return undefined;
-      // 面板里带着这个安装自己的令牌，直接向服务器取状态时用
-      return { contents: [{ uri: PANEL_URI, mimeType: PANEL_MIME, text: panelHtml(ctx.token, ctx.origin),
+      // 面板里放的是整份网页，带着这个安装自己的令牌；取不到网页时退成一个去网页的链接
+      let html = null;
+      try { if (typeof ctx.panel === "function") html = await ctx.panel(); } catch (e) {}
+      return { contents: [{ uri: PANEL_URI, mimeType: PANEL_MIME, text: html ? panelPage(html, ctx.token, ctx.origin) : panelFallback(ctx.token, ctx.origin),
         _meta: { ui: { csp: { connectDomains: [ctx.origin] }, prefersBorder: false }, "openai/ui": { availableDisplayModes: ["inline", "fullscreen"] } } }] };
     }
     case "resources/templates/list": return { resourceTemplates: [] };
@@ -137,7 +140,8 @@ async function callTool(name, args, ctx) {
   try {
     if (ctx.panel && name === PANEL_TOOL) return { content: [{ type: "text", text: "「经验选题」面板已打开。" }], structuredContent: {}, isError: false };
     if (ctx.panel && name === PANEL_STATE_TOOL) {
-      const state = panelState(await ctx.session.call("snapshot"));
+      // 和网页轮询的接口给的是同一份：面板连不上服务器时，经宿主走这里
+      const state = await ctx.session.call("snapshot");
       return { content: [{ type: "text", text: JSON.stringify(state) }], structuredContent: state, isError: false };
     }
     switch (name) {

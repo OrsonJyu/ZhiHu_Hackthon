@@ -5,7 +5,7 @@
   "name": "zhihu-demo",
   "main": "worker/index.js",
   "compatibility_date": "2025-06-01",
-  "assets": { "directory": "." },
+  "assets": { "directory": ".", "binding": "ASSETS" },
   // 一个配对令牌对应一个 Session 对象，存经验卡、配好的题和写作角度，24 小时后清掉
   "durable_objects": { "bindings": [{ "name": "SESSIONS", "class_name": "Session" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Session"] }],

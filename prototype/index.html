@@ -225,7 +225,11 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
 /* ---------- 连接 ----------
    作者在自己的 AI 里加上连接器，经验卡、配好的题和写作角度由他的 AI 发到这里，网页轮询取回。
    直接打开本文件（不经服务器）时，接口走线上地址。 */
-const API = /^https?:$/.test(location.protocol) ? "" : "https://zhihu.tanghao.space";
+const API0 = /^https?:$/.test(location.protocol) ? "" : "https://zhihu.tanghao.space";
+/* 面板模式：装了插件后，本页被放进对话旁的面板里，服务器在前面塞了这个安装的令牌和地址（见 worker/panel.js）。
+   这时不用登录和连接；页面上要对 AI 说的话，点一下就直接发进旁边的对话 */
+const P = window.JXT_PANEL || null;
+const API = P ? P.origin : API0;
 const connectorUrl = () => (API || location.origin) + "/mcp/" + S.token;
 
 const ICON = {
@@ -328,12 +332,13 @@ const PASTE_PROMPT = `请回看我最近半年和你的对话与记忆，整理�
 /* ---------- 状态 ----------
    每个 AI 一份：各有各的配对令牌和数据，存在各自的格子里（jxt-4:claude、jxt-4:chatgpt……），互不覆盖 */
 function newToken() { return Array.from(crypto.getRandomValues(new Uint8Array(20)), b => "abcdefghijklmnopqrstuvwxyz0123456789"[b % 36]).join(""); }
-const fresh = () => ({ view: "welcome", tool: null, token: newToken(), demo: false, remote: null, keep: {}, ready: false,
+const fresh = () => ({ view: P ? "ask" : "welcome", tool: P ? "chatgpt" : null, token: P ? P.token : newToken(), demo: false, remote: null, keep: {}, ready: false,
   filter: "all", gone: [], pick: null, deep: {}, drafts: {}, waiting: false });
-const slot = t => "jxt-4:" + (t || "none");
+const slot = t => P ? "jxt-4:panel" : "jxt-4:" + (t || "none");
 const guess = name => /codex|chatgpt|openai/i.test(name || "") ? "chatgpt" : /claude|anthropic/i.test(name || "") ? "claude" : null;
 function read(key) { try { const v = JSON.parse(localStorage.getItem(key) || "null"); return v && v.view && v.token ? Object.assign(fresh(), v, { waiting: false }) : null; } catch (e) { return null; } }
 function boot() {
+  if (P) { const s = read(slot()); return s && s.token === P.token ? s : fresh(); }
   let active = null;
   try { active = localStorage.getItem("jxt-4:active"); } catch (e) {}
   if (active !== null) return read(slot(active)) || fresh();
@@ -342,8 +347,8 @@ function boot() {
   return old || fresh();
 }
 let S = boot();
-let timer = null, seekDone = false;
-function save() { try { localStorage.setItem(slot(S.tool), JSON.stringify(S)); localStorage.setItem("jxt-4:active", S.tool || ""); } catch (e) {} }
+let timer = null, seekDone = false, shown = false;
+function save() { try { localStorage.setItem(slot(S.tool), JSON.stringify(S)); if (!P) localStorage.setItem("jxt-4:active", S.tool || ""); } catch (e) {} }
 /* 换一个 AI：收好当前这份，取出那个 AI 的那份（没有就新开一份，带新的配对令牌） */
 function switchTo(tool) {
   save();
@@ -355,6 +360,7 @@ function set(patch, keepScroll) { Object.assign(S, patch); save(); render(); if 
 
 /* 自己的 AI 发来的网页链接带着令牌：接过来，直接等它的经验卡 */
 function adopt() {
+  if (P) return false;
   const m = /[#&]s=([a-z0-9]{16,40})/.exec(location.hash);
   if (!m) return false;
   if (S.token !== m[1]) {
@@ -428,22 +434,31 @@ function sig() {
   }
 }
 /* AI 搜到了候选题，却过了一阵还没把配好的题发来：多半是它只在对话里列了题。这时网页直接给出要对它说的话 */
+/* AI 又开了新一轮（取规则比经验卡晚）：网页上那张卡是上一轮的，新的还在整理 */
+const stale = (r = R()) => !!(r.card && r.card_at && r.started > r.card_at);
+/* 面板每次打开都可能是全新的，记不住上次停在哪：按服务器上现在有什么，落到对应的那一步 */
+let landed = !P;
+const place = snap => !snap.card || stale(snap) ? { view: "ask", ready: false } : snap.matches ? { view: "home", ready: true } : { view: "notes", ready: false };
 const stalled = () => !S.demo && !R().matches && R().candidates > 0 && Date.now() - (S.candAt || 0) > 40000;
 let wasStalled = false;
 function apply(snap) {
   if (S.demo || (S.remote && S.remote.v === snap.v)) return;
   const before = sig(), view = S.view;
   if ((snap.candidates || 0) !== (R().candidates || 0)) S.candAt = Date.now();
+  const again = P && landed && snap.started && snap.started !== R().started && stale(snap); /* 面板开着的时候 AI 开了新一轮 */
   S.remote = snap;
+  if (P && !landed) { landed = true; if (!(S.view === "write" && (snap.matches || []).some(m => m.id === S.pick))) Object.assign(S, place(snap)); }
+  if (again) Object.assign(S, { view: "ask", ready: false, keep: {}, gone: [], pick: null, filter: "all" });
   if (!S.tool) S.tool = guess(snap.client) || guess(snap.card && snap.card.tool); /* 用链接接回来的配对：按连上来的客户端认出是哪个 AI */
-  if (S.view === "ask" && snap.card) { S.view = "notes"; S.waiting = false; }
+  if (S.view === "ask" && snap.card && !stale(snap)) { S.view = "notes"; S.waiting = false; }
   if (S.view === "write" && snap.details && snap.details[S.pick]) S.waiting = false;
   if (S.view === "seek" && seekDone && snap.matches) { S.view = "home"; S.ready = true; }
   save();
-  if (S.view !== view) { render(); window.scrollTo(0, 0); } else if (sig() !== before) render();
+  if (S.view !== view || !shown) { render(); window.scrollTo(0, 0); } else if (sig() !== before) render();
 }
-let ticks = 0;
+let ticks = 0, wasBusy = false;
 async function poll() {
+  if (P && wasBusy !== busy()) { wasBusy = busy(); if (document.querySelector('[data-do="tell"]')) render(); } /* 发出去一阵没动静：让“发送”重新能点 */
   if (S.demo || document.hidden || S.view === "welcome") return;
   if (stalled() !== wasStalled) { // 等够了：从“还在找题”换成提醒
     wasStalled = stalled();
@@ -451,10 +466,12 @@ async function poll() {
   }
   const settled = (S.view === "notes" || S.view === "home" || S.view === "write") && !S.waiting && R().matches;
   if (settled && ++ticks % 4) return;
-  try {
-    const token = S.token, r = await fetch(`${API}/api/s/${token}`, { cache: "no-store" });
-    if (r.ok && token === S.token) apply(await r.json());
-  } catch (e) {}
+  const token = S.token;
+  let snap = null;
+  try { const r = await fetch(`${API}/api/s/${token}`, { cache: "no-store" }); if (r.ok) snap = await r.json(); } catch (e) {}
+  if (!snap && P) snap = await H.state().catch(() => null); /* 面板连不上服务器时，请宿主代取 */
+  if (snap && token === S.token) apply(snap);
+  if (!landed) { landed = true; render(); }
 }
 setInterval(poll, 2000);
 document.addEventListener("visibilitychange", poll);
@@ -467,11 +484,12 @@ function render() {
   document.getElementById("head").innerHTML = `
     <button class="word" data-do="${app ? "home" : ""}">经验选题</button>
     ${app ? `<nav><button class="${S.view !== "notes" ? "on" : ""}" data-do="home">题</button><button class="${S.view === "notes" ? "on" : ""}" data-do="notes">经验</button></nav>` : ""}
-    ${S.tool && !["welcome", "connect"].includes(S.view) ? `<span class="grow"></span><button class="ai" data-do="switch" aria-label="换一个 AI"><span>${esc(tool().name)}</span></button>` : ""}`;
+    ${S.tool && !P && !["welcome", "connect"].includes(S.view) ? `<span class="grow"></span><button class="ai" data-do="switch" aria-label="换一个 AI"><span>${esc(tool().name)}</span></button>` : ""}`;
   document.getElementById("src").textContent = S.demo ? "示例数据：知乎上的问题、回答和评论是真实内容，作者与经验为虚构" : "知乎上的问题、回答和评论由知乎开放接口实时取得";
   const main = document.getElementById("main");
   main.className = ["welcome", "ask", "seek"].includes(S.view) ? "center" : "";
-  main.innerHTML = `<div class="wrap in">${V[S.view]()}</div>`;
+  shown = landed || !!S.remote; /* 面板刚打开、还不知道该停在哪一步时先空着，免得闪一下 */
+  main.innerHTML = shown ? `<div class="wrap in">${V[S.view]()}</div>` : "";
   document.querySelectorAll("textarea.draft").forEach(fit);
   if (S.view === "seek") seek();
 }
@@ -595,10 +613,10 @@ const noter = () => { const a = document.oai && document.oai.annotation; return 
 const inApp = () => !!((document.modelContext && typeof document.modelContext.registerTool === "function") || noter());
 /* 选的是别的 AI 时，旁边的对话框不是它的：不算连上 */
 const beside = () => S.tool === "chatgpt" && inApp();
-const linked = () => S.demo || (S.tool === "chatgpt" && inApp()) || !!R().connected;
+const linked = () => S.demo || !!P || (S.tool === "chatgpt" && inApp()) || !!R().connected;
 const waitClass = () => linked() ? "live" : "off";
 /* AI 取过规则、还没发来经验卡：它在回看对话，整理完会直接发过来 */
-const sorting = kind => kind === "notesin" && !S.demo && !!R().started && !R().card;
+const sorting = kind => kind === "notesin" && !S.demo && !!R().started && (!R().card || stale());
 const waitText = kind => !linked() ? `${esc(tool().name)} 还没连上连接器，新开一个对话再说一次`
   : sorting(kind) ? `${esc(tool().name)} 在整理经验，整理完会出现在这里` : `正在等 ${esc(tool().name)}`;
 
@@ -611,7 +629,8 @@ function say(text, done) {
     <div class="to">对 ${esc(t.name)} 说</div>
     <blockquote>“${esc(text)}”</blockquote>
     <div class="row">
-      ${beside() ? `<button class="btn" data-do="copy" data-text="${esc(text)}" data-then="${done}">复制</button>
+      ${P ? `<button class="btn" data-do="tell" data-text="${esc(text)}" data-then="${done}" ${busy() ? "disabled" : ""}>发送</button>`
+      : beside() ? `<button class="btn" data-do="copy" data-text="${esc(text)}" data-then="${done}">复制</button>
       ${t.url ? `<a class="quiet" href="${esc(t.app(text))}" data-do="opened" data-then="${done}">新开对话 ↗</a>` : ""}`
       : `<button class="btn ${t.url ? "line" : ""}" data-do="copy" data-text="${esc(text)}" data-then="${done}">复制</button>
       ${t.url ? `<a class="btn" href="${esc(t.app(text))}" data-do="opened" data-then="${done}">在 ${t.name} 中打开 ↗</a>
@@ -662,10 +681,92 @@ function awaitAI(kind) {
 function fit(el) { el.style.height = "auto"; el.style.height = Math.max(92, el.scrollHeight) + "px"; }
 function words(q) { return q.angles.reduce((a, _, i) => a + (S.drafts[q.id + "-" + i] || "").replace(/\s/g, "").length, 0); }
 function toast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("show"), 1500); }
-function copy(text) {
-  const fallback = () => { const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); toast("已复制"); } catch (e) { toast("请手动复制"); } ta.remove(); };
-  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => toast("已复制"), fallback); else fallback();
+function copy(text, done = "已复制") {
+  const fallback = () => { const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); toast(done); } catch (e) { toast("请手动复制"); } ta.remove(); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => toast(done), fallback); else fallback();
 }
+
+/* ---------- 面板模式：和宿主说话 ----------
+   面板是宿主（ChatGPT 桌面应用）页面里的一个 iframe，两边用 postMessage 上的 JSON-RPC 说话（MCP Apps 标准）：
+   ui/initialize 握手 → ui/message 把一句话发进当前对话 → ui/open-link 打开外部链接 → tools/call 经宿主调本连接器的工具。
+   格式依据见 worker/panel.js 开头。 */
+const H = P && (() => {
+  let seq = 0;
+  const pending = new Map();
+  const post = msg => window.parent.postMessage(msg, "*");
+  const request = (method, params, ms) => new Promise((resolve, reject) => {
+    const id = ++seq;
+    pending.set(id, { resolve, reject });
+    post({ jsonrpc: "2.0", id, method, params: params || {} });
+    setTimeout(() => { if (pending.delete(id)) reject(new Error("没有回应")); }, ms || 15000);
+  });
+  const theme = ctx => { if (ctx && (ctx.theme === "dark" || ctx.theme === "light")) document.documentElement.dataset.theme = ctx.theme; };
+  window.addEventListener("message", ev => {
+    if (ev.source !== window.parent) return;
+    const msg = ev.data;
+    if (!msg || msg.jsonrpc !== "2.0") return;
+    if (msg.method) {
+      if (msg.method === "ui/notifications/host-context-changed") theme(msg.params);
+      if (msg.method === "ui/notifications/tool-input" || msg.method === "ui/notifications/tool-result") poll(); /* AI 刚调了工具：马上看一眼 */
+      if (msg.id !== undefined && msg.id !== null) post({ jsonrpc: "2.0", id: msg.id, result: {} }); /* 宿主来问的：一律答应，免得它等 */
+      return;
+    }
+    const p = pending.get(msg.id);
+    if (!p) return;
+    pending.delete(msg.id);
+    if (msg.error) p.reject(new Error(msg.error.message || "宿主拒绝了")); else p.resolve(msg.result || {});
+  });
+  return {
+    request,
+    async init() {
+      const r = await request("ui/initialize", { protocolVersion: "2026-01-26", appInfo: { name: "zhihu-topics-panel", version: "0.2.0" }, appCapabilities: {} }, 8000);
+      post({ jsonrpc: "2.0", method: "ui/notifications/initialized", params: {} });
+      theme(r.hostContext);
+      document.documentElement.dataset.host = (r.hostInfo && r.hostInfo.name) || "ok";
+    },
+    /* 把一句话直接发进当前对话。三种写法依次试：OpenAI 扩展写的是内容数组；MCP Apps 草案写的是单个内容；最后是旧的 window.openai。
+       返回 sent（发出去了）、failed（没发出去）、unknown（宿主没回应，可能已经发出，不再换写法重发） */
+    async say(words) {
+      const text = { type: "text", text: words };
+      const meta = { "openai/message": { target: "active", send: true } };
+      const ways = [
+        ["数组", () => request("ui/message", { role: "user", content: [text], _meta: meta })],
+        ["单个", () => request("ui/message", { role: "user", content: text, _meta: meta })],
+        ["旧接口", () => { if (!(window.openai && window.openai.sendFollowUpMessage)) throw new Error("没有旧接口"); return window.openai.sendFollowUpMessage({ prompt: words }); }],
+      ];
+      const errors = [];
+      for (const [name, go] of ways) {
+        try { await go(); document.documentElement.dataset.sent = name; return "sent"; }
+        catch (e) { errors.push(name + "：" + e.message); if (e.message === "没有回应") { document.documentElement.dataset.sent = errors.join("；"); return "unknown"; } }
+      }
+      document.documentElement.dataset.sent = errors.join("；");
+      return "failed";
+    },
+    async state() {
+      const r = await request("tools/call", { name: P.tool, arguments: {} });
+      if (r.isError) throw new Error("工具报错");
+      return r.structuredContent || JSON.parse((r.content || []).map(c => c.text || "").join(""));
+    },
+    open(url) { return request("ui/open-link", { url }, 4000).catch(() => { window.open(url, "_blank", "noopener"); }); },
+  };
+})();
+/* 刚发出去，或者 AI 刚开始新一轮：这段时间“发送”先不能点，免得发两遍 */
+let sentAt = 0;
+const busy = () => (S.waiting && Date.now() - sentAt < 90000) || (!S.demo && !!R().started && (!R().card || stale()) && Date.now() - R().started < 300000);
+async function tell(text, kind) {
+  if (S.demo) return awaitAI(kind);
+  sentAt = Date.now(); S.waiting = true; save(); render();
+  const how = await H.say(text);
+  if (how === "failed") { sentAt = 0; render(); copy(text, "没发出去，已复制"); }
+  poll();
+}
+/* 面板里的链接：请宿主用浏览器打开 */
+if (P) document.addEventListener("click", ev => {
+  const a = ev.target.closest("a[href]");
+  if (!a || !/^https?:/.test(a.href)) return;
+  ev.preventDefault();
+  H.open(a.href);
+});
 
 document.addEventListener("click", ev => {
   const el = ev.target.closest("[data-do]");
@@ -682,6 +783,7 @@ document.addEventListener("click", ev => {
     case "connected": set({ view: S.demo ? (S.ready ? "home" : "notes") : R().matches ? "home" : R().card ? "notes" : "ask", ready: S.ready || (!S.demo && !!R().matches) }); break;
     case "demo": S.demo = true; arrive("notesin"); break;
     case "copy": copy(el.dataset.text); if (el.dataset.then) awaitAI(el.dataset.then); break;
+    case "tell": tell(el.dataset.text, el.dataset.then); break;
     case "opened": awaitAI(el.dataset.then); break;
     case "deepin": arrive("deepin"); break;
     case "keep": S.keep[id] = !keepOn(id); set({}, true); break;
@@ -709,7 +811,7 @@ document.addEventListener("input", ev => {
    别的浏览器没有 document.modelContext，这段什么都不做。 */
 async function siteTools() {
   const mc = document.modelContext;
-  if (!mc || typeof mc.registerTool !== "function") return;
+  if (P || !mc || typeof mc.registerTool !== "function") return;
   let seq = 0;
   const greeted = new Set();
   const rpc = async (method, params) => {
@@ -756,6 +858,7 @@ async function siteTools() {
 render();
 poll();
 siteTools();
+if (P) H.init().catch(e => { document.documentElement.dataset.host = "没连上：" + e.message; });
 </script>
 </body>
 </html>

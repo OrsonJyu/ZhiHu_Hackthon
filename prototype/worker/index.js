@@ -20,7 +20,13 @@ export class Session extends DurableObject {
 export default {
   async fetch(request, env) {
     const sessions = token => env.SESSIONS.get(env.SESSIONS.idFromName(token));
-    try { return await handle(request, sessions, zhihuClient(env)); }
+    // 插件面板里放的就是网页：从静态资源里取 index.html
+    const page = async () => {
+      const r = await env.ASSETS.fetch(new Request(new URL("/", request.url)));
+      if (!r.ok) throw new Error("no page");
+      return r.text();
+    };
+    try { return await handle(request, sessions, zhihuClient(env), page); }
     catch (e) { return new Response(JSON.stringify({ error: "internal error" }), { status: 500, headers: { "Content-Type": "application/json" } }); }
   },
 };

@@ -3,6 +3,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { readFile } from 'node:fs/promises';
 
 import { handle } from '../prototype/worker/app.js';
 import { SessionStore, Invalid } from '../prototype/worker/store.js';
@@ -49,7 +50,10 @@ function memoryStorage() {
   };
 }
 
-function stack(zhihu = fakeZhihu()) {
+// 网页本身：插件面板里放的就是它
+const page = () => readFile(new URL('../prototype/index.html', import.meta.url), 'utf8');
+
+function stack(zhihu = fakeZhihu(), getPage = page) {
   const stores = new Map();
   const sessions = (token) => ({
     async call(op, ...args) {
@@ -60,13 +64,13 @@ function stack(zhihu = fakeZhihu()) {
   });
   const base = 'https://demo.test';
   let id = 0;
-  const post = (path, body, headers = {}) => handle(new Request(base + path, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', ...headers }, body: JSON.stringify(body) }), sessions, zhihu);
+  const post = (path, body, headers = {}) => handle(new Request(base + path, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', ...headers }, body: JSON.stringify(body) }), sessions, zhihu, getPage);
   const rpc = async (path, method, params, headers) => {
     const res = await post(path, { jsonrpc: '2.0', id: ++id, method, params }, headers);
     return { res, body: await res.json() };
   };
   const tool = async (path, name, args = {}) => (await rpc(path, 'tools/call', { name, arguments: args })).body.result;
-  const get = async (path) => (await handle(new Request(base + path), sessions, zhihu)).json();
+  const get = async (path) => (await handle(new Request(base + path), sessions, zhihu, getPage)).json();
   return { stores, post, rpc, tool, get, base, zhihu };
 }
 
@@ -297,25 +301,56 @@ test('插件地址：多一个对话旁面板，普通连接器地址不受影�
   // 面板入口被打开时，宿主用空参数调这个工具
   assert.equal((await s.tool(PANEL, 'open_topic_panel', {})).isError, false);
 
-  // 面板内容：一段 HTML，带着这个安装自己的令牌，只允许连我们自己的域名
+  // 面板内容：就是网页本身，前面塞了这个安装自己的令牌；只允许连我们自己的域名
   const list = (await s.rpc(PANEL, 'resources/list', {})).body.result.resources;
   assert.equal(list[0].uri, 'ui://zhihu-topics/panel');
   const [content] = (await s.rpc(PANEL, 'resources/read', { uri: 'ui://zhihu-topics/panel' })).body.result.contents;
   assert.equal(content.mimeType, 'text/html;profile=mcp-app');
   assert.match(content.text, /^<!doctype html>/);
-  assert.ok(content.text.includes(`"token":"${TOKEN}"`));
+  assert.ok(content.text.includes(`<script>window.JXT_PANEL = {"token":"${TOKEN}","origin":"${s.base}"`));
+  assert.ok(content.text.indexOf('window.JXT_PANEL = {') < content.text.indexOf('</head>'));
+  assert.equal(content.text.replace(/<script>window\.JXT_PANEL = .*<\/script>\n/, ''), await page());
   assert.ok(content.text.includes('ui/message'));
   assert.deepEqual(content._meta.ui.csp.connectDomains, [s.base]);
   assert.equal((await s.rpc(PANEL, 'resources/read', { uri: 'ui://other' })).body.error.code, -32601);
 
-  // 面板读状态：和普通地址用的是同一份数据
-  assert.deepEqual((await s.tool(PANEL, 'get_panel_state')).structuredContent, { connected: true, started: false, experiences: [], questions: [] });
+  // 面板读状态：和网页轮询的接口给的是同一份
+  assert.deepEqual((await s.tool(PANEL, 'get_panel_state')).structuredContent, await s.get(`/api/s/${TOKEN}`));
   await s.tool(MCP, 'start_topic_search');
   await s.tool(PANEL, 'submit_experience_card', CARD);
   const state = (await s.tool(PANEL, 'get_panel_state')).structuredContent;
-  assert.equal(state.started, true);
-  assert.deepEqual(state.experiences.map(e => e.title), CARD.experiences.map(e => e.title));
-  assert.equal((await s.get(`/api/s/${TOKEN}`)).card.experiences.length, 2);
+  assert.deepEqual(state.card.experiences.map(e => e.title), CARD.experiences.map(e => e.title));
+  assert.deepEqual(state, await s.get(`/api/s/${TOKEN}`));
+
+  // 取不到网页时，面板退成一个去网页的链接
+  const broken = stack(fakeZhihu(), async () => { throw new Error('no page'); });
+  const [spare] = (await broken.rpc(PANEL, 'resources/read', { uri: 'ui://zhihu-topics/panel' })).body.result.contents;
+  assert.ok(spare.text.includes(`${broken.base}/#s=${TOKEN}`));
+});
+
+test('新一轮：AI 重新取规则后，上一轮的经验卡认得出是旧的', async () => {
+  const s = stack();
+  await s.tool(MCP, 'start_topic_search');
+  await s.tool(MCP, 'submit_experience_card', CARD);
+  let snap = await s.get(`/api/s/${TOKEN}`);
+  assert.ok(snap.card_at >= snap.started); // 这一轮发来的卡：不算旧
+  await new Promise(r => setTimeout(r, 5));
+  await s.tool(MCP, 'start_topic_search');
+  snap = await s.get(`/api/s/${TOKEN}`);
+  assert.ok(snap.started > snap.card_at); // AI 又开了一轮：网页上那张是上一轮的
+  await s.tool(MCP, 'submit_experience_card', CARD);
+  snap = await s.get(`/api/s/${TOKEN}`);
+  assert.ok(snap.card_at >= snap.started);
+
+  // 没记过时间的旧卡：新一轮开始时补上，同样认得出
+  const store = s.stores.get(TOKEN);
+  const meta = await store.get('meta');
+  delete meta.cardAt;
+  await store.put('meta', meta);
+  assert.equal((await s.get(`/api/s/${TOKEN}`)).card_at, null);
+  await s.tool(MCP, 'start_topic_search');
+  snap = await s.get(`/api/s/${TOKEN}`);
+  assert.ok(snap.card_at && snap.started > snap.card_at);
 });
 
 test('知乎接口出错时，把原因告诉作者的 AI，不编结果', async () => {
