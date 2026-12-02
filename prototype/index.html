@@ -98,6 +98,18 @@ mark { background: linear-gradient(transparent 58%, var(--mark) 58%); color: inh
 .col1 { max-width: 880px; margin-inline: auto; }
 .col1 > .setup { margin-top: 20px; }
 .col1 > .setup + .row { margin-top: 20px; }
+.stages { display: flex; align-items: center; gap: 6px; margin: 0 0 28px; font-size: 13.5px; }
+.stages button { display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; padding: 6px 4px; color: var(--mute); white-space: nowrap; }
+.stages button + button::before { content: ""; width: 28px; height: 1px; margin-right: 6px; background: var(--line); }
+.stages i { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--line); font-style: normal; font-size: 11.5px; font-weight: 600; line-height: 1; }
+.stages .on { color: var(--ink); font-weight: 600; }
+.stages .on i { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.stages .done { color: var(--ink-2); }
+.stages .done i { border-color: var(--ink-2); font-size: 0; }
+.stages .done i::after { content: "✓"; font-size: 11.5px; }
+.stages button:disabled { opacity: .55; cursor: default; }
+.stages button:not(:disabled):not(.on):hover { color: var(--ink); }
+@media (max-width: 860px) { .stages { gap: 2px; font-size: 12.5px; overflow-x: auto; } .stages button + button::before { width: 10px; margin-right: 2px; } }
 .mid { min-height: calc(100svh - 260px); display: flex; flex-direction: column; justify-content: center; }
 .mid > * { flex: none; }
 .stack > * + * { margin-top: 16px; }
@@ -604,6 +616,12 @@ async function loadHot() {
   try { const r = await fetch(`${API}/api/hot`); if (r.ok) { const d = await r.json(); if (Array.isArray(d.questions)) HOT = d.questions; } } catch (e) {}
   if (HOT && S.view === "start") render(true);
 }
+/* 从选 AI 到选题的四步。做完的打勾，还到不了的点不了 */
+const STAGES = ["选 AI", "对 AI 说", "拿到经验", "选题"];
+function stages(cur) {
+  const has = notes().length > 0, can = [true, true, has, has && ranked().length > 0];
+  return `<nav class="stages" aria-label="进度">${STAGES.map((t, i) => `<button data-do="stage" data-id="${i + 1}" class="${i + 1 === cur ? "on" : i + 1 < cur || (i === 2 && has) ? "done" : ""}" ${i + 1 === cur ? `aria-current="step"` : ""} ${can[i] ? "" : "disabled"}><i>${i + 1}</i>${t}</button>`).join("")}</nav>`;
+}
 const AIS = [["chatgpt", "ChatGPT"], ["deepseek", "DeepSeek"], ["workbuddy", "WorkBuddy"]];
 
 const V = {
@@ -644,6 +662,7 @@ const V = {
   /* 现在只接了 ChatGPT，另外两个先占位 */
   tools: () => `
     <section class="col1 mid">
+      ${stages(1)}
       <h1 class="h">你平时和哪个 AI 一起工作？</h1>
       <div class="tools">
         ${AIS.map(([k, name]) => k === "chatgpt" ? `<button class="tool card on" aria-pressed="true">${ICON[k]}${name}</button>` : `<button class="tool card" disabled><span class="tag">即将支持</span>${ICON[k]}${name}</button>`).join("")}
@@ -656,9 +675,9 @@ const V = {
     const cur = curNote(), at = cur && cur.id;
     const detail = cur === "connect" ? connectPane() : cur ? ctx(cur) + forNote(cur) : "";
     /* 两个入口只在首页；这里左边只有经验。一条经验都没有时，整页就是连接步骤 */
-    if (!notes().length) return `<section class="col1 stack mid">${connectPane()}</section>`;
+    if (!notes().length) return `<section class="col1 stack mid">${stages(S.waiting || sorting("notesin") ? 3 : 2)}${connectPane()}</section>`;
     const side = `${under(cur === "connect", detail)}<div class="list">${notes().map(n => noteItem(n, at) + under(at === n.id, detail)).join("")}</div>`;
-    return panes(side, detail);
+    return stages(cur === "connect" ? 2 : 3) + panes(side, detail);
   },
 
   home: () => {
@@ -667,7 +686,7 @@ const V = {
       : hint(notes().length ? "暂时没有对得上的题" : "还没有题", false, notes().length ? "" : `<button class="btn line" data-do="go" data-id="notes">先补充经验</button>`));
     const cur = curQ(list), n = cur && notes().find(x => x.id === cur.note);
     const detail = cur ? qcard(cur) + (n ? ctx(n, true) : "") : "";
-    return panes(list.map(q => `
+    return stages(4) + panes(list.map(q => `
       <button class="item tall ${cur && cur.id === q.id ? "on" : ""}" aria-pressed="${!!cur && cur.id === q.id}" data-do="qselect" data-id="${q.id}">
         <span class="t">${esc(q.title)}</span><span class="n">${[q.reader ? READER[q.reader] + "在问" : "", q.date].filter(Boolean).join(" · ")}</span>
       </button>${under(!!cur && cur.id === q.id, detail)}`).join(""), detail);
@@ -920,6 +939,7 @@ document.addEventListener("click", ev => {
     case "go": if (S.view === id) break; set({ view: id }); break;
     /* 顶栏的 ChatGPT 和经验页第一行：右边换成“对 ChatGPT 说” */
     case "connect": S.sel = "connect"; if (S.view === "notes") morph(); else set({ view: "notes" }); poll(); break;
+    case "stage": if (id === "1") set({ view: "tools" }); else if (id === "2") set({ view: "notes", sel: "connect" }); else if (id === "3") set({ view: "notes", sel: null }); else set({ view: "home" }); break;
     case "via": S.via = id; save(); morph(); break;
     case "demo": S.demo = true; S.sel = null; arrive("notesin"); break;
     case "copy": copy(el.dataset.text); if (el.dataset.then) awaitAI(el.dataset.then); break;
