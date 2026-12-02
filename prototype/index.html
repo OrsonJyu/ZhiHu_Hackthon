@@ -93,11 +93,8 @@ mark { background: linear-gradient(transparent 58%, var(--mark) 58%); color: inh
 .col1 { max-width: 880px; margin-inline: auto; }
 .col1 > .setup { margin-top: 20px; }
 .col1 > .setup + .row { margin-top: 20px; }
-.back { display: inline-flex; align-items: center; gap: 6px; margin-left: 18px; border: 0; background: none; padding: 4px 0; font-size: 13.5px; color: var(--mute); }
-.back::before { content: ""; width: 6px; height: 6px; border-left: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); }
-.back:hover { color: var(--ink); }
-.word, .back, .ai { white-space: nowrap; flex: none; }
-@media (max-width: 860px) { .back { font-size: 0; margin-left: 10px; padding: 8px 6px; } }
+.backrow { margin: 0 0 20px; }
+.word, .ai { white-space: nowrap; flex: none; }
 .stages { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0; font-size: 13.5px; min-width: 0; }
 .stages em { font-style: normal; font-size: 12px; color: var(--mute); margin-left: -3px; }
 .stages button { display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; padding: 6px 4px; color: var(--mute); white-space: nowrap; }
@@ -575,7 +572,7 @@ function render(quiet) {
   const app = S.view !== "welcome";
   document.getElementById("head").innerHTML = `
     <button class="word" data-do="${app ? "go" : ""}" data-id="start">知新</button>
-    ${app ? `${S.view === "start" ? "" : `<button class="back" data-do="back" aria-label="返回">返回</button>`}<span class="grow"></span>${S.view === "start" ? "" : stages() + `<span class="grow"></span>`}<button class="ai ${linked() ? "on" : ""}" data-do="go" data-id="tools">ChatGPT</button>` : ""}`;
+    ${app ? `<span class="grow"></span>${S.view === "start" ? "" : stages() + `<span class="grow"></span>`}<button class="ai ${linked() ? "on" : ""}" data-do="go" data-id="tools">ChatGPT</button>` : ""}`;
   document.getElementById("src").textContent = S.demo ? "示例数据：知乎上的问题、回答和评论是真实内容，作者与经验为虚构" : "知乎上的问题、回答和评论由知乎开放接口实时取得";
   const main = document.getElementById("main");
   main.className = S.view === "welcome" ? "center" : "";
@@ -596,7 +593,8 @@ const nudge = () => `
 /* AI 的经验到了、题还没到：它正在找 */
 const seeking = () => !S.demo && aiNotes().length > 0 && !R().matches;
 /* 左右两栏。窄窗口里只有一列：细节排在选中的那一项下面 */
-const panes = (side, main) => `<div class="panes"><aside class="side">${side}</aside>${main && !narrow() ? `<section class="main">${main}</section>` : ""}</div>`;
+const BACK = `<div class="backrow"><button class="btn line" data-do="back">返回</button></div>`;
+const panes = (side, main) => `${BACK}<div class="panes"><aside class="side">${side}</aside>${main && !narrow() ? `<section class="main">${main}</section>` : ""}</div>`;
 const under = (on, detail) => on && narrow() && detail ? `<div class="under">${detail}</div>` : "";
 /* 右边现在是哪一项。没选过时：宽窗口里默认第一条，窄窗口里等作者点；一条经验都没有时是“对 ChatGPT 说” */
 function curNote() {
@@ -662,6 +660,7 @@ const V = {
   /* 现在只接了 ChatGPT，另外两个先占位 */
   tools: () => `
     <section class="col1 mid">
+      ${BACK}
       <h1 class="h">你平时和哪个 AI 一起工作？</h1>
       <div class="tools">
         ${AIS.map(([k, name]) => k === "chatgpt" ? `<button class="tool card on" aria-pressed="true">${ICON[k]}${name} · ${TOOLS.chatgpt.cli}</button>` : `<button class="tool card" disabled><span class="tag">即将支持</span>${ICON[k]}${name}</button>`).join("")}
@@ -674,7 +673,7 @@ const V = {
     const cur = curNote(), at = cur && cur.id;
     const detail = cur === "connect" ? connectPane() : cur ? ctx(cur) + forNote(cur) : "";
     /* 两个入口只在首页；这里左边只有经验。一条经验都没有时，整页就是连接步骤 */
-    if (!notes().length) return `<section class="col1 stack mid">${connectPane()}</section>`;
+    if (!notes().length) return `<section class="col1 stack mid">${BACK}${connectPane()}</section>`;
     const side = `${under(cur === "connect", detail)}<div class="list">${notes().map(n => noteItem(n, at) + under(at === n.id, detail)).join("")}</div>`;
     return panes(side, detail);
   },
