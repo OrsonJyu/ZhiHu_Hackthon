@@ -41,15 +41,28 @@ export async function handle(request, sessions, zhihu, page) {
   // /mcp/<令牌>/panel 是插件用的地址：同一套工具，多一个对话旁面板
   if ((m = /^\/mcp\/([^/]+)\/panel$/.exec(path))) return mcp(request, url, sessions, zhihu, m[1], page || true);
   if ((m = /^\/mcp(?:\/([^/]+))?$/.exec(path))) return mcp(request, url, sessions, zhihu, m[1]);
-  if ((m = /^\/api\/s\/([^/]+)(?:\/(pick|reset))?$/.exec(path))) return api(request, sessions, m[1], m[2]);
+  if ((m = /^\/api\/s\/([^/]+)(?:\/(pick|reset|find))?$/.exec(path))) return api(request, sessions, m[1], m[2], zhihu, url);
   return json({ error: "not found" }, 404);
 }
 
 /* ---------- 网页用的接口 ---------- */
-async function api(request, sessions, token, action) {
+async function api(request, sessions, token, action, zhihu, url) {
   if (!TOKEN.test(token)) return json({ error: "bad token" }, 400);
   const session = sessions(token);
   if (!action && request.method === "GET") return json(await session.call("snapshot"));
+  // 作者没接 AI、自己写了一句最近做的事：网页拿这句话直接搜知乎。只在作者提交时搜一次，结果由网页记着
+  if (action === "find") {
+    if (request.method !== "GET") return json({ error: "method not allowed" }, 405);
+    const q = (url.searchParams.get("q") || "").replace(/\s+/g, " ").trim().slice(0, 80);
+    if (q.length < 2) return json({ error: "bad query" }, 400);
+    try {
+      const found = await zhihu.search(q);
+      return json({ questions: found.questions.slice(0, 6).map(x => ({ id: x.question_id, title: x.title, url: x.url, asked: x.asked || null })) });
+    } catch (e) {
+      if (e instanceof ZhihuError) return json({ error: "zhihu unavailable" }, 502);
+      throw e;
+    }
+  }
   if (request.method !== "POST") return json({ error: "method not allowed" }, 405);
   if (action === "reset") { await session.call("reset"); return json({ ok: true }); }
   if (action === "pick") {

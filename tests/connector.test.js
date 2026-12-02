@@ -269,6 +269,22 @@ test('地址里不带令牌时，用会话编号配对，并把网页链接还�
   assert.equal((await s.get(`/api/s/${sid}`)).card.experiences.length, 2);
 });
 
+test('网页找题：作者自己写的一句话直接搜知乎，只给题目、链接和提问时间', async () => {
+  const s = stack();
+  const found = await s.get(`/api/s/${TOKEN}/find?q=${encodeURIComponent('  代码审查  改成只看测试和接口 ')}`);
+  assert.deepEqual(s.zhihu.calls.search, ['代码审查 改成只看测试和接口']);
+  assert.deepEqual(found.questions.map(q => q.id), [REVIEW, '2094239068095602796']);
+  assert.deepEqual(Object.keys(found.questions[0]), ['id', 'title', 'url', 'asked']);
+
+  assert.deepEqual(await s.get(`/api/s/${TOKEN}/find?q=a`), { error: 'bad query' });
+  assert.equal((await s.post(`/api/s/${TOKEN}/find?q=${encodeURIComponent('代码审查')}`, {})).status, 405);
+
+  const down = stack(fakeZhihu({ async search() { throw new ZhihuError('知乎接口限流了，过几秒再试。'); } }));
+  const res = await handle(new Request(`${down.base}/api/s/${TOKEN}/find?q=${encodeURIComponent('代码审查')}`), () => ({}), down.zhihu);
+  assert.equal(res.status, 502);
+  assert.deepEqual(await res.json(), { error: 'zhihu unavailable' });
+});
+
 test('令牌格式不对的请求被拒绝', async () => {
   const s = stack();
   assert.equal((await s.post('/mcp/short', { jsonrpc: '2.0', id: 1, method: 'ping' })).status, 404);
