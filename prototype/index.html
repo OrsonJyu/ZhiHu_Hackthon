@@ -405,17 +405,17 @@ const ASK = "用知新看看我最近的经验，能在知乎答什么题";
 
 /* ---------- 状态 ----------
    只接 ChatGPT，数据存一份（jxt-4:chatgpt；面板里是 jxt-4:panel）。
-   view：welcome、start（首页）、tools（选 AI）、notes（经验）、home（题）、write（写）。sel 是经验页右边选中的那一项（"connect" 是“对 ChatGPT 说”），qsel 是题页选中的题 */
+   view：welcome、start（首页）、tools（选 AI）、notes（经验和它对得上的题）、write（写）。sel 是经验页右边选中的那一项（"connect" 是“对 ChatGPT 说”） */
 function newToken() { return Array.from(crypto.getRandomValues(new Uint8Array(20)), b => "abcdefghijklmnopqrstuvwxyz0123456789"[b % 36]).join(""); }
 const fresh = () => ({ view: P ? "notes" : "welcome", tool: "chatgpt", token: P ? P.token : newToken(), demo: false, remote: null, keep: {},
-  sel: null, qsel: null, gone: [], pick: null, deep: {}, drafts: {}, waiting: false });
+  sel: null, gone: [], pick: null, deep: {}, drafts: {}, waiting: false });
 const slot = () => P ? "jxt-4:panel" : "jxt-4:chatgpt";
 function read(key) {
   try {
     const v = JSON.parse(localStorage.getItem(key) || "null");
     if (!v || !v.view || !v.token) return null;
     const s = Object.assign(fresh(), v, { waiting: false, tool: "chatgpt" });
-    if (!["welcome", "start", "tools", "notes", "home", "write"].includes(s.view)) s.view = "notes"; /* 上一版存下的页面（选 AI、连接、对 AI 说）现在都在经验页里 */
+    if (!["welcome", "start", "tools", "notes", "write"].includes(s.view)) s.view = "notes"; /* 单独的题页已并进经验页 */ /* 上一版存下的页面（选 AI、连接、对 AI 说）现在都在经验页里 */
     return s;
   } catch (e) { return null; }
 }
@@ -572,9 +572,9 @@ function apply(snap) {
   const again = P && landed && snap.started && snap.started !== R().started && stale(snap); /* 面板开着的时候 AI 开了新一轮 */
   const renewed = !!R().card_at && !!snap.card_at && snap.card_at !== R().card_at; /* 换了一张新的经验卡：上一张上关掉的、划掉的都不算数 */
   const had = !!R().card && !stale();
-  if (renewed) Object.assign(S, { keep: {}, gone: [], pick: null, qsel: null, sel: O.list.some(e => e.id === S.sel) || S.sel === "connect" ? S.sel : null });
+  if (renewed) Object.assign(S, { keep: {}, gone: [], pick: null, sel: O.list.some(e => e.id === S.sel) || S.sel === "connect" ? S.sel : null });
   S.remote = snap;
-  if (again) Object.assign(S, { view: "notes", sel: "connect", keep: {}, gone: [], pick: null, qsel: null });
+  if (again) Object.assign(S, { view: "notes", sel: "connect", keep: {}, gone: [], pick: null });
   /* 经验一到，右边就从“对 ChatGPT 说”换成第一条经验；题由 AI 接着找，找到了出现在经验下面 */
   if (snap.card && !stale(snap) && (!had || renewed) && (S.sel === "connect" || !S.sel)) { S.sel = (snap.card.experiences[0] || {}).id || null; S.waiting = false; }
   if (S.view === "write" && snap.details && snap.details[S.pick]) S.waiting = false;
@@ -634,7 +634,7 @@ const nudge = () => `
 /* AI 的经验到了、题还没到：它正在找 */
 const seeking = () => !S.demo && aiNotes().length > 0 && !R().matches;
 /* 左右两栏。窄窗口里只有一列：细节排在选中的那一项下面 */
-/* 内容上方的一行：左边返回，正中五步。stages 写在后面，用到时才调用 */
+/* 内容上方的一行：左边返回，正中四步。stages 写在后面，用到时才调用 */
 const bar = slim => `<div class="bar ${slim ? "col1" : ""}"><button class="btn line" data-do="back" aria-label="返回" title="返回"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>${stages()}<span></span></div>`;
 const panes = (side, main) => `${bar()}<div class="panes"><aside class="side">${side}</aside>${main && !narrow() ? `<section class="main">${main}</section>` : ""}</div>`;
 const under = (on, detail) => on && narrow() && detail ? `<div class="under">${detail}</div>` : "";
@@ -644,7 +644,6 @@ function curNote() {
   if (S.sel === "connect") return "connect";
   return list.find(n => n.id === S.sel) || (!list.length ? "connect" : narrow() ? null : list[0]);
 }
-const curQ = list => list.find(q => q.id === S.qsel) || (narrow() ? null : list[0]) || null;
 
 /* 首页往上划看到的知乎热榜：进首页时取一次，取不到就不显示 */
 let HOT = null, hotAsked = false;
@@ -654,12 +653,12 @@ async function loadHot() {
   try { const r = await fetch(`${API}/api/hot`); if (r.ok) { const d = await r.json(); if (Array.isArray(d.questions)) HOT = d.questions; } } catch (e) {}
   if (HOT && S.view === "start") render(true);
 }
-/* 顶栏中间的五步，代替原来的“经验、题、写”。当前一步是黑的，走过的打勾，还到不了的点不了 */
+/* 内容上方的四步：选 AI、对 AI 说、经验、写。题跟着经验看，不单独成一步。当前一步是黑的，走过的打勾，还到不了的点不了 */
 function stages() {
   const has = notes().length > 0, say = S.view === "notes" && (!has || S.sel === "connect");
-  const cur = S.view === "tools" ? 1 : say ? 2 : S.view === "notes" ? 3 : S.view === "home" ? 4 : S.view === "write" ? 5 : 0;
-  const far = cur || (qOf(S.pick) ? 5 : has ? 3 : linked() ? 2 : 0);
-  const list = [["选 AI", true], ["对 AI 说", true], ["经验", has, notes().length], ["题", has && ranked().length > 0, ranked().length], ["写", !!qOf(S.pick)]];
+  const cur = S.view === "tools" ? 1 : say ? 2 : S.view === "notes" ? 3 : S.view === "write" ? 4 : 0;
+  const far = cur || (qOf(S.pick) ? 4 : has ? 3 : linked() ? 2 : 0);
+  const list = [["选 AI", true], ["对 AI 说", true], ["经验", has, notes().length], ["写", !!qOf(S.pick)]];
   return `<nav class="stages" aria-label="进度">${list.map(([t, can, n], i) => `<button data-do="stage" data-id="${i + 1}" class="${i + 1 === cur ? "on" : i + 1 < far || (i < 2 && has && aiNotes().length) ? "done" : ""}" ${i + 1 === cur ? `aria-current="step"` : ""} ${can ? "" : "disabled"}><i>${i + 1}</i><span>${t}</span>${n ? `<em>${n}</em>` : ""}</button>`).join("")}</nav>`;
 }
 const AIS = [["chatgpt", "ChatGPT"], ["deepseek", "DeepSeek"], ["workbuddy", "WorkBuddy"]];
@@ -720,21 +719,9 @@ const V = {
     return panes(side, detail);
   },
 
-  home: () => {
-    const list = ranked();
-    if (!list.length) return panes(stalled() ? nudge() : seeking() ? hint("ChatGPT 还在找题", true) : finding.size ? hint("在知乎找题", true)
-      : hint(notes().length ? "暂时没有对得上的题" : "还没有题", false, notes().length ? "" : `<button class="btn line" data-do="go" data-id="notes">先补充经验</button>`));
-    const cur = curQ(list), n = cur && notes().find(x => x.id === cur.note);
-    const detail = cur ? qcard(cur) + (n ? ctx(n, true) : "") : "";
-    return panes(list.map(q => `
-      <button class="item tall ${cur && cur.id === q.id ? "on" : ""}" aria-pressed="${!!cur && cur.id === q.id}" data-do="qselect" data-id="${q.id}">
-        <span class="t">${esc(q.title)}</span><span class="n">${[q.reader ? READER[q.reader] + "在问" : "", q.date].filter(Boolean).join(" · ")}</span>
-      </button>${under(!!cur && cur.id === q.id, detail)}`).join(""), detail);
-  },
-
   write: () => {
     const q = qOf(S.pick);
-    if (!q) return panes(hint("还没有选题", false, `<button class="btn line" data-do="go" data-id="home">去选一道题</button>`));
+    if (!q) return panes(hint("还没有选题", false, `<button class="btn line" data-do="go" data-id="notes">去选一道题</button>`));
     const n = notes().find(x => x.id === q.note);
     const ready = q.own || (S.demo ? S.deep[q.id] : q.angles.length);
     const body = !ready ? say(q.say, "deepin") : `
@@ -752,7 +739,7 @@ const V = {
       </div>
       <div class="dock"><span class="meta" id="count">${words(q)} 字</span><div class="row"><button class="btn line" data-do="copyall">复制全文</button><a class="btn" href="${esc(q.url)}" target="_blank" rel="noopener">去知乎回答 ↗</a></div></div>`;
     /* 写的时候一直是两块都在：窄窗口里题和经验排在上面 */
-    return `<div class="panes"><aside class="side">${qcard(q, true)}${n ? ctx(n, true) : ""}</aside><section class="main">${body}</section></div>`;
+    return `${bar()}<div class="panes"><aside class="side">${qcard(q, true)}${n ? ctx(n, true) : ""}</aside><section class="main">${body}</section></div>`;
   },
 };
 
@@ -979,15 +966,14 @@ document.addEventListener("click", ev => {
     /* 顶栏的 ChatGPT 和经验页第一行：右边换成“对 ChatGPT 说” */
     case "connect": S.sel = "connect"; if (S.view === "notes") morph(); else set({ view: "notes" }); poll(); break;
     /* 返回上一步：选 AI 和经验回首页，对 AI 说回选 AI，题回经验，写回题 */
-    case "back": { const say = S.view === "notes" && (!notes().length || S.sel === "connect"); set(S.view === "write" ? { view: "home" } : S.view === "home" ? { view: "notes", sel: null } : say && !aiNotes().length ? { view: "tools" } : say ? { view: "notes", sel: null } : { view: "start" }); break; }
-    case "stage": if (id === "1") set({ view: "tools" }); else if (id === "2") set({ view: "notes", sel: "connect" }); else if (id === "3") set({ view: "notes", sel: null }); else set({ view: id === "4" ? "home" : "write" }); break;
+    case "back": { const say = S.view === "notes" && (!notes().length || S.sel === "connect"); set(S.view === "write" ? { view: "notes", sel: (qOf(S.pick) || {}).note || null } : say && !aiNotes().length ? { view: "tools" } : say ? { view: "notes", sel: null } : { view: "start" }); break; }
+    case "stage": if (id === "1") set({ view: "tools" }); else if (id === "2") set({ view: "notes", sel: "connect" }); else if (id === "3") set({ view: "notes", sel: null }); else set({ view: "write" }); break;
     case "demo": S.demo = true; S.sel = null; arrive("notesin"); break;
     case "copy": copy(el.dataset.text); if (el.dataset.then) awaitAI(el.dataset.then); break;
     case "tell": tell(el.dataset.text, el.dataset.then); break;
     case "opened": awaitAI(el.dataset.then); break;
     case "deepin": arrive("deepin"); break;
     case "select": S.sel = id; if (S.view === "notes") morph(); else set({ view: "notes" }); break;
-    case "qselect": S.qsel = id; morph(); break;
     case "refind": failed.delete(id); findFor(id); render(true); break;
     case "keep": S.keep[id] = !keepOn(id); if (S.sel === id) S.sel = null; morph(); break;
     case "drop": O.list = O.list.filter(e => e.id !== id); delete O.found[id]; saveOwn(); S.sel = null; morph(); break;
