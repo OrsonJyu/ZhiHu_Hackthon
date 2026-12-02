@@ -165,6 +165,9 @@ button.item:hover { border-color: var(--mute); }
 .item .ph, .item svg { align-self: center; }
 .item svg { flex: none; width: 18px; height: 18px; color: var(--ink-2); }
 .item.tall { flex-direction: column; align-items: stretch; gap: 3px; }
+.item.note { flex-direction: column; align-items: stretch; gap: 6px; padding: 16px 18px; }
+.item.note .b { font-size: 14px; line-height: 1.6; color: var(--ink-2); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.item.note .n { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
 .item.off { border-style: dashed; background: transparent; color: var(--mute); }
 .item.off .t { font-weight: 400; }
 .ph { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--ink); }
@@ -793,11 +796,12 @@ function setupCard() {
     </div>`;
 }
 function connectPane() { return say(ASK, "notesin"); }
-/* 左边的一条经验：只有标题、进展和对得上几道题。细节在右边 */
+/* 左边的一条经验：标题、两行以内的经过、进展和对得上几道题。完整细节在右边 */
 function noteItem(n, at) {
   if (!keepOn(n.id)) return `<div class="item off"><span class="t">${esc(n.title)}</span><button class="quiet" data-do="keep" data-id="${n.id}">恢复</button></div>`;
   const count = questionsOf(n.id).filter(q => !S.gone.includes(q.id)).length;
-  return `<button class="item ${at === n.id ? "on" : ""}" aria-pressed="${at === n.id}" data-do="select" data-id="${n.id}"><span class="ph ${n.ph || "own"}" title="${n.ph ? PHASE[n.ph] : "自己写的"}"></span><span class="t">${esc(n.title)}</span>${count ? `<span class="n">${count} 道题</span>` : ""}</button>`;
+  const meta = [n.ph ? PHASE[n.ph] : "自己写的", count ? `${count} 道题` : ""].filter(Boolean).join(" · ");
+  return `<button class="item note ${at === n.id ? "on" : ""}" aria-pressed="${at === n.id}" data-do="select" data-id="${n.id}"><span class="t">${esc(n.title)}</span>${n.body ? `<span class="b">${esc(n.body)}</span>` : ""}<span class="n"><span class="ph ${n.ph || "own"}"></span>${meta}</span></button>`;
 }
 /* 一件事的来龙去脉。link：放在题旁边时，带一个回到这条经验的入口 */
 function ctx(n, link) {
