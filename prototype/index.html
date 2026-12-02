@@ -569,7 +569,7 @@ function render(quiet) {
   const app = S.view !== "welcome";
   document.getElementById("head").innerHTML = `
     <button class="word" data-do="${app ? "go" : ""}" data-id="start">知新</button>
-    ${app ? `<span class="grow"></span>${stages()}<span class="grow"></span><button class="ai ${linked() ? "on" : ""}" data-do="go" data-id="tools">ChatGPT</button>` : ""}`;
+    ${app ? `<span class="grow"></span>${S.view === "start" ? "" : stages() + `<span class="grow"></span>`}<button class="ai ${linked() ? "on" : ""}" data-do="go" data-id="tools">ChatGPT</button>` : ""}`;
   document.getElementById("src").textContent = S.demo ? "示例数据：知乎上的问题、回答和评论是真实内容，作者与经验为虚构" : "知乎上的问题、回答和评论由知乎开放接口实时取得";
   const main = document.getElementById("main");
   main.className = S.view === "welcome" ? "center" : "";
