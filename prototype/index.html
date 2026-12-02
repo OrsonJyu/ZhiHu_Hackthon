@@ -93,6 +93,11 @@ mark { background: linear-gradient(transparent 58%, var(--mark) 58%); color: inh
 .col1 { max-width: 880px; margin-inline: auto; }
 .col1 > .setup { margin-top: 20px; }
 .col1 > .setup + .row { margin-top: 20px; }
+.back { display: inline-flex; align-items: center; gap: 6px; margin-left: 18px; border: 0; background: none; padding: 4px 0; font-size: 13.5px; color: var(--mute); }
+.back::before { content: ""; width: 6px; height: 6px; border-left: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); }
+.back:hover { color: var(--ink); }
+.word, .back, .ai { white-space: nowrap; flex: none; }
+@media (max-width: 860px) { .back { font-size: 0; margin-left: 10px; padding: 8px 6px; } }
 .stages { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0; font-size: 13.5px; min-width: 0; }
 .stages em { font-style: normal; font-size: 12px; color: var(--mute); margin-left: -3px; }
 .stages button { display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; padding: 6px 4px; color: var(--mute); white-space: nowrap; }
@@ -569,7 +574,7 @@ function render(quiet) {
   const app = S.view !== "welcome";
   document.getElementById("head").innerHTML = `
     <button class="word" data-do="${app ? "go" : ""}" data-id="start">知新</button>
-    ${app ? `<span class="grow"></span>${S.view === "start" ? "" : stages() + `<span class="grow"></span>`}<button class="ai ${linked() ? "on" : ""}" data-do="go" data-id="tools">ChatGPT</button>` : ""}`;
+    ${app ? `${S.view === "start" ? "" : `<button class="back" data-do="back" aria-label="返回">返回</button>`}<span class="grow"></span>${S.view === "start" ? "" : stages() + `<span class="grow"></span>`}<button class="ai ${linked() ? "on" : ""}" data-do="go" data-id="tools">ChatGPT</button>` : ""}`;
   document.getElementById("src").textContent = S.demo ? "示例数据：知乎上的问题、回答和评论是真实内容，作者与经验为虚构" : "知乎上的问题、回答和评论由知乎开放接口实时取得";
   const main = document.getElementById("main");
   main.className = S.view === "welcome" ? "center" : "";
@@ -924,6 +929,8 @@ document.addEventListener("click", ev => {
     case "go": if (S.view === id) break; set({ view: id }); break;
     /* 顶栏的 ChatGPT 和经验页第一行：右边换成“对 ChatGPT 说” */
     case "connect": S.sel = "connect"; if (S.view === "notes") morph(); else set({ view: "notes" }); poll(); break;
+    /* 返回上一步：选 AI 和经验回首页，对 AI 说回选 AI，题回经验，写回题 */
+    case "back": { const say = S.view === "notes" && (!notes().length || S.sel === "connect"); set(S.view === "write" ? { view: "home" } : S.view === "home" ? { view: "notes", sel: null } : say && !aiNotes().length ? { view: "tools" } : say ? { view: "notes", sel: null } : { view: "start" }); break; }
     case "stage": if (id === "1") set({ view: "tools" }); else if (id === "2") set({ view: "notes", sel: "connect" }); else if (id === "3") set({ view: "notes", sel: null }); else set({ view: id === "4" ? "home" : "write" }); break;
     case "demo": S.demo = true; S.sel = null; arrive("notesin"); break;
     case "copy": copy(el.dataset.text); if (el.dataset.then) awaitAI(el.dataset.then); break;
