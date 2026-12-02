@@ -3,8 +3,7 @@
 export const INSTRUCTIONS = `「知新」帮知乎作者从最近的工作经验里找到值得回答的问题。
 用户提到“知新”，或想看看最近的经验能在知乎答什么题时，先调用 start_topic_search，按它返回的规则做，不要跳过它自己去找题。
 用户说要继续写某道知乎题时，调用 get_writing_task。
-整理好就直接用对应的 submit 工具发到网页，不要停下来等用户在对话里确认：经验、配好的题、写作角度都是这样。正因为没有人先看一遍，脱敏要做足。不要替用户写回答正文。
-经验发过去之后，先不要找题：用户要在网页上逐条看，关掉不想用的，再点“用这几件事找题”。调用 wait_for_selection 等他选好，只为他选中的经验找题，不要在对话里问他选哪几条。
+整理好就直接用对应的 submit 工具发到网页，不要停下来等用户在对话里确认：经验、配好的题、写作角度都是这样。用户在网页上逐条看，可以关掉不想用的。正因为没有人先看一遍，脱敏要做足。不要替用户写回答正文。
 以工具的返回为准，不要凭以前对话的记忆认为已经提交过什么：网页可能已经重置。
 用户是在「知新」网页上看结果的：经验、配好的题、写作角度都要用对应的 submit 工具发过去，只写在对话里他在网页上看不到。`;
 
@@ -52,13 +51,12 @@ export const GUIDE = `# 知新：整理经验的规则
 
 ## 五、之后的步骤
 
-1. 整理好后，直接调用 submit_experience_card。
-2. 调用 wait_for_selection，等用户在网页上选好用哪几条经验。他选好之前不要找题，也不要在对话里问他选哪几条；它让你接着等就再调用一次，让你停下就停下。它返回用户选中的经验，后面只用这几条。
-3. 调用 find_zhihu_questions 找题，两种找法一起用：
-   - queries：为每条选中的经验想两三种读者的问法。读者有三类：同行、用户的服务对象、想入行或转行的人。问法要像读者带着处境在提问，用完整的问句，例如“AI 写代码后 Review 变慢怎么办”；只堆关键词常常只搜到文章，搜不到题。
+1. 整理好后，直接调用 submit_experience_card。接着做下面几步，一口气做完，中途不要停下来问用户。
+2. 调用 find_zhihu_questions 找题，两种找法一起用：
+   - queries：为每条经验想两三种读者的问法。读者有三类：同行、用户的服务对象、想入行或转行的人。问法要像读者带着处境在提问，用完整的问句，例如“AI 写代码后 Review 变慢怎么办”；只堆关键词常常只搜到文章，搜不到题。
    - topics：最值得写的两三条经验各给一个主题词，两三个词就够，例如“AI 代码审查”。主题词用来让知乎推荐问题，写成整句话会跑题。
-4. 按 find_zhihu_questions 返回的选题原则挑题，调用 submit_topic_matches 把题发到网页。这一步不能省，也不用先问用户要不要提交：用户在网页上选题，只在对话里列出来他在网页上看不到。
-5. 提交之后，用一两句话告诉用户题已经在网页上了，请他回到网页选一道。不要在对话里再列一遍题，也不要替他起草回答。`;
+3. 按 find_zhihu_questions 返回的选题原则挑题，调用 submit_topic_matches 把题发到网页。这一步不能省，也不用先问用户要不要提交：用户在网页上选题，只在对话里列出来他在网页上看不到。
+4. 提交之后，用一两句话告诉用户题已经在网页上了，请他回到网页选一道。不要在对话里再列一遍题，也不要替他起草回答。`;
 
 export const PICK_RULES = `选题原则：
 - 门槛：对得上用户的一段真经历才推，对不上的不推。做到一半、还在摸索的经历也算。
@@ -90,7 +88,7 @@ export const TOOLS = [
   {
     name: "submit_experience_card",
     title: "发送经验卡",
-    description: "把整理好的经验卡发到「知新」网页。整理好就调用，不用等用户确认，他在网页上逐条看。内容必须已经脱敏，只含摘要，不含对话原文和代码。重新发送会替换上一张卡。发完之后调用 wait_for_selection，不要直接找题。",
+    description: "把整理好的经验卡发到「知新」网页。整理好就调用，不用等用户确认，他在网页上逐条看。内容必须已经脱敏，只含摘要，不含对话原文和代码。重新发送会替换上一张卡。",
     inputSchema: obj({
       experiences: {
         type: "array", minItems: 1, maxItems: 12, description: "3 到 8 条经验",
@@ -111,18 +109,11 @@ export const TOOLS = [
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
   {
-    name: "wait_for_selection",
-    title: "等用户选经验",
-    description: "发完经验卡后调用：等用户在「知新」网页上选好用哪几条经验找题，一次最多等二十秒左右。返回用户选中的经验；还没选好时会告诉你接着等还是停下。用户回来说“继续”时也调用它。不发送任何数据。",
-    inputSchema: obj({}),
-    annotations: { readOnlyHint: true, openWorldHint: false },
-  },
-  {
     name: "find_zhihu_questions",
     title: "在知乎找题",
-    description: "要先等用户在网页上选好经验（wait_for_selection）。实时在知乎找候选题，两种找法：queries 走知乎搜索，返回题目、提出时间、搜到的回答摘要和读者评论；topics 走知乎的问题推荐，只返回题目。只发送你写的查询词和主题词。大约每秒查一个。",
+    description: "实时在知乎找候选题，两种找法：queries 走知乎搜索，返回题目、提出时间、搜到的回答摘要和读者评论；topics 走知乎的问题推荐，只返回题目。只发送你写的查询词和主题词。大约每秒查一个。",
     inputSchema: obj({
-      queries: { type: "array", maxItems: 8, items: s("读者会怎么问，写成完整的问句"), description: "每条选中的经验两三种问法；经验多就分几次调用" },
+      queries: { type: "array", maxItems: 8, items: s("读者会怎么问，写成完整的问句"), description: "每条经验两三种问法；经验多就分几次调用" },
       topics: { type: "array", maxItems: 3, items: s("主题词，两三个词，如“AI 代码审查”"), description: "最值得写的两三条经验各一个主题词。这个接口每天额度少，一次最多 3 个" },
     }),
     annotations: { readOnlyHint: true, openWorldHint: false },

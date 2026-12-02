@@ -53,7 +53,7 @@ function memoryStorage() {
 // 网页本身：插件面板里放的就是它
 const page = () => readFile(new URL('../prototype/index.html', import.meta.url), 'utf8');
 
-function stack(zhihu = fakeZhihu(), getPage = page, opts = { waitMs: 40, stepMs: 5 }) {
+function stack(zhihu = fakeZhihu(), getPage = page) {
   const stores = new Map();
   const sessions = (token) => ({
     async call(op, ...args) {
@@ -64,16 +64,14 @@ function stack(zhihu = fakeZhihu(), getPage = page, opts = { waitMs: 40, stepMs:
   });
   const base = 'https://demo.test';
   let id = 0;
-  const post = (path, body, headers = {}) => handle(new Request(base + path, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', ...headers }, body: JSON.stringify(body) }), sessions, zhihu, getPage, opts);
+  const post = (path, body, headers = {}) => handle(new Request(base + path, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', ...headers }, body: JSON.stringify(body) }), sessions, zhihu, getPage);
   const rpc = async (path, method, params, headers) => {
     const res = await post(path, { jsonrpc: '2.0', id: ++id, method, params }, headers);
     return { res, body: await res.json() };
   };
   const tool = async (path, name, args = {}) => (await rpc(path, 'tools/call', { name, arguments: args })).body.result;
   const get = async (path) => (await handle(new Request(base + path), sessions, zhihu, getPage)).json();
-  // 作者在网页上点“用这几件事找题”
-  const choose = (ids, token = TOKEN) => post(`/api/s/${token}/choose`, { experience_ids: ids });
-  return { stores, post, rpc, tool, get, choose, base, zhihu };
+  return { stores, post, rpc, tool, get, base, zhihu };
 }
 
 const TOKEN = 'abcdefghij0123456789';
@@ -118,10 +116,10 @@ test('不认识的协议版本退回到我们支持的最新版；不认识的�
   assert.equal(getRes.status, 405);
 });
 
-test('工具列表：八个工具，都有输入格式', async () => {
+test('工具列表：七个工具，都有输入格式', async () => {
   const s = stack();
   const { body } = await s.rpc(MCP, 'tools/list', {});
-  assert.deepEqual(body.result.tools.map(t => t.name), ['start_topic_search', 'submit_experience_card', 'wait_for_selection', 'find_zhihu_questions', 'get_question_answers', 'submit_topic_matches', 'get_writing_task', 'submit_writing_details']);
+  assert.deepEqual(body.result.tools.map(t => t.name), ['start_topic_search', 'submit_experience_card', 'find_zhihu_questions', 'get_question_answers', 'submit_topic_matches', 'get_writing_task', 'submit_writing_details']);
   for (const t of body.result.tools) assert.equal(t.inputSchema.type, 'object');
 });
 
@@ -144,26 +142,8 @@ test('完整流程：取规则、发经验卡、找题、发配对、选题、�
   assert.equal(snap.card.tool, 'Claude Code');
   assert.ok(s.stores.get(TOKEN).alarm > Date.now(), '到期时间已设');
 
-  // 作者还没在网页上选：不能找题，AI 先等着
-  assert.match(sent.content[0].text, /下一步：调用 wait_for_selection/);
-  assert.doesNotMatch(sent.content[0].text, /下一步：调用 find_zhihu_questions/);
-  assert.equal(snap.chosen, null);
-  const tooEarly = await s.tool(MCP, 'find_zhihu_questions', { queries: ['代码审查'] });
-  assert.equal(tooEarly.isError, true);
-  assert.match(tooEarly.content[0].text, /还没在网页上选好/);
-  assert.deepEqual(s.zhihu.calls.search, [], '没选之前不去搜');
-  const waited = await s.tool(MCP, 'wait_for_selection');
-  assert.match(waited.content[0].text, /再调用一次 wait_for_selection/);
-  assert.ok((await s.get(`/api/s/${TOKEN}`)).wait_at > 0, '网页看得到 AI 在等');
-  assert.equal((await s.choose(['x1', 'x2'])).status, 200);
-  snap = await s.get(`/api/s/${TOKEN}`);
-  assert.deepEqual(snap.chosen.ids, ['x1', 'x2']);
-  const go = await s.tool(MCP, 'wait_for_selection');
-  assert.match(go.content[0].text, /用户在网页上选了 2 条经验/);
-  assert.match(go.content[0].text, /下一步：只为这几条找题/);
-
   const found = await s.tool(MCP, 'find_zhihu_questions', { queries: ['AI 编程助手 代码审查 变慢', '新人 AI 写代码 怎么成长'], topics: ['新人 成长'] });
-  const payload = JSON.parse(found.content[0].text.split('\n\n用户在网页上选了')[0]);
+  const payload = JSON.parse(found.content[0].text.split('\n\n选题原则')[0]);
   const all = payload.results.flatMap(r => r.questions);
   const review = all.find(q => q.question_id === REVIEW);
   assert.ok(review, '能找到“代码审查反而变慢”这道题');
@@ -172,7 +152,6 @@ test('完整流程：取规则、发经验卡、找题、发配对、选题、�
   const mid = await s.get(`/api/s/${TOKEN}`);
   assert.deepEqual([mid.candidates, mid.matches], [3, null], '网页看得到“找到了候选题但还没发来”');
   assert.match(found.content[0].text, /刚刚实时取得/);
-  assert.match(found.content[0].text, /用户在网页上选了 2 条经验/, '找题的返回里再说一遍选了哪几条');
   assert.equal(payload.results[1].articles_skipped, 4);
   assert.match(payload.results[1].hint, /搜到的都是文章/, '只搜到文章时，让 AI 换成提问的句式');
   assert.deepEqual(payload.results[1].questions, []);
@@ -243,11 +222,6 @@ test('输入不对时返回能看懂的错误，不改动已有数据', async ()
   assert.match(noCard.content[0].text, /还没有经验卡/);
 
   await s.tool(MCP, 'submit_experience_card', CARD);
-  const unchosen = await s.tool(MCP, 'submit_topic_matches', { matches: [{ experience_id: 'x1', question_id: REVIEW, why_you: '你……' }] });
-  assert.match(unchosen.content[0].text, /还没在网页上选好/, '作者没选之前，题也发不上来');
-  assert.equal((await s.choose([])).status, 400, '一条都不选不算选好');
-  assert.equal((await s.choose(['x9'])).status, 400, '不在卡上的经验不算');
-  await s.choose(['x1', 'x2']);
   const wrongExp = await s.tool(MCP, 'submit_topic_matches', { matches: [{ experience_id: 'x9', question_id: REVIEW, why_you: '你……' }] });
   const notSearched = await s.tool(MCP, 'submit_topic_matches', { matches: [{ experience_id: 'x1', question_id: REVIEW, why_you: '你……' }] });
   assert.match(notSearched.content[0].text, /不是这次 find_zhihu_questions 找到的题/, '没搜到过的题不能只凭编号提交');
@@ -262,13 +236,11 @@ test('输入不对时返回能看懂的错误，不改动已有数据', async ()
 test('重新发卡会清掉旧的配对；重置只清数据，配对和已连上的状态留着', async () => {
   const s = stack();
   await s.tool(MCP, 'submit_experience_card', CARD);
-  await s.choose(['x1']);
   await s.tool(MCP, 'find_zhihu_questions', { queries: ['代码审查'] });
   await s.tool(MCP, 'submit_topic_matches', { matches: [{ experience_id: 'x1', question_id: REVIEW, why_you: '你……' }] });
   assert.equal((await s.get(`/api/s/${TOKEN}`)).matches.length, 1);
   await s.tool(MCP, 'submit_experience_card', CARD);
-  const renewed = await s.get(`/api/s/${TOKEN}`);
-  assert.deepEqual([renewed.matches, renewed.chosen, renewed.candidates], [null, null, 0], '新的一张卡是新的一轮：选过的经验、找到过的题都不算数');
+  assert.equal((await s.get(`/api/s/${TOKEN}`)).matches, null);
   assert.match((await s.tool(MCP, 'start_topic_search')).content[0].text, /^当前状态：网页上现在有 2 条经验，还没有配好的题/);
   await s.post(`/api/s/${TOKEN}/reset`, {});
   const snap = await s.get(`/api/s/${TOKEN}`);
@@ -309,7 +281,7 @@ test('插件地址：多一个对话旁面板，普通连接器地址不受影�
 
   // 普通地址：没有面板工具，也没有面板资源
   const plain = await s.rpc(MCP, 'tools/list', {});
-  assert.equal(plain.body.result.tools.length, 8);
+  assert.equal(plain.body.result.tools.length, 7);
   assert.deepEqual((await s.rpc(MCP, 'resources/list', {})).body.result.resources, []);
   assert.equal((await s.rpc(MCP, 'resources/read', { uri: 'ui://zhihu-topics/panel' })).body.error.code, -32601);
   assert.equal((await s.tool(MCP, 'get_panel_state')).isError, true);
@@ -319,7 +291,7 @@ test('插件地址：多一个对话旁面板，普通连接器地址不受影�
   assert.ok(init.body.result.capabilities.resources);
   assert.equal(init.res.headers.get('mcp-session-id'), TOKEN);
   const { tools } = (await s.rpc(PANEL, 'tools/list', {})).body.result;
-  assert.equal(tools.length, 10);
+  assert.equal(tools.length, 9);
   const open = tools.find(t => t.name === 'open_topic_panel');
   assert.equal(open._meta.ui.resourceUri, 'ui://zhihu-topics/panel');
   assert.deepEqual(open._meta['openai/ui'].entrypoints, [{ type: 'thread' }]);
@@ -385,49 +357,8 @@ test('新一轮：AI 重新取规则后，上一轮的经验卡认得出是旧�
   assert.ok(snap.card_at && snap.started > snap.card_at);
 });
 
-test('等作者在网页上选经验：选好就接着走，只用选中的；等了几次还没选就停下', async () => {
-  // 作者只留了第一条
-  const s = stack();
-  await s.tool(MCP, 'submit_experience_card', CARD);
-  await s.choose(['x1', 'x1']);
-  const picked = await s.tool(MCP, 'wait_for_selection');
-  assert.match(picked.content[0].text, /用户在网页上选了 1 条经验（一共 2 条，没选的不要用）：\n- x1：/);
-  assert.equal((await s.get(`/api/s/${TOKEN}`)).wait_at, null, '已经选好了就不用等');
-  await s.tool(MCP, 'find_zhihu_questions', { queries: ['代码审查'], topics: ['新人 成长'] });
-  const other = await s.tool(MCP, 'submit_topic_matches', { matches: [{ experience_id: 'x2', question_id: '2094233983907094709', why_you: '你……' }] });
-  assert.equal(other.isError, true);
-  assert.match(other.content[0].text, /用户选中的经验是：x1。/, '没选的经验配的题不收');
-  const ok = await s.tool(MCP, 'submit_topic_matches', { matches: [{ experience_id: 'x1', question_id: REVIEW, why_you: '你……' }] });
-  assert.equal(ok.isError, false);
-
-  // AI 正等着的时候作者点了：这一次调用就返回，不用作者回对话里说话
-  const live = stack(fakeZhihu(), page, { waitMs: 2000, stepMs: 5 });
-  await live.tool(MCP, 'submit_experience_card', CARD);
-  const t0 = Date.now();
-  const pending = live.tool(MCP, 'wait_for_selection');
-  await new Promise(r => setTimeout(r, 30));
-  await live.choose(['x2']);
-  const got = await pending;
-  assert.match(got.content[0].text, /- x2：/);
-  assert.ok(Date.now() - t0 < 1000, '作者一选好就返回，不等满');
-
-  // 一直没选：前三次让 AI 接着等，第四次让它停下来告诉作者
-  const idle = stack();
-  assert.match((await idle.tool(MCP, 'wait_for_selection')).content[0].text, /还没有经验卡/);
-  await idle.tool(MCP, 'submit_experience_card', CARD);
-  for (let i = 0; i < 3; i++) assert.match((await idle.tool(MCP, 'wait_for_selection')).content[0].text, /再调用一次 wait_for_selection 接着等/);
-  const stop = await idle.tool(MCP, 'wait_for_selection');
-  assert.match(stop.content[0].text, /现在停下/);
-  assert.match(stop.content[0].text, /回来说一句继续/);
-  // 作者后来选了，回对话里说继续
-  await idle.choose(['x1']);
-  assert.match((await idle.tool(MCP, 'wait_for_selection')).content[0].text, /用户在网页上选了 1 条经验/);
-});
-
 test('知乎接口出错时，把原因告诉作者的 AI，不编结果', async () => {
   const down = stack(fakeZhihu({ async search() { throw new ZhihuError('知乎接口今天的额度用完了，明天再试。'); } }));
-  await down.tool(MCP, 'submit_experience_card', CARD);
-  await down.choose(['x1']);
   const r = await down.tool(MCP, 'find_zhihu_questions', { queries: ['代码审查'] });
   assert.equal(r.isError, true);
   assert.match(r.content[0].text, /额度用完了/);

@@ -3,7 +3,7 @@
 // zhihu 是知乎接口的客户端（search、answers），线上实时调用，测试里换成假的。
 // page() 取网页（index.html）的内容：插件的对话旁面板里放的就是这份网页。
 import { INSTRUCTIONS, GUIDE, PICK_RULES, WRITE_RULES, TOOLS } from "./guide.js";
-import { buildVoices, NOT_CHOSEN } from "./store.js";
+import { buildVoices } from "./store.js";
 import { ZhihuError } from "./zhihu.js";
 import { PANEL_URI, PANEL_MIME, PANEL_TOOL, PANEL_STATE_TOOL, withPanel, panelResource, panelPage, panelFallback } from "./panel.js";
 
@@ -32,17 +32,16 @@ async function readJson(request) {
   try { return { value: JSON.parse(text) }; } catch (e) { return { error: "parse" }; }
 }
 
-// opts.waitMs / opts.stepMs：“等用户选经验”一次最多等多久、多久看一眼。测试里调短
-export async function handle(request, sessions, zhihu, page, opts = {}) {
+export async function handle(request, sessions, zhihu, page) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, "") || "/";
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
 
   let m;
   // /mcp/<令牌>/panel 是插件用的地址：同一套工具，多一个对话旁面板
-  if ((m = /^\/mcp\/([^/]+)\/panel$/.exec(path))) return mcp(request, url, sessions, zhihu, m[1], page || true, opts);
-  if ((m = /^\/mcp(?:\/([^/]+))?$/.exec(path))) return mcp(request, url, sessions, zhihu, m[1], false, opts);
-  if ((m = /^\/api\/s\/([^/]+)(?:\/(pick|reset|choose))?$/.exec(path))) return api(request, sessions, m[1], m[2]);
+  if ((m = /^\/mcp\/([^/]+)\/panel$/.exec(path))) return mcp(request, url, sessions, zhihu, m[1], page || true);
+  if ((m = /^\/mcp(?:\/([^/]+))?$/.exec(path))) return mcp(request, url, sessions, zhihu, m[1]);
+  if ((m = /^\/api\/s\/([^/]+)(?:\/(pick|reset))?$/.exec(path))) return api(request, sessions, m[1], m[2]);
   return json({ error: "not found" }, 404);
 }
 
@@ -53,12 +52,6 @@ async function api(request, sessions, token, action) {
   if (!action && request.method === "GET") return json(await session.call("snapshot"));
   if (request.method !== "POST") return json({ error: "method not allowed" }, 405);
   if (action === "reset") { await session.call("reset"); return json({ ok: true }); }
-  if (action === "choose") { // 作者点了“用这几件事找题”
-    const body = await readJson(request);
-    if (body.error) return json({ error: "bad request" }, 400);
-    const r = await session.call("choose", body.value && body.value.experience_ids);
-    return r && r.invalid ? json({ error: r.invalid }, 400) : json({ ok: true, experience_ids: r });
-  }
   if (action === "pick") {
     const body = await readJson(request);
     if (body.error) return json({ error: "bad request" }, 400);
@@ -69,7 +62,7 @@ async function api(request, sessions, token, action) {
 }
 
 /* ---------- 连接器 ---------- */
-async function mcp(request, url, sessions, zhihu, pathToken, panel = false, opts = {}) {
+async function mcp(request, url, sessions, zhihu, pathToken, panel = false) {
   if (pathToken && !TOKEN.test(pathToken)) return json({ error: "bad token" }, 404);
   if (request.method === "GET") return new Response(null, { status: 405, headers: { Allow: "POST, DELETE", ...CORS } }); // 不提供服务端推送
   if (request.method === "DELETE") return new Response(null, { status: 204, headers: CORS });
@@ -82,7 +75,7 @@ async function mcp(request, url, sessions, zhihu, pathToken, panel = false, opts
   // 配对：网页给的地址里带令牌；没带的（比如固定地址装的插件）用会话编号，发卡后把网页链接还给用户
   const header = (request.headers.get("mcp-session-id") || "").toLowerCase();
   const token = pathToken || (TOKEN.test(header) ? header : newToken());
-  const ctx = { session: sessions(token), zhihu, link: `${url.origin}/#s=${token}`, panel, token, origin: url.origin, waitMs: opts.waitMs ?? 20000, stepMs: opts.stepMs ?? 1500 };
+  const ctx = { session: sessions(token), zhihu, link: `${url.origin}/#s=${token}`, panel, token, origin: url.origin };
 
   const batch = Array.isArray(body.value);
   const messages = batch ? body.value : [body.value];
@@ -137,7 +130,6 @@ async function rpc(method, params, ctx) {
 const text = (t, isError = false) => ({ content: [{ type: "text", text: t }], isError });
 const phaseName = { done: "有结果", half: "做到一半", open: "还在摸索" };
 const readerName = { peer: "同行", client: "服务对象", newbie: "新人" };
-const chosenLines = c => `用户在网页上选了 ${c.experiences.length} 条经验${c.total > c.experiences.length ? `（一共 ${c.total} 条，没选的不要用）` : ""}：\n${c.experiences.map(e => `- ${e.id}：${e.title}（${phaseName[e.phase]}）`).join("\n")}`;
 
 async function callTool(name, args, ctx) {
   const call = async (op, ...a) => {
@@ -164,34 +156,13 @@ async function callTool(name, args, ctx) {
       case "submit_experience_card": {
         const card = await call("putCard", args);
         const lines = card.experiences.map(e => `- ${e.id}：${e.title}（${phaseName[e.phase]}）`).join("\n");
-        return text(`已收到 ${card.experiences.length} 条经验，网页会自动刷新。\n${lines}\n\n网页：${ctx.link}\n\n下一步：调用 wait_for_selection，等用户在网页上选好用哪几条经验。他选好之前不要找题，也不要在对话里问他选哪几条。没有 wait_for_selection 这个工具时，告诉用户“在网页上关掉不想用的经验，点‘用这几件事找题’，然后回来说一句继续”，然后停下。`);
-      }
-
-      case "wait_for_selection": {
-        // 作者在网页上点“用这几件事找题”之前，一直等在这里；等够了就让 AI 再来一次，来过几次还没选就停下
-        let c = await call("choice");
-        if (!c.total) throw new ToolError("还没有经验卡：先调用 submit_experience_card。");
-        let waits = 0;
-        if (!c.experiences) {
-          waits = await call("waiting");
-          for (const end = Date.now() + ctx.waitMs; !c.experiences && Date.now() < end;) {
-            await new Promise(r => setTimeout(r, ctx.stepMs));
-            c = await call("choice");
-          }
-        }
-        if (c.experiences) return text(`${chosenLines(c)}\n\n下一步：只为这几条找题。调用 find_zhihu_questions，挑好后调用 submit_topic_matches 把题发到网页，用上面的编号填 experience_id。到 submit_topic_matches 成功才算做完，不要中途停下来在对话里列题。`);
-        return text(waits < 4
-          ? "用户还没选好。现在再调用一次 wait_for_selection 接着等，不要找题，也不要在对话里问他。"
-          : "等了几次，用户还没选好。现在停下，用一句话告诉用户：“经验已经在网页上了。关掉不想用的，点‘用这几件事找题’，然后回来说一句继续。”他说继续之后，再调用 wait_for_selection。");
+        return text(`已收到 ${card.experiences.length} 条经验，网页会自动刷新。\n${lines}\n\n网页：${ctx.link}\n\n下一步：调用 find_zhihu_questions 找题，挑好后调用 submit_topic_matches 把题发到网页，用上面的编号填 experience_id。到 submit_topic_matches 成功才算做完，不要中途停下来在对话里列题。`);
       }
 
       case "find_zhihu_questions": {
         const list = (v, max, len) => (Array.isArray(v) ? v : []).map(x => String(x).trim().slice(0, len)).filter(Boolean).slice(0, max);
         const queries = list(args.queries, 8, 80), topics = list(args.topics, 3, 24);
         if (!queries.length && !topics.length) throw new ToolError("queries 和 topics 至少给一个。");
-        const chosen = await call("choice");
-        if (!chosen.total) throw new ToolError("还没有经验卡：先调用 submit_experience_card。");
-        if (!chosen.experiences) throw new ToolError(NOT_CHOSEN);
         const seen = new Set();
         const fresh = (found, max) => found.filter(q => !seen.has(q.question_id) && seen.add(q.question_id)).slice(0, max);
         const results = [];
@@ -210,7 +181,7 @@ async function callTool(name, args, ctx) {
         const all = results.flatMap(r => r.questions);
         if (all.length) await call("noteSeen", all);
         const note = `数据：知乎开放接口，刚刚实时取得。answers_seen 只是这次搜索里出现的回答数，不是这道题的全部回答。${all.length ? "" : "没有找到题，换几种说法再试一次。"}`;
-        return text(JSON.stringify({ note, results }, null, 1) + "\n\n" + chosenLines(chosen) + "\n\n" + PICK_RULES);
+        return text(JSON.stringify({ note, results }, null, 1) + "\n\n" + PICK_RULES);
       }
 
       case "get_question_answers": {

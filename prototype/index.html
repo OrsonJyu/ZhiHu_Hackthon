@@ -430,9 +430,9 @@ function sig() {
   switch (S.view) {
     case "connect": return "c" + !!r.connected;
     case "write": return "w" + !!r.connected + detailing() + JSON.stringify((r.details || {})[S.pick] || null);
-    case "home": case "seek": return "h" + stalled() + nudge() + JSON.stringify(r.matches || null);
+    case "home": case "seek": return "h" + stalled() + JSON.stringify(r.matches || null);
     case "ask": return "a" + !!r.connected + !!r.started + JSON.stringify(r.card || null);
-    case "notes": return "n" + unchosen() + JSON.stringify(r.card || null);
+    case "notes": return "n" + JSON.stringify(r.card || null);
     default: return "";
   }
 }
@@ -443,13 +443,6 @@ const stale = (r = R()) => !!(r.card && r.card_at && r.started > r.card_at);
 let landed = !P;
 const place = snap => !snap.card || stale(snap) ? { view: "ask", ready: false } : snap.matches ? { view: "home", ready: true } : { view: "notes", ready: false };
 const stalled = () => !S.demo && !R().matches && R().candidates > 0 && Date.now() - (S.candAt || 0) > 40000;
-/* 这张经验卡还没选过用哪几条：AI 在等作者选，题不会自己来 */
-const unchosen = (r = R()) => !S.demo && !!r.card && !stale(r) && !r.chosen && !r.matches && S.choseFor !== r.card_at;
-/* 作者选好了，AI 却没在等（等久了已经停下，或者这个客户端没有“等”的工具）：给一句话让作者发过去 */
-const GO = "选好了，继续找题";
-const nudge = () => { const r = R(); return !S.demo && !!r.chosen && !r.matches && !r.candidates && !busy("notesin")
-  && (!(r.wait_at > r.chosen.at - 30000) || Date.now() - Math.max(r.chosen.at, r.wait_at || 0) > 75000); };
-const stuck = () => stalled() || nudge();
 let wasStalled = false;
 function apply(snap) {
   if (S.demo || (S.remote && S.remote.v === snap.v)) return;
@@ -457,16 +450,14 @@ function apply(snap) {
   if ((snap.candidates || 0) !== (R().candidates || 0)) S.candAt = Date.now();
   const again = P && landed && snap.started && snap.started !== R().started && stale(snap); /* 面板开着的时候 AI 开了新一轮 */
   const renewed = !!R().card_at && !!snap.card_at && snap.card_at !== R().card_at; /* 换了一张新的经验卡：上一张上关掉的、划掉的都不算数 */
-  S.remote = snap;
   if (renewed) Object.assign(S, { keep: {}, gone: [], pick: null, filter: "all" });
-  if (unchosen(snap) && ["home", "seek", "write"].includes(S.view)) S.view = "notes";
+  S.remote = snap;
   if (P && !landed) { landed = true; if (!(S.view === "write" && (snap.matches || []).some(m => m.id === S.pick))) Object.assign(S, place(snap)); }
   if (again) Object.assign(S, { view: "ask", ready: false, keep: {}, gone: [], pick: null, filter: "all" });
   if (!S.tool) S.tool = guess(snap.client) || guess(snap.card && snap.card.tool); /* 用链接接回来的配对：按连上来的客户端认出是哪个 AI */
   if (S.view === "ask" && snap.card && !stale(snap)) { S.view = "notes"; S.waiting = false; }
   if (S.view === "write" && snap.details && snap.details[S.pick]) S.waiting = false;
   if (S.view === "seek" && seekDone && snap.matches) { S.view = "home"; S.ready = true; }
-  if ((S.view === "seek" || S.view === "home") && snap.matches) S.waiting = false;
   save();
   if (S.view !== view || !shown) { render(); window.scrollTo(0, 0); } else if (sig() !== before) render();
 }
@@ -475,8 +466,8 @@ async function poll() {
   const now = busy(S.view === "write" ? "deepin" : "notesin");
   if (P && wasBusy !== now) { wasBusy = now; if (S.view === "ask" || (S.view === "write" && !document.querySelector(".angles"))) render(); } /* 发出去一阵没动静：把“发送”放回来 */
   if (S.demo || document.hidden || S.view === "welcome") return;
-  if (stuck() !== wasStalled) { // 等够了，或者 AI 没在等：从“还在找题”换成提醒
-    wasStalled = stuck();
+  if (stalled() !== wasStalled) { // 等够了：从“还在找题”换成提醒
+    wasStalled = stalled();
     if (S.view === "seek" && seekDone && wasStalled) set({ view: "home", ready: true }); else if (S.view === "home") render();
   }
   const settled = (S.view === "notes" || S.view === "home" || S.view === "write") && !S.waiting && R().matches;
@@ -558,7 +549,7 @@ const V = {
   ask: () => say(ASK, "notesin"),
 
   notes: () => {
-    const list = notes(), n = kept().length, first = !S.ready || unchosen();
+    const list = notes(), n = kept().length, first = !S.ready;
     if (!list.length) return `<h1 class="h">还没有收到经验</h1><p class="empty"><button class="quiet" data-do="resync">让 ${esc(tool().name)} 看一次最近的对话</button></p>`;
     return `
     <h1 class="h">${first ? `${esc(tool().name)} 记下了你最近的 ${list.length} 件事` : "你的经验"}</h1>
@@ -589,12 +580,6 @@ const V = {
       <div class="to">${esc(tool().name)} 找到了 ${R().candidates} 道候选题，还没发到这里。对它说</div>
       <blockquote>“把挑好的题发到知新网页”</blockquote>
       <div class="row"><button class="btn" data-do="copy" data-text="把挑好的题发到知新网页">复制</button></div>
-    </section>`;
-    if (nudge()) return `
-    <section class="say card">
-      <div class="to">对 ${esc(tool().name)} 说</div>
-      <blockquote>“${GO}”</blockquote>
-      <div class="row">${P ? `<button class="btn" data-do="tell" data-text="${GO}" data-then="notesin">发送</button>` : `<button class="btn" data-do="copy" data-text="${GO}">复制</button>`}</div>
     </section>`;
     if (!S.demo && !R().matches) return `<div class="seek" style="padding:72px 0"><p>${esc(tool().name)} 还在找题</p></div>`;
     if (!left) return `<h1 class="h">暂时没有对得上的题</h1><p class="empty"><button class="quiet" data-do="notes">看看你的经验</button></p>`;
@@ -692,7 +677,7 @@ function seek() {
   const tick = () => {
     if (S.view !== "seek") return;
     if (++i < lines.length) { el.textContent = lines[i]; timer = setTimeout(tick, 1150); return; }
-    if (S.demo || R().matches || stuck()) return set({ view: "home", ready: true });
+    if (S.demo || R().matches || stalled()) return set({ view: "home", ready: true });
     seekDone = true; el.textContent = `${tool().name} 还在找题`; /* 题到了由 apply 接着走 */
   };
   timer = setTimeout(tick, 1150);
@@ -817,9 +802,7 @@ document.addEventListener("click", ev => {
     case "opened": awaitAI(el.dataset.then); break;
     case "deepin": arrive("deepin"); break;
     case "keep": S.keep[id] = !keepOn(id); set({}, true); break;
-    case "seek": /* 把选中的经验交给服务器：AI 等到了才去找题，只用这几条 */
-      if (!S.demo) { S.choseFor = R().card_at; send("choose", { experience_ids: kept().map(n => n.id) }).then(poll); }
-      set({ view: "seek" }); break;
+    case "seek": set({ view: "seek" }); break;
     /* 面板里由页面主导：点了就把话发进对话，不用再点一次“发送” */
     case "resync": if (S.demo) toast(`已请 ${tool().name} 再看一次`); else { set({ view: "ask" }); if (P && !busy("notesin")) tell(ASK, "notesin"); } break;
     case "home": if (S.ready) set({ view: "home" }); break;
@@ -846,7 +829,7 @@ document.addEventListener("input", ev => {
 
 /* ---------- 网页自带工具 ----------
    在 ChatGPT 桌面应用的内置浏览器里打开本页时，它的 Work 和 Codex 能直接发现这里登记的工具（WebMCP，官方叫 site tools），
-   作者不用加连接器，也不用配对。工具还是连接器那几个：定义从服务端取，调用时由网页用自己的配对令牌转给服务端，逻辑只有一份。
+   作者不用加连接器，也不用配对。工具还是连接器那七个：定义从服务端取，调用时由网页用自己的配对令牌转给服务端，逻辑只有一份。
    别的浏览器没有 document.modelContext，这段什么都不做。 */
 async function siteTools() {
   const mc = document.modelContext;
