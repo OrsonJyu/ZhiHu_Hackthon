@@ -244,7 +244,7 @@ const TOOLS = {
   claude: { name: "Claude", app: q => "claude://claude.ai/new?q=" + encodeURIComponent(q), url: q => "https://claude.ai/new?q=" + encodeURIComponent(q),
     where: "设置 → 连接器 → 添加自定义连接器", cli: "Claude Code", cmd: u => "claude mcp add --transport http zhihu-topics " + u },
   chatgpt: { name: "ChatGPT", app: q => "codex://new?prompt=" + encodeURIComponent(q), url: q => "https://chatgpt.com/?q=" + encodeURIComponent(q),
-    where: "网页版的 Plugins，点加号选 Add custom MCP server", cli: "Codex", cmd: u => "codex mcp add zhihu-topics --url " + u },
+    where: "Plugins 页，添加自定义 MCP 服务器（Add custom MCP server）", cli: "Codex", cmd: u => "codex mcp add zhihu-topics --url " + u },
 };
 
 /* ---------- 示例数据 ----------
