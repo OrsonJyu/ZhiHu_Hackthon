@@ -41,11 +41,35 @@ export async function handle(request, sessions, zhihu, page) {
   // /mcp/<令牌>/panel 是插件用的地址：同一套工具，多一个对话旁面板
   if ((m = /^\/mcp\/([^/]+)\/panel$/.exec(path))) return mcp(request, url, sessions, zhihu, m[1], page || true);
   if ((m = /^\/mcp(?:\/([^/]+))?$/.exec(path))) return mcp(request, url, sessions, zhihu, m[1]);
+  if (path === "/api/hot") return hot(request, zhihu, url);
   if ((m = /^\/api\/s\/([^/]+)(?:\/(pick|reset|find))?$/.exec(path))) return api(request, sessions, m[1], m[2], zhihu, url);
   return json({ error: "not found" }, 404);
 }
 
 /* ---------- 网页用的接口 ---------- */
+// 首页往上划看到的知乎热榜。热榜接口每天只有 100 次，这里存一小时：线上存在 Cloudflare 的边缘缓存里，
+// 同一个知乎客户端对象再记一份（线上每个请求新建客户端，这一份主要给测试和本地用）
+const HOT_TTL = 3600;
+const hotMemo = new WeakMap();
+async function hot(request, zhihu, url) {
+  if (request.method !== "GET") return json({ error: "method not allowed" }, 405);
+  const memo = hotMemo.get(zhihu);
+  if (memo && Date.now() - memo.at < HOT_TTL * 1000) return json({ questions: memo.list });
+  const edge = typeof caches !== "undefined" && caches.default ? caches.default : null;
+  const key = new Request(url.origin + "/api/hot");
+  try {
+    const hit = edge && await edge.match(key);
+    if (hit) return json(await hit.json());
+    const list = await zhihu.hot();
+    hotMemo.set(zhihu, { at: Date.now(), list });
+    if (edge && list.length) await edge.put(key, new Response(JSON.stringify({ questions: list }), { headers: { "Content-Type": "application/json", "Cache-Control": `max-age=${HOT_TTL}` } }));
+    return json({ questions: list });
+  } catch (e) {
+    if (e instanceof ZhihuError) return json({ error: "zhihu unavailable" }, 502);
+    throw e;
+  }
+}
+
 async function api(request, sessions, token, action, zhihu, url) {
   if (!TOKEN.test(token)) return json({ error: "bad token" }, 400);
   const session = sessions(token);

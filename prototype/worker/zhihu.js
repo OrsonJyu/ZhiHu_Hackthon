@@ -118,6 +118,14 @@ export function zhihuClient(env, { fetch: doFetch = fetch, gapMs = 1100 } = {}) 
         return id && { question_id: id, title: title(pick(r, "Title", "title")), url: urlOf(id, traceOf(raw)), ...(askedFromId(id) ? { asked: askedFromId(id) } : {}), answers_seen: 0, answer_excerpts: [], reader_comments: [] };
       }).filter(q => q && q.title);
     },
+    // 知乎热榜：标题、链接和一句摘要。每天额度少，调用方要缓存
+    async hot(limit = 30) {
+      const list = items(await call("/content/hot_list", { Limit: limit }));
+      return list.map(r => {
+        const raw = String(pick(r, "Url", "url") || ""), id = questionIdOf(raw);
+        return { title: title(pick(r, "Title", "title")), url: id ? urlOf(id, traceOf(raw)) : raw, summary: clean(pick(r, "Summary", "summary"), 90) };
+      }).filter(q => q.title && /^https:\/\/([a-z]+\.)?zhihu\.com\//.test(q.url));
+    },
     // 一道题下现有回答的摘要，和这道题一共有多少个回答
     async answers(questionId, limit = 20) {
       const data = await call("/content/question_answers", { QuestionUrl: urlOf(questionId), Limit: limit });

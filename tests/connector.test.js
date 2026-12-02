@@ -285,6 +285,29 @@ test('网页找题：作者自己写的一句话直接搜知乎，只给题目�
   assert.deepEqual(await res.json(), { error: 'zhihu unavailable' });
 });
 
+test('热榜：给网页首页用，一小时内只调一次知乎接口', async () => {
+  let calls = 0;
+  const s = stack(fakeZhihu({ async hot() { calls++; return [{ title: '热榜上的一道题', url: 'https://www.zhihu.com/question/123456', summary: '摘要' }]; } }));
+  const first = await s.get('/api/hot');
+  assert.deepEqual(first.questions, [{ title: '热榜上的一道题', url: 'https://www.zhihu.com/question/123456', summary: '摘要' }]);
+  await s.get('/api/hot');
+  assert.equal(calls, 1);
+
+  const down = stack(fakeZhihu({ async hot() { throw new ZhihuError('知乎接口限流了，过几秒再试。'); } }));
+  assert.deepEqual(await down.get('/api/hot'), { error: 'zhihu unavailable' });
+});
+
+test('知乎客户端：热榜只留标题、链接和摘要，不是知乎链接的丢掉', async () => {
+  const client = zhihuClient({ ZHIHU_ACCESS_SECRET: 'x' }, { gapMs: 0, fetch: async (url) => {
+    assert.match(String(url), /\/api\/v1\/content\/hot_list\?Limit=30$/);
+    return new Response(JSON.stringify({ Code: 0, Data: { Items: [
+      { Title: '一道热榜题', Url: 'https://www.zhihu.com/question/2081315796362474610?utm_source=abc', Summary: '<p>摘要</p>', ThumbnailUrl: 'https://pic.example/x.jpg' },
+      { Title: '外站', Url: 'https://example.com/x', Summary: '' },
+    ] } }));
+  } });
+  assert.deepEqual(await client.hot(), [{ title: '一道热榜题', url: 'https://www.zhihu.com/question/2081315796362474610?utm_source=abc', summary: '摘要' }]);
+});
+
 test('令牌格式不对的请求被拒绝', async () => {
   const s = stack();
   assert.equal((await s.post('/mcp/short', { jsonrpc: '2.0', id: 1, method: 'ping' })).status, 404);
