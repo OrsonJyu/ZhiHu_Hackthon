@@ -1,4 +1,4 @@
-// 一次配对（一个令牌）对应的数据：经验卡、这次找到过的题、配好的题、选中的题、写作细节。
+// 一次配对（一个令牌）对应的数据：经验卡、作者选中的经验、这次找到过的题、配好的题、选中的题、写作细节。
 // 只依赖 get / put / deleteAll / getAlarm / setAlarm 这几个存储方法，测试时用内存实现代替。
 import { askedFromId, urlOf } from "./zhihu.js";
 
@@ -15,6 +15,8 @@ const str = (v, max) => {
 const int = (v, max) => { const n = Math.floor(Number(v)); return Number.isFinite(n) && n >= 0 ? Math.min(n, max) : null; };
 
 export class Invalid extends Error {}
+
+export const NOT_CHOSEN = "用户还没在网页上选好用哪几条经验，现在不能找题，也不能发题。调用 wait_for_selection 等他选好；没有这个工具时，告诉用户“在网页上关掉不想用的经验，点‘用这几件事找题’，然后回来说一句继续”，然后停下。";
 
 export function cleanCard(input) {
   const list = input && Array.isArray(input.experiences) ? input.experiences : null;
@@ -56,7 +58,7 @@ export function cleanMatches(input, card, seen) {
   for (const [i, m] of list.slice(0, 12).entries()) {
     const where = `第 ${i + 1} 道题`;
     const exp = str(m && m.experience_id, 8);
-    if (!ids.has(exp)) throw new Invalid(`${where}的 experience_id 不对，可用的是：${[...ids].join("、")}。`);
+    if (!ids.has(exp)) throw new Invalid(`${where}的 experience_id 不对，用户选中的经验是：${[...ids].join("、")}。`);
     let qid = str(m.question_id, 30), title, cached = null;
     if (qid) cached = seen[qid] || null;
     if (cached) title = cached.title;
@@ -126,19 +128,47 @@ export class SessionStore {
   }
 
   async snapshot() {
-    const [m, card, matches, pick, details, seen] = await Promise.all(["meta", "card", "matches", "pick", "details", "seen"].map(k => this.s.get(k)));
+    const [m, card, matches, pick, details, seen, chosen] = await Promise.all(["meta", "card", "matches", "pick", "details", "seen", "chosen"].map(k => this.s.get(k)));
     // candidates：这次找到过几道候选题。有候选却迟迟没有 matches，说明 AI 找完了没发过来，网页据此提醒
     // started：AI 取过规则的时间。取了规则却没有经验卡，多半是它整理完在等作者确认
     // card_at：经验卡发来的时间。比 started 早，说明 AI 又开了新一轮，这张卡是上一轮的
-    return { v: (m && m.v) || 0, started: (m && m.started) || null, card_at: (m && card && m.cardAt) || null, task: m && m.taskAt ? { id: m.taskFor, at: m.taskAt } : null, candidates: Object.keys(seen || {}).length, connected: !!(m && m.connected), client: (m && m.client) || "", card: card || null, matches: matches || null, pick: pick || null, details: details || {} };
+    // chosen：作者在网页上选了用哪几条经验找题。没选之前 AI 不能找题
+    // wait_at：AI 最近一次开始等作者选的时间。选的时候它不在等，网页就给一句话让作者发过去
+    return { v: (m && m.v) || 0, started: (m && m.started) || null, card_at: (m && card && m.cardAt) || null, chosen: (card && chosen) || null, wait_at: (m && card && m.waitAt) || null, task: m && m.taskAt ? { id: m.taskFor, at: m.taskAt } : null, candidates: Object.keys(seen || {}).length, connected: !!(m && m.connected), client: (m && m.client) || "", card: card || null, matches: matches || null, pick: pick || null, details: details || {} };
   }
 
   async putCard(input) {
     const card = cleanCard(input);
     await this.s.put("card", card);
-    await this.s.delete(["matches", "pick", "details", "voices"]);
-    await this.bump({ connected: true, cardAt: Date.now() });
+    // 新的一张卡是新的一轮：上一轮选的经验、找到过的题都不算数
+    await this.s.delete(["matches", "pick", "details", "voices", "chosen", "seen"]);
+    await this.bump({ connected: true, cardAt: Date.now(), waitAt: 0, waits: 0 });
     return card;
+  }
+
+  // 作者在网页上点“用这几件事找题”：记下选了哪几条
+  async choose(input) {
+    const card = await this.card();
+    if (!card) throw new Invalid("还没有经验卡。");
+    const have = new Set(card.experiences.map(e => e.id));
+    const ids = [...new Set((Array.isArray(input) ? input : []).map(x => String(x)))].filter(id => have.has(id));
+    if (!ids.length) throw new Invalid("至少选一条经验。");
+    await this.s.put("chosen", { ids, at: Date.now() });
+    await this.bump({ waits: 0 });
+    return ids;
+  }
+
+  // 作者选中的经验；还没选时 experiences 是 null。total 是经验卡上一共几条
+  async choice() {
+    const [card, chosen] = await Promise.all(["card", "chosen"].map(k => this.s.get(k)));
+    if (!card) return { total: 0, experiences: null };
+    return { total: card.experiences.length, experiences: chosen ? card.experiences.filter(e => chosen.ids.includes(e.id)) : null };
+  }
+
+  // AI 开始等作者选：记下时间和这是第几次等
+  async waiting() {
+    const m = await this.bump({ waitAt: Date.now(), waits: ((await this.meta()).waits || 0) + 1 });
+    return m.waits;
   }
 
   async card() { return (await this.s.get("card")) || null; }
@@ -146,7 +176,10 @@ export class SessionStore {
   async putMatches(input) {
     const card = await this.card();
     if (!card) throw new Invalid("还没有经验卡：先调用 submit_experience_card。");
-    const matches = cleanMatches(input, card, (await this.s.get("seen")) || {});
+    const chosen = await this.s.get("chosen");
+    if (!chosen) throw new Invalid(NOT_CHOSEN);
+    // 只收作者选中的经验对应的题
+    const matches = cleanMatches(input, { experiences: card.experiences.filter(e => chosen.ids.includes(e.id)) }, (await this.s.get("seen")) || {});
     await this.s.put("matches", matches);
     await this.bump();
     return matches;

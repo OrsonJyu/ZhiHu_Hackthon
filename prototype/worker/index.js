@@ -4,7 +4,7 @@ import { handle } from "./app.js";
 import { SessionStore, Invalid } from "./store.js";
 import { zhihuClient } from "./zhihu.js";
 
-const OPS = new Set(["hello", "start", "snapshot", "putCard", "putMatches", "setPick", "task", "putDetails", "reset", "noteSeen", "noteAnswers", "setVoices"]);
+const OPS = new Set(["hello", "start", "snapshot", "putCard", "putMatches", "setPick", "task", "putDetails", "reset", "noteSeen", "noteAnswers", "setVoices", "choose", "choice", "waiting"]);
 
 // 一个令牌一个对象，数据 24 小时后由闹钟清掉
 export class Session extends DurableObject {
