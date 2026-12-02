@@ -199,6 +199,17 @@ button.item:hover { border-color: var(--mute); }
 .q h3 a:hover { text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; }
 .q .kv { padding: 12px 16px; border-radius: 10px; background: var(--wash); }
 .q .kv dd { color: var(--ink); }
+.split { list-style: none; margin: 18px 0 0; padding: 0; counter-reset: s; }
+.split li { counter-increment: s; position: relative; padding: 0 0 16px 34px; display: grid; gap: 2px; }
+.split li::before { content: counter(s); position: absolute; left: 0; top: 2px; width: 20px; height: 20px; border-radius: 50%; background: var(--ink); color: var(--surface); font-size: 11.5px; font-weight: 600; display: grid; place-items: center; }
+.split li::after { content: ""; position: absolute; left: 9.5px; top: 26px; bottom: 2px; width: 1px; background: var(--line); }
+.split li:last-child { padding-bottom: 0; } .split li:last-child::after { display: none; }
+.split b { font-size: 15px; font-weight: 500; line-height: 1.6; }
+.split span { font-size: 14.5px; line-height: 1.7; color: var(--ink-2); }
+.split li.todo::before { background: transparent; color: var(--mute); box-shadow: inset 0 0 0 1px var(--mute); }
+.split li.todo span { color: var(--mute); }
+.split + .kv { margin-top: 18px; }
+.ctx .more { margin-top: 14px; padding-top: 12px; } .ctx .more .kv { border-top: 0; padding-top: 0; margin-top: 10px; }
 .dots { display: flex; gap: 4px; flex-wrap: wrap; margin: 7px 0 5px; }
 .dots i { width: 7px; height: 7px; border-radius: 50%; border: 1px solid var(--mute); }
 .dots i.on { background: var(--ink); border-color: var(--ink); }
@@ -810,7 +821,7 @@ function ctx(n, link) {
     <div class="meta">${n.ph ? `<span class="ph ${n.ph}"></span>` : ""}<span>${n.ph ? PHASE[n.ph] : "自己写的"}${n.when ? " · " + esc(n.when) : ""}</span></div>
     <h2>${esc(n.title)}</h2>
     ${n.body ? `<p>${esc(n.body)}</p>` : ""}
-    ${n.more.length ? `<dl class="kv">${n.more.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>` : ""}
+    ${n.more.length ? `<details class="more"><summary class="fold">经过</summary><dl class="kv">${n.more.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl></details>` : ""}
     ${link ? `<button class="quiet" data-do="select" data-id="${n.id}">这件事对得上的题 →</button>` : `<button class="quiet" data-do="${n.own ? "drop" : "keep"}" data-id="${n.id}">${n.own ? "删掉" : "不用这条"}</button>`}
   </article>`;
 }
@@ -827,16 +838,19 @@ function forNote(n) {
   if (stalled()) return nudge();
   return seeking() ? hint("ChatGPT 还在找题", true) : hint("这件事暂时没有对得上的题");
 }
-/* 一道题：谁在问、题目、为什么对得上、现有回答缺什么。bare：写的时候放在左边当参考，不带按钮 */
+/* 一道题：谁在问、题目、拆成的几个小问题（每个下面是我对应的经历，没有的标“还没聊到”）、现有回答缺什么。bare：写的时候放在左边当参考，不带按钮 */
 function qcard(q, bare) {
   if (!bare && S.gone.includes(q.id)) return `<div class="q card gone"><span>已移除</span><button class="quiet" data-do="undo" data-id="${q.id}">撤销</button></div>`;
   const meta = [q.reader ? READER[q.reader] + "在问" : "", q.date].filter(Boolean).join(" · ");
-  const why = q.own || !q.mine ? "" : `<dt>对得上</dt><dd><mark>${esc(q.mine)}</mark></dd>`;
+  const parts = bare || q.own ? [] : q.angles.filter(a => a.h);
+  const why = parts.length || q.own || !q.mine ? "" : `<dt>对得上</dt><dd><mark>${esc(q.mine)}</mark></dd>`;
   const gap = q.gap ? `<dt>现有回答</dt><dd>${q.gap.n ? `<span class="dots" aria-hidden="true">${Array.from({ length: q.gap.n }, (_, i) => `<i class="${i < q.gap.k ? "on" : ""}"></i>`).join("")}</span>` : ""}${q.gap.text ? esc(q.gap.text) : ""}</dd>` : "";
+  const split = parts.length ? `<ol class="split">${parts.map(a => `<li class="${a.you ? "" : "todo"}"><b>${esc(a.h)}</b><span>${a.you ? esc(a.you) : "还没聊到"}</span></li>`).join("")}</ol>` : "";
   return `
   <article class="q card">
     ${meta ? `<div class="meta">${meta}</div>` : ""}
     <h3><a href="${esc(q.url)}" target="_blank" rel="noopener">${esc(q.title)}</a></h3>
+    ${split}
     ${why || gap ? `<dl class="kv">${why}${gap}</dl>` : ""}
     ${bare ? "" : `<div class="row"><button class="btn" data-do="pick" data-id="${q.id}">${started(q) ? "接着写" : "写这道"}</button><button class="quiet" data-do="gone" data-id="${q.id}">${q.own ? "不相关" : "不是我的经历"}</button></div>`}
     ${q.related.length ? `<details class="more"><summary class="fold">写一篇，还能回答 ${q.related.length} 道相近的题</summary>${q.related.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join("")}</details>` : ""}
