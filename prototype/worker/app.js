@@ -10,7 +10,7 @@ import { PANEL_URI, PANEL_MIME, PANEL_TOOL, PANEL_STATE_TOOL, withPanel, panelRe
 const VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const TOKEN = /^[a-z0-9]{16,40}$/;
 const MAX_BODY = 100 * 1024;
-const SERVER = { name: "zhihu-topics", title: "经验选题", version: "0.1.0" };
+const SERVER = { name: "zhihu-topics", title: "知新", version: "0.1.0" };
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -146,7 +146,7 @@ async function callTool(name, args, ctx) {
     return r;
   };
   try {
-    if (ctx.panel && name === PANEL_TOOL) return { content: [{ type: "text", text: "「经验选题」面板已打开。" }], structuredContent: {}, isError: false };
+    if (ctx.panel && name === PANEL_TOOL) return { content: [{ type: "text", text: "「知新」面板已打开。" }], structuredContent: {}, isError: false };
     if (ctx.panel && name === PANEL_STATE_TOOL) {
       // 和网页轮询的接口给的是同一份：面板连不上服务器时，经宿主走这里
       const state = await ctx.session.call("snapshot");

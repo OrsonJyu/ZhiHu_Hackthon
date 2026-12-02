@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 把「经验选题」插件装到本机的个人插件源，不经过公开目录，也不用审核。
+// 把「知新」插件装到本机的个人插件源，不经过公开目录，也不用审核。
 // 用法：node plugin/install.mjs            安装或更新
 //      node plugin/install.mjs --remove   卸掉
 // 做三件事：
@@ -75,5 +75,5 @@ console.log(`已放好：${target}
 ${installed.length ? `已更新应用里装好的那一份：${installed.length} 处\n` : ""}
 接下来：
 1. 完全退出并重新打开 ChatGPT 桌面应用。
-2. ${installed.length ? "插件已经装过，不用再点安装。" : "打开 Plugins，选上面这个来源，找到「经验选题」，点安装。"}
-3. 新开一个对话，发起一次经验选题。`);
+2. ${installed.length ? "插件已经装过，不用再点安装。" : "打开 Plugins，选上面这个来源，找到「知新」，点安装。"}
+3. 新开一个对话，说一句“用知新看看我最近的经验，能在知乎答什么题”。`);

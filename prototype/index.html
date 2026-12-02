@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>经验选题</title>
+<title>知新</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 :root {
@@ -322,7 +322,7 @@ const QUESTIONS = [
     ] },
 ];
 
-const ASK = "用经验选题看看我最近的经验，能在知乎答什么题";
+const ASK = "用知新看看我最近的经验，能在知乎答什么题";
 const PASTE_PROMPT = `请回看我最近半年和你的对话与记忆，整理我在工作中的一手经验，用于在知乎上回答问题。
 1. 只取我自己说的话和做的决定。你的建议不算，除非我明确采纳或否掉。
 2. 只要“在做的事”，不要“在学的知识”；和我的专业无关的丢掉。
@@ -407,7 +407,7 @@ function questions() {
     const short = m.title.length > 18 ? m.title.slice(0, 18) + "…" : m.title;
     return { id: m.id, note: m.experience, reader: m.reader, date: m.asked ? `${m.asked.slice(0, 4)} 年 ${day(m.asked)}` : "",
       title: m.title, url: m.url, gap: m.gap || m.dots ? Object.assign({ text: m.gap }, m.dots) : null, mine: m.why,
-      related: m.related.map(r => [r.title, r.url]), say: `用经验选题继续写知乎那道“${short}”的题`,
+      related: m.related.map(r => [r.title, r.url]), say: `用知新继续写知乎那道“${short}”的题`,
       angles: d ? d.angles.map(a => ({ h: a.heading, you: a.yours, voice: a.voice, cite: a.cite, ask: a.ask }))
         : S.deep[m.id] ? own.map(([h, you]) => ({ h, you })) : [] };
   });
@@ -497,7 +497,7 @@ function render() {
   clearTimeout(timer);
   const app = S.ready && ["home", "notes", "write"].includes(S.view);
   document.getElementById("head").innerHTML = `
-    <button class="word" data-do="${app ? "home" : ""}">经验选题</button>
+    <button class="word" data-do="${app ? "home" : ""}">知新</button>
     ${app ? `<nav><button class="${S.view !== "notes" ? "on" : ""}" data-do="home">题</button><button class="${S.view === "notes" ? "on" : ""}" data-do="notes">经验</button></nav>` : ""}
     ${S.tool && !P && !["welcome", "connect"].includes(S.view) ? `<span class="grow"></span><button class="ai" data-do="switch" aria-label="换一个 AI"><span>${esc(tool().name)}</span></button>` : ""}`;
   document.getElementById("src").textContent = S.demo ? "示例数据：知乎上的问题、回答和评论是真实内容，作者与经验为虚构" : "知乎上的问题、回答和评论由知乎开放接口实时取得";
@@ -533,7 +533,7 @@ const V = {
     const steps = t ? `
       <ol>
         <li><div>在 ${t.name} 打开 ${t.where}</div></li>
-        <li><div>名称填“经验选题”，地址粘贴${copyBox(connectorUrl())}</div></li>
+        <li><div>名称填“知新”，地址粘贴${copyBox(connectorUrl())}</div></li>
       </ol>
       <details class="alt"><summary class="fold">在 ${t.cli} 里用</summary>${copyBox(t.cmd(connectorUrl()))}<div class="meta">加完后新开一个对话</div></details>` : "";
     if (direct) setup = "";
@@ -587,8 +587,8 @@ const V = {
     if (stalled()) return `
     <section class="say card">
       <div class="to">${esc(tool().name)} 找到了 ${R().candidates} 道候选题，还没发到这里。对它说</div>
-      <blockquote>“把挑好的题发到经验选题网页”</blockquote>
-      <div class="row"><button class="btn" data-do="copy" data-text="把挑好的题发到经验选题网页">复制</button></div>
+      <blockquote>“把挑好的题发到知新网页”</blockquote>
+      <div class="row"><button class="btn" data-do="copy" data-text="把挑好的题发到知新网页">复制</button></div>
     </section>`;
     if (nudge()) return `
     <section class="say card">
@@ -873,7 +873,7 @@ async function siteTools() {
 
   let count = await add({
     name: "get_page_state",
-    description: "读「经验选题」这一页现在的状态：停在哪一步、有几条经验、几道配好的题、选中了哪道题。只读，不发送任何数据。",
+    description: "读「知新」这一页现在的状态：停在哪一步、有几条经验、几道配好的题、选中了哪道题。只读，不发送任何数据。",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     annotations: { readOnlyHint: true },
     execute: async () => ({ step: S.view, experiences: notes().length, experiences_kept: kept().length, questions: S.demo ? 0 : questions().length,

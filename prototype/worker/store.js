@@ -197,7 +197,7 @@ export class SessionStore {
     const [card, matches, pick] = await Promise.all(["card", "matches", "pick"].map(k => this.s.get(k)));
     if (!card) return { error: "还没有经验卡：请用户先说“看看我最近的经验，能在知乎答什么题”。" };
     if (!matches || !matches.length) return { error: "还没有配好的题：先完成 find_zhihu_questions 和 submit_topic_matches。" };
-    if (!pick) return { error: "用户还没有在网页上选题：请他先在「经验选题」网页上点“写这道”。" };
+    if (!pick) return { error: "用户还没有在网页上选题：请他先在「知新」网页上点“写这道”。" };
     const m = matches.find(x => x.id === pick.id);
     if (!m) return { error: "选中的题已经不在列表里，请用户在网页上重新选一道。" };
     const [seen, voices] = await Promise.all(["seen", "voices"].map(k => this.s.get(k)));

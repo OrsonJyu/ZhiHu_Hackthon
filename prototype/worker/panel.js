@@ -1,4 +1,4 @@
-// 插件的对话旁面板：ChatGPT 桌面应用里装了「经验选题」插件后，面板开在对话旁边。
+// 插件的对话旁面板：ChatGPT 桌面应用里装了「知新」插件后，面板开在对话旁边。
 // 面板里放的就是网页本身（prototype/index.html），只在前面塞一小段开场数据：这个安装自己的令牌和服务器地址。
 // 网页看到这段数据就进入面板模式：不用登录和连接，页面上要对 AI 说的话一点就直接发进当前对话。
 // 面板是一段放在 iframe 里的 HTML（MCP Apps 标准），和宿主用 postMessage 上的 JSON-RPC 说话，这部分代码在网页里：
@@ -21,8 +21,8 @@ const empty = { type: "object", properties: {}, additionalProperties: false };
 export const PANEL_TOOLS = [
   {
     name: PANEL_TOOL,
-    title: "经验选题",
-    description: "打开「经验选题」面板。只在用户要求打开面板时调用；找题请用 start_topic_search。",
+    title: "知新",
+    description: "打开「知新」面板。只在用户要求打开面板时调用；找题请用 start_topic_search。",
     inputSchema: empty,
     annotations: { readOnlyHint: true, openWorldHint: false },
     _meta: { ui: { resourceUri: PANEL_URI }, "openai/ui": { entrypoints: [{ type: "thread" }] } },
@@ -43,7 +43,7 @@ export const withPanel = tools => [...tools.map(t => (t.name === PANEL_BOUND ? {
 export const panelResource = origin => ({
   uri: PANEL_URI,
   name: "topic_panel",
-  title: "经验选题",
+  title: "知新",
   mimeType: PANEL_MIME,
   _meta: { ui: { csp: { connectDomains: [origin] }, prefersBorder: false } },
 });
@@ -61,9 +61,9 @@ export function panelFallback(token, origin) {
   const link = `${origin}/#s=${token}`;
   return `<!doctype html>
 <html lang="zh-CN">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>经验选题</title>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>知新</title>
 <style>body { margin: 0; min-height: 100vh; display: grid; place-content: center; font: 15px/1.7 -apple-system, "PingFang SC", system-ui, sans-serif; color-scheme: light dark; } a { color: inherit; }</style>
 </head>
-<body><a href="${link}" target="_blank" rel="noopener">打开经验选题网页 ↗</a></body>
+<body><a href="${link}" target="_blank" rel="noopener">打开知新网页 ↗</a></body>
 </html>`;
 }

@@ -1,14 +1,14 @@
 // 给作者自己的 AI 看的说明和工具定义。提取规则来自 research/topic-principles-and-connector.md 第二节。
 
-export const INSTRUCTIONS = `「经验选题」帮知乎作者从最近的工作经验里找到值得回答的问题。
-用户提到“经验选题”，或想看看最近的经验能在知乎答什么题时，先调用 start_topic_search，按它返回的规则做，不要跳过它自己去找题。
+export const INSTRUCTIONS = `「知新」帮知乎作者从最近的工作经验里找到值得回答的问题。
+用户提到“知新”，或想看看最近的经验能在知乎答什么题时，先调用 start_topic_search，按它返回的规则做，不要跳过它自己去找题。
 用户说要继续写某道知乎题时，调用 get_writing_task。
 整理好就直接用对应的 submit 工具发到网页，不要停下来等用户在对话里确认：经验、配好的题、写作角度都是这样。正因为没有人先看一遍，脱敏要做足。不要替用户写回答正文。
 经验发过去之后，先不要找题：用户要在网页上逐条看，关掉不想用的，再点“用这几件事找题”。调用 wait_for_selection 等他选好，只为他选中的经验找题，不要在对话里问他选哪几条。
 以工具的返回为准，不要凭以前对话的记忆认为已经提交过什么：网页可能已经重置。
-用户是在「经验选题」网页上看结果的：经验、配好的题、写作角度都要用对应的 submit 工具发过去，只写在对话里他在网页上看不到。`;
+用户是在「知新」网页上看结果的：经验、配好的题、写作角度都要用对应的 submit 工具发过去，只写在对话里他在网页上看不到。`;
 
-export const GUIDE = `# 经验选题：整理经验的规则
+export const GUIDE = `# 知新：整理经验的规则
 
 目标：从用户最近和你的对话、记忆里，整理出他在工作中的一手经验，用来在知乎回答真正有人在问的问题。不追求完美的经验：做到一半的、失败过的、还在摸索的都要。
 
@@ -83,14 +83,14 @@ export const TOOLS = [
   {
     name: "start_topic_search",
     title: "开始找题",
-    description: "「经验选题」的入口。用户提到“经验选题”，或想知道自己最近的工作经验能在知乎回答什么问题时，先调用这个工具，再做别的。它返回整理经验的规则和后续步骤，不发送任何数据。",
+    description: "「知新」的入口。用户提到“知新”，或想知道自己最近的工作经验能在知乎回答什么问题时，先调用这个工具，再做别的。它返回整理经验的规则和后续步骤，不发送任何数据。",
     inputSchema: obj({}),
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
   {
     name: "submit_experience_card",
     title: "发送经验卡",
-    description: "把整理好的经验卡发到「经验选题」网页。整理好就调用，不用等用户确认，他在网页上逐条看。内容必须已经脱敏，只含摘要，不含对话原文和代码。重新发送会替换上一张卡。发完之后调用 wait_for_selection，不要直接找题。",
+    description: "把整理好的经验卡发到「知新」网页。整理好就调用，不用等用户确认，他在网页上逐条看。内容必须已经脱敏，只含摘要，不含对话原文和代码。重新发送会替换上一张卡。发完之后调用 wait_for_selection，不要直接找题。",
     inputSchema: obj({
       experiences: {
         type: "array", minItems: 1, maxItems: 12, description: "3 到 8 条经验",
@@ -113,7 +113,7 @@ export const TOOLS = [
   {
     name: "wait_for_selection",
     title: "等用户选经验",
-    description: "发完经验卡后调用：等用户在「经验选题」网页上选好用哪几条经验找题，一次最多等二十秒左右。返回用户选中的经验；还没选好时会告诉你接着等还是停下。用户回来说“继续”时也调用它。不发送任何数据。",
+    description: "发完经验卡后调用：等用户在「知新」网页上选好用哪几条经验找题，一次最多等二十秒左右。返回用户选中的经验；还没选好时会告诉你接着等还是停下。用户回来说“继续”时也调用它。不发送任何数据。",
     inputSchema: obj({}),
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
@@ -137,7 +137,7 @@ export const TOOLS = [
   {
     name: "submit_topic_matches",
     title: "发送配好的题",
-    description: "把挑好的题发到「经验选题」网页，每道题写明对得上用户的哪条经验。按推荐顺序排列。",
+    description: "把挑好的题发到「知新」网页，每道题写明对得上用户的哪条经验。按推荐顺序排列。",
     inputSchema: obj({
       matches: {
         type: "array", minItems: 1, maxItems: 12,
@@ -160,14 +160,14 @@ export const TOOLS = [
   {
     name: "get_writing_task",
     title: "取写作任务",
-    description: "用户在「经验选题」网页上选了一道题、说要继续写时调用。返回选中的题、对得上的经验和出处、读者的原话，以及要回到原来的对话里补哪些细节。",
+    description: "用户在「知新」网页上选了一道题、说要继续写时调用。返回选中的题、对得上的经验和出处、读者的原话，以及要回到原来的对话里补哪些细节。",
     inputSchema: obj({}),
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
   {
     name: "submit_writing_details",
     title: "发送写作角度",
-    description: "把整理好的写作角度发到「经验选题」网页。整理好就调用，不用等用户确认。只发用户自己的细节摘要，必须已经脱敏，不发代码，不写回答正文。",
+    description: "把整理好的写作角度发到「知新」网页。整理好就调用，不用等用户确认。只发用户自己的细节摘要，必须已经脱敏，不发代码，不写回答正文。",
     inputSchema: obj({
       angles: {
         type: "array", minItems: 2, maxItems: 6,

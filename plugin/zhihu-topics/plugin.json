@@ -8,12 +8,12 @@
   "extensions": {
     "com.openai": {
       "interface": {
-        "displayName": "经验选题",
+        "displayName": "知新",
         "shortDescription": "从你最近的工作经验里，找到知乎上正好有人在问的题",
         "category": "Productivity",
         "capabilities": ["Read", "Write"],
         "websiteURL": "https://zhihu.tanghao.space",
-        "defaultPrompt": ["用经验选题看看我最近的经验，能在知乎答什么题"]
+        "defaultPrompt": ["用知新看看我最近的经验，能在知乎答什么题"]
       }
     }
   }
