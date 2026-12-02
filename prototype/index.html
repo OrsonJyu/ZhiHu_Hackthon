@@ -98,6 +98,8 @@ mark { background: linear-gradient(transparent 58%, var(--mark) 58%); color: inh
 .col1 { max-width: 880px; margin-inline: auto; }
 .col1 > .setup { margin-top: 20px; }
 .col1 > .setup + .row { margin-top: 20px; }
+.mid { min-height: calc(100svh - 260px); display: flex; flex-direction: column; justify-content: center; }
+.mid > * { flex: none; }
 .stack > * + * { margin-top: 16px; }
 .start { --half: calc((100vh - 220px) / 2); padding-top: max(0px, calc(var(--half) - 112px)); }
 .hi { margin: 0 0 16px; text-align: center; font-size: 30px; line-height: 1.6; font-weight: 700; letter-spacing: -.01em; }
@@ -641,7 +643,7 @@ const V = {
 
   /* 现在只接了 ChatGPT，另外两个先占位 */
   tools: () => `
-    <section class="col1">
+    <section class="col1 mid">
       <h1 class="h">你平时和哪个 AI 一起工作？</h1>
       <div class="tools">
         ${AIS.map(([k, name]) => k === "chatgpt" ? `<button class="tool card on" aria-pressed="true">${ICON[k]}${name}</button>` : `<button class="tool card" disabled><span class="tag">即将支持</span>${ICON[k]}${name}</button>`).join("")}
@@ -654,7 +656,7 @@ const V = {
     const cur = curNote(), at = cur && cur.id;
     const detail = cur === "connect" ? connectPane() : cur ? ctx(cur) + forNote(cur) : "";
     /* 两个入口只在首页；这里左边只有经验。一条经验都没有时，整页就是连接步骤 */
-    if (!notes().length) return `<section class="col1 stack">${connectPane()}</section>`;
+    if (!notes().length) return `<section class="col1 stack mid">${connectPane()}</section>`;
     const side = `${under(cur === "connect", detail)}<div class="list">${notes().map(n => noteItem(n, at) + under(at === n.id, detail)).join("")}</div>`;
     return panes(side, detail);
   },
