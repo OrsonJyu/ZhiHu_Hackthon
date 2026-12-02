@@ -208,7 +208,7 @@ button.item:hover { border-color: var(--mute); }
 .share b { font-size: 22px; line-height: 1; font-weight: 600; color: var(--ink); }
 .share i { flex: 1 1 100%; height: 4px; margin-top: 8px; border-radius: 2px; background: var(--line); overflow: hidden; }
 .share u { display: block; height: 100%; border-radius: 2px; background: var(--ink); }
-.fit { list-style: none; margin: 0; padding: 0; display: grid; gap: 18px; }
+.fit { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 18px; }
 .fit li { min-width: 0; }
 .fit mark { font-size: 15.5px; line-height: 1.7; font-weight: 500; }
 .fit p { margin: 4px 0 0; font-size: 14.5px; line-height: 1.7; color: var(--ink-2); }
@@ -870,6 +870,7 @@ function qcard(q, bare) {
       ${share}
     </div>
     <div class="mine">
+      ${mine ? `<div class="meta">${["我的经历", noteOf(q.note).when].filter(Boolean).join(" · ")}</div>` : ""}
       ${mine}
       <div class="row"><button class="btn" data-do="pick" data-id="${q.id}">${started(q) ? "接着写" : "写这道"}</button><button class="quiet" data-do="gone" data-id="${q.id}">${q.own ? "不相关" : "不是我的经历"}</button></div>
     </div>
