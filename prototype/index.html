@@ -47,6 +47,14 @@ main { flex: 1; padding-block: 36px 96px; }
 main.center { display: grid; align-content: center; padding-block: 24px 120px; }
 .in { animation: in .35s ease both; }
 @keyframes in { from { opacity: 0; transform: translateY(6px); } }
+.bar { view-transition-name: bar; }
+header { view-transition-name: head; }
+footer { view-transition-name: foot; }
+::view-transition-group(bar) { animation-duration: .36s; animation-timing-function: cubic-bezier(.3, .7, .2, 1); }
+::view-transition-old(root) { animation: .16s ease-in both vt-out; }
+::view-transition-new(root) { animation: .3s .08s cubic-bezier(.3, .7, .2, 1) both vt-in; }
+@keyframes vt-out { to { opacity: 0; } }
+@keyframes vt-in { from { opacity: 0; transform: translateY(10px); } }
 @keyframes pulse { 50% { opacity: .25; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
@@ -400,7 +408,12 @@ function boot() {
 let S = boot();
 let timer = null, shown = false;
 function save() { try { localStorage.setItem(slot(), JSON.stringify(S)); } catch (e) {} }
-function set(patch, keepScroll) { Object.assign(S, patch); save(); render(); if (!keepScroll) window.scrollTo(0, 0); }
+/* 换页：那一行返回和五步滑到新位置，内容淡出淡入，不硬跳 */
+function set(patch, keepScroll) {
+  Object.assign(S, patch); save();
+  const go = quiet => { render(quiet); if (!keepScroll) window.scrollTo(0, 0); };
+  if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(() => go(true)); else go();
+}
 /* 同一页里换了选中的那一项：右边平滑换过去，不整页重新淡入 */
 function morph() {
   save();
