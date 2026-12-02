@@ -40,6 +40,17 @@ header .wrap { display: flex; align-items: center; gap: 28px; height: 60px; }
 .ai { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--ink-2); background: none; border: 0; padding: 4px 0; }
 .ai:hover { color: var(--ink); }
 .ai { position: relative; }
+.menu { position: relative; display: inline-flex; flex: none; }
+.pop { position: absolute; top: calc(100% + 12px); right: 0; z-index: 9; width: min(360px, calc(100vw - 40px)); padding: 8px 20px; box-shadow: 0 12px 32px rgba(0, 0, 0, .1); }
+.prow { display: flex; align-items: center; gap: 12px; padding: 14px 0; }
+.prow + .prow { border-top: 1px solid var(--line); }
+.prow > div { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.prow b { font-size: 14.5px; font-weight: 600; }
+.prow.col { flex-direction: column; align-items: stretch; gap: 8px; }
+.prow .copy code { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.prow .dot { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--mute); flex: none; }
+.prow .dot.on { border-color: var(--live); background: var(--live); }
+.btn.sm { height: 32px; padding: 0 14px; font-size: 13px; flex: none; }
 .ai svg { width: 16px; height: 16px; }
 .ai.on::after { content: ""; position: absolute; left: 11px; top: 2px; width: 7px; height: 7px; border-radius: 50%; background: var(--live); box-shadow: 0 0 0 2px var(--paper); }
 
@@ -273,7 +284,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
 
 <header><div class="wrap" id="head"></div></header>
 <main id="main"></main>
-<footer><div class="wrap"><span id="src"></span><button class="quiet" style="font-size:12px" data-do="reset">重置</button></div></footer>
+<footer><div class="wrap"><span id="src"></span></div></footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -401,6 +412,17 @@ function boot() {
 let S = boot();
 let timer = null, shown = false;
 function save() { try { localStorage.setItem(slot(), JSON.stringify(S)); } catch (e) {} }
+/* 右上角“设置”点开的小面板：连没连上、连接器地址、示例数据、重置 */
+let menu = false;
+function settings() {
+  const on = linked();
+  return `<div class="pop card" role="dialog" aria-label="设置">
+    <div class="prow"><span class="dot ${on ? "on" : ""}"></span><div><b>ChatGPT · Codex</b><span class="meta">${S.demo ? "示例数据" : on ? "已连上" : "还没连上"}</span></div><button class="btn line sm" data-do="go" data-id="tools">${on ? "查看" : "去连接"}</button></div>
+    <div class="prow col"><span class="meta">连接器地址</span>${copyBox(connectorUrl())}</div>
+    <div class="prow"><div><b>示例数据</b></div><button class="btn line sm" data-do="${S.demo ? "reset" : "demo"}">${S.demo ? "退出示例" : "看示例"}</button></div>
+    <div class="prow"><div><b>清空经验和题</b></div><button class="btn line sm" data-do="reset">重置</button></div>
+  </div>`;
+}
 /* 换页直接切换，不做动画 */
 function set(patch, keepScroll) { Object.assign(S, patch); save(); render(true); if (!keepScroll) window.scrollTo(0, 0); }
 /* 同一页里换了选中的那一项：右边平滑换过去，不整页重新淡入 */
@@ -577,7 +599,7 @@ function render(quiet) {
   const app = S.view !== "welcome";
   document.getElementById("head").innerHTML = `
     <button class="word" data-do="${app ? "go" : ""}" data-id="start">知新</button>
-    ${app ? `<span class="grow"></span><button class="ai ${linked() ? "on" : ""}" data-do="go" data-id="tools" title="${linked() ? "ChatGPT 已连上" : "ChatGPT 还没连上"}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>设置</button>` : ""}`;
+    ${app ? `<span class="grow"></span><span class="menu"><button class="ai ${linked() ? "on" : ""}" data-do="menu" aria-haspopup="dialog" aria-expanded="${menu}" title="${linked() ? "ChatGPT 已连上" : "ChatGPT 还没连上"}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>设置</button>${menu ? settings() : ""}</span>` : ""}`;
   document.getElementById("src").textContent = S.demo ? "示例数据：知乎上的问题、回答和评论是真实内容，作者与经验为虚构" : "知乎上的问题、回答和评论由知乎开放接口实时取得";
   const main = document.getElementById("main");
   main.className = S.view === "welcome" ? "center" : "";
@@ -923,9 +945,12 @@ if (P) document.addEventListener("click", ev => {
 
 document.addEventListener("click", ev => {
   const el = ev.target.closest("[data-do]");
+  /* 设置面板开着：点面板外面收起；点面板里除“复制”以外的按钮，做完也收起 */
+  if (menu && !(el && el.dataset.do === "menu") && !(ev.target.closest(".pop") && (!el || el.dataset.do === "copy"))) { menu = false; if (!el || !el.dataset.do) { render(true); return; } }
   if (!el || !el.dataset.do) return;
   const id = el.dataset.id;
   switch (el.dataset.do) {
+    case "menu": menu = !menu; render(true); break;
     /* 重置只清数据，配对令牌留着：连接器地址已经加在作者的 ChatGPT 里，换掉它两边就对不上了 */
     case "reset": { send("reset"); const { token } = S; S = Object.assign(fresh(), { token }); O = { list: [], found: {} }; jotText = ""; saveOwn(); save(); render(); window.scrollTo(0, 0); break; }
     case "login": set({ view: "start" }); poll(); break;
