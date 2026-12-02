@@ -92,6 +92,8 @@ mark { background: linear-gradient(transparent 58%, var(--mark) 58%); color: inh
 .tool .linked { position: absolute; top: 10px; right: 12px; display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 400; color: var(--mute); }
 .tool .linked::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--live); }
 .tools ~ .next { margin-top: 20px; justify-content: flex-end; }
+.addr { margin-top: 6px; }
+.addr .setup { margin-top: 14px; }
 .setup { margin-top: 20px; padding: 24px; }
 .setup ol { list-style: none; margin: 0; padding: 0; counter-reset: n; display: grid; gap: 18px; }
 .setup li { counter-increment: n; display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: start; }
@@ -512,17 +514,19 @@ const V = {
 
   connect: () => {
     /* 认得出已经连着的 AI：在 ChatGPT 桌面应用里打开，ChatGPT 不用加连接器；别的 AI 看连接器有没有连上来过 */
+    /* 在应用里也留着连接器地址（收在折叠里）：网页自带工具只在这一页开着时有效，Work 对话和别的 AI 要靠连接器 */
     const live = k => (k === "chatgpt" && inApp()) || (k === S.tool && !!R().connected);
     const t = TOOLS[S.tool], on = live(S.tool);
     let setup = "";
     const direct = S.tool === "chatgpt" && inApp();
-    if (direct) setup = "";
-    else if (t) setup = `
+    const steps = t ? `
       <ol>
         <li><div>在 ${t.name} 打开 ${t.where}</div></li>
         <li><div>名称填“经验选题”，地址粘贴${copyBox(connectorUrl())}</div></li>
       </ol>
-      <details class="alt"><summary class="fold">在 ${t.cli} 里用</summary>${copyBox(t.cmd(connectorUrl()))}<div class="meta">加完后新开一个对话</div></details>
+      <details class="alt"><summary class="fold">在 ${t.cli} 里用</summary>${copyBox(t.cmd(connectorUrl()))}<div class="meta">加完后新开一个对话</div></details>` : "";
+    if (direct) setup = "";
+    else if (t) setup = `${steps}
       <div class="wait ${on ? "ok" : "live"}"><span>${on ? "已连上" : `等 ${t.name} 连上`}</span><span class="grow"></span><button class="btn" data-do="connected">下一步</button></div>`;
     else if (S.tool === "other") setup = `
       <ol>
@@ -536,7 +540,8 @@ const V = {
       ${Object.entries(TOOLS).map(([k, v]) => `<button class="tool card ${S.tool === k ? "on" : ""}" data-do="tool" data-id="${k}">${live(k) ? `<span class="linked">已连接</span>` : ""}${ICON[k]}${v.name}</button>`).join("")}
     </div>
     ${S.tool === "other" ? "" : `<p style="margin-top:14px"><button class="quiet" data-do="tool" data-id="other">用的是别的 AI</button></p>`}
-    ${direct ? `<div class="row next"><button class="btn" data-do="connected">下一步</button></div>` : setup ? `<div class="setup card in">${setup}</div>` : ""}`;
+    ${direct ? `<div class="row next"><button class="btn" data-do="connected">下一步</button></div>
+    <details class="addr"><summary class="fold">连接器地址</summary><div class="setup card">${steps}</div></details>` : setup ? `<div class="setup card in">${setup}</div>` : ""}`;
   },
 
   ask: () => say(ASK, "notesin"),
