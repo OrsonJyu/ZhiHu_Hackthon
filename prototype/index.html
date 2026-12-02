@@ -677,7 +677,7 @@ const V = {
     const cur = curNote(), at = cur && cur.id;
     const detail = cur === "connect" ? connectPane() : cur ? ctx(cur) + forNote(cur) : "";
     /* 两个入口只在首页；这里左边只有经验。一条经验都没有时，整页就是连接步骤 */
-    if (!notes().length) return `<section class="col1 mid">${bar(true)}<div class="stack">${connectPane()}</div></section>`;
+    if (!notes().length || cur === "connect") return `<section class="col1 mid">${bar(true)}<div class="stack">${connectPane()}</div></section>`;
     const side = `${under(cur === "connect", detail)}<div class="list">${notes().map(n => noteItem(n, at) + under(at === n.id, detail)).join("")}</div>`;
     return panes(side, detail);
   },
