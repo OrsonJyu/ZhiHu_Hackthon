@@ -9,7 +9,7 @@
 :root {
   --paper: #faf9f6; --surface: #ffffff; --ink: #1a1917; --ink-2: #55524c; --mute: #7f7b73;
   --line: #e6e3dc; --wash: #f4f2ec; --mark: #ffe56b; --btn: #1a1917; --on-btn: #faf9f6; --live: #3fa66b;
-  --w: 1180px; --gap: 48px;
+  --w: 1040px; --gap: 40px;
   --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
@@ -91,11 +91,10 @@ mark { background: linear-gradient(transparent 58%, var(--mark) 58%); color: inh
 .under { display: grid; gap: 16px; margin: 4px 0 12px 8px; padding-left: 16px; border-left: 1.5px solid var(--ink); min-width: 0; }
 
 /* 首页和选 AI：单列。首页两个入口居中，往上划是知乎热榜，入口停在顶上 */
-.col1 { max-width: 880px; margin-inline: auto; }
+.col1 { max-width: none; }
 .col1 > .setup { margin-top: 24px; }
 .col1 > .setup + .row { margin-top: 40px; }
 .bar { position: sticky; top: calc(60px + env(safe-area-inset-top, 0px)); z-index: 3; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; padding: 10px 0 14px; margin: 32px 0 20px; background: var(--paper); }
-.bar.col1 { margin-inline: auto; }
 .bar > .btn { justify-self: start; height: 36px; padding: 0 18px; }
 .word, .ai { white-space: nowrap; flex: none; }
 .stages { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0; font-size: 13.5px; min-width: 0; }
