@@ -36,11 +36,6 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 header { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: color-mix(in srgb, var(--paper) 88%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
 header .wrap { display: flex; align-items: center; gap: 28px; height: 60px; }
 .word { font-size: 16px; font-weight: 600; line-height: 1; letter-spacing: .02em; background: none; border: 0; padding: 0; }
-nav { display: flex; gap: 22px; }
-nav button { background: none; border: 0; padding: 4px 0; color: var(--mute); font-size: 14px; border-bottom: 1.5px solid transparent; }
-nav button.on { color: var(--ink); font-weight: 500; border-bottom-color: var(--ink); }
-nav button:disabled { opacity: .45; cursor: default; }
-nav button i { font-style: normal; font-size: 12px; font-weight: 400; color: var(--mute); margin-left: 5px; }
 .grow { flex: 1; }
 .ai { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--ink-2); background: none; border: 0; padding: 4px 0; }
 .ai:hover { color: var(--ink); }
@@ -98,7 +93,8 @@ mark { background: linear-gradient(transparent 58%, var(--mark) 58%); color: inh
 .col1 { max-width: 880px; margin-inline: auto; }
 .col1 > .setup { margin-top: 20px; }
 .col1 > .setup + .row { margin-top: 20px; }
-.stages { display: flex; align-items: center; justify-content: center; gap: 6px; margin: -12px 0 24px; font-size: 13.5px; }
+.stages { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0; font-size: 13.5px; min-width: 0; }
+.stages em { font-style: normal; font-size: 12px; color: var(--mute); margin-left: -3px; }
 .stages button { display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; padding: 6px 4px; color: var(--mute); white-space: nowrap; }
 .stages button + button::before { content: ""; width: 28px; height: 1px; margin-right: 6px; background: var(--line); }
 .stages i { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--line); font-style: normal; font-size: 11.5px; font-weight: 600; line-height: 1; }
@@ -109,8 +105,8 @@ mark { background: linear-gradient(transparent 58%, var(--mark) 58%); color: inh
 .stages .done i::after { content: "✓"; font-size: 11.5px; }
 .stages button:disabled { opacity: .55; cursor: default; }
 .stages button:not(:disabled):not(.on):hover { color: var(--ink); }
-@media (max-width: 860px) { .stages { gap: 2px; font-size: 12.5px; overflow-x: auto; } .stages button + button::before { width: 10px; margin-right: 2px; } }
-.mid { min-height: calc(100svh - 330px); display: flex; flex-direction: column; justify-content: center; }
+@media (max-width: 860px) { .stages { gap: 0; font-size: 12.5px; } .stages button { gap: 5px; padding: 6px 2px; } .stages button + button::before { width: 8px; margin-right: 2px; } .stages button:not(.on) span, .stages button:not(.on) em { display: none; } }
+.mid { min-height: calc(100svh - 260px); display: flex; flex-direction: column; justify-content: center; }
 .mid > * { flex: none; }
 .stack > * + * { margin-top: 16px; }
 .start { --half: calc((100vh - 220px) / 2); padding-top: max(0px, calc(var(--half) - 112px)); }
@@ -570,11 +566,10 @@ function send(action, body) { return fetch(`${API}/api/s/${S.token}/${action}`, 
 function render(quiet) {
   clearTimeout(timer);
   const box = document.querySelector(".jot textarea"), typing = !!box && document.activeElement === box, caret = typing ? box.selectionStart : 0;
-  const app = S.view !== "welcome", tab = (v, label, n, off) => `<button class="${S.view === v ? "on" : ""}" data-do="go" data-id="${v}" ${off ? "disabled" : ""}>${label}${n ? `<i>${n}</i>` : ""}</button>`;
+  const app = S.view !== "welcome";
   document.getElementById("head").innerHTML = `
     <button class="word" data-do="${app ? "go" : ""}" data-id="start">知新</button>
-    ${app ? `<nav>${tab("notes", "经验", notes().length)}${tab("home", "题", ranked().length)}${tab("write", "写", 0, !qOf(S.pick))}</nav>
-    <span class="grow"></span><button class="ai ${linked() ? "on" : ""}" data-do="go" data-id="tools">ChatGPT</button>` : ""}`;
+    ${app ? `<span class="grow"></span>${stages()}<span class="grow"></span><button class="ai ${linked() ? "on" : ""}" data-do="go" data-id="tools">ChatGPT</button>` : ""}`;
   document.getElementById("src").textContent = S.demo ? "示例数据：知乎上的问题、回答和评论是真实内容，作者与经验为虚构" : "知乎上的问题、回答和评论由知乎开放接口实时取得";
   const main = document.getElementById("main");
   main.className = S.view === "welcome" ? "center" : "";
@@ -613,11 +608,13 @@ async function loadHot() {
   try { const r = await fetch(`${API}/api/hot`); if (r.ok) { const d = await r.json(); if (Array.isArray(d.questions)) HOT = d.questions; } } catch (e) {}
   if (HOT && S.view === "start") render(true);
 }
-/* 从选 AI 到选题的四步。做完的打勾，还到不了的点不了 */
-const STAGES = ["选 AI", "对 AI 说", "拿到经验", "选题"];
-function stages(cur) {
-  const has = notes().length > 0, can = [true, true, has, has && ranked().length > 0];
-  return `<nav class="stages" aria-label="进度">${STAGES.map((t, i) => `<button data-do="stage" data-id="${i + 1}" class="${i + 1 === cur ? "on" : i + 1 < cur || (i === 2 && has) ? "done" : ""}" ${i + 1 === cur ? `aria-current="step"` : ""} ${can[i] ? "" : "disabled"}><i>${i + 1}</i>${t}</button>`).join("")}</nav>`;
+/* 顶栏中间的五步，代替原来的“经验、题、写”。当前一步是黑的，走过的打勾，还到不了的点不了 */
+function stages() {
+  const has = notes().length > 0, say = S.view === "notes" && (!has || S.sel === "connect");
+  const cur = S.view === "tools" ? 1 : say ? 2 : S.view === "notes" ? 3 : S.view === "home" ? 4 : S.view === "write" ? 5 : 0;
+  const far = cur || (qOf(S.pick) ? 5 : has ? 3 : linked() ? 2 : 0);
+  const list = [["选 AI", true], ["对 AI 说", true], ["经验", has, notes().length], ["题", has && ranked().length > 0, ranked().length], ["写", !!qOf(S.pick)]];
+  return `<nav class="stages" aria-label="进度">${list.map(([t, can, n], i) => `<button data-do="stage" data-id="${i + 1}" class="${i + 1 === cur ? "on" : i + 1 < far || (i < 2 && has && aiNotes().length) ? "done" : ""}" ${i + 1 === cur ? `aria-current="step"` : ""} ${can ? "" : "disabled"}><i>${i + 1}</i><span>${t}</span>${n ? `<em>${n}</em>` : ""}</button>`).join("")}</nav>`;
 }
 const AIS = [["chatgpt", "ChatGPT"], ["deepseek", "DeepSeek"], ["workbuddy", "WorkBuddy"]];
 
@@ -658,7 +655,6 @@ const V = {
 
   /* 现在只接了 ChatGPT，另外两个先占位 */
   tools: () => `
-    ${stages(1)}
     <section class="col1 mid">
       <h1 class="h">你平时和哪个 AI 一起工作？</h1>
       <div class="tools">
@@ -672,9 +668,9 @@ const V = {
     const cur = curNote(), at = cur && cur.id;
     const detail = cur === "connect" ? connectPane() : cur ? ctx(cur) + forNote(cur) : "";
     /* 两个入口只在首页；这里左边只有经验。一条经验都没有时，整页就是连接步骤 */
-    if (!notes().length) return `${stages(S.waiting || sorting("notesin") ? 3 : 2)}<section class="col1 stack mid">${connectPane()}</section>`;
+    if (!notes().length) return `<section class="col1 stack mid">${connectPane()}</section>`;
     const side = `${under(cur === "connect", detail)}<div class="list">${notes().map(n => noteItem(n, at) + under(at === n.id, detail)).join("")}</div>`;
-    return stages(cur === "connect" ? 2 : 3) + panes(side, detail);
+    return panes(side, detail);
   },
 
   home: () => {
@@ -683,7 +679,7 @@ const V = {
       : hint(notes().length ? "暂时没有对得上的题" : "还没有题", false, notes().length ? "" : `<button class="btn line" data-do="go" data-id="notes">先补充经验</button>`));
     const cur = curQ(list), n = cur && notes().find(x => x.id === cur.note);
     const detail = cur ? qcard(cur) + (n ? ctx(n, true) : "") : "";
-    return stages(4) + panes(list.map(q => `
+    return panes(list.map(q => `
       <button class="item tall ${cur && cur.id === q.id ? "on" : ""}" aria-pressed="${!!cur && cur.id === q.id}" data-do="qselect" data-id="${q.id}">
         <span class="t">${esc(q.title)}</span><span class="n">${[q.reader ? READER[q.reader] + "在问" : "", q.date].filter(Boolean).join(" · ")}</span>
       </button>${under(!!cur && cur.id === q.id, detail)}`).join(""), detail);
@@ -928,7 +924,7 @@ document.addEventListener("click", ev => {
     case "go": if (S.view === id) break; set({ view: id }); break;
     /* 顶栏的 ChatGPT 和经验页第一行：右边换成“对 ChatGPT 说” */
     case "connect": S.sel = "connect"; if (S.view === "notes") morph(); else set({ view: "notes" }); poll(); break;
-    case "stage": if (id === "1") set({ view: "tools" }); else if (id === "2") set({ view: "notes", sel: "connect" }); else if (id === "3") set({ view: "notes", sel: null }); else set({ view: "home" }); break;
+    case "stage": if (id === "1") set({ view: "tools" }); else if (id === "2") set({ view: "notes", sel: "connect" }); else if (id === "3") set({ view: "notes", sel: null }); else set({ view: id === "4" ? "home" : "write" }); break;
     case "demo": S.demo = true; S.sel = null; arrive("notesin"); break;
     case "copy": copy(el.dataset.text); if (el.dataset.then) awaitAI(el.dataset.then); break;
     case "tell": tell(el.dataset.text, el.dataset.then); break;
