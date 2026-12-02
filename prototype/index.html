@@ -208,15 +208,11 @@ button.item:hover { border-color: var(--mute); }
 .share b { font-size: 22px; line-height: 1; font-weight: 600; color: var(--ink); }
 .share i { flex: 1 1 100%; height: 4px; margin-top: 8px; border-radius: 2px; background: var(--line); overflow: hidden; }
 .share u { display: block; height: 100%; border-radius: 2px; background: var(--ink); }
-.mine .lead { margin: 0; font-size: 16px; line-height: 1.7; font-weight: 500; }
-.fit { margin-top: 18px; font-size: 14.5px; line-height: 1.65; }
-.fit > div { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); gap: 4px 24px; padding: 11px 0; border-top: 1px solid var(--line); }
-.fit > div > span:first-child { color: var(--ink-2); }
-.fit .hd { padding: 0 0 8px; border-top: 0; font-size: 13px; color: var(--mute); }
-.fit .hd > span:first-child { color: var(--mute); }
-.fit .todo > span:last-child { color: var(--mute); }
-@media (max-width: 860px) { .fit > div { grid-template-columns: 1fr; } .fit .hd { display: none; } .fit > div > span:first-child { font-size: 13px; color: var(--mute); } }
-.after { margin: 14px 4px 0; }
+.fit { list-style: none; margin: 0; padding: 0; display: grid; gap: 18px; }
+.fit li { min-width: 0; }
+.fit mark { font-size: 15.5px; line-height: 1.7; font-weight: 500; }
+.fit p { margin: 4px 0 0; font-size: 14.5px; line-height: 1.7; color: var(--ink-2); }
+.mine .todo { margin: 18px 0 0; font-size: 13.5px; color: var(--mute); }
 .mine .row { margin-top: 22px; }
 @media (max-width: 860px) { .q.duo .ask { padding: 20px 22px 18px; } .q.duo .mine { padding: 18px 22px 20px; } .q.duo .more { padding: 12px 22px 16px; } }
 .ctx .more { margin-top: 14px; padding-top: 12px; } .ctx .more .kv { border-top: 0; padding-top: 0; margin-top: 10px; }
@@ -371,9 +367,9 @@ const QUESTIONS = [
     related: [["AI写代码，你还在自己review吗，如何保证正确性？", "https://www.zhihu.com/question/2075991494582875755"]],
     s: { gap: 3, demand: 3, fresh: 3, ground: 3 }, say: "继续写知乎那道“代码审查变慢”的题",
     angles: [
-      { h: "为什么我们组的审查会变慢", you: "6 人小组，提交量翻倍，单个 PR 从两百行涨到五六百行，排队一周。", voice: "这两天有多少是在读代码，有多少是在等人。", cite: "这道题下的一条回答" },
-      { h: "我们改了什么", you: "人只审测试和接口改动；“禁止跨层调用”写成 lint 规则。", voice: "把「禁止跨层调用」写成 lint rule 比写在 AGENTS.md 里管用得多——agent 会绕过文档，但绕不过报错。", cite: "相近内容下的评论" },
-      { h: "为什么没全交给 AI 审", you: "出了事说不清是谁批的。", voice: "会批 diff 不代表你会审，人还得盯住该不该合、出事谁背锅。", cite: "相近内容下的评论" },
+      { h: "为什么我们组的审查会变慢", hl: "慢在排队，不在读代码", you: "6 人小组，提交量翻倍，单个 PR 从两百行涨到五六百行，排队一周。", voice: "这两天有多少是在读代码，有多少是在等人。", cite: "这道题下的一条回答" },
+      { h: "我们改了什么", hl: "排队从一周降到两天", you: "人只审测试和接口改动；“禁止跨层调用”写成 lint 规则。", voice: "把「禁止跨层调用」写成 lint rule 比写在 AGENTS.md 里管用得多——agent 会绕过文档，但绕不过报错。", cite: "相近内容下的评论" },
+      { h: "为什么没全交给 AI 审", hl: "没有全交给 AI 审", you: "出了事说不清是谁批的。", voice: "会批 diff 不代表你会审，人还得盯住该不该合、出事谁背锅。", cite: "相近内容下的评论" },
       { h: "还没解决的", ask: "现在还卡在哪？比如跨团队的改动怎么审。" },
     ] },
   { id: "review2", about: "AI 写得太快，人审不过来。提问的人在犹豫：还要不要坚持每个改动都审。", note: "e1", reader: "peer", date: "",
@@ -382,9 +378,9 @@ const QUESTIONS = [
     gap: null, mine: "你没有放弃审查，改成人只审测试和接口。",
     related: [], s: { gap: 2, demand: 3, fresh: 3, ground: 2 }, say: "继续写知乎那道“要不要放弃 Review”的题",
     angles: [
-      { h: "审不过来时，先砍了什么", you: "逐行审。11 月起人只审测试和接口改动。" },
-      { h: "为什么没有放弃审查", you: "全交给 AI 审，出了事说不清是谁批的。" },
-      { h: "哪些规则可以交给机器", you: "“禁止跨层调用”写成 lint 规则。" },
+      { h: "审不过来时，先砍了什么", hl: "先砍掉逐行审", you: "逐行审。11 月起人只审测试和接口改动。" },
+      { h: "为什么没有放弃审查", hl: "没有放弃审查", you: "全交给 AI 审，出了事说不清是谁批的。" },
+      { h: "哪些规则可以交给机器", hl: "能写成规则的交给机器", you: "“禁止跨层调用”写成 lint 规则。" },
       { h: "提交量再涨怎么办", ask: "提交量再翻一倍，现在的办法还撑得住吗？" },
     ] },
   { id: "select", about: "有了新技术，很多人做选型反而更保守。提问的人想知道这背后是什么考虑。", note: "e2", reader: "peer", date: "2026 年 1 月",
@@ -394,8 +390,8 @@ const QUESTIONS = [
     mine: "你选型时多看了一条：AI 对它熟不熟。",
     related: [], s: { gap: 3, demand: 2, fresh: 2, ground: 2 }, say: "继续写知乎那道“保守技术选型”的题",
     angles: [
-      { h: "以前怎么选，这次多看了哪一条", you: "以前看性能和社区，这次多看了“AI 对它熟不熟”。", voice: "当年选成熟技术是为了可控稳定。现在选成熟技术是为了AI在这个语言上的表现~。", cite: "这道题下的一条回答" },
-      { h: "为什么没用 AI 推荐的新框架", you: "AI 生成的代码常混进旧版本写法，排查比写还慢。", voice: "很多看似保守的策略是验证以后的最优解，新技术需要试点验证以后再推广", cite: "这道题下的评论" },
+      { h: "以前怎么选，这次多看了哪一条", hl: "选型多看一条：AI 对它熟不熟", you: "以前看性能和社区，这次多看了“AI 对它熟不熟”。", voice: "当年选成熟技术是为了可控稳定。现在选成熟技术是为了AI在这个语言上的表现~。", cite: "这道题下的一条回答" },
+      { h: "为什么没用 AI 推荐的新框架", hl: "没用 AI 推荐的新框架", you: "AI 生成的代码常混进旧版本写法，排查比写还慢。", voice: "很多看似保守的策略是验证以后的最优解，新技术需要试点验证以后再推广", cite: "这道题下的评论" },
       { h: "上线两周，现在能说的", ask: "你打算看哪些指标，来判断选对了没有？" },
     ] },
   { id: "newbie", about: "新人从第一天起就让 AI 写代码，少了自己动手练的过程。提问的人担心这样长不出判断力，想知道该怎么成长。", note: "e4", reader: "newbie", date: "2026 年 10 月",
@@ -406,8 +402,8 @@ const QUESTIONS = [
     related: [["AI正在拿走初级程序员的“练级场”，新人还怎么熬成高手？", "https://www.zhihu.com/question/2032939979454859157"]],
     s: { gap: 3, demand: 2, fresh: 3, ground: 1 }, say: "继续写知乎那道“新人怎么成长”的题",
     angles: [
-      { h: "组里新人现在是怎么写代码的", you: "两个应届生，代码基本都让 AI 写，出了问题说不清原因。", voice: "老手才能问出合适的问题，新手都不知道该问什么问题。", cite: "这道题下的评论" },
-      { h: "我正在试的办法", you: "提交前先口头讲一遍思路，讲不清就先不提。", voice: "新人需要的“练级场”，应当包含亲自判断、尝试、纠错和复盘的机会。", cite: "相近问题下的一条回答" },
+      { h: "组里新人现在是怎么写代码的", hl: "新人说不清自己的代码为什么出问题", you: "两个应届生，代码基本都让 AI 写，出了问题说不清原因。", voice: "老手才能问出合适的问题，新手都不知道该问什么问题。", cite: "这道题下的评论" },
+      { h: "我正在试的办法", hl: "提交前先口头讲一遍思路", you: "提交前先口头讲一遍思路，讲不清就先不提。", voice: "新人需要的“练级场”，应当包含亲自判断、尝试、纠错和复盘的机会。", cite: "相近问题下的一条回答" },
       { h: "还没想明白的", ask: "试了之后，哪里还不对劲？", voice: "等5年就知道如何培养新人了", cite: "这道题下的评论" },
     ] },
   { id: "refactor", about: "让 AI 改代码，常常改出新 bug，测试也跟着出问题。提问的人想要能照着做的办法。", note: "e3", reader: "peer", date: "2026 年 1 月",
@@ -416,8 +412,8 @@ const QUESTIONS = [
     gap: null, mine: "你第一次重构回滚了，第二次先补测试、一次只改一个文件。",
     related: [], s: { gap: 2, demand: 2, fresh: 2, ground: 3 }, say: "继续写知乎那道“AI 改出新 bug”的题",
     angles: [
-      { h: "第一次为什么回滚", you: "让 AI 一次改了整个订单模块，测试没覆盖到的分支出了问题。" },
-      { h: "第二次怎么改的", you: "先补测试，再一次只让 AI 改一个文件，每改一次跑一遍测试。", voice: "你们是使用的 BDD 吗？", cite: "相近文章下的评论" },
+      { h: "第一次为什么回滚", hl: "一次让 AI 改整个模块，回滚了", you: "让 AI 一次改了整个订单模块，测试没覆盖到的分支出了问题。" },
+      { h: "第二次怎么改的", hl: "先补测试，一次只改一个文件", you: "先补测试，再一次只让 AI 改一个文件，每改一次跑一遍测试。", voice: "你们是使用的 BDD 吗？", cite: "相近文章下的评论" },
       { h: "多花的三天值不值", ask: "多花三天，换来了什么？" },
     ] },
 ];
@@ -552,7 +548,7 @@ function questions() {
     return { id: m.id, note: m.experience, reader: m.reader, date: asked(m.asked),
       title: m.title, url: m.url, about: m.about || "", gap: m.gap || m.dots ? Object.assign({ text: m.gap }, m.dots) : null, mine: m.why,
       related: m.related.map(r => [r.title, r.url]), say: `用知新继续写知乎那道“${short}”的题`,
-      angles: d ? d.angles.map(a => ({ h: a.heading, you: a.yours, voice: a.voice, cite: a.cite, ask: a.ask }))
+      angles: d ? d.angles.map(a => ({ h: a.heading, you: a.yours, voice: a.voice, cite: a.cite, ask: a.ask, hl: a.highlight }))
         : S.deep[m.id] ? ownAngles(e) : [] };
   }).concat(ownQuestions());
 }
@@ -860,10 +856,11 @@ function qcard(q, bare) {
     return `<article class="q card">${head}${why || gap ? `<dl class="kv">${why}${gap}</dl>` : ""}</article>`;
   }
   /* 上半张是题：几句话说清它在问什么，再一行现有回答里有多少讲了自己的做法。
-     下半张是我：先一句话说我凭什么能答，再一张两列的对照，左边是读者想知道的，右边是我有的经历；还没有经历的那行留空位 */
-  const parts = q.own ? [] : q.angles.filter(a => a.h);
-  const lead = q.mine && !q.own ? `<p class="lead"><mark>${esc(q.mine)}</mark></p>` : "";
-  const mine = lead + (parts.length ? `<div class="fit"><div class="hd"><span>读者想知道</span><span>你的经历</span></div>${parts.map(a => `<div class="${a.you ? "" : "todo"}"><span>${esc(a.h)}</span><span>${a.you ? esc(a.you) : "还没聊到，写的时候可以补"}</span></div>`).join("")}</div>` : "");
+     下半张是我：几组“一句划线的要点 + 一两句细节”，一组是我能答上的一处；还没有经历的那几处并成最后一行灰字 */
+  const parts = q.own ? [] : q.angles.filter(a => a.h), hit = parts.filter(a => a.you), rest = parts.filter(a => !a.you);
+  const mine = hit.length
+    ? `<ul class="fit">${hit.map(a => `<li><mark>${esc(a.hl || a.h)}</mark><p>${esc(a.you)}</p></li>`).join("")}</ul>${rest.length ? `<p class="todo">还可以补：${rest.map(a => esc(a.h)).join("、")}</p>` : ""}`
+    : q.mine && !q.own ? `<ul class="fit"><li><mark>${esc(q.mine)}</mark></li></ul>` : "";
   const g = q.gap, share = g && g.n ? `<div class="share"><b>${g.k}</b><span>/ ${g.n} 个回答讲了自己的做法</span><i><u style="width:${Math.max(g.k / g.n * 100, g.k ? 3 : 0)}%"></u></i></div>` : g && g.text ? `<div class="share"><span>${esc(g.text)}</span></div>` : "";
   return `
   <article class="q card duo">
