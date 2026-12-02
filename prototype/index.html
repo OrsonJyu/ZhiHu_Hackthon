@@ -183,8 +183,9 @@ button.item:hover { border-color: var(--mute); }
 .setup ol { list-style: none; margin: 0; padding: 0; counter-reset: n; display: grid; gap: 18px; }
 .setup li { counter-increment: n; display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: start; }
 .setup li::before { content: counter(n); display: grid; place-items: center; width: 22px; height: 22px; margin-top: 2px; border-radius: 50%; border: 1px solid var(--line); color: var(--ink-2); font-size: 12px; font-weight: 600; line-height: 1; }
-.setup .alt { margin-top: 18px; padding-left: 34px; }
-.setup .alt .meta { margin-top: 8px; }
+.tabs { display: inline-flex; gap: 2px; padding: 3px; margin-bottom: 20px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); }
+.tabs button { border: 0; background: none; padding: 6px 16px; border-radius: 999px; font-size: 13.5px; color: var(--mute); }
+.tabs button[aria-selected="true"] { background: var(--ink); color: var(--paper); }
 .addr .setup { margin-top: 12px; }
 .copy { display: flex; align-items: center; gap: 10px; background: var(--wash); border-radius: 10px; padding: 8px 8px 8px 14px; margin-top: 8px; min-width: 0; }
 .copy code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; }
@@ -710,16 +711,18 @@ function say(text, done) {
   if (P && busy(done)) return `<div class="seek" style="padding:48px 0"><p>${sorting(done) ? `${esc(t.name)} 在整理经验` : detailing() ? `${esc(t.name)} 在取这道题的细节` : `正在等 ${esc(t.name)}`}</p>${done === "deepin" ? `<p style="margin-top:22px"><button class="quiet" data-do="deepin">不取细节，直接写</button></p>` : ""}</div>`;
   const alt = done === "notesin" ? `<button class="quiet" data-do="demo">先看示例</button>`
     : `<button class="quiet" data-do="deepin">${S.demo ? "跳过" : "不取细节，直接写"}</button>`;
+  /* 连接步骤选了 Codex：话是对 Codex 说的，只留复制 */
+  const cx = S.via === "codex" && !P && !beside(), name = cx ? TOOLS.chatgpt.cli : t.name, url = cx ? null : t.url;
   return `
   <section class="say card">
-    <div class="to">对 ${esc(t.name)} 说</div>
+    <div class="to">对 ${esc(name)} 说</div>
     <blockquote>“${esc(text)}”</blockquote>
     <div class="row">
       ${P ? `<button class="btn" data-do="tell" data-text="${esc(text)}" data-then="${done}">发送</button>`
       : beside() ? `<button class="btn" data-do="copy" data-text="${esc(text)}" data-then="${done}">复制</button>
-      ${t.url ? `<a class="quiet" href="${esc(t.app(text))}" data-do="opened" data-then="${done}">新开对话 ↗</a>` : ""}`
-      : `<button class="btn ${t.url ? "line" : ""}" data-do="copy" data-text="${esc(text)}" data-then="${done}">复制</button>
-      ${t.url ? `<a class="btn" href="${esc(t.app(text))}" data-do="opened" data-then="${done}">在 ${t.name} 中打开 ↗</a>
+      ${url ? `<a class="quiet" href="${esc(t.app(text))}" data-do="opened" data-then="${done}">新开对话 ↗</a>` : ""}`
+      : `<button class="btn ${url ? "line" : ""}" data-do="copy" data-text="${esc(text)}" data-then="${done}">复制</button>
+      ${url ? `<a class="btn" href="${esc(t.app(text))}" data-do="opened" data-then="${done}">在 ${t.name} 中打开 ↗</a>
       <a class="quiet" href="${esc(t.url(text))}" target="_blank" rel="noopener" data-do="opened" data-then="${done}">网页版</a>` : ""}`}
     </div>
     <div class="wait ${S.waiting || sorting(done) || (done === "deepin" && detailing()) ? waitClass() : ""}">${S.waiting || sorting(done) || (done === "deepin" && detailing()) ? `<span>${waitText(done)}</span><span class="grow"></span>` : ""}${alt}</div>
@@ -729,13 +732,19 @@ function say(text, done) {
 /* 右边：连上 ChatGPT，对它说那一句。连上之后步骤收起来，只留那句话 */
 function connectPane() {
   const t = TOOLS.chatgpt, on = linked();
+  const codex = S.via === "codex";
   const setup = `
     <div class="setup card">
-      <ol>
+      <div class="tabs" role="tablist">
+        <button role="tab" aria-selected="${!codex}" data-do="via" data-id="chatgpt">ChatGPT</button>
+        <button role="tab" aria-selected="${codex}" data-do="via" data-id="codex">${t.cli}</button>
+      </div>
+      <ol>${codex ? `
+        <li><div>在终端里运行${copyBox(t.cmd(connectorUrl()))}</div></li>
+        <li><div>在 ${t.cli} 里新开一个对话</div></li>` : `
         <li><div>在 ChatGPT 打开 ${t.where}</div></li>
-        <li><div>名称填“知新”，地址粘贴${copyBox(connectorUrl())}</div></li>
+        <li><div>名称填“知新”，地址粘贴${copyBox(connectorUrl())}</div></li>`}
       </ol>
-      <details class="alt"><summary class="fold">在 ${t.cli} 里用</summary>${copyBox(t.cmd(connectorUrl()))}<div class="meta">加完后新开一个对话</div></details>
     </div>`;
   return `${on ? "" : setup}${say(ASK, "notesin")}${on && !P && !S.demo ? `<details class="addr"><summary class="fold">连接器地址</summary>${setup}</details>` : ""}`;
 }
@@ -903,6 +912,7 @@ document.addEventListener("click", ev => {
     case "go": if (S.view === id) break; set({ view: id }); break;
     /* 顶栏的 ChatGPT 和经验页第一行：右边换成“对 ChatGPT 说” */
     case "connect": S.sel = "connect"; if (S.view === "notes") morph(); else set({ view: "notes" }); poll(); break;
+    case "via": S.via = id; save(); morph(); break;
     case "demo": S.demo = true; S.sel = null; arrive("notesin"); break;
     case "copy": copy(el.dataset.text); if (el.dataset.then) awaitAI(el.dataset.then); break;
     case "tell": tell(el.dataset.text, el.dataset.then); break;
