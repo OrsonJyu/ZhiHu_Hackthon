@@ -203,10 +203,8 @@ button.item:hover { border-color: var(--mute); }
 .q.duo .ask { padding: 28px 32px 24px; }
 .q.duo .mine { padding: 22px 32px 26px; border-top: 1.5px dashed color-mix(in srgb, var(--mute) 50%, transparent); }
 .q.duo .more { margin: 0; padding: 14px 32px 18px; }
-.about, .map { list-style: none; margin: 0; padding: 0; }
-.about { margin-top: 14px; display: grid; gap: 4px; font-size: 14.5px; line-height: 1.7; color: var(--ink-2); }
-.about li { position: relative; padding-left: 16px; }
-.about li::before { content: ""; position: absolute; left: 2px; top: .75em; width: 4px; height: 4px; border-radius: 50%; background: var(--mute); }
+.map { list-style: none; margin: 0; padding: 0; }
+.about { margin-top: 12px; font-size: 15px; line-height: 1.75; color: var(--ink-2); }
 .share { margin-top: 20px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 13.5px; color: var(--mute); }
 .share b { font-size: 22px; line-height: 1; font-weight: 600; color: var(--ink); }
 .share i { flex: 1 1 100%; height: 4px; margin-top: 8px; border-radius: 2px; background: var(--line); overflow: hidden; }
@@ -367,7 +365,7 @@ const NOTES = [
 
 const READER = { peer: "同行", client: "客户", newbie: "新人" };
 const QUESTIONS = [
-  { id: "review", about: ["团队用上 AI 编程助手之后，代码写得更快了", "审查却排起了队，整体反而变慢", "想知道慢在哪，别的团队怎么处理"], note: "e1", reader: "peer", date: "2026 年 9 月",
+  { id: "review", about: "团队用上 AI 编程助手之后，代码写得更快了，审查却排起了队，整体反而变慢。提问的人想知道慢在哪，别的团队是怎么处理的。", note: "e1", reader: "peer", date: "2026 年 9 月",
     title: "为什么团队引入 AI 编程助手后，代码审查反而变慢了？",
     url: "https://www.zhihu.com/question/2081315796362474610",
     gap: { n: 26, k: 3, text: "26 个回答，3 个讲了自己怎么做" },
@@ -380,7 +378,7 @@ const QUESTIONS = [
       { h: "为什么没全交给 AI 审", you: "出了事说不清是谁批的。", voice: "会批 diff 不代表你会审，人还得盯住该不该合、出事谁背锅。", cite: "相近内容下的评论" },
       { h: "还没解决的", ask: "现在还卡在哪？比如跨团队的改动怎么审。" },
     ] },
-  { id: "review2", about: ["AI 写得太快，人审不过来", "在问：还要不要坚持每个改动都审"], note: "e1", reader: "peer", date: "",
+  { id: "review2", about: "AI 写得太快，人审不过来。提问的人在犹豫：还要不要坚持每个改动都审。", note: "e1", reader: "peer", date: "",
     title: "AI 写代码太快，Review 不过来，要不要违背祖训放弃 Review？",
     url: "https://www.zhihu.com/question/2094239068095602796",
     gap: null, mine: "你没有放弃审查，改成人只审测试和接口。",
@@ -391,7 +389,7 @@ const QUESTIONS = [
       { h: "哪些规则可以交给机器", you: "“禁止跨层调用”写成 lint 规则。" },
       { h: "提交量再涨怎么办", ask: "提交量再翻一倍，现在的办法还撑得住吗？" },
     ] },
-  { id: "select", about: ["有了新技术，很多人选型反而更保守", "想知道这是出于什么考虑"], note: "e2", reader: "peer", date: "2026 年 1 月",
+  { id: "select", about: "有了新技术，很多人做选型反而更保守。提问的人想知道这背后是什么考虑。", note: "e2", reader: "peer", date: "2026 年 1 月",
     title: "为什么很多程序员在工作中越来越倾向于“保守技术选型”？",
     url: "https://www.zhihu.com/question/1999554244387304361",
     gap: { n: 16, k: 1, text: "16 个回答，1 个讲了自己的经历" },
@@ -402,7 +400,7 @@ const QUESTIONS = [
       { h: "为什么没用 AI 推荐的新框架", you: "AI 生成的代码常混进旧版本写法，排查比写还慢。", voice: "很多看似保守的策略是验证以后的最优解，新技术需要试点验证以后再推广", cite: "这道题下的评论" },
       { h: "上线两周，现在能说的", ask: "你打算看哪些指标，来判断选对了没有？" },
     ] },
-  { id: "newbie", about: ["新人从第一天起就让 AI 写代码", "少了自己动手练的过程，担心长不出判断力", "想知道这种情况下该怎么成长"], note: "e4", reader: "newbie", date: "2026 年 10 月",
+  { id: "newbie", about: "新人从第一天起就让 AI 写代码，少了自己动手练的过程。提问的人担心这样长不出判断力，想知道该怎么成长。", note: "e4", reader: "newbie", date: "2026 年 10 月",
     title: "如果从入行第一天起就有 AI 帮忙写代码，程序员该怎么成长？",
     url: "https://www.zhihu.com/question/2094233983907094709",
     gap: { n: 3, k: 0, text: "搜到 3 个回答，没有人讲怎么带新人" },
@@ -414,7 +412,7 @@ const QUESTIONS = [
       { h: "我正在试的办法", you: "提交前先口头讲一遍思路，讲不清就先不提。", voice: "新人需要的“练级场”，应当包含亲自判断、尝试、纠错和复盘的机会。", cite: "相近问题下的一条回答" },
       { h: "还没想明白的", ask: "试了之后，哪里还不对劲？", voice: "等5年就知道如何培养新人了", cite: "这道题下的评论" },
     ] },
-  { id: "refactor", about: ["让 AI 改代码，常常改出新 bug", "测试也跟着出问题", "想要能照着做的办法"], note: "e3", reader: "peer", date: "2026 年 1 月",
+  { id: "refactor", about: "让 AI 改代码，常常改出新 bug，测试也跟着出问题。提问的人想要能照着做的办法。", note: "e3", reader: "peer", date: "2026 年 1 月",
     title: "用 Claude Code 写代码，总是改出新bug、测试也出问题，怎么办？",
     url: "https://www.zhihu.com/question/1997281495581206278",
     gap: null, mine: "你第一次重构回滚了，第二次先补测试、一次只改一个文件。",
@@ -554,7 +552,7 @@ function questions() {
     const d = (R().details || {})[m.id], e = exps.find(x => x.id === m.experience) || {};
     const short = m.title.length > 18 ? m.title.slice(0, 18) + "…" : m.title;
     return { id: m.id, note: m.experience, reader: m.reader, date: asked(m.asked),
-      title: m.title, url: m.url, about: m.about || [], gap: m.gap || m.dots ? Object.assign({ text: m.gap }, m.dots) : null, mine: m.why,
+      title: m.title, url: m.url, about: m.about || "", gap: m.gap || m.dots ? Object.assign({ text: m.gap }, m.dots) : null, mine: m.why,
       related: m.related.map(r => [r.title, r.url]), say: `用知新继续写知乎那道“${short}”的题`,
       angles: d ? d.angles.map(a => ({ h: a.heading, you: a.yours, voice: a.voice, cite: a.cite, ask: a.ask }))
         : S.deep[m.id] ? ownAngles(e) : [] };
@@ -863,7 +861,7 @@ function qcard(q, bare) {
     const gap = q.gap ? `<dt>现有回答</dt><dd>${dots}${q.gap.text ? esc(q.gap.text) : ""}</dd>` : "";
     return `<article class="q card">${head}${why || gap ? `<dl class="kv">${why}${gap}</dl>` : ""}</article>`;
   }
-  /* 上半张是题：几条要点说清它在问什么，再一行现有回答里有多少讲了自己的做法。
+  /* 上半张是题：几句话说清它在问什么，再一行现有回答里有多少讲了自己的做法。
      下半张是我：这道题下读者的原话（没有原话时是题里问到的一点），后面跟我对得上的那段经历；没有经历的归到“还能展开” */
   const parts = q.own ? [] : q.angles.filter(a => a.h);
   const hit = parts.filter(a => a.you), rest = parts.filter(a => !a.you);
@@ -877,7 +875,7 @@ function qcard(q, bare) {
   <article class="q card duo">
     <div class="ask">
       ${head}
-      ${(q.about || []).length ? `<ul class="about">${q.about.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
+      ${q.about ? `<p class="about">${esc(q.about)}</p>` : ""}
       ${share}
     </div>
     <div class="mine">
