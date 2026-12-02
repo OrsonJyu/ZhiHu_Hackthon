@@ -96,6 +96,8 @@ mark { background: linear-gradient(transparent 58%, var(--mark) 58%); color: inh
 
 /* 首页和选 AI：单列。首页两个入口居中，往上划是知乎热榜，入口停在顶上 */
 .col1 { max-width: 880px; margin-inline: auto; }
+.col1 > .setup { margin-top: 20px; }
+.col1 > .setup + .row { margin-top: 20px; }
 .stack > * + * { margin-top: 16px; }
 .start { --half: calc((100vh - 220px) / 2); padding-top: max(0px, calc(var(--half) - 48px)); }
 .entries { position: sticky; top: calc(60px + env(safe-area-inset-top, 0px)); z-index: 3; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 40px; padding: 12px 0; background: var(--paper); }
@@ -559,7 +561,7 @@ function render(quiet) {
   document.getElementById("head").innerHTML = `
     <button class="word" data-do="${app ? "go" : ""}" data-id="start">知新</button>
     ${app ? `<nav>${tab("notes", "经验", notes().length)}${tab("home", "题", ranked().length)}${tab("write", "写", 0, !qOf(S.pick))}</nav>
-    <span class="grow"></span><button class="ai ${linked() ? "on" : ""}" data-do="connect">ChatGPT</button>` : ""}`;
+    <span class="grow"></span><button class="ai ${linked() ? "on" : ""}" data-do="go" data-id="tools">ChatGPT</button>` : ""}`;
   document.getElementById("src").textContent = S.demo ? "示例数据：知乎上的问题、回答和评论是真实内容，作者与经验为虚构" : "知乎上的问题、回答和评论由知乎开放接口实时取得";
   const main = document.getElementById("main");
   main.className = S.view === "welcome" ? "center" : "";
@@ -641,6 +643,7 @@ const V = {
       <div class="tools">
         ${AIS.map(([k, name]) => k === "chatgpt" ? `<button class="tool card on" aria-pressed="true">${ICON[k]}${name}</button>` : `<button class="tool card" disabled><span class="tag">即将支持</span>${ICON[k]}${name}</button>`).join("")}
       </div>
+      ${P ? "" : setupCard()}
       <div class="row"><button class="btn" data-do="connect">下一步</button></div>
     </section>`,
 
@@ -729,11 +732,11 @@ function say(text, done) {
   </section>`;
 }
 
-/* 右边：连上 ChatGPT，对它说那一句。连上之后步骤收起来，只留那句话 */
-function connectPane() {
-  const t = TOOLS.chatgpt, on = linked();
+/* 连接步骤只在右上角进去的“选 AI”一页里；经验页只留对 AI 说的那句话 */
+function setupCard() {
+  const t = TOOLS.chatgpt;
   const codex = S.via === "codex";
-  const setup = `
+  return `
     <div class="setup card">
       <div class="tabs" role="tablist">
         <button role="tab" aria-selected="${!codex}" data-do="via" data-id="chatgpt">ChatGPT</button>
@@ -746,8 +749,8 @@ function connectPane() {
         <li><div>名称填“知新”，地址粘贴${copyBox(connectorUrl())}</div></li>`}
       </ol>
     </div>`;
-  return `${on ? "" : setup}${say(ASK, "notesin")}${on && !P && !S.demo ? `<details class="addr"><summary class="fold">连接器地址</summary>${setup}</details>` : ""}`;
 }
+function connectPane() { return say(ASK, "notesin"); }
 /* 左边的一条经验：只有标题、进展和对得上几道题。细节在右边 */
 function noteItem(n, at) {
   if (!keepOn(n.id)) return `<div class="item off"><span class="t">${esc(n.title)}</span><button class="quiet" data-do="keep" data-id="${n.id}">恢复</button></div>`;
