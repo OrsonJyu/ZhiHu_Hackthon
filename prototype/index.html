@@ -203,21 +203,19 @@ button.item:hover { border-color: var(--mute); }
 .q.duo .ask { padding: 28px 32px 24px; }
 .q.duo .mine { padding: 22px 32px 26px; border-top: 1.5px dashed color-mix(in srgb, var(--mute) 50%, transparent); }
 .q.duo .more { margin: 0; padding: 14px 32px 18px; }
-.map { list-style: none; margin: 0; padding: 0; }
 .about { margin-top: 12px; font-size: 15px; line-height: 1.75; color: var(--ink-2); }
 .share { margin-top: 20px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 13.5px; color: var(--mute); }
 .share b { font-size: 22px; line-height: 1; font-weight: 600; color: var(--ink); }
 .share i { flex: 1 1 100%; height: 4px; margin-top: 8px; border-radius: 2px; background: var(--line); overflow: hidden; }
 .share u { display: block; height: 100%; border-radius: 2px; background: var(--ink); }
-.map { margin-top: 12px; display: grid; gap: 16px; }
-.map li { display: grid; gap: 6px; min-width: 0; }
-.map .lead { padding-left: 12px; border-left: 2px solid var(--line); font-size: 14px; line-height: 1.65; color: var(--mute); }
-.map q { quotes: "“" "”"; } .map q.plain { quotes: none; }
-.map cite { margin-left: 8px; font-size: 12.5px; font-style: normal; white-space: nowrap; }
-.map p { margin: 0; font-size: 15px; line-height: 1.7; color: var(--ink); }
-.map.todo p { color: var(--ink-2); }
-.map + .meta { margin-top: 22px; }
-.mine > p { margin-top: 8px; }
+.mine .lead { margin: 0; font-size: 16px; line-height: 1.7; font-weight: 500; }
+.fit { margin-top: 18px; font-size: 14.5px; line-height: 1.65; }
+.fit > div { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); gap: 4px 24px; padding: 11px 0; border-top: 1px solid var(--line); }
+.fit > div > span:first-child { color: var(--ink-2); }
+.fit .hd { padding: 0 0 8px; border-top: 0; font-size: 13px; color: var(--mute); }
+.fit .hd > span:first-child { color: var(--mute); }
+.fit .todo > span:last-child { color: var(--mute); }
+@media (max-width: 860px) { .fit > div { grid-template-columns: 1fr; } .fit .hd { display: none; } .fit > div > span:first-child { font-size: 13px; color: var(--mute); } }
 .after { margin: 14px 4px 0; }
 .mine .row { margin-top: 22px; }
 @media (max-width: 860px) { .q.duo .ask { padding: 20px 22px 18px; } .q.duo .mine { padding: 18px 22px 20px; } .q.duo .more { padding: 12px 22px 16px; } }
@@ -862,14 +860,10 @@ function qcard(q, bare) {
     return `<article class="q card">${head}${why || gap ? `<dl class="kv">${why}${gap}</dl>` : ""}</article>`;
   }
   /* 上半张是题：几句话说清它在问什么，再一行现有回答里有多少讲了自己的做法。
-     下半张是我：这道题下读者的原话（没有原话时是题里问到的一点），后面跟我对得上的那段经历；没有经历的归到“还能展开” */
+     下半张是我：先一句话说我凭什么能答，再一张两列的对照，左边是读者想知道的，右边是我有的经历；还没有经历的那行留空位 */
   const parts = q.own ? [] : q.angles.filter(a => a.h);
-  const hit = parts.filter(a => a.you), rest = parts.filter(a => !a.you);
-  const lead = a => a.voice ? `<q>${esc(a.voice)}</q>${a.cite ? `<cite>${esc(a.cite)}</cite>` : ""}` : `<q class="plain">${esc(a.h)}</q>`;
-  const mine = parts.length
-    ? `${hit.length ? `<div class="meta">我对得上的</div><ul class="map">${hit.map(a => `<li><div class="lead">${lead(a)}</div><p>${esc(a.you)}</p></li>`).join("")}</ul>` : ""}
-       ${rest.length ? `<div class="meta">还能展开</div><ul class="map todo">${rest.map(a => `<li><div class="lead">${lead(a)}</div>${a.ask ? `<p>${esc(a.ask)}</p>` : ""}</li>`).join("")}</ul>` : ""}`
-    : q.mine && !q.own ? `<div class="meta">我对得上的</div><p><mark>${esc(q.mine)}</mark></p>` : "";
+  const lead = q.mine && !q.own ? `<p class="lead"><mark>${esc(q.mine)}</mark></p>` : "";
+  const mine = lead + (parts.length ? `<div class="fit"><div class="hd"><span>读者想知道</span><span>你的经历</span></div>${parts.map(a => `<div class="${a.you ? "" : "todo"}"><span>${esc(a.h)}</span><span>${a.you ? esc(a.you) : "还没聊到，写的时候可以补"}</span></div>`).join("")}</div>` : "");
   const g = q.gap, share = g && g.n ? `<div class="share"><b>${g.k}</b><span>/ ${g.n} 个回答讲了自己的做法</span><i><u style="width:${Math.max(g.k / g.n * 100, g.k ? 3 : 0)}%"></u></i></div>` : g && g.text ? `<div class="share"><span>${esc(g.text)}</span></div>` : "";
   return `
   <article class="q card duo">
