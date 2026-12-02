@@ -78,6 +78,7 @@ details[open] > .fold::after { transform: translateY(1px) rotate(-135deg); }
 .fold.flat { cursor: default; pointer-events: none; }
 .fold.flat::after { display: none; }
 .h { font-size: clamp(22px, 4vw, 28px); line-height: 1.4; }
+.bar + .col1 > .h { margin-top: 16px; }
 
 /* 欢迎 */
 .hero { max-width: 760px; margin-inline: auto; }
@@ -676,8 +677,8 @@ const V = {
 
   /* 现在只接了 ChatGPT，另外两个先占位 */
   tools: () => `
-    <section class="col1 mid">
-      ${bar(true)}
+    ${bar(true)}
+    <section class="col1">
       <h1 class="h">你平时和哪个 AI 一起工作？</h1>
       <div class="tools">
         ${AIS.map(([k, name]) => k === "chatgpt" ? `<button class="tool card on" aria-pressed="true">${ICON[k]}${name} · ${TOOLS.chatgpt.cli}</button>` : `<button class="tool card" disabled><span class="tag">即将支持</span>${ICON[k]}${name}</button>`).join("")}
@@ -690,7 +691,7 @@ const V = {
     const cur = curNote(), at = cur && cur.id;
     const detail = cur === "connect" ? connectPane() : cur ? ctx(cur) + forNote(cur) : "";
     /* 两个入口只在首页；这里左边只有经验。一条经验都没有时，整页就是连接步骤 */
-    if (!notes().length || cur === "connect") return `<section class="col1 mid">${bar(true)}<div class="stack">${connectPane()}</div></section>`;
+    if (!notes().length || cur === "connect") return `${bar(true)}<section class="col1 stack">${connectPane()}</section>`;
     const side = `${under(cur === "connect", detail)}<div class="list">${notes().map(n => noteItem(n, at) + under(at === n.id, detail)).join("")}</div>`;
     return panes(side, detail);
   },
