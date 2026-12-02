@@ -34,6 +34,7 @@ code { font: 13px/1.6 var(--mono); }
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--paper); }
 header { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: color-mix(in srgb, var(--paper) 88%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
 header .wrap { display: flex; align-items: center; gap: 28px; height: 60px; max-width: 1000px; }
+header .wrap.w-split, footer .wrap.w-split { max-width: 1220px; }
 .word { font-size: 16px; font-weight: 600; line-height: 1; letter-spacing: .02em; background: none; border: 0; padding: 0; }
 nav { display: flex; gap: 22px; }
 nav button { background: none; border: 0; padding: 4px 0; color: var(--mute); font-size: 14px; border-bottom: 1.5px solid transparent; }
@@ -82,18 +83,52 @@ details[open] > .fold::after { transform: translateY(1px) rotate(-135deg); }
 .pair i::before { left: -3px; } .pair i::after { right: -3px; }
 mark { background: linear-gradient(transparent 58%, var(--mark) 58%); color: inherit; padding: 0 1px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 
-/* 连接 */
-.tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 28px; }
-.tool { padding: 22px 12px 18px; border-radius: 14px; display: grid; justify-items: center; gap: 12px; font-size: 14.5px; font-weight: 500; transition: border-color .15s, transform .15s; min-width: 0; }
+/* 首页：补充经验的两个入口，下面是答得上的题 */
+.wrap.w-home { max-width: 920px; }
+.wrap.w-list { max-width: 580px; }
+.wrap.w-split { max-width: 1220px; }
+.entries { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 40px; }
+.hero .entries { margin-top: 36px; }
+.hero .under { margin-top: 18px; }
+.entry { position: relative; min-height: 160px; padding: 20px 24px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; text-align: left; min-width: 0; transition: border-color .15s, transform .15s; }
+button.entry:hover, .entry:has(button.t):hover { border-color: var(--mute); transform: translateY(-1px); }
+.entry .glyphs { display: flex; gap: 12px; color: var(--ink-2); }
+.entry .glyphs svg { width: 26px; height: 26px; }
+.entry .t { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; background: none; border: 0; padding: 0; text-align: left; font-size: 18px; font-weight: 600; line-height: 1.45; }
+.entry .t::after { content: "→"; font-weight: 400; color: var(--mute); }
+.entry button.t::before { content: ""; position: absolute; inset: 0; border-radius: 16px; }
+.entry .row { position: relative; z-index: 1; pointer-events: none; }
+.entry .row button { pointer-events: auto; }
+.jot { padding: 0; gap: 0; cursor: text; }
+.jot:focus-within { border-color: var(--ink); }
+.jot textarea { flex: 1; display: block; width: 100%; border: 0; background: transparent; color: var(--ink); font: 16px/1.65 var(--sans); padding: 20px 24px 0; resize: none; }
+.jot textarea:focus { outline: none; }
+.jot textarea::placeholder { color: var(--mute); }
+.jot .send { align-self: flex-end; flex: none; margin: 0 14px 14px; width: 36px; height: 36px; border-radius: 50%; border: 0; padding: 0; background: var(--btn); color: var(--on-btn); display: grid; place-items: center; transition: opacity .15s; }
+.jot .send svg { width: 18px; height: 18px; }
+.jot .send:disabled { opacity: .22; cursor: not-allowed; }
+.entries + .h, .entries + .say, .entries + .status { margin-top: 56px; }
+.rows { margin-top: 20px; display: grid; gap: 14px; }
+.rowq { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 24px; align-items: center; min-height: 120px; padding: 18px 24px; }
+.rowq h2 { font-size: 17.5px; line-height: 1.5; margin-top: 2px; }
+.rowq h2 a { text-decoration: none; }
+.rowq h2 a:hover { text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; }
+.why { display: flex; align-items: baseline; gap: 9px; margin-top: 6px; background: none; border: 0; padding: 0; text-align: left; font-size: 14.5px; line-height: 1.6; color: var(--ink-2); }
+.why:hover { color: var(--ink); }
+.why .ph { transform: translateY(1px); }
+
+/* 选 AI、连接 */
+.tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 40px; margin-top: 28px; }
+.tool { position: relative; min-height: 160px; padding: 22px 12px 18px; display: grid; align-content: center; justify-items: center; gap: 14px; font-size: 15px; font-weight: 500; transition: border-color .15s, transform .15s; min-width: 0; }
 .tool:hover { border-color: var(--mute); transform: translateY(-1px); }
 .tool.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
 .tool svg { width: 30px; height: 30px; }
-.tool { position: relative; }
-.tool .linked { position: absolute; top: 10px; right: 12px; display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 400; color: var(--mute); }
+.tool .linked { position: absolute; top: 12px; right: 14px; display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 400; color: var(--mute); }
 .tool .linked::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--live); }
-.tools ~ .next { margin-top: 20px; justify-content: flex-end; }
-.addr { margin-top: 6px; }
+.tools ~ .next { margin-top: 28px; }
+.addr { margin-top: 20px; }
 .addr .setup { margin-top: 14px; }
+.back + .h { margin-top: 22px; }
 .setup { margin-top: 20px; padding: 24px; }
 .setup ol { list-style: none; margin: 0; padding: 0; counter-reset: n; display: grid; gap: 18px; }
 .setup li { counter-increment: n; display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: start; }
@@ -118,56 +153,48 @@ textarea.box { display: block; width: 100%; min-height: 110px; margin-top: 8px; 
 .wait.off::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; border: 1.5px solid var(--mute); }
 .wait.off { color: var(--ink); }
 .wait.live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ink); animation: pulse 1.2s ease-in-out infinite; }
+.seek { text-align: center; }
+.seek p { font-size: clamp(19px, 3.6vw, 24px); line-height: 1.5; font-weight: 500; min-height: 1.5em; }
 
-/* 经验 */
+/* 经验在左，选中一条，右边是它对得上的题 */
 .ph { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--ink); }
 .ph.done { background: var(--ink); }
 .ph.half { background: linear-gradient(90deg, var(--ink) 50%, transparent 50%); }
-.notes { margin-top: 24px; }
-.note { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; align-items: start; padding: 20px 24px; border-bottom: 1px solid var(--line); }
-.note:last-child { border-bottom: 0; }
-.note > * { grid-column: 1; }
-.note h3 { font-size: 16.5px; line-height: 1.55; }
-.note .sw { grid-column: 2; grid-row: 1; margin-top: 3px; }
-.note .body { color: var(--ink-2); margin-top: 4px; }
-.note details { margin-top: 10px; }
-.note .fold { font-size: 13px; }
-.note .fold .ph { width: 9px; height: 9px; margin-right: 8px; border-color: var(--ink); }
-.note dl { margin: 10px 0 2px; padding: 12px 16px; border-radius: 10px; background: var(--wash); display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 16px; font-size: 14px; color: var(--ink-2); }
-.note dt { color: var(--mute); white-space: nowrap; }
-.note dd { margin: 0; }
-.note.off h3 { color: var(--mute); font-weight: 500; }
-.note.off .body, .note.off details { display: none; }
-.sw { position: relative; flex: none; width: 34px; height: 20px; border-radius: 999px; border: 0; background: var(--line); padding: 0; transition: background .15s; }
-.sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--surface); transition: transform .15s; box-shadow: 0 1px 2px rgba(0, 0, 0, .18); }
-.sw.on { background: var(--ink); }
-.sw.on::after { transform: translateX(14px); }
-.foot { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 24px; }
-
-/* 找题中 */
-.seek { text-align: center; }
-.seek p { font-size: clamp(19px, 3.6vw, 24px); line-height: 1.5; font-weight: 500; min-height: 1.5em; }
-.seek .track { width: 160px; height: 2px; border-radius: 2px; background: var(--line); margin: 26px auto 0; overflow: hidden; }
-.seek .track i { display: block; height: 100%; background: var(--ink); width: 0; transition: width 3.4s cubic-bezier(.3, .1, .3, 1); }
+.desk { display: grid; gap: 20px clamp(28px, 6vw, 100px); align-items: start; margin-top: 24px; }
+.desk.split { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.col { display: grid; gap: 20px; min-width: 0; }
+.desk.split .qcol { position: sticky; top: calc(76px + env(safe-area-inset-top, 0px)); }
+.desk.stack .qcol { padding-left: 16px; border-left: 1.5px solid var(--ink); }
+.exp { padding: 20px 24px; min-width: 0; transition: border-color .15s; }
+.exp[role="button"] { cursor: pointer; }
+.exp[role="button"]:hover { border-color: var(--mute); }
+.exp.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.exp h3 { font-size: 16.5px; line-height: 1.55; }
+.exp .body { color: var(--ink-2); margin-top: 4px; }
+.exp dl { margin: 14px 0 2px; padding: 12px 16px; border-radius: 10px; background: var(--wash); display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 16px; font-size: 14px; color: var(--ink-2); }
+.exp dt { color: var(--mute); white-space: nowrap; }
+.exp dd { margin: 0; }
+.exp .tail { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 13px; line-height: 1.6; color: var(--mute); }
+.exp .tail .n { color: var(--ink-2); white-space: nowrap; }
+.exp.off { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 24px; color: var(--mute); font-size: 14px; background: transparent; border-style: dashed; }
+.foot { display: flex; justify-content: space-between; align-items: baseline; gap: 8px 16px; flex-wrap: wrap; }
+.status { min-height: 200px; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 24px; text-align: center; border: 1px dashed var(--line); border-radius: 16px; color: var(--mute); }
+.status p { display: flex; align-items: center; gap: 9px; }
+.status.live p::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ink); animation: pulse 1.2s ease-in-out infinite; }
+::view-transition-group(*) { animation-duration: .3s; }
 
 /* 题 */
-.tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
-.tabs button { background: none; border: 1px solid var(--line); border-radius: 999px; padding: 4px 14px; font-size: 13.5px; color: var(--ink-2); transition: border-color .15s; }
-.tabs button:hover { border-color: var(--mute); }
-.tabs button.on { color: var(--ink); font-weight: 500; border-color: var(--ink); }
-.qs { margin-top: 20px; display: grid; gap: 14px; }
-.q { padding: 24px 24px 22px; min-width: 0; }
-.q h2 { font-size: clamp(18px, 3.2vw, 21px); line-height: 1.5; margin-top: 6px; }
+.q { padding: 22px 24px 20px; min-width: 0; }
+.q h2 { font-size: clamp(17.5px, 3.2vw, 19.5px); line-height: 1.5; margin-top: 6px; }
 .q h2 a { text-decoration: none; }
 .q h2 a:hover { text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; }
 .gap { display: flex; align-items: center; gap: 6px 12px; margin-top: 12px; flex-wrap: wrap; }
 .dots { display: flex; gap: 4px; flex-wrap: wrap; }
 .dots i { width: 7px; height: 7px; border-radius: 50%; border: 1px solid var(--mute); }
 .dots i.on { background: var(--ink); border-color: var(--ink); }
-.mine { margin-top: 18px; padding: 14px 16px; border-radius: 12px; background: var(--wash); display: grid; grid-template-columns: 22px minmax(0, 1fr); align-items: baseline; }
-.mine p { font-size: 15.5px; font-weight: 500; }
-.mine .meta { grid-column: 2; margin-top: 2px; }
-.q .row { margin-top: 20px; }
+.mine { margin-top: 16px; padding: 12px 16px; border-radius: 12px; background: var(--wash); }
+.mine p { font-size: 15px; font-weight: 500; }
+.q .row { margin-top: 18px; }
 .more { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
 .more a { display: block; margin-top: 8px; font-size: 14.5px; line-height: 1.6; text-decoration: none; color: var(--ink-2); }
 .more a:hover { color: var(--ink); }
@@ -205,9 +232,15 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
   .pair { grid-template-columns: minmax(0, 1fr); margin: 28px 0 32px; }
   .pair i { width: 1px; height: 24px; justify-self: center; }
   .pair i::before { left: -3px; top: -3px; } .pair i::after { left: -3px; right: auto; top: auto; bottom: -3px; }
-  .setup, .q { padding: 18px; }
-  .q.gone { padding: 12px 18px; }
-  .note { padding: 18px; }
+  .entries { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .entry { min-height: 128px; }
+  .entries + .h, .entries + .say, .entries + .status { margin-top: 36px; }
+  .rowq { grid-template-columns: minmax(0, 1fr); row-gap: 14px; padding: 18px; }
+  .rowq .btn { justify-self: start; }
+  .tools { gap: 10px; }
+  .tool { min-height: 120px; }
+  .setup, .q, .exp { padding: 18px; }
+  .q.gone, .exp.off { padding: 12px 18px; }
   .say { padding: 22px 20px 16px; }
   .angle .top { padding: 18px 18px 16px; }
   .draft { padding: 14px 18px 16px; }
@@ -237,6 +270,8 @@ const connectorUrl = () => (API || location.origin) + "/mcp/" + S.token;
 const ICON = {
   claude: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M16 4v24M4 16h24M7.5 7.5l17 17M24.5 7.5l-17 17"/></svg>',
   chatgpt: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2"><circle cx="16" cy="16" r="11"/><circle cx="16" cy="16" r="4"/></svg>',
+  other: '<svg viewBox="0 0 32 32" fill="currentColor"><circle cx="7" cy="16" r="2.4"/><circle cx="16" cy="16" r="2.4"/><circle cx="25" cy="16" r="2.4"/></svg>',
+  go: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 16V4M4.5 9.5 10 4l5.5 5.5"/></svg>',
 };
 /* Claude Code 和 Claude、Codex 和 ChatGPT 各算一家：同一个连接器地址，命令行里多一条添加命令。
    app 是唤起桌面应用并填好那句话的链接（codex://new?prompt= 见 ChatGPT 桌面应用自己的链接校验；claude:// 的还没实测），url 是网页版 */
@@ -335,11 +370,21 @@ const PASTE_PROMPT = `请回看我最近半年和你的对话与记忆，整理�
 /* ---------- 状态 ----------
    每个 AI 一份：各有各的配对令牌和数据，存在各自的格子里（jxt-4:claude、jxt-4:chatgpt……），互不覆盖 */
 function newToken() { return Array.from(crypto.getRandomValues(new Uint8Array(20)), b => "abcdefghijklmnopqrstuvwxyz0123456789"[b % 36]).join(""); }
-const fresh = () => ({ view: P ? "ask" : "welcome", tool: P ? "chatgpt" : null, token: P ? P.token : newToken(), demo: false, remote: null, keep: {}, ready: false,
-  filter: "all", gone: [], pick: null, deep: {}, drafts: {}, waiting: false });
+const fresh = () => ({ view: P ? "ask" : "welcome", tool: P ? "chatgpt" : null, token: P ? P.token : newToken(), demo: false, remote: null, keep: {},
+  sel: null, back: "home", gone: [], pick: null, deep: {}, drafts: {}, waiting: false });
 const slot = t => P ? "jxt-4:panel" : "jxt-4:" + (t || "none");
 const guess = name => /codex|chatgpt|openai/i.test(name || "") ? "chatgpt" : /claude|anthropic/i.test(name || "") ? "claude" : null;
-function read(key) { try { const v = JSON.parse(localStorage.getItem(key) || "null"); return v && v.view && v.token ? Object.assign(fresh(), v, { waiting: false }) : null; } catch (e) { return null; } }
+function read(key) {
+  try {
+    const v = JSON.parse(localStorage.getItem(key) || "null");
+    if (!v || !v.view || !v.token) return null;
+    const s = Object.assign(fresh(), v, { waiting: false });
+    /* 上一版存下的页面：找题动画没有了；选 AI 和连接分成了两页 */
+    if (s.view === "seek") s.view = "notes";
+    if (s.view === "connect" && !TOOLS[s.tool]) s.view = s.tool === "other" ? "paste" : "tools";
+    return s;
+  } catch (e) { return null; }
+}
 function boot() {
   if (P) { const s = read(slot()); return s && s.token === P.token ? s : fresh(); }
   let active = null;
@@ -350,16 +395,68 @@ function boot() {
   return old || fresh();
 }
 let S = boot();
-let timer = null, seekDone = false, shown = false;
+let timer = null, shown = false;
 function save() { try { localStorage.setItem(slot(S.tool), JSON.stringify(S)); if (!P) localStorage.setItem("jxt-4:active", S.tool || ""); } catch (e) {} }
 /* 换一个 AI：收好当前这份，取出那个 AI 的那份（没有就新开一份，带新的配对令牌） */
-function switchTo(tool) {
+function switchTo(tool, view) {
   save();
   S = read(slot(tool)) || fresh();
-  Object.assign(S, { tool, view: "connect", waiting: false });
+  Object.assign(S, { tool, view, waiting: false });
   save(); render(); poll();
 }
 function set(patch, keepScroll) { Object.assign(S, patch); save(); render(); if (!keepScroll) window.scrollTo(0, 0); }
+/* 同一页里换布局（选中一条经验、关掉一条）：卡片挪过去，不整页重新淡入 */
+function morph() {
+  save();
+  if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(() => render(true)); else render(true);
+}
+
+/* 作者自己写下的事（首页写的那一句，或别的 AI 的回复贴回来的），和网页替它们搜到的题。不跟着哪个 AI，单独存一份 */
+let O = (() => { try { const v = JSON.parse(localStorage.getItem("jxt-4:own") || "null"); return v && Array.isArray(v.list) && v.found ? v : null; } catch (e) { return null; } })() || { list: [], found: {} };
+function saveOwn() { try { localStorage.setItem("jxt-4:own", JSON.stringify(O)); } catch (e) {} }
+const finding = new Set(), failed = new Set();
+let jotText = "";
+/* 拿作者自己写的那句话直接搜知乎。只在他写下或点开这件事时搜一次，结果记着，不重复搜 */
+async function findFor(id) {
+  const e = O.list.find(x => x.id === id);
+  if (!e || finding.has(id) || O.found[id]) return;
+  finding.add(id); failed.delete(id);
+  let list = null;
+  try {
+    const r = await fetch(`${API}/api/s/${S.token}/find?q=${encodeURIComponent(e.title.slice(0, 80))}`, { cache: "no-store" });
+    if (r.ok) { const d = await r.json(); if (Array.isArray(d.questions)) list = d.questions; }
+  } catch (err) {}
+  finding.delete(id);
+  if (!O.list.some(x => x.id === id)) return;
+  if (list) { O.found[id] = { list }; saveOwn(); } else failed.add(id);
+  if (S.view === "notes" || S.view === "home") render(true);
+}
+function jot(text) {
+  text = text.replace(/\s+/g, " ").trim().slice(0, 80);
+  if (text.length < 2) return;
+  const id = "o" + Date.now().toString(36);
+  O.list = [{ id, title: text }].concat(O.list).slice(0, 12);
+  for (const k of Object.keys(O.found)) if (!O.list.some(e => e.id === k)) delete O.found[k];
+  saveOwn(); jotText = "";
+  set({ view: "notes", sel: id });
+  findFor(id);
+}
+/* 别的 AI：作者把那段话发给它，再把回复贴回来。回复里常带着解释，只取其中的 JSON */
+function paste(raw) {
+  let data = null;
+  try { data = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1)); } catch (e) {}
+  const str = v => typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, 300) : "";
+  const PH = { "有结果": "done", "做到一半": "half", "还在摸索": "open" };
+  const stamp = Date.now().toString(36);
+  const list = (data && Array.isArray(data.experiences) ? data.experiences : []).filter(e => e && str(e.title)).slice(0, 8).map((e, i) => ({
+    id: "p" + stamp + i, pasted: true, title: str(e.title).slice(0, 80), situation: str(e.situation), change: str(e.change), practice: str(e.practice), rejected: str(e.rejected), outcome: str(e.outcome),
+    phase: PH[str(e.confidence)] || "open", sources: (Array.isArray(e.sources) ? e.sources : []).slice(0, 5).map(s => ({ ref: str(s && s.ref).slice(0, 60), date: str(s && s.date).slice(0, 10) })) }));
+  if (!list.length) return toast("没读懂这段回复");
+  O.list = list.concat(O.list.filter(e => !e.pasted)); /* 重新贴一次，就换掉上一次贴的 */
+  for (const k of Object.keys(O.found)) if (!O.list.some(e => e.id === k)) delete O.found[k];
+  saveOwn();
+  set({ view: "notes", sel: null });
+}
 
 /* 自己的 AI 发来的网页链接带着令牌：接过来，直接等它的经验卡 */
 function adopt() {
@@ -382,6 +479,10 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;",
 const R = () => S.remote || {};
 const tool = () => TOOLS[S.tool] || { name: (R().card && R().card.tool) || "你的 AI" };
 const keepOn = id => S.keep[id] !== false;
+/* 窄窗口（AI 应用的侧栏、分屏）里不分左右两栏：题直接排在选中的那条经验下面 */
+const narrowMq = matchMedia("(max-width: 860px)");
+const narrow = () => narrowMq.matches;
+narrowMq.addEventListener("change", () => { if (S.view === "notes") render(true); });
 
 /* 示例和真实数据用同一套界面：这里把连接器发来的数据换成界面用的样子 */
 function day(s) { const m = /^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?/.exec(s || ""); return m ? `${+m[2]} 月${m[3] ? ` ${+m[3]} 日` : ""}` : ""; }
@@ -390,58 +491,69 @@ function when(sources) {
   if (days.length) return days.slice(0, 3).join("、") + "的对话";
   return sources.length && sources[0].ref ? sources[0].ref : "";
 }
+const shape = (e, own) => {
+  const body = [e.practice, e.outcome].filter(Boolean).map(t => /[。！？.!?…]$/.test(t) ? t : t + "。").join("");
+  return { id: e.id, own: !!own, ph: e.phase || null, title: e.title, body: body || e.situation || "", when: when(e.sources || []),
+    more: [["遇到的事", body ? e.situation : ""], ["什么变了", e.change], ["否掉的", e.rejected]].filter(x => x[1]) };
+};
+/* 作者自己写的排在前面，后面是 AI 整理的 */
 function notes() {
-  if (S.demo) return NOTES;
-  return ((R().card || {}).experiences || []).map(e => {
-    const body = [e.practice, e.outcome].filter(Boolean).join("");
-    return { id: e.id, ph: e.phase, title: e.title, body: body || e.situation, when: when(e.sources),
-      more: [["遇到的事", body ? e.situation : ""], ["什么变了", e.change], ["否掉的", e.rejected]].filter(x => x[1]) };
-  });
+  return O.list.map(e => shape(e, true)).concat(S.demo ? NOTES : ((R().card || {}).experiences || []).map(e => shape(e)));
+}
+const asked = s => s ? `${s.slice(0, 4)} 年 ${day(s)}` : "";
+const ownAngles = e => [["我遇到的事", e.situation || e.title, "当时是什么情况？"], ["我的做法", e.practice, "具体是怎么做的？"], ["结果，和还没解决的", e.outcome, "结果怎么样，还有什么没解决？"]].map(([h, you, ask]) => ({ h, you, ask }));
+function ownQuestions() {
+  return O.list.flatMap(e => ((O.found[e.id] || {}).list || []).map(x => ({ id: e.id + "~" + x.id, note: e.id, own: true, reader: null, date: asked(x.asked),
+    title: x.title, url: x.url, gap: null, mine: e.title, related: [], say: "", angles: ownAngles(e) })));
 }
 function questions() {
-  if (S.demo) return QUESTIONS;
+  if (S.demo) return QUESTIONS.concat(ownQuestions());
   const exps = (R().card || {}).experiences || [];
   return (R().matches || []).map(m => {
     const d = (R().details || {})[m.id], e = exps.find(x => x.id === m.experience) || {};
-    const own = [["我遇到的事", e.situation], ["我的做法", e.practice], ["结果，和还没解决的", e.outcome]];
     const short = m.title.length > 18 ? m.title.slice(0, 18) + "…" : m.title;
-    return { id: m.id, note: m.experience, reader: m.reader, date: m.asked ? `${m.asked.slice(0, 4)} 年 ${day(m.asked)}` : "",
+    return { id: m.id, note: m.experience, reader: m.reader, date: asked(m.asked),
       title: m.title, url: m.url, gap: m.gap || m.dots ? Object.assign({ text: m.gap }, m.dots) : null, mine: m.why,
       related: m.related.map(r => [r.title, r.url]), say: `用知新继续写知乎那道“${short}”的题`,
       angles: d ? d.angles.map(a => ({ h: a.heading, you: a.yours, voice: a.voice, cite: a.cite, ask: a.ask }))
-        : S.deep[m.id] ? own.map(([h, you]) => ({ h, you })) : [] };
-  });
+        : S.deep[m.id] ? ownAngles(e) : [] };
+  }).concat(ownQuestions());
 }
-const noteOf = id => notes().find(n => n.id === id) || { ph: "open", when: "" };
+const noteOf = id => notes().find(n => n.id === id) || { ph: null, when: "" };
 const qOf = id => questions().find(q => q.id === id);
-const kept = () => notes().filter(n => keepOn(n.id));
-/* 对得上一段保留的经历才入选。示例数据按四项打分排序：更看重“这道题需要被回答”，作者有没有结果只占小头；
-   真实数据的顺序由作者的 AI 按同样的原则排好 */
+const questionsOf = id => questions().filter(q => q.note === id);
+const aiNotes = () => notes().filter(n => !n.own);
+/* 写过字，或者 AI 已经取回了写作角度：这道题算开了头 */
+const started = q => q.own ? Object.keys(S.drafts).some(k => k.startsWith(q.id + "-") && S.drafts[k]) : S.demo ? !!S.deep[q.id] : q.angles.length > 0;
+/* 首页的题：对得上一段保留的经历才入选。示例数据按四项打分排序：更看重“这道题需要被回答”，作者有没有结果只占小头；
+   真实数据的顺序由作者的 AI 按同样的原则排好。作者自己写的事，每件只带搜到的前两道 */
 function ranked() {
-  const list = questions().filter(q => keepOn(q.note));
-  if (!S.demo) return list;
-  const w = { gap: .4, demand: .3, fresh: .2, ground: .1 };
-  return list.map(q => [q, Object.keys(w).reduce((a, k) => a + w[k] * q.s[k], 0)]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+  const all = questions().filter(q => keepOn(q.note) && !S.gone.includes(q.id));
+  let list = all.filter(q => !q.own);
+  if (S.demo) {
+    const w = { gap: .4, demand: .3, fresh: .2, ground: .1 };
+    list = list.map(q => [q, Object.keys(w).reduce((a, k) => a + w[k] * q.s[k], 0)]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+  }
+  return list.concat(O.list.flatMap(e => all.filter(q => q.own && q.note === e.id).slice(0, 2)));
 }
 
 /* ---------- 和服务端同步 ---------- */
 function sig() {
   const r = R();
   switch (S.view) {
-    case "connect": return "c" + !!r.connected;
+    case "tools": case "connect": return "c" + !!r.connected;
     case "write": return "w" + !!r.connected + detailing() + JSON.stringify((r.details || {})[S.pick] || null);
-    case "home": case "seek": return "h" + stalled() + JSON.stringify(r.matches || null);
+    case "home": case "notes": return "h" + stalled() + !!r.connected + JSON.stringify(r.card || null) + JSON.stringify(r.matches || null);
     case "ask": return "a" + !!r.connected + !!r.started + JSON.stringify(r.card || null);
-    case "notes": return "n" + JSON.stringify(r.card || null);
     default: return "";
   }
 }
-/* AI 搜到了候选题，却过了一阵还没把配好的题发来：多半是它只在对话里列了题。这时网页直接给出要对它说的话 */
 /* AI 又开了新一轮（取规则比经验卡晚）：网页上那张卡是上一轮的，新的还在整理 */
 const stale = (r = R()) => !!(r.card && r.card_at && r.started > r.card_at);
 /* 面板每次打开都可能是全新的，记不住上次停在哪：按服务器上现在有什么，落到对应的那一步 */
 let landed = !P;
-const place = snap => !snap.card || stale(snap) ? { view: "ask", ready: false } : snap.matches ? { view: "home", ready: true } : { view: "notes", ready: false };
+const place = snap => !snap.card || stale(snap) ? { view: "ask" } : { view: snap.matches ? "home" : "notes" };
+/* AI 搜到了候选题，却过了一阵还没把配好的题发来：多半是它只在对话里列了题。这时网页直接给出要对它说的话 */
 const stalled = () => !S.demo && !R().matches && R().candidates > 0 && Date.now() - (S.candAt || 0) > 40000;
 let wasStalled = false;
 function apply(snap) {
@@ -450,28 +562,30 @@ function apply(snap) {
   if ((snap.candidates || 0) !== (R().candidates || 0)) S.candAt = Date.now();
   const again = P && landed && snap.started && snap.started !== R().started && stale(snap); /* 面板开着的时候 AI 开了新一轮 */
   const renewed = !!R().card_at && !!snap.card_at && snap.card_at !== R().card_at; /* 换了一张新的经验卡：上一张上关掉的、划掉的都不算数 */
-  if (renewed) Object.assign(S, { keep: {}, gone: [], pick: null, filter: "all" });
+  const reset = { keep: {}, gone: [], pick: null, sel: (O.list.find(e => e.id === S.sel) || {}).id || null };
+  if (renewed) Object.assign(S, reset);
   S.remote = snap;
   if (P && !landed) { landed = true; if (!(S.view === "write" && (snap.matches || []).some(m => m.id === S.pick))) Object.assign(S, place(snap)); }
-  if (again) Object.assign(S, { view: "ask", ready: false, keep: {}, gone: [], pick: null, filter: "all" });
+  if (again) Object.assign(S, { view: "ask" }, reset);
   if (!S.tool) S.tool = guess(snap.client) || guess(snap.card && snap.card.tool); /* 用链接接回来的配对：按连上来的客户端认出是哪个 AI */
+  /* 经验一到就给作者看；题由 AI 接着找，找到了出现在选中的那条经验旁边 */
   if (S.view === "ask" && snap.card && !stale(snap)) { S.view = "notes"; S.waiting = false; }
   if (S.view === "write" && snap.details && snap.details[S.pick]) S.waiting = false;
-  if (S.view === "seek" && seekDone && snap.matches) { S.view = "home"; S.ready = true; }
   save();
-  if (S.view !== view || !shown) { render(); window.scrollTo(0, 0); } else if (sig() !== before) render();
+  if (S.view !== view || !shown) { render(); window.scrollTo(0, 0); } else if (sig() !== before) render(true);
 }
 let ticks = 0, wasBusy = false;
 async function poll() {
   const now = busy(S.view === "write" ? "deepin" : "notesin");
   if (P && wasBusy !== now) { wasBusy = now; if (S.view === "ask" || (S.view === "write" && !document.querySelector(".angles"))) render(); } /* 发出去一阵没动静：把“发送”放回来 */
-  if (S.demo || document.hidden || S.view === "welcome") return;
+  if (S.demo || document.hidden || S.view === "welcome" || S.view === "paste") return;
   if (stalled() !== wasStalled) { // 等够了：从“还在找题”换成提醒
     wasStalled = stalled();
-    if (S.view === "seek" && seekDone && wasStalled) set({ view: "home", ready: true }); else if (S.view === "home") render();
+    if (S.view === "home" || S.view === "notes") render(true);
   }
-  const settled = (S.view === "notes" || S.view === "home" || S.view === "write") && !S.waiting && R().matches;
-  if (settled && ++ticks % 4) return;
+  /* 没在等什么的时候慢一点问：题都到了，或者还没有哪个 AI 连上来 */
+  const idle = ["notes", "home", "write"].includes(S.view) && !S.waiting && (R().matches || !R().connected);
+  if ((idle || S.view === "tools") && ++ticks % 4) return;
   const token = S.token;
   let snap = null;
   try { const r = await fetch(`${API}/api/s/${token}`, { cache: "no-store" }); if (r.ok) snap = await r.json(); } catch (e) {}
@@ -483,24 +597,50 @@ setInterval(poll, 2000);
 document.addEventListener("visibilitychange", poll);
 function send(action, body) { return fetch(`${API}/api/s/${S.token}/${action}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) }).catch(() => {}); }
 
-/* ---------- 视图 ---------- */
-function render() {
+/* ---------- 视图 ----------
+   登录后先到首页（题）：上面两个入口用来补充经验，下面是答得上的题。
+   经验页：经验排一列；选中一条，右边列出它对得上的题。 */
+let qIn = false;
+function render(quiet) {
   clearTimeout(timer);
-  const app = S.ready && ["home", "notes", "write"].includes(S.view);
+  const box = document.querySelector(".jot textarea"), typing = !!box && document.activeElement === box, caret = typing ? box.selectionStart : 0;
+  const any = notes().length > 0, app = ["home", "notes", "write"].includes(S.view);
+  const onNotes = S.view === "notes" || (S.view === "write" && S.back === "notes");
   document.getElementById("head").innerHTML = `
-    <button class="word" data-do="${app ? "home" : ""}">知新</button>
-    ${app ? `<nav><button class="${S.view !== "notes" ? "on" : ""}" data-do="home">题</button><button class="${S.view === "notes" ? "on" : ""}" data-do="notes">经验</button></nav>` : ""}
-    ${S.tool && !P && !["welcome", "connect"].includes(S.view) ? `<span class="grow"></span><button class="ai" data-do="switch" aria-label="换一个 AI"><span>${esc(tool().name)}</span></button>` : ""}`;
+    <button class="word" data-do="${S.view === "welcome" ? "" : "home"}">知新</button>
+    ${app && any ? `<nav><button class="${onNotes ? "" : "on"}" data-do="home">题</button><button class="${onNotes ? "on" : ""}" data-do="notes">经验</button></nav>` : ""}
+    ${S.tool && !P && app ? `<span class="grow"></span><button class="ai" data-do="switch" aria-label="换一个 AI"><span>${esc(tool().name)}</span></button>` : ""}`;
   document.getElementById("src").textContent = S.demo ? "示例数据：知乎上的问题、回答和评论是真实内容，作者与经验为虚构" : "知乎上的问题、回答和评论由知乎开放接口实时取得";
   const main = document.getElementById("main");
-  main.className = ["welcome", "ask", "seek"].includes(S.view) ? "center" : "";
+  main.className = ["welcome", "ask"].includes(S.view) || (S.view === "home" && !any) ? "center" : "";
+  const split = S.view === "notes" && !narrow() && notes().some(n => n.id === S.sel && keepOn(n.id));
+  const width = S.view === "home" || S.view === "tools" ? "w-home" : S.view === "notes" ? (split ? "w-split" : "w-list") : "";
+  for (const el of [document.getElementById("head"), document.getElementById("src").parentNode]) el.classList.toggle("w-split", split);
   shown = landed || !!S.remote; /* 面板刚打开、还不知道该停在哪一步时先空着，免得闪一下 */
-  main.innerHTML = shown ? `<div class="wrap in">${V[S.view]()}</div>` : "";
+  main.innerHTML = shown ? `<div class="wrap ${quiet ? "" : "in"} ${width}">${V[S.view]()}</div>` : "";
+  qIn = false;
   document.querySelectorAll("textarea.draft").forEach(fit);
-  if (S.view === "seek") seek();
+  if (typing) { const again = document.querySelector(".jot textarea"); if (again) { again.focus(); again.setSelectionRange(caret, caret); } } /* 写到一半时页面更新了：字和光标留着 */
 }
 
 const copyBox = (text, shown) => `<div class="copy"><code>${esc(shown || text)}</code><button data-do="copy" data-text="${esc(text)}">复制</button></div>`;
+const hint = (text, live, extra) => `<div class="status ${live ? "live" : ""}"><p>${text}</p>${extra || ""}</div>`;
+/* 认得出已经连着的 AI：在 ChatGPT 桌面应用里打开，ChatGPT 不用加连接器；别的 AI 看连接器有没有连上来过 */
+const live = k => (k === "chatgpt" && inApp()) || (k === S.tool && !!TOOLS[k] && !!R().connected);
+const steps = t => `
+  <ol>
+    <li><div>在 ${t.name} 打开 ${t.where}</div></li>
+    <li><div>名称填“知新”，地址粘贴${copyBox(connectorUrl())}</div></li>
+  </ol>
+  <details class="alt"><summary class="fold">在 ${t.cli} 里用</summary>${copyBox(t.cmd(connectorUrl()))}<div class="meta">加完后新开一个对话</div></details>`;
+const nudge = () => `
+  <section class="say card">
+    <div class="to">${esc(tool().name)} 找到了 ${R().candidates} 道候选题，还没发到这里。对它说</div>
+    <blockquote>“把挑好的题发到知新网页”</blockquote>
+    <div class="row"><button class="btn" data-do="copy" data-text="把挑好的题发到知新网页">复制</button></div>
+  </section>`;
+/* AI 的经验到了、题还没到：它正在找 */
+const seeking = () => !S.demo && aiNotes().length > 0 && !R().matches;
 
 const V = {
   welcome: () => `
@@ -514,89 +654,91 @@ const V = {
       <button class="btn lg" data-do="login">用知乎登录</button>
     </section>`,
 
-  connect: () => {
-    /* 认得出已经连着的 AI：在 ChatGPT 桌面应用里打开，ChatGPT 不用加连接器；别的 AI 看连接器有没有连上来过 */
-    /* 在应用里也留着连接器地址（收在折叠里）：网页自带工具只在这一页开着时有效，Work 对话和别的 AI 要靠连接器 */
-    const live = k => (k === "chatgpt" && inApp()) || (k === S.tool && !!R().connected);
-    const t = TOOLS[S.tool], on = live(S.tool);
-    let setup = "";
-    const direct = S.tool === "chatgpt" && inApp();
-    const steps = t ? `
-      <ol>
-        <li><div>在 ${t.name} 打开 ${t.where}</div></li>
-        <li><div>名称填“知新”，地址粘贴${copyBox(connectorUrl())}</div></li>
-      </ol>
-      <details class="alt"><summary class="fold">在 ${t.cli} 里用</summary>${copyBox(t.cmd(connectorUrl()))}<div class="meta">加完后新开一个对话</div></details>` : "";
-    if (direct) setup = "";
-    else if (t) setup = `${steps}
-      <div class="wait ${on ? "ok" : "live"}"><span>${on ? "已连上" : `等 ${t.name} 连上`}</span><span class="grow"></span><button class="btn" data-do="connected">下一步</button></div>`;
-    else if (S.tool === "other") setup = `
-      <ol>
-        <li><div>把这段话发给你的 AI${copyBox(PASTE_PROMPT, PASTE_PROMPT.split("\n")[0] + "…")}</div></li>
-        <li><div>把它的回复贴回来<textarea class="box" placeholder='{"experiences": […]}'></textarea></div></li>
-      </ol>
-      <div class="row"><button class="btn" data-do="demo">继续</button></div>`;
-    return `
+  home: () => {
+    const ai = aiNotes().length, ask = notes().length ? "自己写一句：最近做了什么？" : "自己写一句";
+    const entries = `
+    <div class="entries">
+      ${ai ? `<div class="entry card">
+        <div class="row"><span class="ai">${esc(tool().name)}</span><span class="grow"></span><button class="quiet" data-do="resync">再看一次</button></div>
+        <button class="t" data-do="notes">记下了 ${ai} 件事</button>
+      </div>` : `<button class="entry card" data-do="ai">
+        <span class="glyphs">${ICON.chatgpt}${ICON.claude}</span>
+        <span class="t">让 AI 回顾最近的对话</span>
+      </button>`}
+      <form class="entry card jot" data-form="jot">
+        <textarea name="t" rows="2" maxlength="80" placeholder="${ask}" aria-label="自己写一句：最近做了什么？">${esc(jotText)}</textarea>
+        <button class="send" aria-label="找题" ${jotText.trim().length < 2 ? "disabled" : ""}>${ICON.go}</button>
+      </form>
+    </div>`;
+    if (!notes().length) return `
+    <section class="hero">
+      <h1>最近做过什么？</h1>
+      ${entries}
+      <p class="under"><button class="quiet" data-do="demo">先看示例</button></p>
+    </section>`;
+    const list = ranked();
+    if (stalled() && !list.length) return entries + nudge();
+    if (!list.length) return entries + (seeking() ? hint(`${esc(tool().name)} 还在找题`, true) : finding.size ? hint("在知乎找题", true) : hint("暂时没有对得上的题"));
+    return `${entries}
+    <h1 class="h">有 ${list.length} 道题，你答得上</h1>
+    <div class="rows">${list.map(row).join("")}</div>`;
+  },
+
+  tools: () => `
     <h1 class="h">你平时和哪个 AI 一起工作？</h1>
     <div class="tools">
-      ${Object.entries(TOOLS).map(([k, v]) => `<button class="tool card ${S.tool === k ? "on" : ""}" data-do="tool" data-id="${k}">${live(k) ? `<span class="linked">已连接</span>` : ""}${ICON[k]}${v.name}</button>`).join("")}
+      ${["chatgpt", "claude", "other"].map(k => `<button class="tool card ${S.tool === k ? "on" : ""}" aria-pressed="${S.tool === k}" data-do="tool" data-id="${k}">${live(k) ? `<span class="linked">已连接</span>` : ""}${ICON[k]}${TOOLS[k] ? TOOLS[k].name : "别的 AI"}</button>`).join("")}
     </div>
-    ${S.tool === "other" ? "" : `<p style="margin-top:14px"><button class="quiet" data-do="tool" data-id="other">用的是别的 AI</button></p>`}
-    ${direct ? `<div class="row next"><button class="btn" data-do="connected">下一步</button></div>
-    <details class="addr"><summary class="fold">连接器地址</summary><div class="setup card">${steps}</div></details>` : setup ? `<div class="setup card in">${setup}</div>` : ""}`;
+    <div class="row next"><button class="btn" data-do="next" ${S.tool ? "" : "disabled"}>下一步</button></div>
+    ${S.tool === "chatgpt" && inApp() ? `<details class="addr"><summary class="fold">连接器地址</summary><div class="setup card">${steps(TOOLS.chatgpt)}</div></details>` : "" /* 应用里也留着地址：网页自带工具只在这一页开着时有效，Work 对话和别的 AI 要靠连接器 */}`,
+
+  connect: () => {
+    const t = TOOLS[S.tool];
+    if (!t) return V.tools();
+    return `
+    <button class="quiet back" data-do="switch">← 换一个 AI</button>
+    <h1 class="h">把知新接到 ${t.name}</h1>
+    <div class="setup card">${steps(t)}
+      <div class="wait ${live(S.tool) ? "ok" : "live"}"><span>${live(S.tool) ? "已连上" : `等 ${t.name} 连上`}</span><span class="grow"></span><button class="btn" data-do="connected">下一步</button></div>
+    </div>`;
   },
+
+  paste: () => `
+    <button class="quiet back" data-do="switch">← 换一个 AI</button>
+    <h1 class="h">请你的 AI 整理一次</h1>
+    <div class="setup card">
+      <ol>
+        <li><div>把这段话发给它${copyBox(PASTE_PROMPT, PASTE_PROMPT.split("\n")[0] + "…")}</div></li>
+        <li><div>把它的回复贴回来<textarea class="box" id="pasted" placeholder='{"experiences": […]}' aria-label="AI 的回复"></textarea></div></li>
+      </ol>
+      <div class="row"><button class="btn" data-do="paste">继续</button></div>
+    </div>`,
 
   ask: () => say(ASK, "notesin"),
 
   notes: () => {
-    const list = notes(), n = kept().length, first = !S.ready;
-    if (!list.length) return `<h1 class="h">还没有收到经验</h1><p class="empty"><button class="quiet" data-do="resync">让 ${esc(tool().name)} 看一次最近的对话</button></p>`;
+    const list = notes(), ai = aiNotes().length;
+    if (!list.length) return `<h1 class="h">还没有收到经验</h1><p class="empty"><button class="quiet" data-do="ai">让 AI 回顾最近的对话</button></p>`;
+    const sel = list.find(n => n.id === S.sel && keepOn(n.id)) || null, stack = !!sel && narrow();
+    const qcol = sel ? `<div class="col qcol ${qIn && !stack ? "in" : ""}">${forNote(sel)}</div>` : "";
+    const foot = `<div class="foot">${ai ? `<span class="meta">${S.demo ? "只发送摘要，对话原文和代码不离开你的电脑" : `${esc(tool().name)} 只发来了这 ${ai} 条摘要，没有对话原文和代码`}</span>` : ""}<button class="quiet" data-do="${ai ? "resync" : "ai"}">${ai ? "再看一次最近的对话" : "让 AI 回顾最近的对话"}</button></div>`;
     return `
-    <h1 class="h">${first ? `${esc(tool().name)} 记下了你最近的 ${list.length} 件事` : "你的经验"}</h1>
-    <div class="notes card">
-      ${list.map(e => { const on = keepOn(e.id); return `
-      <article class="note ${on ? "" : "off"}">
-        <h3>${esc(e.title)}</h3>
-        <button class="sw ${on ? "on" : ""}" role="switch" aria-checked="${on}" aria-label="用这条经验找题" data-do="keep" data-id="${e.id}"></button>
-        <p class="body">${esc(e.body)}</p>
-        <details><summary class="fold ${e.more.length ? "" : "flat"}"><span class="ph ${e.ph}"></span>${PHASE[e.ph]}${e.when ? " · " + esc(e.when) : ""}</summary>${e.more.length ? `<dl>${e.more.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>` : ""}</details>
-      </article>`; }).join("")}
-    </div>
-    <div class="foot">
-      ${first ? `<span class="meta">${S.demo ? `只发送这 ${n} 条摘要，对话原文和代码不离开你的电脑` : `${esc(tool().name)} 只发来了这 ${list.length} 条摘要，没有对话原文和代码。不想用的可以关掉`}</span><button class="btn" data-do="seek" ${n ? "" : "disabled"}>用这 ${n} 件事找题</button>`
-        : `<button class="quiet" data-do="resync">让 ${esc(tool().name)} 再看一次最近的对话</button>`}
+    <h1 class="h">${ai ? `${esc(tool().name)} 记下了你最近的 ${ai} 件事` : "你最近做过的事"}</h1>
+    <div class="desk ${sel ? (stack ? "stack" : "split") : ""}">
+      <div class="col">${list.map(n => exp(n, sel) + (stack && n === sel ? qcol : "")).join("")}${foot}</div>
+      ${sel && !stack ? qcol : ""}
     </div>`;
-  },
-
-  seek: () => `<div class="seek"><p id="seekline">把你的经历换成读者的问法</p><div class="track"><i id="seekbar"></i></div></div>`,
-
-  home: () => {
-    const all = ranked(), count = k => all.filter(q => q.reader === k).length;
-    const tabs = [["all", "全部"]].concat(Object.entries(READER).filter(([k]) => count(k)).map(([k, l]) => [k, l + "在问"]));
-    const list = all.filter(q => S.filter === "all" || q.reader === S.filter);
-    const left = all.filter(q => !S.gone.includes(q.id)).length;
-    if (stalled()) return `
-    <section class="say card">
-      <div class="to">${esc(tool().name)} 找到了 ${R().candidates} 道候选题，还没发到这里。对它说</div>
-      <blockquote>“把挑好的题发到知新网页”</blockquote>
-      <div class="row"><button class="btn" data-do="copy" data-text="把挑好的题发到知新网页">复制</button></div>
-    </section>`;
-    if (!S.demo && !R().matches) return `<div class="seek" style="padding:72px 0"><p>${esc(tool().name)} 还在找题</p></div>`;
-    if (!left) return `<h1 class="h">暂时没有对得上的题</h1><p class="empty"><button class="quiet" data-do="notes">看看你的经验</button></p>`;
-    return `
-    <h1 class="h">有 ${left} 道题，你答得上</h1>
-    ${tabs.length > 2 ? `<div class="tabs">${tabs.map(([k, l]) => `<button class="${S.filter === k ? "on" : ""}" data-do="filter" data-id="${k}">${l}</button>`).join("")}</div>` : ""}
-    <div class="qs">${list.map(card).join("")}</div>`;
   },
 
   write: () => {
     const q = qOf(S.pick);
     if (!q) return `<h1 class="h">这道题不在了</h1><p class="empty"><button class="quiet" data-do="home">回到题</button></p>`;
+    const meta = [q.reader ? READER[q.reader] + "在问" : "", q.date].filter(Boolean).join(" · ");
     const top = `
-      <button class="quiet" data-do="home">← 返回</button>
-      <div class="meta" style="margin-top:22px">${READER[q.reader]}在问${q.date ? " · " + q.date : ""}</div>
+      <button class="quiet" data-do="back">← 返回</button>
+      <div class="meta" style="margin-top:22px">${meta}</div>
       <h1><a href="${esc(q.url)}" target="_blank" rel="noopener">${esc(q.title)}</a></h1>`;
-    if (!(S.demo ? S.deep[q.id] : q.angles.length)) return `<section class="write">${top}<div class="lead">${say(q.say, "deepin")}</div></section>`;
+    if (!q.own && !(S.demo ? S.deep[q.id] : q.angles.length)) return `<section class="write">${top}<div class="lead">${say(q.say, "deepin")}</div></section>`;
     return `<section class="write">${top}
       <div class="angles">${q.angles.map((a, i) => `
       <div class="angle card">
@@ -653,35 +795,60 @@ function say(text, done) {
   </section>`;
 }
 
+/* 经验页左边的一条经验。没选中的点一下选中；选中的展开细节 */
+function exp(n, sel) {
+  const on = !!sel && sel.id === n.id, vt = `style="view-transition-name:x-${n.id.replace(/[^\w-]/g, "")}"`;
+  if (!keepOn(n.id)) return `<div class="exp card off" ${vt}><span>${esc(n.title)}</span><button class="quiet" data-do="keep" data-id="${n.id}">恢复</button></div>`;
+  const count = questionsOf(n.id).filter(q => !S.gone.includes(q.id)).length;
+  const left = n.ph ? `<span class="ph ${n.ph}"></span><span>${PHASE[n.ph]}${n.when ? " · " + esc(n.when) : ""}</span>` : n.when ? `<span>${esc(n.when)}</span>` : n.own ? `<span>自己写的</span>` : "";
+  const right = on ? `<button class="quiet" data-do="${n.own ? "drop" : "keep"}" data-id="${n.id}">${n.own ? "删掉" : "不用这条"}</button>` : count ? `<span class="n">${count} 道题</span>` : "";
+  return `
+  <article class="exp card ${on ? "on" : ""}" ${vt} ${on ? "" : `role="button" tabindex="0" data-do="select" data-id="${n.id}"`}>
+    <h3>${esc(n.title)}</h3>
+    ${n.body ? `<p class="body">${esc(n.body)}</p>` : ""}
+    ${on && n.more.length ? `<dl>${n.more.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>` : ""}
+    ${left || right ? `<div class="tail">${left}<span class="grow"></span>${right}</div>` : ""}
+  </article>`;
+}
+/* 经验页右边：选中的这条经验对得上的题。题还没到时，说清在等什么 */
+function forNote(n) {
+  const list = questionsOf(n.id);
+  if (list.length) return list.map(card).join("");
+  if (n.own) {
+    if (failed.has(n.id)) return hint("现在搜不了知乎", false, `<button class="quiet" data-do="refind" data-id="${n.id}">再试一次</button>`);
+    return O.found[n.id] ? hint("没有搜到题，换个说法再写一句") : hint("在知乎找题", true);
+  }
+  if (stalled()) return nudge();
+  return seeking() ? hint(`${esc(tool().name)} 还在找题`, true) : hint("这件事暂时没有对得上的题");
+}
 function card(q) {
-  const n = noteOf(q.note);
   if (S.gone.includes(q.id)) return `<div class="q card gone"><span>已移除</span><button class="quiet" data-do="undo" data-id="${q.id}">撤销</button></div>`;
-  const started = S.demo ? S.deep[q.id] : q.angles.length;
+  const meta = [q.reader ? READER[q.reader] + "在问" : "", q.date].filter(Boolean).join(" · ");
   return `
   <article class="q card">
-    <div class="meta">${READER[q.reader]}在问${q.date ? " · " + q.date : ""}</div>
-    <h2><a href="${esc(q.url)}" target="_blank" rel="noopener">${esc(q.title)}</a></h2>
+    ${meta ? `<div class="meta">${meta}</div>` : ""}
+    <h2 ${meta ? "" : `style="margin-top:0"`}><a href="${esc(q.url)}" target="_blank" rel="noopener">${esc(q.title)}</a></h2>
     ${q.gap ? `<div class="gap">${q.gap.n ? `<span class="dots" aria-hidden="true">${Array.from({ length: q.gap.n }, (_, i) => `<i class="${i < q.gap.k ? "on" : ""}"></i>`).join("")}</span>` : ""}${q.gap.text ? `<span class="meta">${esc(q.gap.text)}</span>` : ""}</div>` : ""}
-    <div class="mine"><span class="ph ${n.ph}" title="${PHASE[n.ph]}"></span><p><mark>${esc(q.mine)}</mark></p><div class="meta">${n.ph === "done" && n.when ? esc(n.when) : `${PHASE[n.ph]}${n.ph === "done" ? "" : "，也值得写"}`}</div></div>
-    <div class="row"><button class="btn" data-do="pick" data-id="${q.id}">${started ? "接着写" : "写这道"}</button><button class="quiet" data-do="gone" data-id="${q.id}">不是我的经历</button></div>
+    ${q.own || !q.mine ? "" : `<div class="mine"><p><mark>${esc(q.mine)}</mark></p></div>`}
+    <div class="row"><button class="btn" data-do="pick" data-id="${q.id}">${started(q) ? "接着写" : "写这道"}</button><button class="quiet" data-do="gone" data-id="${q.id}">${q.own ? "不相关" : "不是我的经历"}</button></div>
     ${q.related.length ? `<details class="more"><summary class="fold">写一篇，还能回答 ${q.related.length} 道相近的题</summary>${q.related.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join("")}</details>` : ""}
   </article>`;
 }
-
-function seek() {
-  const lines = ["把你的经历换成读者的问法", "在知乎找题", "看现有的回答缺什么"];
-  const el = document.getElementById("seekline"), bar = document.getElementById("seekbar");
-  requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.width = "100%"; }));
-  let i = 0;
-  seekDone = false;
-  const tick = () => {
-    if (S.view !== "seek") return;
-    if (++i < lines.length) { el.textContent = lines[i]; timer = setTimeout(tick, 1150); return; }
-    if (S.demo || R().matches || stalled()) return set({ view: "home", ready: true });
-    seekDone = true; el.textContent = `${tool().name} 还在找题`; /* 题到了由 apply 接着走 */
-  };
-  timer = setTimeout(tick, 1150);
+/* 首页的一道题：题目，下面是对得上的那段经历（点它去看这条经验） */
+function row(q) {
+  const n = noteOf(q.note);
+  const meta = [q.reader ? READER[q.reader] + "在问" : "", q.date, q.gap && q.gap.text].filter(Boolean).join(" · ");
+  return `
+  <article class="rowq card">
+    <div>
+      ${meta ? `<div class="meta">${esc(meta)}</div>` : ""}
+      <h2><a href="${esc(q.url)}" target="_blank" rel="noopener">${esc(q.title)}</a></h2>
+      ${q.mine ? `<button class="why" data-do="select" data-id="${q.note}">${n.ph ? `<span class="ph ${n.ph}" title="${PHASE[n.ph]}"></span>` : ""}<mark>${esc(q.mine)}</mark></button>` : ""}
+    </div>
+    <button class="btn line" data-do="pick" data-id="${q.id}">${started(q) ? "接着写" : "写这道"}</button>
+  </article>`;
 }
+
 function arrive(kind) { if (kind === "notesin") set({ view: "notes", waiting: false }); else { S.deep[S.pick] = true; set({ waiting: false }); } }
 /* 示例里模拟 AI 两秒后回传；接了真实连接器时，等轮询取到它发来的数据 */
 function awaitAI(kind) {
@@ -789,38 +956,64 @@ document.addEventListener("click", ev => {
   const id = el.dataset.id;
   switch (el.dataset.do) {
     /* 重置只清数据，配对令牌留着：连接器地址已经加在作者的 AI 里，换掉它两边就对不上了 */
-    case "reset": { send("reset"); const { token, tool: t } = S; S = Object.assign(fresh(), { token, tool: t }); save(); render(); window.scrollTo(0, 0); break; }
-    /* 选 AI 这一步一直在；在 ChatGPT 桌面应用里先替作者选中认出来的那个 */
-    case "login": if (inApp() && !S.tool) switchTo("chatgpt"); else set({ view: "connect" }); poll(); break;
-    case "tool": if (id !== S.tool) switchTo(id); break;
-    case "switch": set({ view: "connect" }); break;
-    /* 这个 AI 以前发来过东西，就直接回到它的题或经验 */
-    case "connected": set({ view: S.demo ? (S.ready ? "home" : "notes") : R().matches ? "home" : R().card ? "notes" : "ask", ready: S.ready || (!S.demo && !!R().matches) }); break;
-    case "demo": S.demo = true; arrive("notesin"); break;
+    case "reset": { send("reset"); const { token, tool: t } = S; S = Object.assign(fresh(), { token, tool: t }); O = { list: [], found: {} }; jotText = ""; saveOwn(); save(); render(); window.scrollTo(0, 0); break; }
+    /* 登录后到首页；在 ChatGPT 桌面应用里先替作者选中认出来的那个 AI */
+    case "login": if (inApp() && !S.tool) switchTo("chatgpt", "home"); else set({ view: "home" }); poll(); break;
+    /* 首页“让 AI 回顾”：没选过 AI 先去选；已经连着的直接去说那句话 */
+    case "ai": set({ view: aiNotes().length ? "notes" : TOOLS[S.tool] && linked() ? "ask" : "tools" }); poll(); break;
+    case "tool": if (id !== S.tool) switchTo(id, "tools"); break;
+    case "switch": set({ view: "tools" }); break;
+    /* 选好了 AI：这个 AI 以前发来过东西，就直接回到它的经验 */
+    case "next": if (!S.tool) break; set({ view: S.tool === "other" ? "paste" : !live(S.tool) ? "connect" : R().card ? "notes" : "ask" }); poll(); break;
+    case "connected": set({ view: S.demo || R().card ? "notes" : "ask" }); break;
+    case "paste": paste(document.getElementById("pasted").value); break;
+    case "demo": S.demo = true; S.sel = null; arrive("notesin"); break;
     case "copy": copy(el.dataset.text); if (el.dataset.then) awaitAI(el.dataset.then); break;
     case "tell": tell(el.dataset.text, el.dataset.then); break;
     case "opened": awaitAI(el.dataset.then); break;
     case "deepin": arrive("deepin"); break;
-    case "keep": S.keep[id] = !keepOn(id); set({}, true); break;
-    case "seek": set({ view: "seek" }); break;
+    /* 选中一条经验：右边列出它对得上的题。作者自己写的事，这时才去搜 */
+    case "select": {
+      S.sel = id;
+      if (S.view === "notes") { qIn = true; morph(); } else set({ view: "notes" });
+      if (O.list.some(e => e.id === id)) findFor(id);
+      break;
+    }
+    case "refind": failed.delete(id); findFor(id); render(true); break;
+    case "keep": S.keep[id] = !keepOn(id); morph(); break;
+    case "drop": O.list = O.list.filter(e => e.id !== id); delete O.found[id]; saveOwn(); S.sel = null; morph(); break;
     /* 面板里由页面主导：点了就把话发进对话，不用再点一次“发送” */
-    case "resync": if (S.demo) toast(`已请 ${tool().name} 再看一次`); else { set({ view: "ask" }); if (P && !busy("notesin")) tell(ASK, "notesin"); } break;
-    case "home": if (S.ready) set({ view: "home" }); break;
+    case "resync": if (S.demo) toast(`已请 ${tool().name} 再看一次`); else if (!TOOLS[S.tool] && !P) set({ view: "tools" }); else { set({ view: "ask" }); if (P && !busy("notesin")) tell(ASK, "notesin"); } break;
+    case "home": set({ view: "home" }); break;
     case "notes": set({ view: "notes" }); break;
-    case "filter": set({ filter: id }, true); break;
-    case "gone": set({ gone: S.gone.concat(id) }, true); break;
-    case "undo": set({ gone: S.gone.filter(x => x !== id) }, true); break;
+    case "back": set({ view: S.back === "notes" ? "notes" : "home" }); break;
+    case "gone": S.gone = S.gone.concat(id); morph(); break;
+    case "undo": S.gone = S.gone.filter(x => x !== id); morph(); break;
     case "pick": {
-      const told = S.demo ? null : send("pick", { question_id: id });
-      set({ view: "write", pick: id });
-      const q = qOf(id); /* 面板里：这道题还没有写作角度，就直接请 AI 去取。先等服务器记下选了哪道 */
-      if (P && !S.demo && q && !q.angles.length && !busy("deepin")) Promise.resolve(told).then(() => { if (S.view === "write" && S.pick === id) tell(q.say, "deepin"); });
+      const q = qOf(id);
+      if (!q) break;
+      const told = S.demo || q.own ? null : send("pick", { question_id: id });
+      set({ view: "write", pick: id, back: S.view === "notes" ? "notes" : "home" });
+      /* 面板里：这道题还没有写作角度，就直接请 AI 去取。先等服务器记下选了哪道 */
+      if (P && !S.demo && !q.own && !q.angles.length && !busy("deepin")) Promise.resolve(told).then(() => { if (S.view === "write" && S.pick === id) tell(q.say, "deepin"); });
       break;
     }
     case "copyall": { const q = qOf(S.pick); copy(q.angles.map((a, i) => S.drafts[q.id + "-" + i] || "").filter(Boolean).join("\n\n") || q.angles.map(a => a.h).join("\n")); break; }
   }
 });
+/* 没选中的经验是整张可点的：键盘上回车或空格也能选 */
+document.addEventListener("keydown", ev => {
+  if (ev.target.matches && ev.target.matches(".jot textarea") && ev.key === "Enter" && !ev.shiftKey && !ev.isComposing && ev.keyCode !== 229) { ev.preventDefault(); jot(ev.target.value); return; }
+  if ((ev.key === "Enter" || ev.key === " ") && ev.target.matches && ev.target.matches('[role="button"][data-do]')) { ev.preventDefault(); ev.target.click(); }
+});
+document.addEventListener("submit", ev => {
+  const f = ev.target.closest('[data-form="jot"]');
+  if (!f) return;
+  ev.preventDefault();
+  jot(f.elements.t.value);
+});
 document.addEventListener("input", ev => {
+  if (ev.target.matches(".jot textarea")) { jotText = ev.target.value; ev.target.form.querySelector(".send").disabled = jotText.trim().length < 2; return; }
   const k = ev.target.dataset && ev.target.dataset.draft;
   if (!k) return;
   S.drafts[k] = ev.target.value; save(); fit(ev.target);
@@ -847,8 +1040,7 @@ async function siteTools() {
   const attend = async () => {
     if (S.demo) { const { token } = S; S = Object.assign(fresh(), { token, tool: "chatgpt" }); }
     if (S.tool !== "chatgpt") { save(); S = read(slot("chatgpt")) || fresh(); S.tool = "chatgpt"; }
-    if (["welcome", "connect"].includes(S.view)) S.view = R().matches ? "home" : R().card ? "notes" : "ask";
-    if (S.view === "home") S.ready = true;
+    if (["welcome", "tools", "connect", "paste"].includes(S.view) || (S.view === "home" && !R().card)) S.view = R().card ? "notes" : "ask";
     save(); render();
     if (!greeted.has(S.token)) { greeted.add(S.token); await rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "ChatGPT 桌面应用" } }).catch(() => {}); }
   };
