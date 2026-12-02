@@ -39,8 +39,9 @@ header .wrap { display: flex; align-items: center; gap: 28px; height: 60px; }
 .grow { flex: 1; }
 .ai { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--ink-2); background: none; border: 0; padding: 4px 0; }
 .ai:hover { color: var(--ink); }
-.ai::before { content: ""; width: 6px; height: 6px; border-radius: 50%; border: 1.5px solid var(--mute); }
-.ai.on::before { border-color: var(--live); background: var(--live); }
+.ai { position: relative; }
+.ai svg { width: 16px; height: 16px; }
+.ai.on::after { content: ""; position: absolute; left: 11px; top: 2px; width: 7px; height: 7px; border-radius: 50%; background: var(--live); box-shadow: 0 0 0 2px var(--paper); }
 
 main { flex: 1; padding-block: 36px 96px; }
 main.center { display: grid; align-content: center; padding-block: 24px 120px; }
@@ -573,7 +574,7 @@ function render(quiet) {
   const app = S.view !== "welcome";
   document.getElementById("head").innerHTML = `
     <button class="word" data-do="${app ? "go" : ""}" data-id="start">知新</button>
-    ${app ? `<span class="grow"></span><button class="ai ${linked() ? "on" : ""}" data-do="go" data-id="tools">ChatGPT</button>` : ""}`;
+    ${app ? `<span class="grow"></span><button class="ai ${linked() ? "on" : ""}" data-do="go" data-id="tools" title="${linked() ? "ChatGPT 已连上" : "ChatGPT 还没连上"}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>设置</button>` : ""}`;
   document.getElementById("src").textContent = S.demo ? "示例数据：知乎上的问题、回答和评论是真实内容，作者与经验为虚构" : "知乎上的问题、回答和评论由知乎开放接口实时取得";
   const main = document.getElementById("main");
   main.className = S.view === "welcome" ? "center" : "";
