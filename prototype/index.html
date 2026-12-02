@@ -84,7 +84,7 @@ mark { background: linear-gradient(transparent 58%, var(--mark) 58%); color: inh
 
 /* 框架：所有页面同一个宽度、同一条顶栏。登录后的三页（经验、题、写）都是左边一列用来选，右边看选中的那一项 */
 .panes { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 20px var(--gap); align-items: start; }
-.side { position: sticky; top: calc(76px + env(safe-area-inset-top, 0px)); max-height: calc(100vh - 96px); overflow-y: auto; scrollbar-width: thin; display: grid; gap: 8px; padding: 1px; min-width: 0; }
+.side { position: sticky; top: calc(140px + env(safe-area-inset-top, 0px)); max-height: calc(100vh - 160px); overflow-y: auto; scrollbar-width: thin; display: grid; gap: 8px; padding: 1px; min-width: 0; }
 .main { display: grid; gap: 16px; min-width: 0; }
 .list { display: grid; gap: 8px; margin-top: 16px; }
 .under { display: grid; gap: 16px; margin: 4px 0 12px 8px; padding-left: 16px; border-left: 1.5px solid var(--ink); min-width: 0; }
@@ -93,7 +93,8 @@ mark { background: linear-gradient(transparent 58%, var(--mark) 58%); color: inh
 .col1 { max-width: 880px; margin-inline: auto; }
 .col1 > .setup { margin-top: 20px; }
 .col1 > .setup + .row { margin-top: 20px; }
-.backrow { margin: 0 0 20px; }
+.bar { position: sticky; top: calc(60px + env(safe-area-inset-top, 0px)); z-index: 3; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; padding: 10px 0 14px; margin-bottom: 14px; background: var(--paper); }
+.bar > .btn { justify-self: start; height: 36px; padding: 0 18px; }
 .word, .ai { white-space: nowrap; flex: none; }
 .stages { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0; font-size: 13.5px; min-width: 0; }
 .stages em { font-style: normal; font-size: 12px; color: var(--mute); margin-left: -3px; }
@@ -108,7 +109,7 @@ mark { background: linear-gradient(transparent 58%, var(--mark) 58%); color: inh
 .stages button:disabled { opacity: .55; cursor: default; }
 .stages button:not(:disabled):not(.on):hover { color: var(--ink); }
 @media (max-width: 860px) { .stages { gap: 0; font-size: 12.5px; } .stages button { gap: 5px; padding: 6px 2px; } .stages button + button::before { width: 8px; margin-right: 2px; } .stages button:not(.on) span, .stages button:not(.on) em { display: none; } }
-.mid { min-height: calc(100svh - 260px); display: flex; flex-direction: column; justify-content: center; }
+.mid { min-height: calc(100svh - 340px); display: flex; flex-direction: column; justify-content: center; }
 .mid > * { flex: none; }
 .stack > * + * { margin-top: 16px; }
 .start { --half: calc((100vh - 220px) / 2); padding-top: max(0px, calc(var(--half) - 128px)); }
@@ -572,7 +573,7 @@ function render(quiet) {
   const app = S.view !== "welcome";
   document.getElementById("head").innerHTML = `
     <button class="word" data-do="${app ? "go" : ""}" data-id="start">知新</button>
-    ${app ? `<span class="grow"></span>${S.view === "start" ? "" : stages() + `<span class="grow"></span>`}<button class="ai ${linked() ? "on" : ""}" data-do="go" data-id="tools">ChatGPT</button>` : ""}`;
+    ${app ? `<span class="grow"></span><button class="ai ${linked() ? "on" : ""}" data-do="go" data-id="tools">ChatGPT</button>` : ""}`;
   document.getElementById("src").textContent = S.demo ? "示例数据：知乎上的问题、回答和评论是真实内容，作者与经验为虚构" : "知乎上的问题、回答和评论由知乎开放接口实时取得";
   const main = document.getElementById("main");
   main.className = S.view === "welcome" ? "center" : "";
@@ -593,8 +594,9 @@ const nudge = () => `
 /* AI 的经验到了、题还没到：它正在找 */
 const seeking = () => !S.demo && aiNotes().length > 0 && !R().matches;
 /* 左右两栏。窄窗口里只有一列：细节排在选中的那一项下面 */
-const BACK = `<div class="backrow"><button class="btn line" data-do="back">返回</button></div>`;
-const panes = (side, main) => `${BACK}<div class="panes"><aside class="side">${side}</aside>${main && !narrow() ? `<section class="main">${main}</section>` : ""}</div>`;
+/* 内容上方的一行：左边返回，正中五步。stages 写在后面，用到时才调用 */
+const bar = slim => `<div class="bar ${slim ? "col1" : ""}"><button class="btn line" data-do="back">返回</button>${stages()}<span></span></div>`;
+const panes = (side, main) => `${bar()}<div class="panes"><aside class="side">${side}</aside>${main && !narrow() ? `<section class="main">${main}</section>` : ""}</div>`;
 const under = (on, detail) => on && narrow() && detail ? `<div class="under">${detail}</div>` : "";
 /* 右边现在是哪一项。没选过时：宽窗口里默认第一条，窄窗口里等作者点；一条经验都没有时是“对 ChatGPT 说” */
 function curNote() {
@@ -659,8 +661,8 @@ const V = {
 
   /* 现在只接了 ChatGPT，另外两个先占位 */
   tools: () => `
+    ${bar(true)}
     <section class="col1 mid">
-      ${BACK}
       <h1 class="h">你平时和哪个 AI 一起工作？</h1>
       <div class="tools">
         ${AIS.map(([k, name]) => k === "chatgpt" ? `<button class="tool card on" aria-pressed="true">${ICON[k]}${name} · ${TOOLS.chatgpt.cli}</button>` : `<button class="tool card" disabled><span class="tag">即将支持</span>${ICON[k]}${name}</button>`).join("")}
@@ -673,7 +675,7 @@ const V = {
     const cur = curNote(), at = cur && cur.id;
     const detail = cur === "connect" ? connectPane() : cur ? ctx(cur) + forNote(cur) : "";
     /* 两个入口只在首页；这里左边只有经验。一条经验都没有时，整页就是连接步骤 */
-    if (!notes().length) return `<section class="col1 stack mid">${BACK}${connectPane()}</section>`;
+    if (!notes().length) return `${bar(true)}<section class="col1 stack mid">${connectPane()}</section>`;
     const side = `${under(cur === "connect", detail)}<div class="list">${notes().map(n => noteItem(n, at) + under(at === n.id, detail)).join("")}</div>`;
     return panes(side, detail);
   },
