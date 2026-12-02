@@ -200,9 +200,6 @@ button.item:hover { border-color: var(--mute); }
 .setup ol { list-style: none; margin: 0; padding: 0; counter-reset: n; display: grid; gap: 18px; }
 .setup li { counter-increment: n; display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: start; }
 .setup li::before { content: counter(n); display: grid; place-items: center; width: 22px; height: 22px; margin-top: 2px; border-radius: 50%; border: 1px solid var(--line); color: var(--ink-2); font-size: 12px; font-weight: 600; line-height: 1; }
-.once { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 22px; font-size: 16px; }
-.pill { display: inline-flex; align-items: center; gap: 7px; padding: 5px 13px 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); font-size: 14px; font-weight: 500; }
-.pill svg { width: 16px; height: 16px; }
 .addr .setup { margin-top: 12px; }
 .copy { display: flex; align-items: center; gap: 10px; background: var(--wash); border-radius: 10px; padding: 8px 8px 8px 14px; margin-top: 8px; min-width: 0; }
 .copy code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; }
@@ -665,7 +662,7 @@ const V = {
       ${stages(1)}
       <h1 class="h">你平时和哪个 AI 一起工作？</h1>
       <div class="tools">
-        ${AIS.map(([k, name]) => k === "chatgpt" ? `<button class="tool card on" aria-pressed="true"><span class="tag">含 Codex</span>${ICON[k]}${name}</button>` : `<button class="tool card" disabled><span class="tag">即将支持</span>${ICON[k]}${name}</button>`).join("")}
+        ${AIS.map(([k, name]) => k === "chatgpt" ? `<button class="tool card on" aria-pressed="true">${ICON[k]}${name} · ${TOOLS.chatgpt.cli}</button>` : `<button class="tool card" disabled><span class="tag">即将支持</span>${ICON[k]}${name}</button>`).join("")}
       </div>
       ${P ? "" : setupCard()}
       <div class="row"><button class="btn" data-do="connect">下一步</button></div>
@@ -760,7 +757,6 @@ function setupCard() {
   const t = TOOLS.chatgpt;
   return `
     <div class="setup card">
-      <div class="once"><b>配一次</b><span class="pill">${ICON.chatgpt}ChatGPT</span><span class="pill">${ICON.chatgpt}${t.cli}</span><b>都能用</b></div>
       <ol>
         <li><div>在 ChatGPT 桌面应用打开 ${t.where}</div></li>
         <li><div>名称填“知新”，地址粘贴${copyBox(connectorUrl())}</div></li>
