@@ -199,16 +199,24 @@ button.item:hover { border-color: var(--mute); }
 .q h3 a:hover { text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; }
 .q .kv { padding: 12px 16px; border-radius: 10px; background: var(--wash); }
 .q .kv dd { color: var(--ink); }
-.split { list-style: none; margin: 18px 0 0; padding: 0; counter-reset: s; }
-.split li { counter-increment: s; position: relative; padding: 0 0 16px 34px; display: grid; gap: 2px; }
-.split li::before { content: counter(s); position: absolute; left: 0; top: 2px; width: 20px; height: 20px; border-radius: 50%; background: var(--ink); color: var(--surface); font-size: 11.5px; font-weight: 600; display: grid; place-items: center; }
-.split li::after { content: ""; position: absolute; left: 9.5px; top: 26px; bottom: 2px; width: 1px; background: var(--line); }
-.split li:last-child { padding-bottom: 0; } .split li:last-child::after { display: none; }
-.split b { font-size: 15px; font-weight: 500; line-height: 1.6; }
-.split span { font-size: 14.5px; line-height: 1.7; color: var(--ink-2); }
-.split li.todo::before { background: transparent; color: var(--mute); box-shadow: inset 0 0 0 1px var(--mute); }
-.split li.todo span { color: var(--mute); }
-.split + .kv { margin-top: 18px; }
+.q.duo { padding: 0; }
+.q.duo .ask { padding: 28px 32px 24px; }
+.q.duo .mine { padding: 22px 32px 26px; border-top: 1.5px dashed color-mix(in srgb, var(--mute) 50%, transparent); }
+.q.duo .more { margin: 0; padding: 14px 32px 18px; }
+.parts, .map { list-style: none; margin: 0; padding: 0; }
+.parts { margin-top: 16px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 24px; }
+.parts li, .map li { display: flex; gap: 10px; align-items: baseline; min-width: 0; font-size: 14.5px; line-height: 1.6; }
+.parts li i, .map li i { flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--ink); color: var(--surface); font-style: normal; font-size: 11.5px; font-weight: 600; display: grid; place-items: center; transform: translateY(2px); }
+.parts li i.todo, .map li i.todo { background: transparent; color: var(--mute); box-shadow: inset 0 0 0 1px var(--mute); }
+.parts span { font-weight: 500; }
+.gap { margin-top: 18px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 13.5px; color: var(--mute); }
+.gap .dots { margin: 0; }
+.map { margin-top: 10px; display: grid; gap: 8px; }
+.map span { color: var(--ink-2); }
+.map + .meta { margin-top: 18px; }
+.mine p { margin-top: 8px; }
+.mine .row { margin-top: 22px; }
+@media (max-width: 860px) { .parts { grid-template-columns: 1fr; } .q.duo .ask { padding: 20px 22px 18px; } .q.duo .mine { padding: 18px 22px 20px; } .q.duo .more { padding: 12px 22px 16px; } }
 .ctx .more { margin-top: 14px; padding-top: 12px; } .ctx .more .kv { border-top: 0; padding-top: 0; margin-top: 10px; }
 .dots { display: flex; gap: 4px; flex-wrap: wrap; margin: 7px 0 5px; }
 .dots i { width: 7px; height: 7px; border-radius: 50%; border: 1px solid var(--mute); }
@@ -358,13 +366,24 @@ const QUESTIONS = [
     url: "https://www.zhihu.com/question/2081315796362474610",
     gap: { n: 26, k: 3, text: "26 个回答，3 个讲了自己怎么做" },
     mine: "你把审查改成只看测试和接口，排队从一周降到两天。",
-    related: [["AI 写代码太快，Review 不过来，要不要违背祖训放弃 Review？", "https://www.zhihu.com/question/2094239068095602796"], ["AI写代码，你还在自己review吗，如何保证正确性？", "https://www.zhihu.com/question/2075991494582875755"]],
+    related: [["AI写代码，你还在自己review吗，如何保证正确性？", "https://www.zhihu.com/question/2075991494582875755"]],
     s: { gap: 3, demand: 3, fresh: 3, ground: 3 }, say: "继续写知乎那道“代码审查变慢”的题",
     angles: [
       { h: "为什么我们组的审查会变慢", you: "6 人小组，提交量翻倍，单个 PR 从两百行涨到五六百行，排队一周。", voice: "这两天有多少是在读代码，有多少是在等人。", cite: "这道题下的一条回答" },
       { h: "我们改了什么", you: "人只审测试和接口改动；“禁止跨层调用”写成 lint 规则。", voice: "把「禁止跨层调用」写成 lint rule 比写在 AGENTS.md 里管用得多——agent 会绕过文档，但绕不过报错。", cite: "相近内容下的评论" },
       { h: "为什么没全交给 AI 审", you: "出了事说不清是谁批的。", voice: "会批 diff 不代表你会审，人还得盯住该不该合、出事谁背锅。", cite: "相近内容下的评论" },
       { h: "还没解决的", ask: "现在还卡在哪？比如跨团队的改动怎么审。" },
+    ] },
+  { id: "review2", note: "e1", reader: "peer", date: "",
+    title: "AI 写代码太快，Review 不过来，要不要违背祖训放弃 Review？",
+    url: "https://www.zhihu.com/question/2094239068095602796",
+    gap: null, mine: "你没有放弃审查，改成人只审测试和接口。",
+    related: [], s: { gap: 2, demand: 3, fresh: 3, ground: 2 }, say: "继续写知乎那道“要不要放弃 Review”的题",
+    angles: [
+      { h: "审不过来时，先砍了什么", you: "逐行审。11 月起人只审测试和接口改动。" },
+      { h: "为什么没有放弃审查", you: "全交给 AI 审，出了事说不清是谁批的。" },
+      { h: "哪些规则可以交给机器", you: "“禁止跨层调用”写成 lint 规则。" },
+      { h: "提交量再涨怎么办", ask: "提交量再翻一倍，现在的办法还撑得住吗？" },
     ] },
   { id: "select", note: "e2", reader: "peer", date: "2026 年 1 月",
     title: "为什么很多程序员在工作中越来越倾向于“保守技术选型”？",
@@ -814,7 +833,9 @@ function ctx(n, link) {
 }
 /* 选中的这条经验对得上的题。题还没到时，说清在等什么 */
 function forNote(n) {
-  const list = questionsOf(n.id);
+  /* 示例数据按“和这件事有多对得上”加“这类题是不是常被问到”排；真实数据的顺序由作者的 AI 排好 */
+  const list = questionsOf(n.id), w = q => q.s ? q.s.ground + q.s.demand : 0;
+  if (S.demo) list.sort((a, b) => w(b) - w(a));
   if (list.length) return list.map(q => qcard(q)).join("");
   if (n.own) {
     if (failed.has(n.id)) return hint("现在搜不了知乎", false, `<button class="quiet" data-do="refind" data-id="${n.id}">再试一次</button>`);
@@ -828,18 +849,33 @@ function forNote(n) {
 /* 一道题：谁在问、题目、拆成的几个小问题（每个下面是我对应的经历，没有的标“还没聊到”）、现有回答缺什么。bare：写的时候放在左边当参考，不带按钮 */
 function qcard(q, bare) {
   if (!bare && S.gone.includes(q.id)) return `<div class="q card gone"><span>已移除</span><button class="quiet" data-do="undo" data-id="${q.id}">撤销</button></div>`;
-  const meta = [q.reader ? READER[q.reader] + "在问" : "", q.date].filter(Boolean).join(" · ");
-  const parts = bare || q.own ? [] : q.angles.filter(a => a.h);
-  const why = parts.length || q.own || !q.mine ? "" : `<dt>对得上</dt><dd><mark>${esc(q.mine)}</mark></dd>`;
-  const gap = q.gap ? `<dt>现有回答</dt><dd>${q.gap.n ? `<span class="dots" aria-hidden="true">${Array.from({ length: q.gap.n }, (_, i) => `<i class="${i < q.gap.k ? "on" : ""}"></i>`).join("")}</span>` : ""}${q.gap.text ? esc(q.gap.text) : ""}</dd>` : "";
-  const split = parts.length ? `<ol class="split">${parts.map(a => `<li class="${a.you ? "" : "todo"}"><b>${esc(a.h)}</b><span>${a.you ? esc(a.you) : "还没聊到"}</span></li>`).join("")}</ol>` : "";
+  const meta = [q.reader ? READER[q.reader] + "在问" : "", q.date, !bare && q.related.length ? `另有 ${q.related.length} 道相近的题` : ""].filter(Boolean).join(" · ");
+  const dots = q.gap && q.gap.n ? `<span class="dots" aria-hidden="true">${Array.from({ length: q.gap.n }, (_, i) => `<i class="${i < q.gap.k ? "on" : ""}"></i>`).join("")}</span>` : "";
+  const head = `${meta ? `<div class="meta">${meta}</div>` : ""}<h3><a href="${esc(q.url)}" target="_blank" rel="noopener">${esc(q.title)}</a></h3>`;
+  if (bare) {
+    const why = q.own || !q.mine ? "" : `<dt>对得上</dt><dd><mark>${esc(q.mine)}</mark></dd>`;
+    const gap = q.gap ? `<dt>现有回答</dt><dd>${dots}${q.gap.text ? esc(q.gap.text) : ""}</dd>` : "";
+    return `<article class="q card">${head}${why || gap ? `<dl class="kv">${why}${gap}</dl>` : ""}</article>`;
+  }
+  /* 上半张是题：拆成几个小问题，现有回答缺什么。下半张是我：哪几个小问题有现成的经历，哪几个还能展开。编号上下对应 */
+  const parts = q.own ? [] : q.angles.filter(a => a.h).map((a, i) => Object.assign({ i: i + 1 }, a));
+  const hit = parts.filter(a => a.you), rest = parts.filter(a => !a.you);
+  const num = a => `<i class="${a.you ? "" : "todo"}">${a.i}</i>`;
+  const mine = parts.length
+    ? `${hit.length ? `<div class="meta">对得上 ${hit.length} / ${parts.length}</div><ul class="map">${hit.map(a => `<li>${num(a)}<span>${esc(a.you)}</span></li>`).join("")}</ul>` : ""}
+       ${rest.length ? `<div class="meta">还能展开</div><ul class="map">${rest.map(a => `<li>${num(a)}<span>${esc(a.ask || "还没聊到")}</span></li>`).join("")}</ul>` : ""}`
+    : q.mine && !q.own ? `<div class="meta">对得上</div><p><mark>${esc(q.mine)}</mark></p>` : "";
   return `
-  <article class="q card">
-    ${meta ? `<div class="meta">${meta}</div>` : ""}
-    <h3><a href="${esc(q.url)}" target="_blank" rel="noopener">${esc(q.title)}</a></h3>
-    ${split}
-    ${why || gap ? `<dl class="kv">${why}${gap}</dl>` : ""}
-    ${bare ? "" : `<div class="row"><button class="btn" data-do="pick" data-id="${q.id}">${started(q) ? "接着写" : "写这道"}</button><button class="quiet" data-do="gone" data-id="${q.id}">${q.own ? "不相关" : "不是我的经历"}</button></div>`}
+  <article class="q card duo">
+    <div class="ask">
+      ${head}
+      ${parts.length ? `<ol class="parts">${parts.map(a => `<li>${num(a)}<span>${esc(a.h)}</span></li>`).join("")}</ol>` : ""}
+      ${q.gap ? `<div class="gap">${dots}${q.gap.text ? `<span>${esc(q.gap.text)}</span>` : ""}</div>` : ""}
+    </div>
+    <div class="mine">
+      ${mine}
+      <div class="row"><button class="btn" data-do="pick" data-id="${q.id}">${started(q) ? "接着写" : "写这道"}</button><button class="quiet" data-do="gone" data-id="${q.id}">${q.own ? "不相关" : "不是我的经历"}</button></div>
+    </div>
     ${q.related.length ? `<details class="more"><summary class="fold">写一篇，还能回答 ${q.related.length} 道相近的题</summary>${q.related.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join("")}</details>` : ""}
   </article>`;
 }
