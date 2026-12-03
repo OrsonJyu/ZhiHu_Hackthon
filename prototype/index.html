@@ -110,19 +110,21 @@ mark { background: linear-gradient(transparent 58%, var(--mark) 58%); color: inh
 .mid > .bar { margin-top: 0; }
 .bar > .btn { justify-self: start; width: 40px; height: 40px; padding: 0; background: var(--surface); }
 .word, .ai { white-space: nowrap; flex: none; }
-.stages { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0; font-size: 13.5px; min-width: 0; }
-.stages em { font-style: normal; font-size: 12px; color: var(--mute); margin-left: -3px; }
-.stages button { display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; padding: 6px 4px; color: var(--mute); white-space: nowrap; }
-.stages button + button::before { content: ""; width: 28px; height: 1px; margin-right: 6px; background: var(--line); }
-.stages i { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--line); font-style: normal; font-size: 11.5px; font-weight: 600; line-height: 1; }
+.stages { display: flex; align-items: center; justify-content: center; margin: 0; font-size: 13.5px; min-width: 0; }
+.stages button { display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; padding: 6px 0; color: var(--mute); white-space: nowrap; }
+.stages button + button::before { content: ""; width: 32px; height: 1px; margin: 0 4px 0 12px; background: var(--line); }
+.stages i { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); }
+.stages svg { width: 15px; height: 15px; }
 .stages .on { color: var(--ink); font-weight: 600; }
 .stages .on i { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 .stages .done { color: var(--ink-2); }
-.stages .done i { border-color: var(--ink-2); font-size: 0; }
-.stages .done i::after { content: "✓"; font-size: 11.5px; }
-.stages button:disabled { opacity: .55; cursor: default; }
+.stages .done i { border-color: var(--ink-2); }
+.stages button.done + button::before { background: var(--ink-2); }
+.stages button:disabled { cursor: default; }
+.stages button:disabled i { background: none; }
 .stages button:not(:disabled):not(.on):hover { color: var(--ink); }
-@media (max-width: 860px) { .stages { gap: 0; font-size: 12.5px; } .stages button { gap: 5px; padding: 6px 2px; } .stages button + button::before { width: 8px; margin-right: 2px; } .stages button:not(.on) span, .stages button:not(.on) em { display: none; } }
+@media (max-width: 860px) { .stages { font-size: 13px; } .stages button { gap: 6px; } .stages button + button::before { width: 12px; margin: 0 2px 0 8px; } }
+@media (max-width: 620px) { .stages button:not(.on) span { display: none; } }
 .mid { min-height: calc(100svh - 260px); display: flex; flex-direction: column; justify-content: center; }
 .mid > * { flex: none; }
 .stack > * + * { margin-top: 16px; }
@@ -253,8 +255,12 @@ button.item:hover { border-color: var(--mute); }
 .copy button:hover { border-color: var(--ink); }
 .say { padding: 32px 32px 22px; }
 .say .to { font-size: 13px; color: var(--mute); }
-.say blockquote { margin: 12px 0 36px; font-size: clamp(19px, 3.4vw, 24px); line-height: 1.5; font-weight: 600; text-wrap: balance; }
-.wait { display: flex; align-items: center; gap: 9px; margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--mute); min-height: 38px; }
+.say .who { display: block; margin: 0; padding: 0; border: 0; color: var(--ink-2); }
+.say .who svg { display: block; width: 26px; height: 26px; margin-left: -3px; }
+.say blockquote { margin: 20px 0 32px; font-size: clamp(19px, 3.4vw, 24px); line-height: 1.5; font-weight: 600; text-wrap: balance; }
+.say .to + blockquote { margin-top: 12px; }
+.say .row { align-items: center; }
+.wait { display: flex; align-items: center; gap: 9px; margin: 0 0 20px; font-size: 14px; color: var(--ink-2); }
 .wait.ok::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--live); }
 .wait.off::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; border: 1.5px solid var(--mute); }
 .wait.off { color: var(--ink); }
@@ -698,13 +704,23 @@ function glide() {
 addEventListener("scroll", glide, { passive: true });
 addEventListener("resize", glide);
 
-/* 内容上方的四步：选 AI、对 AI 说、经验、写。题跟着经验看，不单独成一步。当前一步是黑的，走过的打勾，还到不了的点不了 */
+/* 内容上方的四步：连接 AI、回顾对话、匹配选题、撰写回答。每步一个图标；当前一步是黑底，走过的换成勾，还到不了的点不了 */
+const line = d => `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const STEP = [
+  ["连接 AI", line('<path d="M8.5 11.5l3-3M9.5 6.2l1.7-1.7a3 3 0 0 1 4.3 4.3l-1.7 1.7M10.5 13.8l-1.7 1.7a3 3 0 0 1-4.3-4.3l1.7-1.7"/>')],
+  ["回顾对话", line('<path d="M3.5 5.5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-3.5 3v-3a2 2 0 0 1-2-2z"/><path d="M7 7.2h6M7 10h3.5"/>')],
+  ["匹配选题", line('<circle cx="9" cy="9" r="5.5"/><path d="M13 13l3.5 3.5M6.8 9.1l1.6 1.6 2.9-3"/>')],
+  ["撰写回答", line('<path d="M4 16l.7-3.2L13 4.500a1.600 1.600 0 0 1 2.300 0l.2.2a1.600 1.600 0 0 1 0 2.300L7.200 15.300z"/><path d="M11.500 6l2.500 2.500"/>')],
+];
+const TICK = line('<path d="M5 10.5l3.300 3.300L15 7"/>');
 function stages() {
   const has = notes().length > 0, say = S.view === "notes" && (!has || S.sel === "connect");
   const cur = S.view === "tools" ? 1 : say ? 2 : S.view === "notes" ? 3 : S.view === "write" ? 4 : 0;
-  const far = cur || (qOf(S.pick) ? 4 : has ? 3 : linked() ? 2 : 0);
-  const list = [["选 AI", true], ["对 AI 说", true], ["经验", has, notes().length], ["写", !!qOf(S.pick)]];
-  return `<nav class="stages" aria-label="进度">${list.map(([t, can, n], i) => `<button data-do="stage" data-id="${i + 1}" class="${i + 1 === cur ? "on" : i + 1 < far || (i < 2 && has && aiNotes().length) ? "done" : ""}" ${i + 1 === cur ? `aria-current="step"` : ""} ${can ? "" : "disabled"}><i>${i + 1}</i><span>${t}</span>${n ? `<em>${n}</em>` : ""}</button>`).join("")}</nav>`;
+  const far = cur || (qOf(S.pick) ? 4 : has ? 3 : linked() ? 2 : 0), can = [true, true, has, !!qOf(S.pick)];
+  return `<nav class="stages" aria-label="进度">${STEP.map(([t, icon], i) => {
+    const on = i + 1 === cur, done = !on && (i + 1 < far || (i < 2 && has && aiNotes().length));
+    return `<button data-do="stage" data-id="${i + 1}" class="${on ? "on" : done ? "done" : ""}" title="${t}" aria-label="${t}" ${on ? `aria-current="step"` : ""} ${can[i] ? "" : "disabled"}><i>${done ? TICK : icon}</i><span>${t}</span></button>`;
+  }).join("")}</nav>`;
 }
 const AIS = [["chatgpt", "ChatGPT"], ["deepseek", "DeepSeek"], ["workbuddy", "WorkBuddy"]];
 
@@ -798,13 +814,16 @@ const inApp = () => !!((document.modelContext && typeof document.modelContext.re
 /* 在 ChatGPT 桌面应用里打开：对话框就在旁边，不用加连接器 */
 const beside = () => inApp();
 const linked = () => S.demo || !!P || inApp() || !!R().connected;
-const waitClass = () => linked() ? "live" : "off";
 /* AI 取过规则、还没发来经验卡：它在回看对话，整理完会直接发过来 */
 const sorting = kind => kind === "notesin" && !S.demo && !!R().started && (!R().card || stale());
 /* AI 取了这道题的写作任务、角度还没发来：它在回看对话里的细节 */
 const detailing = () => !S.demo && !!R().task && R().task.id === S.pick && !(R().details || {})[S.pick] && recent(R().task.at);
-const waitText = kind => !linked() ? `${esc(tool().name)} 还没连上连接器，新开一个对话再说一次`
-  : sorting(kind) ? `${esc(tool().name)} 在整理经验，整理完会出现在这里` : kind === "deepin" && detailing() ? `${esc(tool().name)} 在取这道题的细节，取完会出现在这里` : `正在等 ${esc(tool().name)}`;
+/* 点了“放入输入框”以后：话在 ChatGPT 的输入框里，还要作者按一下发送。过了一分钟还没动静，再说没收到 */
+let placedAt = 0;
+const late = () => Date.now() - placedAt > 60000;
+const waitText = kind => sorting(kind) ? `${esc(tool().name)} 在整理经验，整理完会出现在这里`
+  : kind === "deepin" && detailing() ? `${esc(tool().name)} 在取这道题的细节，取完会出现在这里`
+  : S.demo ? `正在等 ${esc(tool().name)}` : late() ? `还没收到 ${esc(tool().name)} 的回应` : `在 ${esc(tool().name)} 的输入框里按发送`;
 
 function say(text, done) {
   const t = tool();
@@ -812,20 +831,23 @@ function say(text, done) {
   if (P && busy(done)) return `<div class="seek" style="padding:48px 0"><p>${sorting(done) ? `${esc(t.name)} 在整理经验` : detailing() ? `${esc(t.name)} 在取这道题的细节` : `正在等 ${esc(t.name)}`}</p>${done === "deepin" ? `<p style="margin-top:22px"><button class="quiet" data-do="deepin">不取细节，直接写</button></p>` : ""}</div>`;
   const alt = done === "notesin" ? `<button class="quiet" data-do="demo">先看示例</button>`
     : `<button class="quiet" data-do="deepin">${S.demo ? "跳过" : "不取细节，直接写"}</button>`;
-  const name = P || beside() ? t.name : `${t.name} 或 ${TOOLS.chatgpt.cli}`, url = t.url;
+  /* AI 已经在干活就不摆按钮；放过一次还没动静，按钮退成“再放一次” */
+  const working = (sorting(done) && recent(R().started)) || (done === "deepin" && detailing()), on = S.waiting || sorting(done) || working;
+  const put = `class="btn ${on ? "line" : ""}" data-do="opened" data-then="${done}"`, label = on ? "再放一次" : "放入输入框";
+  /* codex://new?prompt= 把话填进 ChatGPT 桌面应用的输入框：在应用右侧栏里打开本页时也一样（12-03 在 Work 和 Codex 里都试过）。
+     示例数据不动真的输入框。普通浏览器里没装桌面应用的人走网页版 */
   return `
   <section class="say card">
-    <div class="to">对 ${esc(name)} 说</div>
-    <blockquote>“${esc(text)}”</blockquote>
+    <span class="who" role="img" aria-label="对 ${esc(t.name)} 说">${ICON.chatgpt}</span>
+    <blockquote>${esc(text)}</blockquote>
+    ${on ? `<div class="wait ${S.waiting && !sorting(done) && !working && !S.demo && late() ? "off" : "live"}"><span>${waitText(done)}</span></div>` : ""}
     <div class="row">
       ${P ? `<button class="btn" data-do="tell" data-text="${esc(text)}" data-then="${done}">发送</button>`
-      : beside() ? `<button class="btn" data-do="copy" data-text="${esc(text)}" data-then="${done}">复制</button>
-      ${url ? `<a class="quiet" href="${esc(t.app(text))}" data-do="opened" data-then="${done}">新开对话 ↗</a>` : ""}`
-      : `<button class="btn ${url ? "line" : ""}" data-do="copy" data-text="${esc(text)}" data-then="${done}">复制</button>
-      ${url ? `<a class="btn" href="${esc(t.app(text))}" data-do="opened" data-then="${done}">在 ${t.name} 中打开 ↗</a>
-      <a class="quiet" href="${esc(t.url(text))}" target="_blank" rel="noopener" data-do="opened" data-then="${done}">网页版</a>` : ""}`}
+      : working ? "" : S.demo ? `<button ${put}>${label}</button>` : `<a ${put} href="${esc(t.app(text))}">${label}</a>`}
+      ${!P && !working && on && late() && !linked() ? `<button class="quiet" data-do="go" data-id="tools">检查连接</button>`
+      : P || S.demo || working || beside() ? "" : `<a class="quiet" href="${esc(t.url(text))}" target="_blank" rel="noopener" data-do="opened" data-then="${done}">用网页版 ↗</a>`}
+      <span class="grow"></span>${alt}
     </div>
-    <div class="wait ${S.waiting || sorting(done) || (done === "deepin" && detailing()) ? waitClass() : ""}">${S.waiting || sorting(done) || (done === "deepin" && detailing()) ? `<span>${waitText(done)}</span><span class="grow"></span>` : ""}${alt}</div>
   </section>`;
 }
 
@@ -914,12 +936,12 @@ function arrive(kind) {
 }
 /* 示例里模拟 AI 两秒后回传；接了真实连接器时，等轮询取到它发来的数据 */
 function awaitAI(kind) {
-  S.waiting = true; save();
-  const w = document.querySelector(".say .wait");
-  if (w && !w.firstElementChild.matches("span")) { w.classList.add(waitClass()); w.insertAdjacentHTML("afterbegin", `<span>${waitText(kind)}</span><span class="grow"></span>`); }
-  clearTimeout(timer);
-  if (S.demo) timer = setTimeout(() => arrive(kind), 2400); else poll();
+  S.waiting = true; placedAt = Date.now(); save();
+  clearTimeout(timer); clearTimeout(nag);
+  setTimeout(() => { render(true); if (S.demo) timer = setTimeout(() => arrive(kind), 2400); }); /* 等链接的默认动作先走完：当场重画会把刚点的链接从页面上拿掉，就不跳了 */
+  if (!S.demo) { poll(); nag = setTimeout(() => { if (S.waiting) render(true); }, 61000); }
 }
+let nag = null;
 function fit(el) { el.style.height = "auto"; el.style.height = Math.max(92, el.scrollHeight) + "px"; }
 function words(q) { return q.angles.reduce((a, _, i) => a + (S.drafts[q.id + "-" + i] || "").replace(/\s/g, "").length, 0); }
 function toast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("show"), 1500); }
