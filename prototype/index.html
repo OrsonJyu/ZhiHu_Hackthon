@@ -368,10 +368,10 @@ const ICON = {
 };
 /* 知识来源：id 和服务端 store.js 的 APPS 一致。网页不接这些应用，只把选择传给服务端，作者的 AI 用它自己已接入的连接器读。
    后两项是图标底板色和图形色（品牌色只用在图标上） */
-const APPS = [["flomo", "flomo", "随手记与日常想法", "#2fb36c"], ["notion", "Notion", "笔记、复盘与知识库", "#fff", "#111"], ["feishu", "飞书文档", "项目文档与协作记录", "#3370ff"], ["gdrive", "Google Drive", "云端文档与工作文件", "#4285f4"], ["github", "GitHub", "项目仓库与开发记录", "#24292f"]];
+const APPS = [["flomo", "flomo", "随手记下的想法", "#2fb36c"], ["notion", "Notion", "笔记、复盘与知识库", "#fff", "#111"], ["feishu", "飞书文档", "团队文档与协作", "#3370ff"], ["gdrive", "Google Drive", "云端的工作文件", "#4285f4"], ["github", "GitHub", "代码、Issue 与讨论", "#24292f"]];
 const appName = id => (APPS.find(a => a[0] === id) || [])[1] || id;
 const tile = ([id, , , bg, fg]) => `<i class="ico" style="--c:${bg}${fg ? `;color:${fg}` : ""}">${ICON[id]}</i>`;
-const picked = () => S.sources.length ? `已选 ${S.sources.length} 个应用，连同最近的对话一起回顾` : "不选也可以，只回顾最近的对话";
+const picked = () => S.sources.length ? `已选 ${S.sources.length} 个，和最近的对话一起回顾` : "不选也行，只回顾最近的对话";
 /* 只接 ChatGPT（Codex 和它是一家：同一个连接器地址，命令行里多一条添加命令）。
    app 是唤起桌面应用并填好那句话的链接（codex://new?prompt= 见 ChatGPT 桌面应用自己的链接校验），url 是网页版 */
 const TOOLS = {
@@ -663,7 +663,7 @@ function readLine() {
   const c = R().card;
   if (!S.demo && !c) return "";
   const read = S.demo ? S.sources.map(appName) : c.apps_read || [], miss = S.demo ? [] : c.apps_missing || [];
-  return `<p class="meta">已读取：${["对话"].concat(read).map(esc).join(" · ")}</p>${miss.length ? `<p class="meta">${esc(miss.join("、"))} 未接入，可在 ChatGPT 中添加对应连接器。</p>` : ""}`;
+  return `<p class="meta">已读取：${["对话"].concat(read).map(esc).join(" · ")}</p>${miss.length ? `<p class="meta">${esc(miss.join("、"))} 还没接上。在 ChatGPT 里加上它的连接器就好。</p>` : ""}`;
 }
 /* 左右两栏。窄窗口里只有一列：细节排在选中的那一项下面 */
 /* 内容上方的一行：左边返回，正中五步。stages 写在后面，用到时才调用 */
@@ -703,7 +703,7 @@ const V = {
     <section class="hero">
       <h1>知新</h1>
       <p class="sub">知识而常新</p>
-      <p class="lead">把最近的对话和记录，对上知乎上有人在问的题。</p>
+      <p class="lead">你最近做过的事，知乎上正有人在问。</p>
       <button class="btn lg" data-do="login">连接你的 AI，开始探索</button>
       <ol class="flow" aria-label="流程">${STEP.map(([t, icon]) => `<li><i>${icon}</i>${t}</li>`).join("")}</ol>
     </section>`,
@@ -724,8 +724,8 @@ const V = {
   sources: () => `
     ${bar(true)}
     <section class="col1">
-      <h1 class="h">选择你平时沉淀知识的应用</h1>
-      <p class="meta">请先在你的 ChatGPT 里接入对应连接器，回顾时知新会请它一起读。</p>
+      <h1 class="h">你的想法，平时记在哪里？</h1>
+      <p class="meta">先在 ChatGPT 里接上这些应用，回顾时知新会请它一起翻看。</p>
       <div class="inset card">
         <div class="grp">可多选</div>
         ${APPS.map(a => { const on = S.sources.includes(a[0]); return `<button class="srow ${on ? "on" : ""}" aria-pressed="${on}" data-do="src" data-id="${a[0]}">${tile(a)}<span class="tx"><b>${esc(a[1])}</b><span>${esc(a[2])}</span></span><span class="ck">${TICK}</span></button>`; }).join("")}
@@ -781,14 +781,14 @@ const detailing = () => !S.demo && !!R().task && R().task.id === S.pick && !(R()
 /* 点了“放入输入框”以后：话在 ChatGPT 的输入框里，还要作者按一下发送。过了一分钟还没动静，再说没收到 */
 let placedAt = 0;
 const late = () => Date.now() - placedAt > 60000;
-const waitText = kind => sorting(kind) ? `${esc(tool().name)} 在整理经验，整理完会出现在这里`
-  : kind === "deepin" && detailing() ? `${esc(tool().name)} 在取这道题的细节，取完会出现在这里`
-  : S.demo ? `正在等 ${esc(tool().name)}` : late() ? `还没收到 ${esc(tool().name)} 的回应` : `在 ${esc(tool().name)} 的输入框里按发送`;
+const waitText = kind => sorting(kind) ? `${esc(tool().name)} 正在整理经验，好了会出现在这里`
+  : kind === "deepin" && detailing() ? `${esc(tool().name)} 正在找这道题的细节，好了会出现在这里`
+  : S.demo ? `正在等 ${esc(tool().name)}` : late() ? `还没收到 ${esc(tool().name)} 的回应` : `在 ${esc(tool().name)} 里按下发送`;
 
 function say(text, done) {
   const t = tool();
   /* 面板里：话已经发出去，或者 AI 已经在干活，就只说在等什么，不再摆一个点不了的“发送” */
-  if (P && busy(done)) return `<div class="seek" style="padding:48px 0"><p>${sorting(done) ? `${esc(t.name)} 在整理经验` : detailing() ? `${esc(t.name)} 在取这道题的细节` : `正在等 ${esc(t.name)}`}</p>${done === "deepin" ? `<p style="margin-top:22px"><button class="quiet" data-do="deepin">不取细节，直接写</button></p>` : ""}</div>`;
+  if (P && busy(done)) return `<div class="seek" style="padding:48px 0"><p>${sorting(done) ? `${esc(t.name)} 正在整理经验` : detailing() ? `${esc(t.name)} 正在找这道题的细节` : `正在等 ${esc(t.name)}`}</p>${done === "deepin" ? `<p style="margin-top:22px"><button class="quiet" data-do="deepin">不取细节，直接写</button></p>` : ""}</div>`;
   const alt = done === "notesin" ? `<button class="quiet" data-do="demo">先看示例</button>`
     : `<button class="quiet" data-do="deepin">${S.demo ? "跳过" : "不取细节，直接写"}</button>`;
   /* AI 已经在干活就不摆按钮；放过一次还没动静，按钮退成“再放一次” */
@@ -1008,7 +1008,7 @@ document.addEventListener("click", ev => {
     case "reset": { send("reset"); const { token, sources } = S; S = Object.assign(fresh(), { token, sources }); save(); render(); window.scrollTo(0, 0); break; }
     case "login": set({ view: home() }); poll(); break;
     case "home": set({ view: home() }); break;
-    case "zhihu": toast("知乎登录将于 12 月 5 日接入，现在可以直接开始。"); break;
+    case "zhihu": toast("知乎登录 12 月 5 日上线。现在就可以开始。"); break;
     case "go": if (S.view === id) break; (id === "sources" && saying() ? glide : set)({ view: id }); break;
     /* 只改这一行和底下的计数，不重画整页：勾选的小动画才会只在点的那一行出现 */
     case "src": { const on = !S.sources.includes(id); S.sources = on ? S.sources.concat(id) : S.sources.filter(x => x !== id); save(); el.classList.toggle("on", on); el.setAttribute("aria-pressed", on); const p = document.getElementById("picked"); if (p) p.textContent = picked(); break; }
