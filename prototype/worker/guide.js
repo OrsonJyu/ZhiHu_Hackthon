@@ -7,7 +7,10 @@ export const INSTRUCTIONS = `「知新」帮知乎作者从最近的工作经验
 以工具的返回为准，不要凭以前对话的记忆认为已经提交过什么：网页可能已经重置。
 用户是在「知新」网页上看结果的：经验、配好的题、写作角度都要用对应的 submit 工具发过去，只写在对话里他在网页上看不到。`;
 
-export const sourcesNote = names => `网页上选了这些知识来源：${names.join("、")}。回顾时也用你已接入的这些应用的工具读最近半年的记录，经验的出处要写上应用名。提交经验卡时，把读到记录的应用名填进 apps_read，把没有可用工具的应用名填进 apps_missing。`;
+// 文案见 docs/workstreams/active/ws-topic-selection/sources-copy.md 第 5 节
+export const sourcesNote = names => `额外知识来源：用户平时在 ${names.join("、")} 沉淀知识。
+回顾时，除对话和记忆外，也用你已接入的这些应用的工具读取最近半年的记录，按下面同样的规则提取经验（同样脱敏、只取摘要）；来自这些应用的经验，出处（sources[].ref）写明应用名（可附标题）。
+调用 submit_experience_card 时，把实际读取到的应用写进 apps_read，没有可用工具或无法读取的直接跳过并写进 apps_missing；两项均填写上面给出的应用显示名。`;
 
 export const GUIDE = `# 知新：整理经验的规则
 

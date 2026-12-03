@@ -7,3 +7,4 @@
 | D001 | 2026-11-22 | 已确认 | 仓库按项目记忆规范组织。 |
 | D002 | 2026-11-22 | 已确认 | 选题方向定为**面向创作者（答主、发帖者）的 AI 创新**。读者端想法（I1 知识地图、D2、D4、D5、D9）不再作为主体。具体做哪些功能、Demo 领域和赛道还没定。来源：用户在选题讨论中确认，见 [ws-topic-selection](workstreams/active/ws-topic-selection/README.md)。 |
 | D003 | 2026-12-02 | 已确认 | 作者的 AI 和 Demo 之间的接法，主路线定为**网页 + 远程 MCP 连接器**。理由：这是各家 AI 工具支持最广的接法；12-01 实测，本机安装的插件只在 Codex 对话里能用，Work 对话接不上它的连接器；12-02 查证，网页自带工具（WebMCP）目前只有 ChatGPT 桌面应用能调用。插件的对话旁面板和网页自带工具留在仓库里作为可选的加强，不在主路线上。来源：用户 12-02 在讨论中确认，实测记录见 [prototype/README.md](../prototype/README.md)。 |
+| D004 | 2026-12-04 | 已确认 | 全程只用作者自己的**一个主 agent**（ChatGPT · Codex）。网页首页先“连接你的 AI”，第二步选平时沉淀知识的应用（flomo、Notion、飞书文档、Google Drive、GitHub）。网页不直接接这些应用：由作者的 agent 用它自己已接入的连接器去读，网页只把选择存到服务端，agent 调 `start_topic_search` 时规则里实时拼上说明，agent 用 `apps_read`、`apps_missing` 回报。知乎自己的数据不作为来源选项，“用知乎登录”放在角落。去掉首页的“自己写一句”和热榜；12-03 的兜底层点子箱方向不再推进。来源：用户 12-04 和队友讨论后确认，实现见 [prototype/README.md](../prototype/README.md) 的“知识来源”一节。 |
