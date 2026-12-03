@@ -129,6 +129,10 @@ mark { background: linear-gradient(transparent 58%, var(--mark) 58%); color: inh
 .start { --half: calc((100vh - 220px) / 2); padding-top: max(0px, calc(var(--half) - 148px)); }
 .hi { margin: 0 0 44px; text-align: left; font-size: 30px; line-height: 1.6; font-weight: 700; letter-spacing: -.01em; }
 .entries { position: sticky; top: calc(60px + env(safe-area-inset-top, 0px)); z-index: 3; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 40px; padding: 12px 0; background: var(--paper); }
+/* 置顶以后列表从入口底下滑过去：入口下沿一段渐隐，上面连顶栏那一截也盖住；--under 随盖住的多少从 0 到 1 */
+.entries::before, .entries::after { content: ""; position: absolute; left: -4px; right: -4px; opacity: var(--under, 0); pointer-events: none; }
+.entries::before { bottom: 100%; height: calc(60px + env(safe-area-inset-top, 0px)); background: var(--paper); }
+.entries::after { top: 100%; height: 56px; background: linear-gradient(var(--paper), color-mix(in srgb, var(--paper) 74%, transparent) 30%, color-mix(in srgb, var(--paper) 28%, transparent) 65%, transparent); }
 .entry { min-height: 176px; padding: 28px 32px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; text-align: left; min-width: 0; transition: border-color .15s; }
 button.entry:hover { border-color: var(--mute); }
 .entry .glyphs { display: flex; gap: 12px; color: var(--ink-2); }
@@ -138,11 +142,20 @@ button.entry:hover { border-color: var(--mute); }
 .entry.jot { padding: 0; gap: 0; border-radius: 16px; }
 .entry.jot textarea { font-size: 16px; padding: 28px 32px 0; }
 .entry.jot .send { margin: 0 20px 20px; width: 36px; height: 36px; }
-.up { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; width: 100%; height: max(56px, calc(var(--half) - 32px)); background: none; border: 0; padding: 0; color: var(--mute); font-size: 13px; }
-button.up:hover { color: var(--ink); }
-button.up::before { content: ""; width: 8px; height: 8px; border-left: 1.5px solid currentColor; border-top: 1.5px solid currentColor; transform: rotate(45deg); animation: nod 1.8s ease-in-out infinite; }
+.feed { position: relative; scroll-margin-top: calc(var(--pin, 260px) - 1px); }
+.up { position: absolute; top: clamp(32px, 9vh, 88px); left: 50%; translate: -50% 0; display: flex; flex-direction: column; align-items: center; gap: 6px; background: none; border: 0; padding: 10px 24px; color: var(--mute); font-size: 13px; transition: opacity .2s, transform .35s; }
+.up:hover { color: var(--ink); }
+.up::before { content: ""; width: 8px; height: 8px; border-left: 1.5px solid currentColor; border-top: 1.5px solid currentColor; transform: rotate(45deg); animation: nod 1.8s ease-in-out infinite; }
 @keyframes nod { 50% { transform: translateY(-4px) rotate(45deg); } }
-.hot { display: grid; gap: 14px; padding-top: 40px; scroll-margin-top: 244px; }
+/* 列表平时藏在首屏下面；稍微上划（.open）就升上来贴在入口下面，之后和入口一起走 */
+.hot { display: grid; align-content: start; gap: 14px; min-height: 100vh; padding-top: 12px; opacity: 0; visibility: hidden; transform: translateY(38vh); transition: transform .4s cubic-bezier(.4, 0, 1, 1), opacity .3s, visibility 0s .4s; }
+.open .hot { opacity: 1; visibility: visible; transform: none; transition: transform .65s cubic-bezier(.22, 1, .36, 1), opacity .35s, visibility 0s; }
+.open .up { opacity: 0; transform: translateY(-20px); pointer-events: none; visibility: hidden; transition: opacity .2s, transform .35s, visibility 0s .2s; }
+/* 滑到入口底下的那张卡边走边缩小变淡，不被硬切一刀（浏览器不支持就只有渐隐） */
+@supports (animation-timeline: view()) { @media (min-width: 641px) {
+  .hotq { animation: tuck linear both; animation-timeline: view(block var(--pin, 260px) 0px); animation-range: exit 0% exit 100%; transform-origin: 50% 100%; }
+} }
+@keyframes tuck { to { opacity: 0; transform: scale(.95); } }
 .hotq { display: grid; grid-template-columns: 22px minmax(0, 1fr); column-gap: 16px; align-items: start; min-height: 104px; padding: 26px 32px; text-decoration: none; transition: border-color .15s; }
 .hotq:hover { border-color: var(--mute); }
 .hotq b { display: block; font-size: 17px; font-weight: 600; line-height: 1.5; }
@@ -284,9 +297,8 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
   .pair i::before { left: -3px; top: -3px; } .pair i::after { left: -3px; right: auto; top: auto; bottom: -3px; }
   .start { padding-top: 0; }
   .hi { font-size: 24px; text-align: left; margin: 8px 0 8px; }
-  .entries { position: static; grid-template-columns: minmax(0, 1fr); }
+  .entries { position: static; --under: 0 !important; grid-template-columns: minmax(0, 1fr); }
   .entry { min-height: 120px; }
-  .up { height: max(72px, calc(100svh - 420px)); }
   .tools { gap: 10px; }
   .tool { min-height: 120px; }
   .ctx, .q, .setup, .hotq { padding: 18px; }
@@ -456,7 +468,7 @@ function settings() {
   </div>`;
 }
 /* 换页直接切换，不做动画 */
-function set(patch, keepScroll) { Object.assign(S, patch); save(); render(true); if (!keepScroll) window.scrollTo(0, 0); }
+function set(patch, keepScroll) { Object.assign(S, patch); save(); if (!keepScroll) window.scrollTo(0, 0); render(true); }
 /* 同一页里换了选中的那一项：右边平滑换过去，不整页重新淡入 */
 function morph() {
   save();
@@ -638,6 +650,7 @@ function render(quiet) {
   shown = landed || !!S.remote;
   main.innerHTML = shown ? `<div class="wrap ${quiet ? "" : "in"}">${V[S.view]()}</div>` : "";
   document.querySelectorAll("textarea.draft").forEach(fit);
+  glide();
   if (typing) { const again = document.querySelector(".jot textarea"); if (again) { again.focus(); again.setSelectionRange(caret, caret); } } /* 写到一半时页面更新了：字和光标留着 */
 }
 
@@ -671,6 +684,20 @@ async function loadHot() {
   try { const r = await fetch(`${API}/api/hot`); if (r.ok) { const d = await r.json(); if (Array.isArray(d.questions)) HOT = d.questions; } } catch (e) {}
   if (HOT && S.view === "start") render(true);
 }
+/* 首页上划：刚离开顶上一点，列表就升上来贴住入口；回到顶上再收回去。入口置顶后，--under 记着列表有多少滑到了它底下 */
+let opened = false;
+function glide() {
+  const sec = document.querySelector(".start"), feed = sec && sec.querySelector(".feed");
+  if (!feed) { opened = false; return; }
+  opened = opened ? window.scrollY > 1 : window.scrollY > 6;
+  sec.classList.toggle("open", opened);
+  const entries = sec.querySelector(".entries"), css = getComputedStyle(entries), top = parseFloat(css.top) || 60;
+  sec.style.setProperty("--pin", top + (css.position === "sticky" ? entries.offsetHeight : 0) + "px"); /* 手机上入口不置顶 */
+  entries.style.setProperty("--under", Math.min(1, Math.max(0, (entries.getBoundingClientRect().bottom - feed.getBoundingClientRect().top) / 32)).toFixed(3));
+}
+addEventListener("scroll", glide, { passive: true });
+addEventListener("resize", glide);
+
 /* 内容上方的四步：选 AI、对 AI 说、经验、写。题跟着经验看，不单独成一步。当前一步是黑的，走过的打勾，还到不了的点不了 */
 function stages() {
   const has = notes().length > 0, say = S.view === "notes" && (!has || S.sel === "connect");
@@ -697,7 +724,7 @@ const V = {
     const ai = aiNotes().length;
     loadHot();
     return `
-    <section class="start col1">
+    <section class="start col1 ${opened ? "open" : ""}">
       <h1 class="hi">从最近做过的一件事开始</h1>
       <div class="entries">
         <button class="entry card" data-do="ai">
@@ -709,10 +736,12 @@ const V = {
           <button class="send" aria-label="找题" ${jotText.trim().length < 2 ? "disabled" : ""}>${ICON.go}</button>
         </form>
       </div>
-      ${HOT && HOT.length ? `<button class="up" data-do="more">上划查看更多</button>
-      <div class="hot" id="hot">${HOT.map((q, i) => `
-        <a class="hotq card" href="${esc(q.url)}" target="_blank" rel="noopener"><span class="num">${i + 1}</span><span><b>${esc(q.title)}</b>${q.summary ? `<span class="meta">${esc(q.summary)}</span>` : ""}</span></a>`).join("")}
-      </div>` : `<div class="up"></div>`}
+      ${HOT && HOT.length ? `<div class="feed" id="hot">
+        <button class="up" data-do="more">上划查看更多</button>
+        <div class="hot">${HOT.map((q, i) => `
+          <a class="hotq card" href="${esc(q.url)}" target="_blank" rel="noopener"><span class="num">${i + 1}</span><span><b>${esc(q.title)}</b>${q.summary ? `<span class="meta">${esc(q.summary)}</span>` : ""}</span></a>`).join("")}
+        </div>
+      </div>` : ""}
     </section>`;
   },
 
