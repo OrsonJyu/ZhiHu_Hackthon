@@ -3,6 +3,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { readFile } from 'node:fs/promises';
 
 import { handle } from '../prototype/worker/app.js';
 import { SessionStore, Invalid } from '../prototype/worker/store.js';
@@ -49,7 +50,10 @@ function memoryStorage() {
   };
 }
 
-function stack(zhihu = fakeZhihu()) {
+// 网页本身：插件面板里放的就是它
+const page = () => readFile(new URL('../prototype/index.html', import.meta.url), 'utf8');
+
+function stack(zhihu = fakeZhihu(), getPage = page) {
   const stores = new Map();
   const sessions = (token) => ({
     async call(op, ...args) {
@@ -60,13 +64,13 @@ function stack(zhihu = fakeZhihu()) {
   });
   const base = 'https://demo.test';
   let id = 0;
-  const post = (path, body, headers = {}) => handle(new Request(base + path, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', ...headers }, body: JSON.stringify(body) }), sessions, zhihu);
+  const post = (path, body, headers = {}) => handle(new Request(base + path, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', ...headers }, body: JSON.stringify(body) }), sessions, zhihu, getPage);
   const rpc = async (path, method, params, headers) => {
     const res = await post(path, { jsonrpc: '2.0', id: ++id, method, params }, headers);
     return { res, body: await res.json() };
   };
   const tool = async (path, name, args = {}) => (await rpc(path, 'tools/call', { name, arguments: args })).body.result;
-  const get = async (path) => (await handle(new Request(base + path), sessions, zhihu)).json();
+  const get = async (path) => (await handle(new Request(base + path), sessions, zhihu, getPage)).json();
   return { stores, post, rpc, tool, get, base, zhihu };
 }
 
@@ -123,7 +127,9 @@ test('完整流程：取规则、发经验卡、找题、发配对、选题、�
   const s = stack();
 
   const guide = await s.tool(MCP, 'start_topic_search');
-  assert.match(guide.content[0].text, /先给用户看/);
+  assert.match(guide.content[0].text, /不用等确认：整理好就直接调用 submit_experience_card/);
+  assert.match(guide.content[0].text, /^当前状态：网页上现在是空的/, '先告诉 AI 网页上真有什么，免得它凭记忆以为提交过');
+  assert.ok((await s.get(`/api/s/${TOKEN}`)).started > 0, '网页看得到 AI 已经开始整理');
 
   const sent = await s.tool(MCP, 'submit_experience_card', CARD);
   assert.equal(sent.isError, false);
@@ -190,6 +196,10 @@ test('完整流程：取规则、发经验卡、找题、发配对、选题、�
   assert.deepEqual(taskData.reader_voices.map(v => v.from), ['这道题下的评论', '这道题下的一条回答', '这道题下的一条回答']);
 
   const voice = taskData.reader_voices[0];
+  // AI 取了写作任务：网页看得到它在取哪道题的细节
+  const working = (await s.get(`/api/s/${TOKEN}`)).task;
+  assert.equal(working.id, review.question_id);
+  assert.ok(working.at > 0);
   const details = await s.tool(MCP, 'submit_writing_details', { angles: [
     { heading: '为什么我们组的审查会变慢', yours: '6 人小组，提交量翻倍，排队一周。', reader_voice: voice.index },
     { heading: '我们改了什么', yours: '人只审测试和接口改动。', reader_voice: 999 },
@@ -231,8 +241,11 @@ test('重新发卡会清掉旧的配对；重置只清数据，配对和已连�
   assert.equal((await s.get(`/api/s/${TOKEN}`)).matches.length, 1);
   await s.tool(MCP, 'submit_experience_card', CARD);
   assert.equal((await s.get(`/api/s/${TOKEN}`)).matches, null);
+  assert.match((await s.tool(MCP, 'start_topic_search')).content[0].text, /^当前状态：网页上现在有 2 条经验，还没有配好的题/);
   await s.post(`/api/s/${TOKEN}/reset`, {});
   const snap = await s.get(`/api/s/${TOKEN}`);
+  assert.equal(snap.started, null, '重置后“已经开始整理”也清掉');
+  assert.match((await s.tool(MCP, 'start_topic_search')).content[0].text, /^当前状态：网页上现在是空的/, '重置后再问，状态如实是空的');
   assert.equal(snap.card, null);
   assert.equal(snap.matches, null);
   assert.equal(snap.connected, true, '作者的 AI 里还存着这个地址，不用重新加连接器');
@@ -256,10 +269,131 @@ test('地址里不带令牌时，用会话编号配对，并把网页链接还�
   assert.equal((await s.get(`/api/s/${sid}`)).card.experiences.length, 2);
 });
 
+test('网页找题：作者自己写的一句话直接搜知乎，只给题目、链接和提问时间', async () => {
+  const s = stack();
+  const found = await s.get(`/api/s/${TOKEN}/find?q=${encodeURIComponent('  代码审查  改成只看测试和接口 ')}`);
+  assert.deepEqual(s.zhihu.calls.search, ['代码审查 改成只看测试和接口']);
+  assert.deepEqual(found.questions.map(q => q.id), [REVIEW, '2094239068095602796']);
+  assert.deepEqual(Object.keys(found.questions[0]), ['id', 'title', 'url', 'asked']);
+
+  assert.deepEqual(await s.get(`/api/s/${TOKEN}/find?q=a`), { error: 'bad query' });
+  assert.equal((await s.post(`/api/s/${TOKEN}/find?q=${encodeURIComponent('代码审查')}`, {})).status, 405);
+
+  const down = stack(fakeZhihu({ async search() { throw new ZhihuError('知乎接口限流了，过几秒再试。'); } }));
+  const res = await handle(new Request(`${down.base}/api/s/${TOKEN}/find?q=${encodeURIComponent('代码审查')}`), () => ({}), down.zhihu);
+  assert.equal(res.status, 502);
+  assert.deepEqual(await res.json(), { error: 'zhihu unavailable' });
+});
+
+test('热榜：给网页首页用，一小时内只调一次知乎接口', async () => {
+  let calls = 0;
+  const s = stack(fakeZhihu({ async hot() { calls++; return [{ title: '热榜上的一道题', url: 'https://www.zhihu.com/question/123456', summary: '摘要' }]; } }));
+  const first = await s.get('/api/hot');
+  assert.deepEqual(first.questions, [{ title: '热榜上的一道题', url: 'https://www.zhihu.com/question/123456', summary: '摘要' }]);
+  await s.get('/api/hot');
+  assert.equal(calls, 1);
+
+  const down = stack(fakeZhihu({ async hot() { throw new ZhihuError('知乎接口限流了，过几秒再试。'); } }));
+  assert.deepEqual(await down.get('/api/hot'), { error: 'zhihu unavailable' });
+});
+
+test('知乎客户端：热榜只留标题、链接和摘要，不是知乎链接的丢掉', async () => {
+  const client = zhihuClient({ ZHIHU_ACCESS_SECRET: 'x' }, { gapMs: 0, fetch: async (url) => {
+    assert.match(String(url), /\/api\/v1\/content\/hot_list\?Limit=30$/);
+    return new Response(JSON.stringify({ Code: 0, Data: { Items: [
+      { Title: '一道热榜题', Url: 'https://www.zhihu.com/question/2081315796362474610?utm_source=abc', Summary: '<p>摘要</p>', ThumbnailUrl: 'https://pic.example/x.jpg' },
+      { Title: '外站', Url: 'https://example.com/x', Summary: '' },
+    ] } }));
+  } });
+  assert.deepEqual(await client.hot(), [{ title: '一道热榜题', url: 'https://www.zhihu.com/question/2081315796362474610?utm_source=abc', summary: '摘要' }]);
+});
+
 test('令牌格式不对的请求被拒绝', async () => {
   const s = stack();
   assert.equal((await s.post('/mcp/short', { jsonrpc: '2.0', id: 1, method: 'ping' })).status, 404);
   assert.equal((await handle(new Request(s.base + '/api/s/UPPER'), () => ({}))).status, 400);
+});
+
+test('插件地址：多一个对话旁面板，普通连接器地址不受影响', async () => {
+  const s = stack();
+  const PANEL = `${MCP}/panel`;
+
+  // 普通地址：没有面板工具，也没有面板资源
+  const plain = await s.rpc(MCP, 'tools/list', {});
+  assert.equal(plain.body.result.tools.length, 7);
+  assert.deepEqual((await s.rpc(MCP, 'resources/list', {})).body.result.resources, []);
+  assert.equal((await s.rpc(MCP, 'resources/read', { uri: 'ui://zhihu-topics/panel' })).body.error.code, -32601);
+  assert.equal((await s.tool(MCP, 'get_panel_state')).isError, true);
+
+  // 插件地址：握手声明有资源；工具多两个
+  const init = await s.rpc(PANEL, 'initialize', { protocolVersion: '2025-11-25', clientInfo: { name: 'codex' } });
+  assert.ok(init.body.result.capabilities.resources);
+  assert.equal(init.res.headers.get('mcp-session-id'), TOKEN);
+  const { tools } = (await s.rpc(PANEL, 'tools/list', {})).body.result;
+  assert.equal(tools.length, 9);
+  const open = tools.find(t => t.name === 'open_topic_panel');
+  assert.equal(open._meta.ui.resourceUri, 'ui://zhihu-topics/panel');
+  assert.deepEqual(open._meta['openai/ui'].entrypoints, [{ type: 'thread' }]);
+  assert.deepEqual(open.inputSchema.properties, {});
+  assert.deepEqual(tools.find(t => t.name === 'get_panel_state')._meta.ui.visibility, ['app']);
+  // 开始找题的工具带着面板：ChatGPT 一调用，宿主就把面板显示出来。普通地址下它不带
+  assert.equal(tools.find(t => t.name === 'start_topic_search')._meta.ui.resourceUri, 'ui://zhihu-topics/panel');
+  assert.equal(plain.body.result.tools.find(t => t.name === 'start_topic_search')._meta, undefined);
+  assert.equal(tools.filter(t => t._meta && t._meta.ui).length, 3);
+
+  // 面板入口被打开时，宿主用空参数调这个工具
+  assert.equal((await s.tool(PANEL, 'open_topic_panel', {})).isError, false);
+
+  // 面板内容：就是网页本身，前面塞了这个安装自己的令牌；只允许连我们自己的域名
+  const list = (await s.rpc(PANEL, 'resources/list', {})).body.result.resources;
+  assert.equal(list[0].uri, 'ui://zhihu-topics/panel');
+  const [content] = (await s.rpc(PANEL, 'resources/read', { uri: 'ui://zhihu-topics/panel' })).body.result.contents;
+  assert.equal(content.mimeType, 'text/html;profile=mcp-app');
+  assert.match(content.text, /^<!doctype html>/);
+  assert.ok(content.text.includes(`<script>window.JXT_PANEL = {"token":"${TOKEN}","origin":"${s.base}"`));
+  assert.ok(content.text.indexOf('window.JXT_PANEL = {') < content.text.indexOf('</head>'));
+  assert.equal(content.text.replace(/<script>window\.JXT_PANEL = .*<\/script>\n/, ''), await page());
+  assert.ok(content.text.includes('ui/message'));
+  assert.deepEqual(content._meta.ui.csp.connectDomains, [s.base]);
+  assert.equal((await s.rpc(PANEL, 'resources/read', { uri: 'ui://other' })).body.error.code, -32601);
+
+  // 面板读状态：和网页轮询的接口给的是同一份
+  assert.deepEqual((await s.tool(PANEL, 'get_panel_state')).structuredContent, await s.get(`/api/s/${TOKEN}`));
+  await s.tool(MCP, 'start_topic_search');
+  await s.tool(PANEL, 'submit_experience_card', CARD);
+  const state = (await s.tool(PANEL, 'get_panel_state')).structuredContent;
+  assert.deepEqual(state.card.experiences.map(e => e.title), CARD.experiences.map(e => e.title));
+  assert.deepEqual(state, await s.get(`/api/s/${TOKEN}`));
+
+  // 取不到网页时，面板退成一个去网页的链接
+  const broken = stack(fakeZhihu(), async () => { throw new Error('no page'); });
+  const [spare] = (await broken.rpc(PANEL, 'resources/read', { uri: 'ui://zhihu-topics/panel' })).body.result.contents;
+  assert.ok(spare.text.includes(`${broken.base}/#s=${TOKEN}`));
+});
+
+test('新一轮：AI 重新取规则后，上一轮的经验卡认得出是旧的', async () => {
+  const s = stack();
+  await s.tool(MCP, 'start_topic_search');
+  await s.tool(MCP, 'submit_experience_card', CARD);
+  let snap = await s.get(`/api/s/${TOKEN}`);
+  assert.ok(snap.card_at >= snap.started); // 这一轮发来的卡：不算旧
+  await new Promise(r => setTimeout(r, 5));
+  await s.tool(MCP, 'start_topic_search');
+  snap = await s.get(`/api/s/${TOKEN}`);
+  assert.ok(snap.started > snap.card_at); // AI 又开了一轮：网页上那张是上一轮的
+  await s.tool(MCP, 'submit_experience_card', CARD);
+  snap = await s.get(`/api/s/${TOKEN}`);
+  assert.ok(snap.card_at >= snap.started);
+
+  // 没记过时间的旧卡：新一轮开始时补上，同样认得出
+  const store = s.stores.get(TOKEN);
+  const meta = await store.get('meta');
+  delete meta.cardAt;
+  await store.put('meta', meta);
+  assert.equal((await s.get(`/api/s/${TOKEN}`)).card_at, null);
+  await s.tool(MCP, 'start_topic_search');
+  snap = await s.get(`/api/s/${TOKEN}`);
+  assert.ok(snap.card_at && snap.started > snap.card_at);
 });
 
 test('知乎接口出错时，把原因告诉作者的 AI，不编结果', async () => {

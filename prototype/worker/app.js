@@ -1,14 +1,16 @@
 // 连接器（MCP，Streamable HTTP，无状态 JSON 响应）和网页用的接口。
 // sessions(token) 返回一个带 call(方法名, ...参数) 的对象：线上是 Durable Object，测试里是内存实现。
 // zhihu 是知乎接口的客户端（search、answers），线上实时调用，测试里换成假的。
+// page() 取网页（index.html）的内容：插件的对话旁面板里放的就是这份网页。
 import { INSTRUCTIONS, GUIDE, PICK_RULES, WRITE_RULES, TOOLS } from "./guide.js";
 import { buildVoices } from "./store.js";
 import { ZhihuError } from "./zhihu.js";
+import { PANEL_URI, PANEL_MIME, PANEL_TOOL, PANEL_STATE_TOOL, withPanel, panelResource, panelPage, panelFallback } from "./panel.js";
 
 const VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const TOKEN = /^[a-z0-9]{16,40}$/;
 const MAX_BODY = 100 * 1024;
-const SERVER = { name: "zhihu-topics", title: "经验选题", version: "0.1.0" };
+const SERVER = { name: "zhihu-topics", title: "知新", version: "0.1.0" };
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -30,22 +32,61 @@ async function readJson(request) {
   try { return { value: JSON.parse(text) }; } catch (e) { return { error: "parse" }; }
 }
 
-export async function handle(request, sessions, zhihu) {
+export async function handle(request, sessions, zhihu, page) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, "") || "/";
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
 
   let m;
+  // /mcp/<令牌>/panel 是插件用的地址：同一套工具，多一个对话旁面板
+  if ((m = /^\/mcp\/([^/]+)\/panel$/.exec(path))) return mcp(request, url, sessions, zhihu, m[1], page || true);
   if ((m = /^\/mcp(?:\/([^/]+))?$/.exec(path))) return mcp(request, url, sessions, zhihu, m[1]);
-  if ((m = /^\/api\/s\/([^/]+)(?:\/(pick|reset))?$/.exec(path))) return api(request, sessions, m[1], m[2]);
+  if (path === "/api/hot") return hot(request, zhihu, url);
+  if ((m = /^\/api\/s\/([^/]+)(?:\/(pick|reset|find))?$/.exec(path))) return api(request, sessions, m[1], m[2], zhihu, url);
   return json({ error: "not found" }, 404);
 }
 
 /* ---------- 网页用的接口 ---------- */
-async function api(request, sessions, token, action) {
+// 首页往上划看到的知乎热榜。热榜接口每天只有 100 次，这里存一小时：线上存在 Cloudflare 的边缘缓存里，
+// 同一个知乎客户端对象再记一份（线上每个请求新建客户端，这一份主要给测试和本地用）
+const HOT_TTL = 3600;
+const hotMemo = new WeakMap();
+async function hot(request, zhihu, url) {
+  if (request.method !== "GET") return json({ error: "method not allowed" }, 405);
+  const memo = hotMemo.get(zhihu);
+  if (memo && Date.now() - memo.at < HOT_TTL * 1000) return json({ questions: memo.list });
+  const edge = typeof caches !== "undefined" && caches.default ? caches.default : null;
+  const key = new Request(url.origin + "/api/hot");
+  try {
+    const hit = edge && await edge.match(key);
+    if (hit) return json(await hit.json());
+    const list = await zhihu.hot();
+    hotMemo.set(zhihu, { at: Date.now(), list });
+    if (edge && list.length) await edge.put(key, new Response(JSON.stringify({ questions: list }), { headers: { "Content-Type": "application/json", "Cache-Control": `max-age=${HOT_TTL}` } }));
+    return json({ questions: list });
+  } catch (e) {
+    if (e instanceof ZhihuError) return json({ error: "zhihu unavailable" }, 502);
+    throw e;
+  }
+}
+
+async function api(request, sessions, token, action, zhihu, url) {
   if (!TOKEN.test(token)) return json({ error: "bad token" }, 400);
   const session = sessions(token);
   if (!action && request.method === "GET") return json(await session.call("snapshot"));
+  // 作者没接 AI、自己写了一句最近做的事：网页拿这句话直接搜知乎。只在作者提交时搜一次，结果由网页记着
+  if (action === "find") {
+    if (request.method !== "GET") return json({ error: "method not allowed" }, 405);
+    const q = (url.searchParams.get("q") || "").replace(/\s+/g, " ").trim().slice(0, 80);
+    if (q.length < 2) return json({ error: "bad query" }, 400);
+    try {
+      const found = await zhihu.search(q);
+      return json({ questions: found.questions.slice(0, 6).map(x => ({ id: x.question_id, title: x.title, url: x.url, asked: x.asked || null })) });
+    } catch (e) {
+      if (e instanceof ZhihuError) return json({ error: "zhihu unavailable" }, 502);
+      throw e;
+    }
+  }
   if (request.method !== "POST") return json({ error: "method not allowed" }, 405);
   if (action === "reset") { await session.call("reset"); return json({ ok: true }); }
   if (action === "pick") {
@@ -58,7 +99,7 @@ async function api(request, sessions, token, action) {
 }
 
 /* ---------- 连接器 ---------- */
-async function mcp(request, url, sessions, zhihu, pathToken) {
+async function mcp(request, url, sessions, zhihu, pathToken, panel = false) {
   if (pathToken && !TOKEN.test(pathToken)) return json({ error: "bad token" }, 404);
   if (request.method === "GET") return new Response(null, { status: 405, headers: { Allow: "POST, DELETE", ...CORS } }); // 不提供服务端推送
   if (request.method === "DELETE") return new Response(null, { status: 204, headers: CORS });
@@ -71,7 +112,7 @@ async function mcp(request, url, sessions, zhihu, pathToken) {
   // 配对：网页给的地址里带令牌；没带的（比如固定地址装的插件）用会话编号，发卡后把网页链接还给用户
   const header = (request.headers.get("mcp-session-id") || "").toLowerCase();
   const token = pathToken || (TOKEN.test(header) ? header : newToken());
-  const ctx = { session: sessions(token), zhihu, link: `${url.origin}/#s=${token}` };
+  const ctx = { session: sessions(token), zhihu, link: `${url.origin}/#s=${token}`, panel, token, origin: url.origin };
 
   const batch = Array.isArray(body.value);
   const messages = batch ? body.value : [body.value];
@@ -99,16 +140,24 @@ async function rpc(method, params, ctx) {
       await ctx.session.call("hello", String(client || "").slice(0, 40));
       return {
         protocolVersion: VERSIONS.includes(params.protocolVersion) ? params.protocolVersion : VERSIONS[0],
-        capabilities: { tools: { listChanged: false } },
+        capabilities: ctx.panel ? { tools: { listChanged: false }, resources: {} } : { tools: { listChanged: false } },
         serverInfo: SERVER,
         instructions: INSTRUCTIONS,
       };
     }
     case "notifications/initialized": case "notifications/cancelled": return null;
     case "ping": return {};
-    case "tools/list": await ctx.session.call("hello", ""); return { tools: TOOLS };
+    case "tools/list": await ctx.session.call("hello", ""); return { tools: ctx.panel ? withPanel(TOOLS) : TOOLS };
     case "tools/call": await ctx.session.call("hello", ""); return callTool(params.name, params.arguments || {}, ctx);
-    case "resources/list": return { resources: [] };
+    case "resources/list": return { resources: ctx.panel ? [panelResource(ctx.origin)] : [] };
+    case "resources/read": {
+      if (!ctx.panel || params.uri !== PANEL_URI) return undefined;
+      // 面板里放的是整份网页，带着这个安装自己的令牌；取不到网页时退成一个去网页的链接
+      let html = null;
+      try { if (typeof ctx.panel === "function") html = await ctx.panel(); } catch (e) {}
+      return { contents: [{ uri: PANEL_URI, mimeType: PANEL_MIME, text: html ? panelPage(html, ctx.token, ctx.origin) : panelFallback(ctx.token, ctx.origin),
+        _meta: { ui: { csp: { connectDomains: [ctx.origin] }, prefersBorder: false }, "openai/ui": { availableDisplayModes: ["inline", "fullscreen"] } } }] };
+    }
     case "resources/templates/list": return { resourceTemplates: [] };
     case "prompts/list": return { prompts: [] };
     default: return undefined;
@@ -126,10 +175,20 @@ async function callTool(name, args, ctx) {
     return r;
   };
   try {
+    if (ctx.panel && name === PANEL_TOOL) return { content: [{ type: "text", text: "「知新」面板已打开。" }], structuredContent: {}, isError: false };
+    if (ctx.panel && name === PANEL_STATE_TOOL) {
+      // 和网页轮询的接口给的是同一份：面板连不上服务器时，经宿主走这里
+      const state = await ctx.session.call("snapshot");
+      return { content: [{ type: "text", text: JSON.stringify(state) }], structuredContent: state, isError: false };
+    }
     switch (name) {
-      case "start_topic_search":
-        await call("hello", "");
-        return text(GUIDE);
+      case "start_topic_search": {
+        const now = await call("start");
+        const status = now.card
+          ? `网页上现在有 ${now.card} 条经验${now.matches ? `和 ${now.matches} 道配好的题` : "，还没有配好的题"}。这次重新整理后再提交，会替换它们。`
+          : "网页上现在是空的：没有经验卡，也没有题。以前的对话里提交过的都不算数，这次要重新整理、重新提交、重新搜题。";
+        return text(`当前状态：${status}\n\n${GUIDE}`);
+      }
 
       case "submit_experience_card": {
         const card = await call("putCard", args);
