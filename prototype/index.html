@@ -464,9 +464,12 @@ narrowMq.addEventListener("change", () => render(true));
 
 /* 示例和真实数据用同一套界面：这里把连接器发来的数据换成界面用的样子 */
 function day(s) { const m = /^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?/.exec(s || ""); return m ? `${+m[2]} 月${m[3] ? ` ${+m[3]} 日` : ""}` : ""; }
+/* 出处里写了应用名（规则要求 agent 这么写）就标出应用，否则当作对话 */
 function when(sources) {
-  const days = [...new Set(sources.map(s => day(s.date)).filter(Boolean))];
-  if (days.length) return days.slice(0, 3).join("、") + "的对话";
+  const apps = APPS.map(a => a[1]).filter(name => sources.some(s => (s.ref || "").toLowerCase().includes(name.toLowerCase())));
+  const days = [...new Set(sources.map(s => day(s.date)).filter(Boolean))].slice(0, 3).join("、");
+  if (apps.length) return apps.join("、") + (days ? " · " + days : "");
+  if (days) return days + "的对话";
   return sources.length && sources[0].ref ? sources[0].ref : "";
 }
 const shape = e => {
