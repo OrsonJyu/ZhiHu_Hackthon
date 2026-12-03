@@ -9,17 +9,18 @@
 :root {
   --paper: #faf9f6; --surface: #ffffff; --ink: #1a1917; --ink-2: #55524c; --mute: #7f7b73;
   --line: #e6e3dc; --wash: #f4f2ec; --mark: #ffe56b; --btn: #1a1917; --on-btn: #faf9f6; --live: #3fa66b;
+  --glow-a: rgba(255, 214, 64, .26); --glow-b: rgba(126, 168, 255, .18);
   --w: 1040px; --gap: 40px;
   --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --paper: #141413; --surface: #1c1c1a; --ink: #eceae4; --ink-2: #b5b1a8; --mute: #8b8880;
-  --line: #2f2e2b; --wash: #272725; --mark: rgba(255, 214, 64, .3); --btn: #eceae4; --on-btn: #141413; --live: #5cc98a; color-scheme: dark;
+  --line: #2f2e2b; --wash: #272725; --mark: rgba(255, 214, 64, .3); --btn: #eceae4; --on-btn: #141413; --live: #5cc98a; --glow-a: rgba(255, 214, 64, .08); --glow-b: rgba(126, 168, 255, .11); color-scheme: dark;
 } }
 :root[data-theme="dark"] {
   --paper: #141413; --surface: #1c1c1a; --ink: #eceae4; --ink-2: #b5b1a8; --mute: #8b8880;
-  --line: #2f2e2b; --wash: #272725; --mark: rgba(255, 214, 64, .3); --btn: #eceae4; --on-btn: #141413; --live: #5cc98a; color-scheme: dark;
+  --line: #2f2e2b; --wash: #272725; --mark: rgba(255, 214, 64, .3); --btn: #eceae4; --on-btn: #141413; --live: #5cc98a; --glow-a: rgba(255, 214, 64, .08); --glow-b: rgba(126, 168, 255, .11); color-scheme: dark;
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
@@ -84,11 +85,25 @@ details[open] > .fold::after { transform: translateY(1px) rotate(-135deg); }
 .bar + .col1 > .h { margin-top: 16px; }
 
 /* 落地页 */
-.hero { max-width: 640px; margin-inline: auto; text-align: center; }
-.hero h1 { font-size: clamp(56px, 11vw, 92px); line-height: 1.15; letter-spacing: .06em; }
-.hero .sub { margin-top: 10px; font-size: clamp(17px, 3vw, 21px); color: var(--ink-2); letter-spacing: .04em; }
-.hero .lead { margin-top: 36px; color: var(--mute); }
-.hero .btn { margin-top: 32px; }
+.hero { position: relative; isolation: isolate; max-width: 680px; margin-inline: auto; padding-block: 24px; text-align: center; display: flex; flex-direction: column; align-items: center; }
+.hero::before { content: ""; position: absolute; z-index: -1; left: 50%; top: clamp(120px, 30%, 200px); width: min(900px, 96vw); height: min(560px, 60vh); transform: translate(-50%, -50%); pointer-events: none;
+  background: radial-gradient(closest-side at 42% 50%, var(--glow-a), transparent 72%), radial-gradient(closest-side at 64% 46%, var(--glow-b), transparent 70%); }
+.hero h1 { font-size: clamp(72px, 16vw, 124px); line-height: 1.05; letter-spacing: -.03em; font-weight: 700; font-optical-sizing: auto; }
+.hero .sub { margin-top: 14px; font-size: clamp(19px, 3.4vw, 25px); line-height: 1.3; font-weight: 500; color: var(--ink-2); letter-spacing: -.01em; }
+.hero .lead { margin-top: 26px; max-width: 26em; font-size: clamp(16px, 2.2vw, 18.5px); line-height: 1.65; color: var(--mute); letter-spacing: 0; }
+.hero .btn { margin-top: 38px; height: 52px; padding: 0 32px; font-size: 16.5px; transition: opacity .15s, transform .1s; }
+.hero .btn:active { transform: scale(.97); opacity: 1; }
+.hero .btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.hero .flow { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 22px; margin: 60px 0 0; padding: 0; list-style: none; font-size: 13px; line-height: 1; color: var(--mute); letter-spacing: 0; }
+.hero .flow li { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+.hero .flow i { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 70%, transparent); }
+.hero .flow svg { width: 13px; height: 13px; }
+.hero > * { animation: rise .4s cubic-bezier(.2, .8, .2, 1) both; }
+.hero > :nth-child(2) { animation-delay: 60ms; }
+.hero > :nth-child(3) { animation-delay: 120ms; }
+.hero > :nth-child(4) { animation-delay: 180ms; }
+.hero > :nth-child(5) { animation-delay: 240ms; }
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
 mark { background: linear-gradient(transparent 58%, var(--mark) 58%); color: inherit; padding: 0 1px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 
 /* 框架：所有页面同一个宽度、同一条顶栏。登录后的三页（经验、题、写）都是左边一列用来选，右边看选中的那一项 */
@@ -628,6 +643,7 @@ const V = {
       <p class="sub">知识而常新</p>
       <p class="lead">把最近的对话和记录，对上知乎上有人在问的题。</p>
       <button class="btn lg" data-do="login">连接你的 AI，开始探索</button>
+      <ol class="flow" aria-label="流程">${STEP.map(([t, icon]) => `<li><i>${icon}</i>${t}</li>`).join("")}</ol>
     </section>`,
 
   /* 现在只接了 ChatGPT，另外两个先占位 */
