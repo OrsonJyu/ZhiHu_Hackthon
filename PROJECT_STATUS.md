@@ -1,7 +1,7 @@
 ---
 phase: 选题与报名
 updated: 2026-12-03
-next: 做兜底层「点子箱」假交互页（内容稿已写，Antigravity 润色文案、Codex 判断配图，之后写 prototype/fallback.html 并部署到 demo.orsonjyu.space）；用户看过重构后的网页流程和布局（第三版，首页单列加热榜，未部署），定下来后部署并核对热榜接口返回真实数据；主路线（D003）在 ChatGPT 的 Work 和 Codex 对话里都已实测通过（账号里加一次连接器，两边通用）；产品名统一叫「知新」；多跑几次看每次取到的经验稳不稳；在 Claude 桌面应用里实测连接器；建队并拉队友；12-05 领 OAuth 凭证联调
+next: 和队友一起看兜底层「点子箱」假交互页（demo.orsonjyu.space/fallback.html），定下要不要做成真功能（需要服务端模型和知乎登录）；用户看过重构后的网页流程和布局（第三版，首页单列加热榜，未部署），定下来后部署并核对热榜接口返回真实数据；主路线（D003）在 ChatGPT 的 Work 和 Codex 对话里都已实测通过（账号里加一次连接器，两边通用）；产品名统一叫「知新」；多跑几次看每次取到的经验稳不稳；在 Claude 桌面应用里实测连接器；建队并拉队友；12-05 领 OAuth 凭证联调
 ---
 
 # 项目现状
@@ -36,7 +36,7 @@ next: 做兜底层「点子箱」假交互页（内容稿已写，Antigravity �
 - 12-02 主路线在 Work 里实测通过：用户在 ChatGPT 账号里加自定义连接器（个人套餐），Work 对话两次都把经验和题写到了网页。网页在应用里也给出连接器地址，ChatGPT 的入口文字改成 Plugins 页，已部署。
 - 12-02 同一个账号连接器在 Codex 对话里也实测通过。试过让 AI 等作者在网页上选完经验再找题，实测后当天撤掉，仍是发完经验接着找题（原因见 [prototype](prototype/README.md)）。产品名统一叫「知新」。
 - 12-02 按用户的 Figma 草稿和反馈重新设计网页（第三版，视觉风格不变）：只接 ChatGPT；顶栏和页面宽度固定，经验、题、写三页都是“左边选、右边看细节”；选 AI、连接、对 AI 说并进经验页；新增“自己写一句”的兜底入口，网页直接搜知乎。还没部署。见 [prototype](prototype/README.md) 的“第三版流程和布局”。
-- 12-03 兜底层：给不常用 agent、或常收藏很少写的作者，在知乎个人页收藏旁开「点子箱」入口，接入外部记录（flomo、Notion、粘贴）和知乎的收藏、想法、回答，挑出“我做过的”、问三句成经验，再对题。整理规则和流程沿用知新。内容稿见 [fallback-flow](docs/workstreams/active/ws-topic-selection/fallback-flow.md)。
+- 12-03 兜底层：给不常用 agent、或常收藏很少写的作者，在知乎个人页收藏旁开「点子箱」入口，接入外部记录（flomo、Notion、粘贴）和知乎的收藏、想法、回答，挑出“我做过的”、问三句成经验，再对题。整理规则和流程沿用知新。内容稿见 [fallback-flow](docs/workstreams/active/ws-topic-selection/fallback-flow.md)。同日做成假交互页 `prototype/fallback.html`，带可开关的讲解层，部署到 demo.orsonjyu.space/fallback.html。
 
 ## 当前决定
 

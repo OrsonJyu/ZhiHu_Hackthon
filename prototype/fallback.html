@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>知新 · 点子箱</title>
+<style>
+:root {
+  --paper: #faf9f6; --surface: #ffffff; --ink: #1a1917; --ink-2: #55524c; --mute: #7f7b73;
+  --line: #e6e3dc; --wash: #f4f2ec; --mark: #ffe56b; --btn: #1a1917; --on-btn: #faf9f6; --live: #3fa66b; --red: #d9442b;
+  --w: 1040px; --gap: 40px; --aside: 300px;
+  --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: #141413; --surface: #1c1c1a; --ink: #eceae4; --ink-2: #b5b1a8; --mute: #8b8880;
+  --line: #2f2e2b; --wash: #272725; --mark: rgba(255, 214, 64, .3); --btn: #eceae4; --on-btn: #141413; --live: #5cc98a; --red: #f0664f; color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --paper: #141413; --surface: #1c1c1a; --ink: #eceae4; --ink-2: #b5b1a8; --mute: #8b8880;
+  --line: #2f2e2b; --wash: #272725; --mark: rgba(255, 214, 64, .3); --btn: #eceae4; --on-btn: #141413; --live: #5cc98a; --red: #f0664f; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--paper); color: var(--ink); font: 15px/1.7 var(--sans); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { text-wrap: balance; font-weight: 600; }
+p { text-wrap: pretty; }
+a { color: inherit; }
+button { font: inherit; color: inherit; cursor: pointer; }
+code { font: 13px/1.6 var(--mono); }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+.wrap { width: 100%; max-width: calc(var(--w) + 40px); margin: 0 auto; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+body.explain .wrap { max-width: calc(var(--w) + 40px + var(--aside) + var(--gap)); }
+header { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--paper) 88%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+header .wrap { display: flex; align-items: center; gap: 22px; height: 60px; }
+.word { font-size: 16px; font-weight: 600; line-height: 1; letter-spacing: .02em; background: none; border: 0; padding: 0; white-space: nowrap; }
+.grow { flex: 1; }
+.ai { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--ink-2); background: none; border: 0; padding: 4px 0; white-space: nowrap; }
+.ai:hover { color: var(--ink); }
+.ai .sw { width: 26px; height: 15px; border-radius: 999px; border: 1.5px solid var(--mute); position: relative; }
+.ai .sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 8px; height: 8px; border-radius: 50%; background: var(--mute); }
+.ai[aria-pressed="true"] { color: var(--ink); }
+.ai[aria-pressed="true"] .sw { border-color: var(--ink); background: var(--ink); }
+.ai[aria-pressed="true"] .sw::after { left: 13px; background: var(--paper); }
+
+main { flex: 1; padding-block: 28px 96px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 42px; padding: 0 22px; border-radius: 999px; border: 1px solid var(--btn); background: var(--btn); color: var(--on-btn); font-size: 14.5px; font-weight: 500; text-decoration: none; white-space: nowrap; transition: opacity .15s; }
+.btn:hover { opacity: .86; }
+.btn:disabled { opacity: .3; cursor: not-allowed; }
+.btn.line { background: transparent; color: var(--ink); border-color: var(--line); }
+.btn.line:hover { border-color: var(--ink); opacity: 1; }
+.btn.line[aria-pressed="true"] { background: var(--btn); color: var(--on-btn); border-color: var(--btn); }
+.btn.sm { height: 32px; padding: 0 14px; font-size: 13px; flex: none; }
+.btn.lg { height: 50px; padding: 0 30px; font-size: 16px; }
+.quiet { background: none; border: 0; padding: 0; color: var(--mute); font-size: 13.5px; text-decoration: none; }
+.quiet:hover { color: var(--ink); }
+.quiet[aria-pressed="true"] { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+.row { display: flex; gap: 12px 18px; align-items: center; flex-wrap: wrap; }
+.meta { font-size: 13px; line-height: 1.6; color: var(--mute); }
+.h { font-size: clamp(22px, 4vw, 28px); line-height: 1.4; }
+.lead { margin-top: 8px; color: var(--ink-2); }
+.lead + * { margin-top: 24px; }
+mark { background: linear-gradient(transparent 58%, var(--mark) 58%); color: inherit; padding: 0 1px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.tag { display: inline-block; padding: 0 8px; border-radius: 999px; border: 1px solid var(--line); font-size: 12px; line-height: 20px; color: var(--ink-2); white-space: nowrap; }
+.tag.ai-tag { border-style: dashed; color: var(--mute); }
+.note { font-size: 13px; color: var(--mute); border: 1px dashed var(--line); border-radius: 10px; padding: 6px 12px; display: inline-block; }
+.dotr { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--red); flex: none; }
+.ph { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--ink); }
+.ph.done { background: var(--ink); }
+.ph.half { background: linear-gradient(90deg, var(--ink) 50%, transparent 50%); }
+
+/* 内容和讲解栏：开讲解时右边多一栏，窄窗口排到内容下方 */
+.shell { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px var(--gap); align-items: start; }
+body.explain .shell { grid-template-columns: minmax(0, 1fr) var(--aside); }
+.explain-pane { position: sticky; top: 76px; padding: 20px 22px; background: var(--wash); border-radius: 16px; display: grid; gap: 14px; font-size: 13.5px; line-height: 1.65; }
+.explain-pane h2 { font-size: 15px; line-height: 1.5; }
+.explain-pane .k { color: var(--mute); font-size: 12px; margin-bottom: 2px; }
+.explain-pane .v { color: var(--ink-2); }
+.explain-pane code { font-size: 12.5px; background: var(--surface); border-radius: 6px; padding: 1px 6px; display: inline-block; margin: 2px 4px 2px 0; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { display: inline-block; padding: 0 9px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-size: 12px; line-height: 22px; color: var(--ink-2); }
+.explain-pane .real { padding-top: 10px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--mute); }
+
+/* 内容上方一行：返回和六步 */
+.bar { position: sticky; top: 60px; z-index: 3; display: grid; grid-template-columns: 40px minmax(0, 1fr) 40px; align-items: center; gap: 12px; padding: 10px 0; margin: 0 0 18px; background: var(--paper); }
+.bar > .btn { width: 40px; height: 40px; padding: 0; background: var(--surface); }
+.stages { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0; font-size: 13.5px; min-width: 0; }
+.stages button { display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; padding: 6px 4px; color: var(--mute); white-space: nowrap; }
+.stages button + button::before { content: ""; width: 24px; height: 1px; margin-right: 6px; background: var(--line); }
+.stages i { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--line); font-style: normal; font-size: 11.5px; font-weight: 600; line-height: 1; }
+.stages .on { color: var(--ink); font-weight: 600; }
+.stages .on i { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.stages .done { color: var(--ink-2); }
+.stages .done i { border-color: var(--ink-2); font-size: 0; }
+.stages .done i::after { content: "✓"; font-size: 11.5px; }
+.stages button:disabled { cursor: default; }
+.stages button:not(:disabled):not(.on):hover { color: var(--ink); }
+@media (max-width: 860px) { .stages { gap: 0; font-size: 12.5px; } .stages button { gap: 5px; padding: 6px 2px; } .stages button + button::before { width: 8px; margin-right: 2px; } .stages button:not(.on) span { display: none; } }
+
+/* 第 0 屏 */
+.hero { max-width: 760px; margin: 24px auto 0; text-align: center; }
+.hero h1 { font-size: clamp(30px, 5.6vw, 44px); line-height: 1.3; }
+.hero .sub { margin-top: 14px; font-size: 16px; color: var(--ink-2); }
+.flow { margin: 36px auto 0; max-width: 520px; }
+.flow svg { display: block; width: 100%; height: auto; }
+.entries { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; margin: 36px 0 0; text-align: left; }
+.entry { min-height: 150px; padding: 24px 28px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; text-align: left; min-width: 0; transition: border-color .15s; }
+button.entry:hover { border-color: var(--mute); }
+.entry .t { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 18px; font-weight: 600; line-height: 1.45; }
+.entry .t::after { content: "→"; font-weight: 400; color: var(--mute); }
+.entry .bio { font-size: 13.5px; color: var(--ink-2); }
+
+/* 第 1 屏：个人页 */
+.profile { padding: 26px 32px; display: flex; align-items: center; gap: 18px; }
+.avatar { width: 52px; height: 52px; border-radius: 50%; background: var(--wash); border: 1px solid var(--line); display: grid; place-items: center; font-weight: 600; flex: none; }
+.tabs { display: flex; gap: 4px; margin-top: 18px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+.tabs > * { flex: none; padding: 10px 14px; font-size: 15px; color: var(--mute); border: 0; background: none; position: relative; display: inline-flex; align-items: center; gap: 8px; }
+.tabs .on { color: var(--ink); font-weight: 600; }
+.tabs .on::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: -1px; height: 2px; background: var(--ink); }
+.tabs .new { font-size: 11px; line-height: 16px; padding: 0 5px; border-radius: 4px; background: var(--red); color: #fff; font-weight: 600; }
+.box { padding: 28px 32px; margin-top: 20px; display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+.box .hint { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 500; }
+
+/* 第 2 屏：来源 */
+.srcs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.src { padding: 24px 28px; }
+.src h2 { font-size: 16px; }
+.srow { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.srow:first-of-type { border-top: 0; margin-top: 8px; }
+.srow b { font-weight: 500; flex: 1; min-width: 0; }
+.srow .n { font-size: 15px; font-variant-numeric: tabular-nums; }
+.srow.off b { color: var(--mute); font-weight: 400; }
+.paste { width: 100%; margin-top: 8px; }
+.paste textarea { display: block; width: 100%; min-height: 96px; border: 1px solid var(--line); border-radius: 12px; background: var(--wash); color: var(--ink); font: 14.5px/1.6 var(--sans); padding: 12px 14px; resize: vertical; }
+.paste textarea:focus { outline: none; border-color: var(--ink); }
+.paste .row { margin-top: 8px; }
+.file { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2); background: var(--wash); border-radius: 8px; padding: 3px 10px; }
+.file::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--live); }
+.srcs + .row { margin-top: 28px; }
+
+/* 第 3 屏：素材流 */
+.feed { display: grid; gap: 12px; }
+.mat { padding: 20px 24px; display: grid; gap: 12px; }
+.mat .top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.mat .txt { font-size: 15.5px; line-height: 1.65; }
+.mat .txt.cite { color: var(--ink-2); }
+.mat.no .txt { color: var(--mute); text-decoration: line-through; }
+.feed + .row { margin-top: 28px; }
+
+/* 第 4 屏：三问 + 预览 */
+.qa { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 20px var(--gap); align-items: start; margin-top: 20px; }
+.qa + .qa { margin-top: 28px; }
+.ask3 { padding: 24px 28px; display: grid; gap: 16px; }
+.ask3 .from { font-size: 14px; color: var(--ink-2); }
+.ask3 label { display: grid; gap: 6px; font-size: 14px; font-weight: 500; }
+.ask3 textarea { display: block; width: 100%; min-height: 64px; border: 1px solid var(--line); border-radius: 12px; background: transparent; color: var(--ink); font: 14.5px/1.6 var(--sans); padding: 10px 12px; resize: vertical; }
+.ask3 textarea:focus { outline: none; border-color: var(--ink); }
+.ask3.skipped { opacity: .5; }
+.cv { padding: 24px 28px; background: var(--wash); border-radius: 16px; position: sticky; top: 140px; }
+.cv .meta { display: flex; align-items: center; gap: 8px; }
+.cv h3 { font-size: 18px; line-height: 1.5; margin-top: 6px; min-height: 1.5em; }
+.cv h3.empty { color: var(--mute); font-weight: 400; }
+.kv { margin: 14px 0 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 18px; font-size: 14.5px; line-height: 1.7; }
+.kv dt { color: var(--mute); white-space: nowrap; }
+.kv dd { margin: 0; color: var(--ink-2); }
+.kv dd.empty { color: var(--mute); font-style: normal; }
+.cv .kv { padding-top: 14px; border-top: 1px solid var(--line); }
+.cv .src-line { margin-top: 14px; }
+.qa + .row { margin-top: 28px; }
+
+/* 第 5、6 屏：左边选，右边看 */
+.panes { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 20px var(--gap); align-items: start; }
+.side { position: sticky; top: 140px; max-height: calc(100vh - 160px); overflow-y: auto; scrollbar-width: thin; display: grid; gap: 8px; padding: 1px; min-width: 0; }
+.main { display: grid; gap: 16px; min-width: 0; }
+.under { display: grid; gap: 16px; margin: 4px 0 12px 8px; padding-left: 16px; border-left: 1.5px solid var(--ink); min-width: 0; }
+.item { display: flex; flex-direction: column; align-items: stretch; gap: 6px; width: 100%; min-width: 0; padding: 16px 18px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); text-align: left; font-size: 15.5px; line-height: 1.5; transition: border-color .15s; }
+button.item:hover { border-color: var(--mute); }
+.item.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.item .t { font-weight: 500; }
+.item .n { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--mute); flex-wrap: wrap; }
+.q { padding: 0; min-width: 0; }
+.q .askp { padding: 26px 32px 22px; }
+.q .mine { padding: 20px 32px 26px; border-top: 1.5px dashed color-mix(in srgb, var(--mute) 50%, transparent); }
+.q h3 { font-size: 19px; line-height: 1.5; margin-top: 8px; }
+.q .about { margin-top: 10px; font-size: 15px; line-height: 1.75; color: var(--ink-2); }
+.share { margin-top: 18px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 13.5px; color: var(--mute); }
+.share b { font-size: 22px; line-height: 1; font-weight: 600; color: var(--ink); }
+.share i { flex: 1 1 100%; height: 4px; margin-top: 8px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.share u { display: block; height: 100%; border-radius: 2px; background: var(--ink); }
+.fit { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 12px; }
+.fit mark { font-size: 15.5px; line-height: 1.7; font-weight: 500; }
+.mine .row { margin-top: 20px; }
+.old { padding: 20px 28px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.old .meta { display: block; }
+.status { min-height: 140px; display: grid; place-content: center; justify-items: center; gap: 6px; padding: 24px; text-align: center; border: 1px dashed var(--line); border-radius: 16px; color: var(--mute); }
+.status b { color: var(--ink); font-weight: 500; }
+
+/* 第 6 屏：写 */
+.ctx { padding: 24px 28px; border-radius: 16px; background: var(--wash); min-width: 0; }
+.ctx .meta { display: flex; align-items: center; gap: 8px; }
+.ctx h2 { font-size: 17px; line-height: 1.5; margin-top: 6px; }
+.ctx .kv { padding-top: 12px; border-top: 1px solid var(--line); }
+.angle { padding: 20px 24px; display: grid; gap: 10px; }
+.angle h3 { font-size: 15.5px; line-height: 1.5; display: flex; gap: 10px; align-items: baseline; }
+.num { flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line); color: var(--ink-2); font-size: 12px; font-weight: 600; line-height: 1; }
+.angle .voice { color: var(--ink-2); font-size: 14.5px; }
+.angle .voice .tag { margin-left: 6px; vertical-align: 2px; }
+.write { display: grid; gap: 14px; }
+.write .card { overflow: hidden; }
+.write .modes { padding: 16px 24px 0; }
+.draft { display: block; width: 100%; border: 0; background: transparent; color: var(--ink); font: 15.5px/1.8 var(--sans); padding: 14px 24px 18px; resize: vertical; min-height: 140px; }
+.draft.long { min-height: 360px; }
+.draft:focus { outline: none; }
+.draft::placeholder { color: var(--mute); }
+.dock { position: sticky; bottom: 0; padding: 14px 0 calc(14px + env(safe-area-inset-bottom, 0px)); background: color-mix(in srgb, var(--paper) 97%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; }
+
+footer { padding-block: 22px calc(22px + env(safe-area-inset-bottom, 0px)); font-size: 12px; color: var(--mute); }
+
+/* 窄窗口：一律单列 */
+@media (max-width: 860px) {
+  body.explain .shell { grid-template-columns: minmax(0, 1fr); }
+  .explain-pane { position: static; }
+  .panes, .qa, .srcs { grid-template-columns: minmax(0, 1fr); }
+  .side, .cv { position: static; max-height: none; overflow: visible; }
+  .entries { grid-template-columns: minmax(0, 1fr); }
+  .entry { min-height: 110px; padding: 20px 22px; }
+  .profile, .box, .src, .q .askp, .q .mine, .ask3, .cv, .ctx, .old { padding-left: 20px; padding-right: 20px; }
+  .wrap { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+}
+@media (max-width: 640px) {
+  main { padding-block: 16px 72px; }
+  header .wrap { gap: 14px; }
+  .hero { text-align: left; }
+  .flow { margin-left: 0; }
+  .under { margin-left: 4px; padding-left: 12px; }
+  .draft { padding: 12px 18px 16px; }
+  .write .modes { padding: 14px 18px 0; }
+}
+</style>
+</head>
+<body>
+
+<header><div class="wrap" id="head"></div></header>
+<main><div class="wrap" id="main"></div></main>
+<footer><div class="wrap">示例账号、记录与经历均为虚构；示例题目的链接指向知乎搜索。本页不调用接口、不保存数据，刷新回到总览。</div></footer>
+
+<script>
+/* 兜底层假交互：全部数据预置，状态只在内存里。内容依据 docs/workstreams/active/ws-topic-selection/fallback-flow.md、fallback-copy.md */
+const TODAY = "2026-12-03";
+const PHASE = { done: "有结果", half: "做到一半", open: "还在摸索" };
+const STEPS = ["个人页", "接来源", "挑出做过的", "问三句", "对题", "写"];
+const search = t => "https://www.zhihu.com/search?type=content&q=" + encodeURIComponent(t);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+/* ---------- 示例人物（虚构） ----------
+   items：素材流。tag 是 AI 初标：doing 像在做的，learning 像在学的。
+   ex：问三句的示例回答和整理出的经验卡标题、进展。小周 z1 来自内容稿，其余为示例。
+   qs：对上的示例题目，of 指向素材。 */
+const WHO = {
+  aning: {
+    name: "阿宁", sub: "平时有随手记", bio: "31 岁，前大厂产品经理，现在做求职和转行咨询。用 flomo 随手记咨询里被问到的事，不用 AI agent。",
+    stats: { favs: 46, thoughts: 30, answers: 12 },
+    pasteDemo: "今天一个客户问：简历上一年空窗怎么写？我让他按月列出那一年做的事，哪怕是备考、照顾家人。",
+    items: [
+      { id: "a1", src: "flomo", text: "今天第三个客户问 35 岁转产品。我的答案还是先看手上有没有能迁移的项目，不看年龄。", tag: "doing" },
+      { id: "a2", src: "flomo", text: "非科班的作品集，别做概念稿，拿你现在工作里真改过的一个流程讲前后对比。", tag: "doing" },
+      { id: "a3", src: "收藏", text: "产品经理需要学哪些数据分析方法？", cite: true, tag: "learning" },
+      { id: "a4", src: "想法", text: "空窗期不是问题，说不清空窗期在干嘛才是。", tag: "doing" },
+    ],
+    ex: {
+      a1: { title: "35 岁转产品，先看能迁移的项目", ph: "done",
+        s: "做转行咨询这半年，差不多每周都有人问 35 岁还能不能转产品，这周已经是第三个。",
+        p: "我不先聊年龄，先让他把手上的项目摊开，找有没有能迁移到产品岗的部分，比如带过的跨部门需求、改过的流程。有就从这里起步。",
+        o: "按这个路子走的几位，面试里讲项目比讲年龄顺得多；有两位已经拿到产品岗 offer。" },
+      a2: { title: "非科班作品集：讲一个真改过的流程", ph: "half",
+        s: "非科班想转产品的客户，作品集常常是几份没落地的 App 概念稿。",
+        p: "我让他们换成工作里真改过的一个流程，写清改之前什么样、怎么改的、改完数据有没有变。",
+        o: "面试官追问细节时他们答得上来，这是概念稿做不到的。还在收集更多反馈。" },
+      a4: { title: "空窗期要说得清，而不是没有", ph: "done",
+        s: "不少客户简历里有半年到一年的空窗，一聊到就心虚。",
+        p: "我让他们把空窗期做过的事按月列出来，哪怕是照顾家人、备考，也写成能一句话说清的事。",
+        o: "面试时主动讲清楚，对方一般不再追问。" },
+    },
+    qs: [
+      { id: "q1", of: "a1", title: "35 岁从运营转产品经理还来得及吗？",
+        about: "提问的人担心年龄，想知道现在转行还有没有机会、从哪里开始。",
+        k: 3, n: 41, gap: "讲了自己带人转行的做法",
+        mine: "你每周都在回答这个问题，判断标准是“有没有能迁移的项目”，不是年龄。",
+        angles: [
+          { h: "每周被问的事", you: "每周都有人问 35 岁转产品，这周第三个。", voice: "35 了，是不是已经没机会了？" },
+          { h: "我先看什么", you: "不看年龄，先看手上有没有能迁移的项目。" },
+          { h: "走通的几位", you: "面试里讲项目比讲年龄顺，两位已拿到 offer。" },
+        ] },
+      { id: "q2", of: "a2", title: "非科班转产品，作品集应该怎么准备？",
+        about: "提问的人没有产品背景，不知道作品集里放什么才能让面试官信。",
+        k: 2, n: 18, gap: "讲了具体怎么做",
+        mine: "用工作里真改过的一个流程讲前后对比。",
+        angles: [
+          { h: "概念稿为什么不行", you: "面试官追问细节时答不上来。", voice: "没做过产品，作品集放什么？" },
+          { h: "换成什么", you: "工作里真改过的一个流程，讲前后对比。" },
+        ] },
+    ],
+    old: { of: "a1", title: "产品经理面试会问哪些问题？", year: "2023 年" },
+  },
+  xiaozhou: {
+    name: "小周", sub: "常收藏，少动笔", bio: "27 岁，外企招聘专员，刷知乎职场话题五年。收藏 300 多条，只写过 2 个回答。",
+    stats: { favs: 312, thoughts: 0, answers: 2 },
+    pasteDemo: "今天面了一个候选人，问离职原因他说“想换个环境”。追问了两句才说出业务方向变了。",
+    items: [
+      { id: "z1", src: "收藏", text: "HR 筛简历时真的只看 6 秒吗？", cite: true, tag: "doing" },
+      { id: "z2", src: "收藏", text: "简历空窗期怎么解释？", cite: true, tag: "doing" },
+      { id: "z3", src: "收藏", text: "如何系统学习人力资源管理？", cite: true, tag: "learning" },
+      { id: "z4", src: "收藏", text: "裁员潮下怎么谈 N+1？", cite: true, tag: "learning" },
+      { id: "z5", src: "点赞（提案）", text: "面试官问“你为什么离职”，怎么回答才不扣分？", cite: true, tag: "doing" },
+    ],
+    ex: {
+      z1: { title: "初筛一份简历大概 20 秒，先看最近一段经历。", ph: "done",
+        s: "我们组一个岗位一周收 400 多份简历，我初筛一份大概 20 秒。",
+        p: "先看最近一段经历和岗位要求对不对得上，对上了才往下看；格式花哨的反而容易漏掉关键信息。",
+        o: "去年起改成先看“最近一段做了什么、结果是多少”，初筛通过率没变，但后面面试的匹配度高了。" },
+      z2: { title: "空窗期：说清在干嘛，比没有空窗更重要", ph: "half",
+        s: "筛简历时常碰到一年以上的空窗，候选人在简历里一句不提。",
+        p: "我不会直接刷掉，但会看他有没有在求职信或自我介绍里说清这段时间做了什么。",
+        o: "能一句话说清的，我一般照常推进；还没总结出更稳的判断方法。" },
+      z5: { title: "离职原因：说具体的事，别说“换环境”", ph: "half",
+        s: "面试里问离职原因，候选人多半答“想换个环境”。",
+        p: "我们更想听具体的事和你的判断，比如业务方向变了、你想做的事没机会做。",
+        o: "答得具体的候选人，复试通过率明显高一点，但样本不多。" },
+    },
+    qs: [
+      { id: "q3", of: "z1", title: "HR 筛简历时真的只看 6 秒吗？",
+        about: "提问的人想知道 HR 到底怎么看简历、看多久，好决定简历往哪里下功夫。",
+        k: 1, n: 27, gap: "是在职 HR 讲自己怎么筛",
+        mine: "你一周筛 400 多份，知道真实的时间和顺序。",
+        angles: [
+          { h: "真实时间", you: "不是 6 秒，是 20 秒左右。", voice: "真的有人一份份看吗？" },
+          { h: "先看什么", you: "最近一段经历和岗位要求对不对得上。" },
+          { h: "去年改了什么", you: "先看“做了什么、结果是多少”。" },
+        ] },
+    ],
+    old: null,
+  },
+};
+
+/* ---------- 讲解层：每屏五栏 ---------- */
+const CHIP = { u: "用户", ai: "服务端 AI", api: "知乎接口", login: "知乎登录" };
+const EXPLAIN = [
+  { sum: "沿用知新同一套规则，只换信息来源和执行方。", doing: "选一位示例作者，看完整流程。", data: "无。全部为预置示例数据。", who: ["u"],
+    step: ["start_topic_search", "submit_experience_card", "find_zhihu_questions", "get_writing_task"], pain: "1、2、6", real: "示意：整页为兜底层模型，不调接口。" },
+  { sum: "通过知乎登录在收藏旁设入口，留住作者自己的种子。", doing: "在个人页看到「点子箱」标签和小红点。", data: "知乎登录后的账号身份；收藏存的是别人的答案，点子箱存的是作者自己答案的种子。", who: ["login", "u"],
+    step: ["用知乎登录（知新的第一步）"], pain: "1", real: "示意：功能提案，不是知乎现有页面。" },
+  { sum: "按三类信号汇集来源，并标明开放接口的读取边界。", doing: "看已接上的知乎数据，接入 flomo、粘贴等外部记录。", data: "三类信号：自己的话（记录、想法）、写过的领域（回答）、学和做混在一起（收藏、点赞）。知乎登录能拿到创作列表的标题和摘要、关注、近期收藏；拿不到点赞。", who: ["login", "api", "u"],
+    step: ["start_topic_search", "规则里的“从哪里看”"], pain: "1", real: "真实能力：知乎数据与粘贴。示意：点赞、Notion、说一段。" },
+  { sum: "收藏点赞只当线索，留下在做的事，最终由作者判断。", doing: "看 AI 的初标，逐条点“我遇到过 / 只是想知道 / 跳过”。", data: "第 2 屏汇来的条目和来源标签；AI 给的“像在做的 / 像在学的”。收藏、点赞是别人写的话，只能当线索。", who: ["ai", "u"],
+    step: ["规则里的“要在做的，不要在学的”", "知新里由作者的 agent 自己做，这里拆成一步"], pain: "1", real: "示意：AI 初标为预置。" },
+  { sum: "生成同结构经验卡，AI 只问只整理，不替作者编。", doing: "对每条亲历答三句；说不出来就标“还在摸索”或跳过。", data: "作者口述的三句 + 素材出处，整理成 situation / practice / outcome。", who: ["ai", "u"],
+    step: ["submit_experience_card", "cleanCard"], pain: "1、6", real: "真实能力：经验卡字段与知新相同。" },
+  { sum: "每道题必对上一段真经历，优先推缺亲历做法的问题。", doing: "看每个点子对上的题，挑一道去写。", data: "知乎搜索结果、题下回答列表和回答总数；现有回答里有几个讲了亲历做法。", who: ["ai", "api"],
+    step: ["find_zhihu_questions", "get_question_answers", "submit_topic_matches"], pain: "2", real: "真实能力：找题与看回答。示意：本页题目为示例，链接指向知乎搜索。" },
+  { sum: "AI 不写正文，接口无发布能力，跳转知乎回答页。", doing: "对照经历和读者原话，先写三五句。", data: "经验卡、写作角度、读者原话（题下回答与评论摘要）。", who: ["u", "ai", "api"],
+    step: ["get_writing_task", "submit_writing_details"], pain: "6、4", real: "真实能力：取写作任务。示意：发布只能跳到知乎。" },
+];
+
+/* 第 0 屏流程图，内联自 prototype/assets/fallback/overview-flow.svg（去掉独立打开时用的 style，颜色继承页面变量） */
+const FLOW = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 376 216" role="img" aria-labelledby="flow-t" aria-describedby="flow-d">
+  <title id="flow-t">点子箱怎样把经历变成回答</title>
+  <desc id="flow-d">几种来源汇入点子箱，挑出我做过的事，问三句形成点子，对上知乎的题再写。回答下的追问回到点子箱。</desc>
+  <g fill="none" stroke="currentColor" stroke-opacity=".18">
+    <rect x="20" y="32" width="100" height="38" rx="9"/><rect x="138" y="32" width="100" height="38" rx="9"/><rect x="256" y="32" width="100" height="38" rx="9"/>
+    <rect x="256" y="98" width="100" height="38" rx="9"/><rect x="138" y="98" width="100" height="38" rx="9"/><rect x="20" y="98" width="100" height="38" rx="9"/>
+    <rect x="20" y="164" width="100" height="38" rx="9"/>
+  </g>
+  <g fill="none" stroke="currentColor" stroke-opacity=".7" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M121 51h14m-4-4 4 4-4 4 M239 51h14m-4-4 4 4-4 4"/><path d="M306 73v22m-4-4 4 4 4-4"/>
+    <path d="M253 117h-14m4-4-4 4 4 4 M135 117h-14m4-4-4 4 4 4"/><path d="M70 139v22m-4-4 4 4 4-4"/>
+    <path d="M121 183h16 M237 183h120q11 0 11-11V22q0-10-10-10H198q-10 0-10 10v7" stroke-dasharray="3 4"/><path d="m184 25 4 4 4-4"/>
+  </g>
+  <rect x="165" y="54" width="46" height="7" rx="2" fill="var(--mark)"/>
+  <g fill="currentColor" font-size="14" font-weight="500" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif">
+    <text x="70" y="56">几种来源</text><text x="188" y="56" font-weight="650">点子箱</text><text x="306" y="56">挑出我做过的</text>
+    <text x="306" y="122">问三句</text><text x="188" y="122">点子</text><text x="70" y="122">对上知乎的题</text>
+    <text x="70" y="188">写</text><text x="187" y="188">回答下的追问</text>
+  </g>
+</svg>`;
+
+/* ---------- 状态 ----------
+   view 0–6；who 示例账号；picks 第 3 屏三选一（yes / no / skip）；ans 三句；open 标“还在摸索”；skip 第 4 屏跳过；sel 第 5 屏选中的点子；q 选中的题 */
+const fresh = () => ({ view: 0, who: null, explain: false, flomo: false, paste: false, pasteText: "", pasted: null, picks: {}, ans: {}, open: {}, skip: {}, sel: null, q: null, long: false, draft: "" });
+let S = fresh();
+const who = () => WHO[S.who];
+const items = () => who().items.concat(S.pasted ? [{ id: "p1", src: "粘贴", text: S.pasted, tag: "doing" }] : []);
+const picked = () => items().filter(i => S.picks[i.id] === "yes");
+const ideas = () => picked().filter(i => !S.skip[i.id]);
+const itemOf = id => items().find(i => i.id === id);
+const qsOf = id => who().qs.filter(q => q.of === id);
+/* 经验卡：标题取示例标题；没有示例（粘贴的）就截一句做法 */
+function card(i) {
+  const a = S.ans[i.id] || {}, ex = who().ex[i.id], filled = a.s || a.p || a.o;
+  const title = filled ? (ex ? ex.title : (a.p || a.s || a.o).slice(0, 24)) : "";
+  return { title, ph: S.open[i.id] || !filled ? "open" : ex ? ex.ph : "half", s: a.s || "", p: a.p || "", o: a.o || "", src: `${i.src} · 加作者口述 · ${TODAY}` };
+}
+function go(view, patch) { Object.assign(S, patch || {}, { view }); render(); window.scrollTo(0, 0); }
+
+const narrowMq = matchMedia("(max-width: 860px)");
+narrowMq.addEventListener("change", () => render());
+const narrow = () => narrowMq.matches;
+
+/* ---------- 视图 ---------- */
+function render() {
+  document.body.classList.toggle("explain", S.explain);
+  document.getElementById("head").innerHTML = `
+    <button class="word" data-do="home">知新 · 点子箱</button>
+    <span class="grow"></span>
+    <button class="ai" data-do="explain" aria-pressed="${S.explain}"><span class="sw" aria-hidden="true"></span>讲解</button>
+    ${S.who ? `<button class="ai" data-do="home" title="换一位示例作者">${esc(who().name)} · 换人</button>` : ""}`;
+  document.getElementById("main").innerHTML = `<div class="shell"><div>${S.view ? bar() : ""}${V[S.view]()}</div>${S.explain ? explain() : ""}</div>`;
+}
+function explain() {
+  const e = EXPLAIN[S.view];
+  return `<aside class="explain-pane" aria-label="讲解">
+    <h2>${esc(e.sum)}</h2>
+    <div><div class="k">用户在做</div><div class="v">${esc(e.doing)}</div></div>
+    <div><div class="k">用到的数据</div><div class="v">${esc(e.data)}</div></div>
+    <div><div class="k">谁来做</div><div class="chips">${e.who.map(w => `<span class="chip">${CHIP[w]}</span>`).join("")}</div></div>
+    <div><div class="k">对应知新 harness</div><div class="v">${e.step.map(s => /^[a-z_A-Z]+$/.test(s) ? `<code>${s}</code>` : esc(s)).join(" ")}</div></div>
+    <div><div class="k">对应痛点</div><div class="v">第 ${e.pain} 条（user-research.md）</div></div>
+    <div class="real">${esc(e.real)}</div>
+  </aside>`;
+}
+const bar = () => `<div class="bar"><button class="btn line" data-do="back" aria-label="返回" title="返回"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+  <nav class="stages" aria-label="进度">${STEPS.map((t, i) => { const v = i + 1; return `<button data-do="stage" data-id="${v}" class="${v === S.view ? "on" : v < S.view ? "done" : ""}" ${v === S.view ? `aria-current="step"` : ""} ${v < S.view ? "" : "disabled"}><i>${v}</i><span>${t}</span></button>`; }).join("")}</nav><span></span></div>`;
+const head = (h, lead) => `<h1 class="h">${h}</h1><p class="lead">${lead}</p>`;
+const tag = (t, ai) => `<span class="tag ${ai ? "ai-tag" : ""}">${esc(t)}</span>`;
+const matText = i => `<p class="txt ${i.cite ? "cite" : ""}">${i.cite ? `《${esc(i.text)}》` : `“${esc(i.text)}”`}</p>`;
+
+const V = {
+  0: () => `
+    <section class="hero">
+      <h1>你做过的事，正有人在问。</h1>
+      <p class="sub">把日常记录与知乎收藏里的亲历理成点子，对上值得答的题，正文留给你自己写。</p>
+      <div class="flow">${FLOW}</div>
+      <p class="meta" style="margin-top:28px">选一位示例作者，看日常记录与收藏如何对上知乎提问。</p>
+      <div class="entries">
+        ${Object.keys(WHO).map(k => `<button class="entry card" data-do="who" data-id="${k}"><span class="t">以${WHO[k].name}的视角看看</span><span class="bio">${WHO[k].sub} · ${esc(WHO[k].bio)}</span></button>`).join("")}
+      </div>
+    </section>`,
+
+  1: () => {
+    const w = who();
+    return `
+    <p class="note">功能提案示意 · 非知乎现有界面，仅展示入口构想</p>
+    <div style="margin-top:16px">${head("收藏旁边，放一只点子箱", "收藏存下别人的答案，点子箱留住自己回答的种子。")}</div>
+    <section class="card profile"><span class="avatar" aria-hidden="true">${esc(w.name[0])}</span><div><div style="font-size:17px;font-weight:600">${esc(w.name)}</div><div class="meta">${esc(w.bio)}</div></div></section>
+    <div class="tabs" aria-label="个人页标签">
+      <span>回答 <span class="meta">${w.stats.answers}</span></span><span>文章 <span class="meta">0</span></span><span>想法 <span class="meta">${w.stats.thoughts}</span></span><span>收藏 <span class="meta">${w.stats.favs}</span></span>
+      <button class="on" data-do="go" data-id="2" aria-current="page">点子箱 <span class="new">新</span><span class="dotr" aria-hidden="true"></span></button>
+    </div>
+    <section class="card box">
+      <div class="hint"><span class="dotr" aria-hidden="true"></span>有 3 条线索可能能写</div>
+      <button class="btn" data-do="go" data-id="2">打开点子箱</button>
+    </section>`;
+  },
+
+  2: () => {
+    const w = who(), st = w.stats;
+    return `
+    ${head("平时记在哪，就从哪开始", "知乎记录已就位，有外部随手记的话，也可以一起放进来。")}
+    <div class="srcs">
+      <section class="card src">
+        <h2>知乎数据</h2>
+        <div class="srow"><b>收藏</b><span class="n">${st.favs}</span>${tag("已接上")}</div>
+        <div class="srow"><b>想法</b><span class="n">${st.thoughts}</span>${tag("已接上")}</div>
+        <div class="srow"><b>回答</b><span class="n">${st.answers}</span>${tag("已接上")}</div>
+        <div class="srow off"><b>点赞</b>${tag("功能提案 · 开放接口暂不提供", true)}</div>
+      </section>
+      <section class="card src">
+        <h2>外部记录</h2>
+        <div class="srow"><b>导入 flomo</b>${S.flomo ? `<span class="file">flomo-export.zip · 已识别 128 条</span>` : `<button class="btn line sm" data-do="flomo">选择文件</button>`}</div>
+        <div class="srow off"><b>导入 Notion</b>${tag("即将支持")}</div>
+        <div class="srow"><b>粘贴一段</b><button class="btn line sm" data-do="paste" aria-expanded="${S.paste}">${S.paste ? "收起" : "粘贴"}</button>
+          ${S.paste ? `<div class="paste"><textarea data-paste placeholder="贴一段你记过的话，或刚处理过的一件事" aria-label="粘贴一段">${esc(S.pasteText)}</textarea><div class="row"><button class="quiet" data-do="fillpaste">一键填示例</button>${S.pasted ? `<span class="meta">已放进点子箱</span>` : ""}</div></div>` : ""}</div>
+        <div class="srow off"><b>说一段</b>${tag("交互示意")}</div>
+      </section>
+    </div>
+    <div class="row"><button class="btn" data-do="pickall">挑出我做过的</button><span class="meta">已接 ${st.favs + st.thoughts + st.answers} 条知乎记录${S.flomo ? "，128 条 flomo" : ""}${S.pasted ? "，1 段粘贴" : ""}</span></div>`;
+  },
+
+  3: () => {
+    const n = picked().length;
+    return `
+    ${head("哪几件事，是你亲手做过的", "AI 先给参考标记，哪些是你真做过的，由你自己定。")}
+    <div class="feed">${items().map(i => { const p = S.picks[i.id]; return `
+      <article class="card mat ${p === "no" || p === "skip" ? "no" : ""}">
+        <div class="top">${tag(i.src)}${tag(i.tag === "doing" ? "像在做的" : "像在学的", true)}</div>
+        ${matText(i)}
+        <div class="row">${[["yes", "我遇到过"], ["no", "只是想知道"], ["skip", "跳过"]].map(([v, t]) => `<button class="btn line sm" data-do="pick" data-id="${i.id}" data-v="${v}" aria-pressed="${p === v}">${t}</button>`).join("")}</div>
+      </article>`; }).join("")}</div>
+    <div class="row"><button class="btn" data-do="go" data-id="4" ${n ? "" : "disabled"}>挑好了，继续</button><span class="meta">${n ? `${n} 条遇到过` : "至少选一条“我遇到过”"}</span></div>`;
+  },
+
+  4: () => {
+    const list = picked();
+    const Q = [["s", "当时是什么情况？"], ["p", "你是怎么做的？为什么？"], ["o", "结果怎样，或者现在还卡在哪？"]];
+    return `
+    ${head("三句话，记下你当时的做法", "随口答就好，还没结果也行，AI 只整理原话，不替你编。")}
+    ${list.map(i => { const a = S.ans[i.id] || {}, sk = S.skip[i.id]; return `
+    <div class="qa">
+      <section class="card ask3 ${sk ? "skipped" : ""}">
+        <div class="from">${tag(i.src)} ${i.cite ? `《${esc(i.text)}》` : `“${esc(i.text)}”`}</div>
+        ${Q.map(([k, q]) => `<label>${q}<textarea data-ans="${i.id}|${k}" ${sk ? "disabled" : ""}>${esc(a[k] || "")}</textarea></label>`).join("")}
+        <div class="row">
+          ${who().ex[i.id] ? `<button class="quiet" data-do="ex" data-id="${i.id}" ${sk ? "disabled" : ""}>填入示例回答</button>` : ""}
+          <button class="quiet" data-do="open" data-id="${i.id}" aria-pressed="${!!S.open[i.id]}">标为还在摸索</button>
+          <button class="quiet" data-do="skip" data-id="${i.id}" aria-pressed="${!!sk}">${sk ? "恢复这条" : "跳过这条"}</button>
+        </div>
+      </section>
+      <aside class="cv" id="cv-${i.id}" aria-live="polite">${preview(i)}</aside>
+    </div>`; }).join("")}
+    <div class="row"><button class="btn" data-do="save">存入点子，去看题</button><span class="meta">${ideas().length} 条将存入点子箱</span></div>`;
+  },
+
+  5: () => {
+    const list = ideas();
+    if (!list.length) return `${head("这些题，正缺你这段经历", "每道题都连着一段真实经历，优先留给还缺亲历做法的问题。")}
+      <div class="status"><b>点子箱还是空的。</b><span>接上知乎记录，或随手贴一段做过的事，线索就会慢慢出现。</span><button class="quiet" data-do="go" data-id="3" style="margin-top:8px">回去再挑</button></div>`;
+    const sel = list.find(i => i.id === S.sel) || (narrow() ? null : list[0]);
+    const detail = sel ? forIdea(sel) : "";
+    const side = list.map(i => { const c = card(i), n = qsOf(i.id).length, on = sel && sel.id === i.id; return `
+      <button class="item ${on ? "on" : ""}" aria-pressed="${!!on}" data-do="sel" data-id="${i.id}"><span class="t">${esc(c.title || i.text.slice(0, 24))}</span><span class="n">${tag(i.src)}<span class="ph ${c.ph}"></span>${PHASE[c.ph]} · ${n ? `对上 ${n} 道题` : "暂无对上的题"}</span></button>
+      ${on && narrow() ? `<div class="under">${detail}</div>` : ""}`; }).join("");
+    return `${head("这些题，正缺你这段经历", "每道题都连着一段真实经历，优先留给还缺亲历做法的问题。")}
+      <div class="panes"><aside class="side">${side}</aside>${sel && !narrow() ? `<section class="main">${detail}</section>` : ""}</div>`;
+  },
+
+  6: () => {
+    const q = who().qs.find(x => x.id === S.q);
+    if (!q) return `<div class="status"><b>还没有选题。</b><button class="quiet" data-do="go" data-id="5">去选一道题</button></div>`;
+    const i = itemOf(q.of), c = card(i), len = S.draft.replace(/\s/g, "").length;
+    return `
+    ${head("线索摆在手边，正文由你落笔", "对照你的经历与读者原话，先写三五句，AI 不替你动笔。")}
+    <div class="panes">
+      <aside class="side">
+        <article class="ctx">
+          <div class="meta"><span class="ph ${c.ph}"></span><span>${PHASE[c.ph]} · ${esc(c.src)}</span></div>
+          <h2>${esc(c.title || i.text)}</h2>
+          <dl class="kv">${[["情况", c.s], ["做法", c.p], ["结果", c.o]].filter(x => x[1]).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
+        </article>
+        ${q.angles.map((a, n) => `<article class="card angle">
+          <h3><span class="num">${n + 1}</span>${esc(a.h)}</h3>
+          <p><mark>${esc(a.you)}</mark></p>
+          ${a.voice ? `<p class="voice">“${esc(a.voice)}”${tag("读者原话 · 示例")}</p>` : ""}
+        </article>`).join("")}
+      </aside>
+      <section class="main write">
+        <div class="meta">${tag("示例题目")} ${esc(q.title)}</div>
+        <div class="card">
+          <div class="modes row"><button class="btn line sm" data-do="long" data-v="0" aria-pressed="${!S.long}">先写三五句</button><button class="btn line sm" data-do="long" data-v="1" aria-pressed="${S.long}">写完整回答</button></div>
+          <textarea class="draft ${S.long ? "long" : ""}" data-draft aria-label="写回答" placeholder="${S.long ? "按左边的角度一段一段写，先写你亲手做过的部分。" : `先写三五句。比如：${esc(q.angles[0].you)}`}">${esc(S.draft)}</textarea>
+        </div>
+        <div class="dock"><span class="meta" id="count">${len} 字</span><a class="btn" href="${search(q.title)}" target="_blank" rel="noopener">去知乎回答 ↗</a></div>
+      </section>
+    </div>`;
+  },
+};
+
+/* 第 4 屏右边的经验卡预览，随输入更新 */
+function preview(i) {
+  const c = card(i);
+  const row = (k, v, q) => `<dt>${k}</dt><dd class="${v ? "" : "empty"}">${esc(v || q)}</dd>`;
+  return `<div class="meta"><span class="ph ${c.ph}"></span><span>${PHASE[c.ph]}</span>${tag("经验卡预览")}</div>
+    <h3 class="${c.title ? "" : "empty"}">${esc(c.title || "答了三句，标题会出现在这里")}</h3>
+    <dl class="kv">${row("situation", c.s, "当时的情况")}${row("practice", c.p, "你的做法")}${row("outcome", c.o, "结果，或还卡在哪")}</dl>
+    <div class="meta src-line">出处：${esc(c.src)}</div>`;
+}
+/* 第 5 屏右边：这个点子对上的题，加阿宁的旧回答、小周的首篇提示 */
+function forIdea(i) {
+  const w = who(), qs = qsOf(i.id);
+  const cards = qs.length ? `<p class="meta">以下为示例题目，点击链接将前往知乎搜索页。</p>` + qs.map(q => `
+    <article class="card q">
+      <div class="askp">
+        ${tag("示例题目")}
+        <h3>${esc(q.title)}</h3>
+        <p class="about">${esc(q.about)}</p>
+        <div class="share"><b>${q.k}</b><span>/ ${q.n} 个${esc(q.gap)}</span><i><u style="width:${Math.max(q.k / q.n * 100, 3)}%"></u></i></div>
+      </div>
+      <div class="mine">
+        <div class="meta">我能答的</div>
+        <ul class="fit"><li><mark>${esc(q.mine)}</mark></li></ul>
+        <div class="row"><button class="btn" data-do="q" data-id="${q.id}">写这道</button><a class="quiet" href="${search(q.title)}" target="_blank" rel="noopener">在知乎搜这道题 ↗</a></div>
+      </div>
+    </article>`).join("")
+    : `<div class="status"><b>暂时没对上合适的题。</b><span>这段经历已收进点子箱，可以先看看其他点子。</span></div>`;
+  const old = w.old && w.old.of === i.id ? `<article class="card old"><div><span class="meta">还能补进你的旧回答 · ${esc(w.old.year)}</span>《${esc(w.old.title)}》</div><a class="btn line" href="${search(w.old.title)}" target="_blank" rel="noopener">补进这篇旧回答 ↗</a></article>` : "";
+  const first = !w.old && w.stats.answers < 3 ? `<p class="meta">你还没写过几篇回答：第一篇，从三五句写起就好。</p>` : "";
+  return cards + old + first;
+}
+
+/* ---------- 交互 ---------- */
+document.addEventListener("click", ev => {
+  const el = ev.target.closest("[data-do]");
+  if (!el) return;
+  const id = el.dataset.id;
+  switch (el.dataset.do) {
+    case "home": { const explain = S.explain; S = fresh(); S.explain = explain; go(0); break; }
+    case "who": go(1, { who: id }); break;
+    case "explain": S.explain = !S.explain; render(); break;
+    case "go": go(+id); break;
+    case "stage": if (+id < S.view) go(+id); break;
+    case "back": go(Math.max(0, S.view - 1)); break;
+    case "flomo": S.flomo = true; render(); break;
+    case "paste": S.paste = !S.paste; render(); break;
+    case "fillpaste": S.pasteText = who().pasteDemo; S.pasted = S.pasteText; render(); break;
+    case "pickall": if (S.pasteText.trim()) S.pasted = S.pasteText.trim(); go(3); break;
+    case "pick": S.picks[id] = S.picks[id] === el.dataset.v ? null : el.dataset.v; render(); break;
+    case "ex": S.ans[id] = Object.assign({}, who().ex[id]); render(); break;
+    case "open": S.open[id] = !S.open[id]; render(); break;
+    case "skip": S.skip[id] = !S.skip[id]; render(); break;
+    case "save": go(5, { sel: (ideas()[0] || {}).id || null }); break;
+    case "sel": S.sel = id; render(); break;
+    case "q": go(6, { q: id, draft: "", long: false }); break;
+    case "long": S.long = el.dataset.v === "1"; render(); break;
+  }
+});
+document.addEventListener("input", ev => {
+  const t = ev.target;
+  if (t.dataset.ans !== undefined) { const [id, k] = t.dataset.ans.split("|"); (S.ans[id] = S.ans[id] || {})[k] = t.value; document.getElementById("cv-" + id).innerHTML = preview(itemOf(id)); return; }
+  if (t.dataset.paste !== undefined) { S.pasteText = t.value; return; }
+  if (t.dataset.draft !== undefined) { S.draft = t.value; document.getElementById("count").textContent = S.draft.replace(/\s/g, "").length + " 字"; }
+});
+
+render();
+</script>
+</body>
+</html>

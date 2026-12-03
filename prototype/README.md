@@ -178,6 +178,22 @@ ChatGPT 桌面应用的内置浏览器支持 WebMCP（官方叫 site tools，说
 **已知的缺口**：插件的连接器地址里带着令牌，靠安装脚本在每台机器上生成。要进公开目录就不能这样做，得换成登录（OAuth）来认人。
 
 
+## 兜底层：点子箱假交互（2026-12-03）
+
+`fallback.html` 是兜底层的可点击模型，给不常用 AI agent、或常收藏很少写的知乎作者用。设想是在知乎个人页“收藏”旁开一个入口「点子箱」，接入作者自己的记录（flomo、Notion、粘贴、语音）和知乎上的收藏、想法、回答，挑出“我做过的”，问三句成经验，再对上知乎上有人在问的题。全部是虚构示例数据，不调接口、不存数据；右上角“讲解”打开每一屏的说明（用户在做什么、用到什么数据、谁来做、对应知新的哪一步、真实能力还是示意）。部署后地址是 `/fallback.html`。
+
+**和知新（理想层）是同一套 harness**：整理经验的规则（`worker/guide.js` 的 GUIDE、PICK_RULES、WRITE_RULES）、工具顺序（取规则 → 发经验卡 → 找题 → 看回答 → 发配好的题 → 选题 → 取写作任务 → 发写作角度）和校验（`worker/store.js` 的 `cleanCard`、`cleanMatches`、`cleanDetails`，题必须搜到过、读者原话只能按编号引用、AI 不写正文）都不变。兜底层只换三处：
+
+- 由我们服务端的模型跑这套规则，不借作者自己的 agent；
+- “从哪里看”换成点子箱接入的来源；
+- 多两步：分拣（收藏、点赞是别人的话，只能当线索，由作者标“我遇到过”）和问三句（回答整理成经验卡，字段和 `cleanCard` 一样）。
+
+**来源和接口边界**：知乎登录（OAuth）能读到创作列表（回答、文章、想法、提问的标题和摘要）、关注和近期收藏，见 `server/zhihu/user-data.js`；读不到点赞，页面上标为功能提案。flomo 官方接口只能写，读取靠导出包；Notion 有官方远程 MCP 和 REST API，页面上标“即将支持”。
+
+**材料和分工**：内容稿 [fallback-flow](../docs/workstreams/active/ws-topic-selection/fallback-flow.md)（Claude）；文案稿 [fallback-copy](../docs/workstreams/active/ws-topic-selection/fallback-copy.md)（Antigravity）；流程图 `assets/fallback/overview-flow.svg`，已内联进页面（Codex，同时确认这一版不需要后端）；页面由 Claude 的子代理照 `index.html` 的视觉和写法实现。
+
+**验证到哪一步**：两位示例作者都从总览走到“写”，控制台没有报错；1400px 和 390px 宽度下没有横向滚动，讲解层开着也一样；暗色主题重画没有报错。没在 Safari、Firefox 里测，也没测读屏。
+
 ## 部署
 
 部署到 Cloudflare（域名 tanghao.space 由 Cloudflare 管理）。在本文件夹运行：
