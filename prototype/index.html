@@ -438,6 +438,7 @@ function read(key) {
 }
 function boot() {
   const s = read(slot());
+  if (s && !P && s.view !== "welcome") s.view = "start"; /* 每次打开都从首页开始，不停在上次离开的那一页；没登录过的先到登录页 */
   return s && (!P || s.token === P.token) ? s : fresh();
 }
 let S = boot();
@@ -492,16 +493,16 @@ function jot(text) {
   set({ view: "notes", sel: id });
   findFor(id);
 }
-/* ChatGPT 发来的网页链接带着令牌：接过来，直接等它的经验卡 */
+/* ChatGPT 发来的网页链接带着令牌：接过来，从首页开始，经验到了首页会写“记下了几件事” */
 function adopt() {
   if (P) return false;
   const m = /[#&]s=([a-z0-9]{16,40})/.exec(location.hash);
   if (!m) return false;
   if (S.token !== m[1]) {
     save();
-    S = Object.assign(fresh(), { token: m[1], view: "notes", sel: "connect" });
+    S = Object.assign(fresh(), { token: m[1], view: "start" });
     save();
-  }
+  } else if (S.view === "welcome") { S.view = "start"; save(); }
   try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
   return true;
 }
@@ -598,7 +599,7 @@ function apply(snap) {
   save();
   if (!shown) render(); else if (sig() !== before) render(true);
 }
-let ticks = 0, wasBusy = false;
+let ticks = 3, wasBusy = false; /* 从 3 数起：打开网页那一次马上取，不用等 */
 async function poll() {
   const now = busy(S.view === "write" ? "deepin" : "notesin");
   if (P && wasBusy !== now) { wasBusy = now; render(true); } /* 发出去一阵没动静：把“发送”放回来 */
