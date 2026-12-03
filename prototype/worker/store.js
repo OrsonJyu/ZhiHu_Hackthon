@@ -3,6 +3,7 @@
 import { askedFromId, urlOf } from "./zhihu.js";
 
 export const TTL_MS = 24 * 60 * 60 * 1000;
+export const APPS = { flomo: "flomo", notion: "Notion", feishu: "飞书文档", gdrive: "Google Drive", github: "GitHub" };
 
 const PHASES = { "有结果": "done", "做到一半": "half", "还在摸索": "open", done: "done", half: "half", open: "open" };
 const READERS = { "同行": "peer", "服务对象": "client", "客户": "client", "新人": "newbie", "想入行的人": "newbie", peer: "peer", client: "client", newbie: "newbie" };
@@ -33,7 +34,8 @@ export function cleanCard(input) {
     };
   });
   const author = input.author && typeof input.author === "object" ? { domain: str(input.author.domain, 60), role: str(input.author.role, 60) } : null;
-  return { experiences, author, tool: str(input.tool, 40) };
+  const appNames = v => (Array.isArray(v) ? v : []).filter(x => typeof x === "string").map(x => str(x, 20)).filter(Boolean).slice(0, 6);
+  return { experiences, author, tool: str(input.tool, 40), apps_read: appNames(input.apps_read), apps_missing: appNames(input.apps_missing) };
 }
 
 // 读者原话：这道题下的评论，和回答的第一句。写作时放在作者的经历旁边，只能按编号选用
@@ -118,19 +120,19 @@ export class SessionStore {
 
   // AI 取规则时调用：记下开始时间，并把网页上现在真有什么告诉它，免得它凭上一轮的记忆以为已经提交过
   async start() {
-    const [card, matches] = await Promise.all(["card", "matches"].map(k => this.s.get(k)));
+    const [card, matches, sources] = await Promise.all(["card", "matches", "sources"].map(k => this.s.get(k)));
     const now = Date.now(), m = await this.meta();
     // 这张卡没记过时间（旧数据）：补成刚好早于这一轮，网页才认得出它是上一轮的
     await this.bump({ connected: true, started: now, ...(card && !m.cardAt ? { cardAt: now - 1 } : {}) });
-    return { card: card ? card.experiences.length : 0, matches: matches ? matches.length : 0 };
+    return { card: card ? card.experiences.length : 0, matches: matches ? matches.length : 0, sources: sources || [] };
   }
 
   async snapshot() {
-    const [m, card, matches, pick, details, seen] = await Promise.all(["meta", "card", "matches", "pick", "details", "seen"].map(k => this.s.get(k)));
+    const [m, card, matches, pick, details, seen, sources] = await Promise.all(["meta", "card", "matches", "pick", "details", "seen", "sources"].map(k => this.s.get(k)));
     // candidates：这次找到过几道候选题。有候选却迟迟没有 matches，说明 AI 找完了没发过来，网页据此提醒
     // started：AI 取过规则的时间。取了规则却没有经验卡，多半是它整理完在等作者确认
     // card_at：经验卡发来的时间。比 started 早，说明 AI 又开了新一轮，这张卡是上一轮的
-    return { v: (m && m.v) || 0, started: (m && m.started) || null, card_at: (m && card && m.cardAt) || null, task: m && m.taskAt ? { id: m.taskFor, at: m.taskAt } : null, candidates: Object.keys(seen || {}).length, connected: !!(m && m.connected), client: (m && m.client) || "", card: card || null, matches: matches || null, pick: pick || null, details: details || {} };
+    return { v: (m && m.v) || 0, started: (m && m.started) || null, card_at: (m && card && m.cardAt) || null, task: m && m.taskAt ? { id: m.taskFor, at: m.taskAt } : null, candidates: Object.keys(seen || {}).length, connected: !!(m && m.connected), client: (m && m.client) || "", card: card ? { apps_read: [], apps_missing: [], ...card } : null, matches: matches || null, pick: pick || null, details: details || {}, sources: sources || [] };
   }
 
   async putCard(input) {
@@ -157,6 +159,12 @@ export class SessionStore {
     const id = String(questionId || "");
     if (id && !matches.some(m => m.id === id)) throw new Invalid("这道题不在配好的题里。");
     if (id) await this.s.put("pick", { id, at: Date.now() }); else await this.s.delete("pick");
+    await this.bump();
+  }
+
+  async setSources(list) {
+    const sources = [...new Set(list.filter(id => typeof id === "string" && Object.hasOwn(APPS, id)))];
+    await this.s.put("sources", sources);
     await this.bump();
   }
 
@@ -210,8 +218,9 @@ export class SessionStore {
 
   // 重置只清数据。配对还在：作者的 AI 里存着这个地址，所以“已连上”要留着，不用重新加连接器
   async reset() {
-    const m = await this.meta();
+    const [m, sources] = await Promise.all([this.meta(), this.s.get("sources")]);
     await this.s.deleteAll();
-    if (m.connected) await this.bump({ created: Date.now(), v: m.v, connected: true, client: m.client });
+    if (sources) await this.s.put("sources", sources);
+    if (m.connected || sources) await this.bump({ created: Date.now(), v: m.v, connected: m.connected, client: m.client });
   }
 }

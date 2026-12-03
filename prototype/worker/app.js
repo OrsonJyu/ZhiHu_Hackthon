@@ -2,8 +2,8 @@
 // sessions(token) 返回一个带 call(方法名, ...参数) 的对象：线上是 Durable Object，测试里是内存实现。
 // zhihu 是知乎接口的客户端（search、answers），线上实时调用，测试里换成假的。
 // page() 取网页（index.html）的内容：插件的对话旁面板里放的就是这份网页。
-import { INSTRUCTIONS, GUIDE, PICK_RULES, WRITE_RULES, TOOLS } from "./guide.js";
-import { buildVoices } from "./store.js";
+import { INSTRUCTIONS, GUIDE, PICK_RULES, WRITE_RULES, TOOLS, sourcesNote } from "./guide.js";
+import { APPS, buildVoices } from "./store.js";
 import { ZhihuError } from "./zhihu.js";
 import { PANEL_URI, PANEL_MIME, PANEL_TOOL, PANEL_STATE_TOOL, withPanel, panelResource, panelPage, panelFallback } from "./panel.js";
 
@@ -42,7 +42,7 @@ export async function handle(request, sessions, zhihu, page) {
   if ((m = /^\/mcp\/([^/]+)\/panel$/.exec(path))) return mcp(request, url, sessions, zhihu, m[1], page || true);
   if ((m = /^\/mcp(?:\/([^/]+))?$/.exec(path))) return mcp(request, url, sessions, zhihu, m[1]);
   if (path === "/api/hot") return hot(request, zhihu, url);
-  if ((m = /^\/api\/s\/([^/]+)(?:\/(pick|reset|find))?$/.exec(path))) return api(request, sessions, m[1], m[2], zhihu, url);
+  if ((m = /^\/api\/s\/([^/]+)(?:\/(pick|reset|find|sources))?$/.exec(path))) return api(request, sessions, m[1], m[2], zhihu, url);
   return json({ error: "not found" }, 404);
 }
 
@@ -94,6 +94,13 @@ async function api(request, sessions, token, action, zhihu, url) {
     if (body.error) return json({ error: "bad request" }, 400);
     const r = await session.call("setPick", body.value && body.value.question_id);
     return r && r.invalid ? json({ error: r.invalid }, 400) : json({ ok: true });
+  }
+  if (action === "sources") {
+    const body = await readJson(request);
+    const sources = body.value?.sources;
+    if (!Array.isArray(sources) || sources.some(id => typeof id !== "string")) return json({ error: "bad request" }, 400);
+    await session.call("setSources", sources);
+    return json({ ok: true });
   }
   return json({ error: "not found" }, 404);
 }
@@ -187,13 +194,17 @@ async function callTool(name, args, ctx) {
         const status = now.card
           ? `网页上现在有 ${now.card} 条经验${now.matches ? `和 ${now.matches} 道配好的题` : "，还没有配好的题"}。这次重新整理后再提交，会替换它们。`
           : "网页上现在是空的：没有经验卡，也没有题。以前的对话里提交过的都不算数，这次要重新整理、重新提交、重新搜题。";
-        return text(`当前状态：${status}\n\n${GUIDE}`);
+        const names = now.sources.map(id => APPS[id]);
+        const note = names.length ? `\n\n${sourcesNote(names)}` : "";
+        return text(`当前状态：${status}${note}\n\n${GUIDE}`);
       }
 
       case "submit_experience_card": {
         const card = await call("putCard", args);
         const lines = card.experiences.map(e => `- ${e.id}：${e.title}（${phaseName[e.phase]}）`).join("\n");
-        return text(`已收到 ${card.experiences.length} 条经验，网页会自动刷新。\n${lines}\n\n网页：${ctx.link}\n\n下一步：调用 find_zhihu_questions 找题，挑好后调用 submit_topic_matches 把题发到网页，用上面的编号填 experience_id。到 submit_topic_matches 成功才算做完，不要中途停下来在对话里列题。`);
+        const apps = card.apps_read.length || card.apps_missing.length
+          ? `\n\n已读应用：${card.apps_read.join("、") || "无"}。未接上的应用：${card.apps_missing.join("、") || "无"}。` : "";
+        return text(`已收到 ${card.experiences.length} 条经验，网页会自动刷新。\n${lines}${apps}\n\n网页：${ctx.link}\n\n下一步：调用 find_zhihu_questions 找题，挑好后调用 submit_topic_matches 把题发到网页，用上面的编号填 experience_id。到 submit_topic_matches 成功才算做完，不要中途停下来在对话里列题。`);
       }
 
       case "find_zhihu_questions": {

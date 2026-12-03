@@ -7,6 +7,8 @@ export const INSTRUCTIONS = `「知新」帮知乎作者从最近的工作经验
 以工具的返回为准，不要凭以前对话的记忆认为已经提交过什么：网页可能已经重置。
 用户是在「知新」网页上看结果的：经验、配好的题、写作角度都要用对应的 submit 工具发过去，只写在对话里他在网页上看不到。`;
 
+export const sourcesNote = names => `网页上选了这些知识来源：${names.join("、")}。回顾时也用你已接入的这些应用的工具读最近半年的记录，经验的出处要写上应用名。提交经验卡时，把读到记录的应用名填进 apps_read，把没有可用工具的应用名填进 apps_missing。`;
+
 export const GUIDE = `# 知新：整理经验的规则
 
 目标：从用户最近和你的对话、记忆里，整理出他在工作中的一手经验，用来在知乎回答真正有人在问的问题。不追求完美的经验：做到一半的、失败过的、还在摸索的都要。
@@ -15,6 +17,7 @@ export const GUIDE = `# 知新：整理经验的规则
 
 - 看最近半年。先看用户写给你的长期设定（自定义指令、记忆、项目说明、规则文件），再看对话。记录多的话，先按标题和日期挑出和工作有关的对话，再细读；近期的和反复出现的优先。
 - 聊天应用：用你回看历史对话和记忆的能力。
+- 网页上选了别的应用时，按上面‘当前状态’的说明一起读。
 - Claude Code：对话记录在 ~/.claude/projects/<项目>/ 下的 .jsonl 文件里；Codex：在 ~/.codex/sessions/ 下。只读用户自己输入的内容，读不懂的行跳过。
 - 如果你看不到历史对话，直接告诉用户，请他口头讲两三件最近在工作里处理的事，再按下面的规则整理。
 
@@ -105,6 +108,8 @@ export const TOOLS = [
       },
       author: obj({ domain: s("用户自己说的领域"), role: s("身份和年限") }),
       tool: s("你是哪个 AI 工具，如 Claude、ChatGPT、Claude Code、Codex"),
+      apps_read: { type: "array", maxItems: 6, items: { type: "string", maxLength: 20 }, description: "读到记录的应用显示名" },
+      apps_missing: { type: "array", maxItems: 6, items: { type: "string", maxLength: 20 }, description: "网页选了但没有可用工具的应用显示名" },
     }, ["experiences"]),
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },

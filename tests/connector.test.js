@@ -123,6 +123,76 @@ test('工具列表：七个工具，都有输入格式', async () => {
   for (const t of body.result.tools) assert.equal(t.inputSchema.type, 'object');
 });
 
+test('网页保存知识来源：快照只留下白名单里的 id，非法请求不改动选择', async () => {
+  const s = stack();
+  const path = `/api/s/${TOKEN}`;
+  assert.deepEqual((await s.get(path)).sources, []);
+  const res = await s.post(`${path}/sources`, { sources: ['flomo', 'notion', 'unknown', 'flomo', 'constructor', '__proto__', 'feishu', 'gdrive', 'github'] });
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { ok: true });
+  const expected = ['flomo', 'notion', 'feishu', 'gdrive', 'github'];
+  assert.deepEqual((await s.get(path)).sources, expected);
+  for (const body of [null, {}, { sources: 'flomo' }, { sources: [42] }]) {
+    const bad = await s.post(`${path}/sources`, body);
+    assert.equal(bad.status, 400);
+    assert.deepEqual(await bad.json(), { error: 'bad request' });
+  }
+  assert.deepEqual((await s.get(path)).sources, expected);
+  await s.post(`${path}/sources`, { sources: [] });
+  assert.deepEqual((await s.get(path)).sources, []);
+});
+
+test('开始找题：选过知识来源才在当前状态之后说明怎么读应用', async () => {
+  const s = stack();
+  const guide = async () => (await s.tool(MCP, 'start_topic_search')).content[0].text;
+  const pattern = /flomo|Notion|飞书文档|Google Drive|GitHub|apps_read|apps_missing/;
+  assert.doesNotMatch(await guide(), pattern);
+
+  await s.post(`/api/s/${TOKEN}/sources`, { sources: ['flomo', 'notion', 'feishu', 'gdrive', 'github'] });
+  const text = await guide();
+  assert.match(text, /^当前状态：[^\n]+\n\n[^\n]+flomo、Notion、飞书文档、Google Drive、GitHub/);
+  assert.match(text, /最近半年/);
+  assert.match(text, /apps_read/);
+  assert.match(text, /apps_missing/);
+});
+
+test('经验卡：保存已读和未接上的应用名，名单和单项都有长度上限', async () => {
+  const s = stack();
+  const path = `/api/s/${TOKEN}`;
+  s.stores.set(TOKEN, memoryStorage());
+  await s.stores.get(TOKEN).put('card', { experiences: [] });
+  let { card } = await s.get(path);
+  assert.deepEqual([card.apps_read, card.apps_missing], [[], []]);
+
+  const sent = await s.tool(MCP, 'submit_experience_card', {
+    ...CARD,
+    apps_read: [' flomo ', 'Notion', '飞书文档', 'Google Drive', 'GitHub', '自建文档', '第七个应用'],
+    apps_missing: ['很'.repeat(21)],
+  });
+  assert.equal(sent.isError, false);
+  assert.match(sent.content[0].text, /已读应用：flomo、Notion/);
+  assert.match(sent.content[0].text, /未接上的应用：很/);
+  ({ card } = await s.get(path));
+  assert.deepEqual(card.apps_read, ['flomo', 'Notion', '飞书文档', 'Google Drive', 'GitHub', '自建文档']);
+  assert.deepEqual(card.apps_missing, ['很'.repeat(19) + '…']);
+  await s.tool(MCP, 'submit_experience_card', CARD);
+  ({ card } = await s.get(path));
+  assert.deepEqual([card.apps_read, card.apps_missing], [[], []]);
+});
+
+test('重置后保留知识来源，没连过 AI 也能保留', async () => {
+  const s = stack();
+  const path = `/api/s/${TOKEN}`;
+  await s.post(`${path}/sources`, { sources: ['notion', 'github'] });
+  const before = await s.get(path);
+  await s.post(`${path}/reset`, {});
+  const after = await s.get(path);
+  assert.deepEqual(after.sources, ['notion', 'github']);
+  assert.equal(after.connected, false);
+  assert.ok(after.v > before.v);
+  assert.ok(s.stores.get(TOKEN).alarm > Date.now());
+});
+
 test('完整流程：取规则、发经验卡、找题、发配对、选题、取写作任务、发角度', async () => {
   const s = stack();
 
