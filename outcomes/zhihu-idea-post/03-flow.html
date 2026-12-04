@@ -2,8 +2,8 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>知新 · 信息怎么流动</title>
-<!-- 白板式信息图：橙色是作者自己的 AI，蓝色是知新和知乎这一侧，灰色是作者、记录和网页。
+<title>知新 · 怎么运转</title>
+<!-- 白板式信息图，只画理想情况下怎么运转，不写实现细节。橙色是作者自己的 AI，蓝色是知新和知乎，灰色是作者和记录。
      导出：#1 只显示图 1，#2 只显示图 2；无 hash 时两张都显示。 -->
 <style>
 :root {
@@ -52,12 +52,12 @@ body.only1 #f2, body.only2 #f1 { display: none; }
 </head>
 <body>
 <header>
-  <h1>知新 · 信息怎么流动</h1>
-  <p class="meta">从你做过的事，到知乎上有人在等的回答。AI 不写正文，题目和读者原话都来自知乎。</p>
+  <h1>知新 · 怎么运转</h1>
+  <p class="meta">你做过的事，遇见正在问的人。</p>
   <ul class="legend">
-    <li><span class="sw"></span>你、你的记录、知新网页</li>
-    <li><span class="sw ai"></span>你自己的 AI（ChatGPT · Codex）</li>
-    <li><span class="sw zx"></span>知新连接器与知乎开放接口</li>
+    <li><span class="sw"></span>你和你的记录</li>
+    <li><span class="sw ai"></span>你自己的 AI</li>
+    <li><span class="sw zx"></span>知新与知乎</li>
   </ul>
 </header>
 
@@ -70,155 +70,95 @@ body.only1 #f2, body.only2 #f1 { display: none; }
 </svg>
 
 <section id="f1">
-  <h2><span class="n">图 1</span>总览</h2>
-  <figure style="margin:0">
-    <div class="box">
-      <svg viewBox="0 0 944 600" role="img" aria-label="知新总览：你的记录经你的 AI 整理，经知新连接器对上知乎的题，结果出现在知新网页上">
-        <!-- 你 -->
-        <rect class="b" x="10" y="14" width="200" height="62" rx="8"/>
-        <text class="th" x="110" y="40" text-anchor="middle">你</text>
-        <text class="ts" x="110" y="61" text-anchor="middle">说一句话 · 选来源 · 自己写</text>
+  <h2><span class="n">图 1</span>融进你的 AI</h2>
+  <div class="box">
+    <svg viewBox="0 0 944 500" role="img" aria-label="知新融进你自己的 AI：回顾你的记录，到知乎上找有人在问的题，再由你自己写下回答">
+      <!-- 你 -->
+      <rect class="b" x="380" y="10" width="180" height="52" rx="8"/>
+      <text class="th" x="470" y="42" text-anchor="middle">你</text>
+      <path class="a" d="M470 62V128"/>
+      <text class="ts" x="480" y="100">说一句话</text>
 
-        <!-- 你的记录 -->
-        <rect class="b" x="10" y="130" width="200" height="270" rx="8"/>
-        <text class="th" x="26" y="156">你的记录</text>
-        <rect class="bs" x="26" y="172" width="168" height="58" rx="6"/>
-        <text class="t" x="110" y="196" text-anchor="middle">和 AI 的对话</text><text class="ts" x="110" y="216" text-anchor="middle">记忆 · 项目说明</text>
-        <rect class="bs" x="26" y="246" width="168" height="58" rx="6"/>
-        <text class="t" x="110" y="270" text-anchor="middle">Notion · 飞书文档</text><text class="ts" x="110" y="290" text-anchor="middle">复盘 · 项目文档</text>
-        <rect class="bs" x="26" y="320" width="168" height="58" rx="6"/>
-        <text class="t" x="110" y="344" text-anchor="middle">flomo · Drive · GitHub</text><text class="ts" x="110" y="364" text-anchor="middle">随手记 · 文件 · 代码</text>
+      <!-- 你的记录 -->
+      <rect class="b" x="10" y="130" width="200" height="250" rx="8"/>
+      <text class="th" x="26" y="158">你的记录</text>
+      <rect class="bs" x="26" y="174" width="168" height="48" rx="6"/><text class="t" x="110" y="203" text-anchor="middle">和 AI 的对话</text>
+      <rect class="bs" x="26" y="236" width="168" height="48" rx="6"/><text class="t" x="110" y="265" text-anchor="middle">Notion · 飞书文档</text>
+      <rect class="bs" x="26" y="298" width="168" height="48" rx="6"/><text class="t" x="110" y="327" text-anchor="middle">flomo · Drive · GitHub</text>
 
-        <!-- 你的 AI -->
-        <rect class="bai" x="270" y="130" width="210" height="230" rx="8"/>
-        <text class="th tai" x="288" y="158">你的 AI</text>
-        <text class="ts" x="288" y="178">ChatGPT · Codex，只用这一个</text>
-        <text class="t" x="288" y="210">回顾对话，读你选的应用</text>
-        <text class="t" x="288" y="236">整理成一条条经验</text>
-        <text class="t" x="288" y="262">想读者会怎么问</text>
-        <text class="t" x="288" y="288">判断哪道题对得上</text>
-        <text class="t" x="288" y="314">回原对话取细节</text>
-        <text class="m" x="288" y="343">经验 · 题 · 写作角度</text>
+      <!-- 你的 AI，知新在里面 -->
+      <rect class="bai" x="290" y="130" width="360" height="250" rx="8"/>
+      <text class="th tai" x="310" y="160">你的 AI</text>
+      <text class="ts" x="372" y="160">ChatGPT · Codex</text>
+      <rect class="bzx" x="310" y="178" width="320" height="182" rx="8"/>
+      <text class="th tzx" x="328" y="206">知新</text>
+      <rect class="bs" x="328" y="220" width="284" height="36" rx="6"/><text class="m" x="342" y="243">1</text><text class="t" x="362" y="243">回顾你做过的事</text>
+      <rect class="bs" x="328" y="266" width="284" height="36" rx="6"/><text class="m" x="342" y="289">2</text><text class="t" x="362" y="289">找到有人在问的题</text>
+      <rect class="bs" x="328" y="312" width="284" height="36" rx="6"/><text class="m" x="342" y="335">3</text><text class="t" x="362" y="335">说清为什么该你来答</text>
 
-        <!-- 知新连接器 -->
-        <rect class="bzx" x="560" y="130" width="190" height="230" rx="8"/>
-        <text class="th tzx" x="578" y="158">知新连接器</text>
-        <text class="ts" x="578" y="178">远程 MCP 服务</text>
-        <text class="t" x="578" y="210">给回顾规则</text>
-        <text class="ts" x="578" y="230">按你选的来源实时拼</text>
-        <text class="t" x="578" y="260">存经验、题和角度</text>
-        <text class="t" x="578" y="290">题必须是搜到过的</text>
-        <text class="t" x="578" y="318">读者原话只能引用</text>
-        <text class="m" x="578" y="343">7 个工具</text>
+      <!-- 知乎 -->
+      <rect class="bzx" x="730" y="160" width="204" height="190" rx="8"/>
+      <text class="th tzx" x="748" y="188">知乎</text>
+      <rect class="bs" x="748" y="204" width="168" height="36" rx="6"/><text class="t" x="764" y="227">有人在问的题</text>
+      <rect class="bs" x="748" y="250" width="168" height="36" rx="6"/><text class="t" x="764" y="273">现有的回答</text>
+      <rect class="bs" x="748" y="296" width="168" height="36" rx="6"/><text class="t" x="764" y="319">等答案的读者</text>
 
-        <!-- 知乎开放接口 -->
-        <rect class="bzx" x="790" y="160" width="144" height="170" rx="8"/>
-        <text class="th tzx" x="806" y="188">知乎开放接口</text>
-        <text class="t" x="806" y="222">知乎搜索</text>
-        <text class="t" x="806" y="250">问题推荐</text>
-        <text class="t" x="806" y="278">回答列表</text>
-        <text class="ts" x="806" y="308">实时取，不缓存</text>
+      <!-- 连线 -->
+      <path class="aai" d="M210 255H288"/>
+      <text class="ts" x="234" y="245">回顾</text>
+      <path class="azx" d="M650 230H728"/>
+      <text class="ts" x="672" y="222">找题</text>
+      <path class="azx d" d="M730 300H652"/>
+      <text class="ts" x="664" y="292">有人在问</text>
 
-        <!-- 知新网页 -->
-        <rect class="b" x="270" y="450" width="490" height="128" rx="8"/>
-        <text class="th" x="288" y="478">知新网页</text>
-        <text class="ts" x="372" y="478">你在这里看、选、写</text>
-        <g>
-          <rect class="bs" x="288" y="502" width="78" height="40" rx="6"/><text class="t" x="327" y="527" text-anchor="middle">连接 AI</text>
-          <rect class="bs" x="382" y="502" width="78" height="40" rx="6"/><text class="t" x="421" y="527" text-anchor="middle">知识来源</text>
-          <rect class="bs" x="476" y="502" width="78" height="40" rx="6"/><text class="t" x="515" y="527" text-anchor="middle">回顾对话</text>
-          <rect class="bs" x="570" y="502" width="78" height="40" rx="6"/><text class="t" x="609" y="527" text-anchor="middle">匹配选题</text>
-          <rect class="bs" x="664" y="502" width="78" height="40" rx="6"/><text class="t" x="703" y="527" text-anchor="middle">撰写回答</text>
-          <path class="a" d="M366 522H380"/><path class="a" d="M460 522H474"/><path class="a" d="M554 522H568"/><path class="a" d="M648 522H662"/>
-        </g>
-        <rect class="mk" x="664" y="554" width="78" height="6" rx="2"/>
-        <text class="ts" x="703" y="574" text-anchor="middle">正文由你写</text>
-
-        <!-- 知乎回答页 -->
-        <rect class="b" x="800" y="480" width="134" height="68" rx="8"/>
-        <text class="th" x="867" y="508" text-anchor="middle">知乎回答页</text>
-        <text class="ts" x="867" y="530" text-anchor="middle">由你发布</text>
-
-        <!-- 连线 -->
-        <path class="aai" d="M210 265H268"/>
-        <text class="ts" x="236" y="255">读取</text>
-        <path class="a" d="M210 45H385V128"/>
-        <text class="ts" x="230" y="36">“用知新看看我最近的经验”</text>
-        <path class="a" d="M110 76V110H228V514H268"/>
-        <text class="ts" x="118" y="102">在网页上选来源、选题、写</text>
-
-        <path class="aai" d="M480 200H558"/>
-        <text class="ts" x="490" y="192">经验 · 题</text>
-        <path class="azx" d="M560 290H482"/>
-        <text class="ts" x="488" y="282">规则 · 题目</text>
-
-        <path class="azx" d="M750 215H788"/>
-        <path class="azx d" d="M790 275H752"/>
-
-        <path class="azx" d="M690 360V448"/>
-        <text class="ts" x="698" y="402">经验 · 题</text><text class="ts" x="698" y="420">写作角度</text>
-        <path class="a" d="M600 448V362"/>
-        <text class="ts" x="514" y="402">选的来源</text><text class="ts" x="514" y="420">选中的题</text>
-
-        <path class="a d" d="M742 522H798"/>
-      </svg>
-    </div>
-    <figcaption>知新不自己调大模型。整理经验、想读者问法、判断哪道题对得上，都由你自己的 AI 来做；知新连接器负责给规则、实时查知乎、校验和存结果。你在网页上选来源、选题，最后自己落笔，去知乎发布。</figcaption>
-  </figure>
+      <path class="aai" d="M470 380V428"/>
+      <text class="ts" x="480" y="410">值得答的题</text>
+      <rect class="b" x="340" y="430" width="260" height="60" rx="8"/>
+      <rect class="mk" x="430" y="450" width="80" height="10" rx="2"/>
+      <text class="th" x="470" y="458" text-anchor="middle">你自己写</text>
+      <text class="ts" x="470" y="478" text-anchor="middle">三五句，就能开个头</text>
+      <path class="a" d="M600 460H728"/>
+      <text class="ts" x="646" y="452">发布</text>
+      <rect class="b" x="730" y="430" width="204" height="60" rx="8"/>
+      <text class="th" x="832" y="458" text-anchor="middle">知乎上的新回答</text>
+      <text class="ts" x="832" y="478" text-anchor="middle">被需要它的人看见</text>
+    </svg>
+  </div>
 </section>
 
 <section id="f2">
-  <h2><span class="n">图 2</span>一次使用的路</h2>
-  <figure style="margin:0">
-    <div class="box">
-      <svg viewBox="0 0 944 800" role="img" aria-label="一次使用的时序：从勾选知识来源，到 AI 回顾、找题、取细节，再到你自己写、去知乎回答">
-        <!-- 泳道头 -->
-        <rect class="b" x="20" y="12" width="140" height="40" rx="8"/><text class="th" x="90" y="38" text-anchor="middle">你</text>
-        <rect class="b" x="200" y="12" width="140" height="40" rx="8"/><text class="th" x="270" y="38" text-anchor="middle">知新网页</text>
-        <rect class="bai" x="390" y="12" width="140" height="40" rx="8"/><text class="th tai" x="460" y="38" text-anchor="middle">你的 AI</text>
-        <rect class="bzx" x="590" y="12" width="140" height="40" rx="8"/><text class="th tzx" x="660" y="38" text-anchor="middle">知新连接器</text>
-        <rect class="bzx" x="790" y="12" width="140" height="40" rx="8"/><text class="th tzx" x="860" y="38" text-anchor="middle">知乎</text>
-        <path class="life" d="M90 52V790M270 52V790M460 52V790M660 52V790M860 52V790"/>
+  <h2><span class="n">图 2</span>一次使用</h2>
+  <div class="box">
+    <svg viewBox="0 0 944 510" role="img" aria-label="一次使用：勾选来源，说一句话，AI 回顾并到知乎找题，你自己写下回答">
+      <!-- 泳道头 -->
+      <rect class="b" x="40" y="12" width="180" height="40" rx="8"/><text class="th" x="130" y="38" text-anchor="middle">你</text>
+      <rect class="bai" x="380" y="12" width="180" height="40" rx="8"/><text class="th" x="470" y="38" text-anchor="middle"><tspan class="tai">你的 AI</tspan><tspan class="tzx"> + 知新</tspan></text>
+      <rect class="bzx" x="720" y="12" width="180" height="40" rx="8"/><text class="th tzx" x="810" y="38" text-anchor="middle">知乎</text>
+      <path class="life" d="M130 52V500M470 52V500M810 52V500"/>
 
-        <!-- 选来源 -->
-        <text class="m" x="20" y="92">选来源</text>
-        <path class="a" d="M90 106H268"/><text class="t" x="102" y="98">勾上 Notion、GitHub</text>
-        <path class="a" d="M270 140H658"/><text class="ts" x="282" y="132">存下你的选择</text>
+      <text class="m" x="20" y="88">选来源</text>
+      <path class="a" d="M130 110H468"/><text class="t" x="142" y="102">勾上平时记东西的地方</text>
 
-        <!-- 回顾 -->
-        <line x1="20" x2="924" y1="168" y2="168" stroke="#DAD6CE"/>
-        <text class="m" x="20" y="194">回顾对话</text>
-        <path class="a" d="M90 210H458"/><text class="t" x="102" y="202">“用知新看看我最近的经验”</text>
-        <path class="aai" d="M460 240H658"/><text class="ts" x="472" y="232">取规则</text>
-        <path class="azx d" d="M660 268H462"/><text class="ts" x="472" y="288">规则：也读 Notion、GitHub</text>
-        <rect class="bai" x="452" y="300" width="16" height="64" rx="3"/>
-        <text class="ts" x="480" y="322">回顾对话，读 Notion、GitHub</text>
-        <text class="ts" x="480" y="342">整理成几条经验</text>
-        <path class="aai" d="M468 378H658"/><text class="ts" x="480" y="370">发经验（读到了哪些）</text>
-        <path class="azx" d="M660 404H272"/><text class="ts" x="282" y="398">经验出现</text>
+      <line x1="20" x2="924" y1="136" y2="136" stroke="#DAD6CE"/>
+      <text class="m" x="20" y="162">回顾</text>
+      <path class="a" d="M130 182H468"/><text class="t" x="142" y="174">“看看我最近的经验”</text>
+      <rect class="bai" x="462" y="196" width="16" height="56" rx="3"/>
+      <text class="ts" x="490" y="218">回顾对话和笔记</text>
+      <text class="ts" x="490" y="240">理出几条经验</text>
 
-        <!-- 找题 -->
-        <line x1="20" x2="924" y1="430" y2="430" stroke="#DAD6CE"/>
-        <text class="m" x="20" y="456">匹配选题</text>
-        <path class="aai" d="M460 470H658"/><text class="ts" x="472" y="462">用读者的问法找题</text>
-        <path class="azx" d="M660 492H858"/><text class="ts" x="672" y="484">搜索 · 推荐 · 回答</text>
-        <path class="azx d" d="M860 514H662"/><text class="ts" x="672" y="532">题目 · 回答摘要</text>
-        <path class="aai" d="M460 550H658"/><text class="ts" x="472" y="542">发配好的题</text>
-        <path class="azx" d="M660 574H272"/><text class="ts" x="282" y="568">题出现：这道题为什么是你</text>
+      <line x1="20" x2="924" y1="270" y2="270" stroke="#DAD6CE"/>
+      <text class="m" x="20" y="296">找题</text>
+      <path class="azx" d="M470 316H808"/><text class="ts" x="482" y="308">找有人在问的题</text>
+      <path class="azx d" d="M810 346H472"/><text class="ts" x="482" y="364">题目和现有回答</text>
+      <path class="aai" d="M470 394H132"/><text class="t" x="142" y="386">这道题，为什么该你来答</text>
 
-        <!-- 写 -->
-        <line x1="20" x2="924" y1="600" y2="600" stroke="#DAD6CE"/>
-        <text class="m" x="20" y="626">撰写回答</text>
-        <path class="a" d="M90 640H268"/><text class="t" x="102" y="632">选一道：写这道</text>
-        <path class="a" d="M90 676H458"/><text class="t" x="102" y="668">“用知新继续写那道题”</text>
-        <path class="aai" d="M460 704H658"/><text class="ts" x="472" y="696">回原对话取细节，发写作角度</text>
-        <path class="azx" d="M660 728H272"/><text class="ts" x="282" y="722">角度出现：你的经历 · 读者原话</text>
-        <rect class="mk" x="102" y="756" width="150" height="6" rx="2"/>
-        <path class="a d" d="M90 770H858"/><text class="t" x="102" y="752">你自己写三五句，去知乎回答</text>
-      </svg>
-    </div>
-    <figcaption>你只做三件事：勾选来源、对 AI 说两句话、自己写。回顾、找题、取细节由你的 AI 完成；知乎的题和读者原话由连接器实时取，AI 不能编。</figcaption>
-  </figure>
+      <line x1="20" x2="924" y1="420" y2="420" stroke="#DAD6CE"/>
+      <text class="m" x="20" y="446">写</text>
+      <rect class="mk" x="142" y="466" width="112" height="6" rx="2"/>
+      <path class="a d" d="M130 482H808"/><text class="t" x="142" y="464">你自己写三五句</text>
+      <text class="ts" x="700" y="474">发布回答</text>
+    </svg>
+  </div>
 </section>
 
 <footer><span>#知乎黑客松 2026 · 队伍「知新」</span><span>知识而常新</span></footer>
