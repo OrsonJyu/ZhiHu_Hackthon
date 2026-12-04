@@ -2,13 +2,13 @@
 id: ws-zhixin-agent
 type: workstream
 status: active
-aliases: [知新 agent, 兜底层, Agents SDK, agent sdk, 知新打通 Codex, zhixin-to-codex, fallback agent]
+aliases: [知新 agent, 兜底层, Agents SDK, agent sdk, 知新打通 Codex, orsonjyu/zhixin-to-codex, fallback agent]
 related: [D004, ws-topic-selection, ws-oauth]
 ---
 
 # 知新 Agent：用 Agents SDK 做兜底，并和作者的 Codex 打通
 
-更新：2026-12-05。分支：`zhixin-to-codex`（从 `orsonjyu/demo-deploy` 的 ce4a95c 分出）。
+更新：2026-12-05。分支：`orsonjyu/zhixin-to-codex`（从 `orsonjyu/demo-deploy` 的 ce4a95c 分出）。
 
 ## 目标
 
@@ -77,4 +77,4 @@ related: [D004, ws-topic-selection, ws-oauth]
 
 ## 开发日志
 
-- 2026-12-05：建分支 `zhixin-to-codex`，记录用户设想和讨论结论；未改代码。
+- 2026-12-05：建分支 `orsonjyu/zhixin-to-codex`，记录用户设想和讨论结论；未改代码。
