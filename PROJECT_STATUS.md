@@ -1,7 +1,7 @@
 ---
 phase: 选题与报名
 updated: 2026-12-05
-next: ws-zhixin-agent 第一期：用户用 Gemini 或开源模型的 Key 跑最小例子，Codex 做第 2–7 步，注册 Notion 公开集成；参赛想法已于 12-04 发布，确认链接已填回报名页；在自己的 ChatGPT 里接上 flomo 或 Notion 的连接器，实测 agent 是否按选择一起读并回报 apps_read / apps_missing；请 Sam 合并 orsonjyu/demo-deploy；12-05 领知乎登录凭证联调；写产品说明计划书
+next: ws-zhixin-agent 第一期：第 1 步已用 Gemini 跑通，Codex 做第 2–7 步，注册 Notion 公开集成；参赛想法已于 12-04 发布，确认链接已填回报名页；在自己的 ChatGPT 里接上 flomo 或 Notion 的连接器，实测 agent 是否按选择一起读并回报 apps_read / apps_missing；请 Sam 合并 orsonjyu/demo-deploy；12-05 领知乎登录凭证联调；写产品说明计划书
 ---
 
 # 项目现状

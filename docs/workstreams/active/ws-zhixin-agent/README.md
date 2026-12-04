@@ -74,7 +74,7 @@ related: [D004, D005, D006, ws-topic-selection, ws-oauth]
 
 按顺序做，前一步不通就停下来回报。
 
-1. **最小例子**：Agents SDK 在 Workers 里用 OpenAI 兼容接口接 Gemini 或开源模型，调一个 function tool。12-05 已在本机验证到请求发到 Gemini 为止，见开发日志；还差用户用真实 Key 跑一次，看模型是否真的调用工具、参数是否合法。
+1. **最小例子**：Agents SDK 在 Workers 里用 OpenAI 兼容接口接 Gemini 或开源模型，调一个 function tool。12-05 用户用真实 Gemini Key 跑通，见开发日志。
 2. **配置**：按上面“实现要点”加 `nodejs_compat`、`prototype/package.json`、`OPENAI_API_KEY` 和模型名。
 3. **Notion 授权**：知新注册 Notion 公开集成，作者在网页上点“连接 Notion”走 OAuth，令牌存在本会话的 `Session` 里，24 小时随会话清掉，不进日志。读取用 function tool 包 Notion REST API（搜索最近编辑的页面、读页面正文），只读。这样不绑定 `hostedMcpTool`，测试时能换成假的。Notion 官方远程 MCP 要另走一套 MCP 授权，第一期不用。
 4. **知乎数据**：用 12-05 领到的知乎登录凭证，在 Worker 里取作者的回答、收藏、关注（只有标题和摘要），用 function tool 交给 agent。接口和字段参照 `server/zhihu/user-data.js`。
@@ -90,3 +90,4 @@ related: [D004, D005, D006, ws-topic-selection, ws-oauth]
 - 2026-12-05：用户确认四点，只接 Notion，追加 D005，开始第一期。
 - 2026-12-05：第一期第 1 步本机验证（scratchpad 里的临时项目，不进仓库）：`@openai/agents@0.23.1` 加 `nodejs_compat`，`wrangler deploy --dry-run` 打包通过，gzip 后 930 KiB（Workers 免费版上限 3 MB）；`wrangler dev` 里用假 Key 跑带 `hostedMcpTool` 的 agent，请求发到了 OpenAI，返回 `401 Incorrect API key provided`，说明 SDK 在 workerd 里能启动、能组请求。真实 Key 和 OpenAI 回连我们连接器这一段还没验证；回连要用公网地址，本机 `wrangler dev` 不行，要先部署。
 - 2026-12-05：第 2–7 步派给 Codex。用户手上是 Gemini 的 Key，也可能换开源模型，定 D006：模型走 OpenAI 兼容的 Chat Completions，工具改成 function tool，不用 `hostedMcpTool`；已通知 Codex。最小例子改成 Gemini 加一个 function tool，用假 Key 在 `wrangler dev` 里跑，请求到了 Gemini，返回 `400 Please pass a valid API key`。等用户用真实 Key 跑。
+- 2026-12-05：第 1 步跑通。用户用自己的 Gemini Key 在本机 `wrangler dev` 跑最小例子：`gemini-2.5-flash` 已对新用户下线（404），改用 `gemini-3.5-flash-lite` 后，模型按指令调用了 function tool，参数合法，返回 `{"tool_got":["将周报改为异步文档以减少会议","使用Notion数据库管理需求"],"output":"我已经为您记录下了这两条宝贵的经验。"}`。已告诉 Codex 默认模型名用 `gemini-3.5-flash-lite`。
