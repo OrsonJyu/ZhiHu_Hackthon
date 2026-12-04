@@ -1,7 +1,7 @@
 ---
 phase: 选题与报名
 updated: 2026-12-05
-next: ws-zhixin-agent 第一期：已部署到 demo.orsonjyu.space，线上 Notion 回顾和找题已跑通；12-05 10:00（美西 12-04 18:00）领 App ID / App Key 后接作者的知乎登录；接入知乎登录会话与凭证；参赛想法已于 12-04 发布，确认链接已填回报名页；在自己的 ChatGPT 里接上 flomo 或 Notion 的连接器，实测 agent 是否按选择一起读并回报 apps_read / apps_missing；请 Sam 合并 orsonjyu/demo-deploy；12-05 领知乎登录凭证联调；写产品说明计划书
+next: ws-zhixin-agent 第一期：已部署到 demo.orsonjyu.space，线上 Notion 回顾和找题已跑通；对话页改成左栏知识来源、右栏对话，待部署后线上看一眼；12-05 10:00（美西 12-04 18:00）领 App ID / App Key 后接作者的知乎登录；接入知乎登录会话与凭证；参赛想法已于 12-04 发布，确认链接已填回报名页；在自己的 ChatGPT 里接上 flomo 或 Notion 的连接器，实测 agent 是否按选择一起读并回报 apps_read / apps_missing；请 Sam 合并 orsonjyu/demo-deploy；12-05 领知乎登录凭证联调；写产品说明计划书
 ---
 
 # 项目现状
@@ -18,6 +18,7 @@ next: ws-zhixin-agent 第一期：已部署到 demo.orsonjyu.space，线上 Noti
 
 ## 最近改动
 
+- 12-05 对话页改成两栏：左边知识来源（Notion 可连，其余即将支持），右边对话；连上 Notion 后主按钮变成“按 Notion 和我的输入整理经验卡”，输入可不填，见 [prototype](prototype/README.md)。
 - 按项目记忆规范 1.4.0 初始化仓库（`software` 模块）。
 - 整理官网赛事简介，并存了一份官网内容快照。
 - 选题 workstream 拆成索引、调研和方向三页；新增赛道一、三的 11 个发散方向和收敛建议。

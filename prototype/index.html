@@ -289,6 +289,16 @@ button.item:hover { border-color: var(--mute); }
 .agent-message { padding: 12px 16px; margin: 0; background: var(--paper); border-radius: 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .agent-chat textarea { display: block; width: 100%; margin: 8px 0 12px; }
 .agent-status { min-height: 1.5em; margin: 0; }
+/* 对话页：左边知识来源，没有 .bar，所以贴顶位置比其他页低一些 */
+.agent-page .h { margin-top: 20px; }
+.agent-page .panes { margin-top: 24px; }
+.agent-page .side { top: calc(80px + env(safe-area-inset-top, 0px)); }
+.srcs { padding: 0 4px 4px; box-shadow: var(--shadow); }
+.srow .st { flex: none; font-size: 12px; color: var(--mute); }
+.srow:disabled { cursor: default; color: var(--mute); }
+.srow:disabled:hover { background: none; }
+.srow.on:disabled { color: var(--ink); }
+.srow.on .st { color: var(--live); }
 .wait { display: flex; align-items: center; gap: 9px; margin: 0 0 20px; font-size: 14px; color: var(--ink-2); }
 .wait.ok::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--live); }
 .wait.off::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; border: 1.5px solid var(--mute); }
@@ -749,22 +759,36 @@ const V = {
       <div class="pickbar"><span class="meta" id="picked">${picked()}</span><button class="btn" data-do="review">开始回顾</button></div>
     </section>`,
 
-  agent: () => `
-    <section class="col1 agent-chat">
-      <div class="row"><button class="quiet" data-do="go" data-id="tools">‹ 连接你的 AI</button><span class="grow"></span>
-      <button class="btn line sm" data-do="notion" ${R().notion_connected ? "disabled" : ""}>${R().notion_connected ? "Notion 已连接" : "连接 Notion"}</button></div>
+  /* 左边是知识来源，一行一个应用，现在只有 Notion 能连；右边对话。连上 Notion 后主按钮改成按 Notion 整理经验卡，输入可不填 */
+  agent: () => {
+    const linked = R().notion_connected;
+    const srow = (a, cls, state, act) => `<button class="srow ${cls}" ${act ? `data-do="${act}"` : "disabled"}>${tile(a)}<span class="tx"><b>${esc(a[1])}</b><span>${esc(a[2])}</span></span><span class="st">${state}</span></button>`;
+    return `
+    <section class="agent-page">
+      <div class="row"><button class="quiet" data-do="go" data-id="tools">‹ 连接你的 AI</button></div>
       <h1 class="h">和知新对话</h1>
-      <div class="say card agent-chat">
-        <div class="agent-chat" role="log" aria-label="对话记录">${(R().agent?.messages || []).map(m => `<div><div class="meta">${m.role === "user" ? "你" : "知新"}</div><p class="agent-message">${esc(m.text)}</p></div>`).join("")}</div>
-        <form data-agent-form>
-          <label class="meta" for="agent-message">最近做过什么？也可以请知新回顾已连接的素材。</label>
-          <textarea class="draft" id="agent-message" rows="3" maxlength="2000" required>${esc(agentDraft)}</textarea>
-          <div class="row"><button class="btn" ${agentSending || agentRunning() ? "disabled" : ""}>发送</button>
-          ${notes().length ? '<button type="button" class="btn line" data-do="go" data-id="notes">查看经验和选题</button>' : ""}</div>
-        </form>
-        <p class="meta agent-status" role="status">${esc(agentStatus())}</p>
+      <div class="panes">
+        <aside class="side">
+          <div class="card srcs">
+            <div class="grp">知识来源</div>
+            ${APPS.map(a => a[0] !== "notion" ? srow(a, "", "即将支持") : linked ? srow(a, "on", "已连接") : srow(a, "", "连接 ›", "notion")).join("")}
+          </div>
+        </aside>
+        <section class="main">
+          <div class="say card agent-chat">
+            <div class="agent-chat" role="log" aria-label="对话记录">${(R().agent?.messages || []).map(m => `<div><div class="meta">${m.role === "user" ? "你" : "知新"}</div><p class="agent-message">${esc(m.text)}</p></div>`).join("")}</div>
+            <form data-agent-form>
+              <label class="meta" for="agent-message">${linked ? "可以补充最近做过的事（可不填）。" : "最近做过什么？也可以先在左边连接 Notion，让知新回顾你的笔记。"}</label>
+              <textarea class="draft" id="agent-message" rows="3" maxlength="2000" ${linked ? "" : "required"}>${esc(agentDraft)}</textarea>
+              <div class="row"><button class="btn" ${agentSending || agentRunning() ? "disabled" : ""}>${linked ? "按 Notion 和我的输入整理经验卡" : "发送"}</button>
+              ${notes().length ? '<button type="button" class="btn line" data-do="go" data-id="notes">查看经验和选题</button>' : ""}</div>
+            </form>
+            <p class="meta agent-status" role="status">${esc(agentStatus())}</p>
+          </div>
+        </section>
       </div>
-    </section>`,
+    </section>`;
+  },
 
   notes: () => {
     const cur = curNote(), at = cur && cur.id;
@@ -1063,7 +1087,8 @@ async function connectNotion(button) {
 document.addEventListener("submit", ev => {
   if (!ev.target.matches("[data-agent-form]")) return;
   ev.preventDefault();
-  sendAgent(agentDraft);
+  // 连上 Notion 后输入可空：空着就请知新直接回顾 Notion
+  sendAgent(agentDraft.trim() || (R().notion_connected ? "回顾我的 Notion，整理经验卡并找题" : ""));
 });
 
 document.addEventListener("click", async ev => {
