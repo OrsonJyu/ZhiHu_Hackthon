@@ -11,7 +11,8 @@ export function notionClient(env, doFetch = fetch) {
       method: body ? "POST" : "GET",
       headers: { Authorization: authorization, "Notion-Version": "2026-03-11", "Content-Type": "application/json" },
       body: body && JSON.stringify(body),
-      redirect: "error",
+      // Workers 默认不支持 "error"；"manual" 同样不跟随跳转，3xx 不算 ok，下面按失败处理
+      redirect: "manual",
       signal: AbortSignal.timeout(10000),
     });
     // 只带状态码和 Notion 的错误码（如 invalid_client），不带凭证，便于排查
