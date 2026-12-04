@@ -65,7 +65,7 @@ export function zhihuClient(env, { fetch: doFetch = fetch, gapMs = 1100 } = {}) 
   const wait = ms => new Promise(r => setTimeout(r, ms));
   let last = 0;
 
-  async function call(path, params) {
+  async function call(path, params, oauthToken) {
     if (!secret) throw new ZhihuError("服务端还没有配置知乎凭证（ZHIHU_ACCESS_SECRET），现在不能实时找题。请告诉用户：需要先在服务端配好凭证。");
     const url = new URL(base + "/api/v1" + path);
     for (const [k, v] of Object.entries(params)) if (v != null && v !== "") url.searchParams.set(k, String(v));
@@ -75,7 +75,7 @@ export function zhihuClient(env, { fetch: doFetch = fetch, gapMs = 1100 } = {}) 
       last = Date.now();
       let res, body;
       try {
-        res = await doFetch(url, { headers: { Authorization: `Bearer ${secret}`, "X-Request-Timestamp": String(Math.floor(Date.now() / 1000)), "Content-Type": "application/json", Accept: "application/json" }, signal: AbortSignal.timeout(15000) });
+        res = await doFetch(url, { headers: { Authorization: `Bearer ${secret}`, ...(oauthToken ? { "X-OAuth-Token": oauthToken } : {}), "X-Request-Timestamp": String(Math.floor(Date.now() / 1000)), "Content-Type": "application/json", Accept: "application/json" }, signal: AbortSignal.timeout(15000) });
         body = JSON.parse(await res.text());
       } catch (e) {
         throw new ZhihuError("连不上知乎接口，或者返回的不是预期的格式。稍后再试。");
@@ -125,6 +125,17 @@ export function zhihuClient(env, { fetch: doFetch = fetch, gapMs = 1100 } = {}) 
         const raw = String(pick(r, "Url", "url") || ""), id = questionIdOf(raw);
         return { title: title(pick(r, "Title", "title")), url: id ? urlOf(id, traceOf(raw)) : raw, summary: clean(pick(r, "Summary", "summary"), 90) };
       }).filter(q => q.title && /^https:\/\/([a-z]+\.)?zhihu\.com\//.test(q.url));
+    },
+    async userData(oauthToken, kind) {
+      if (!oauthToken || !["contents", "collections", "followees"].includes(kind)) throw new ZhihuError("知乎用户数据不可用。");
+      const params = { Limit: 8, ...(kind === "contents" ? { ContentType: "answer", SortField: "ts" } : {}) };
+      const data = await call("/user/" + kind, params, oauthToken);
+      const rows = items(data).slice(0, 8);
+      return rows.filter(row => kind !== "contents" || !row.ContentType || /^answer$/i.test(row.ContentType)).map(row => ({
+        title: title(pick(row, "Title", "Name", "Fullname")),
+        summary: clean(pick(row, "Summary", "Excerpt", "Headline", "Description"), 320),
+        ...(kind === "contents" ? { question_id: questionIdOf(pick(row, "Url", "url")) } : {}),
+      })).filter(row => row.title);
     },
     // 一道题下现有回答的摘要，和这道题一共有多少个回答
     async answers(questionId, limit = 20) {

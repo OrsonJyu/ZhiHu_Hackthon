@@ -1,0 +1,50 @@
+const BASE = "https://api.notion.com/v1";
+export const NOTION_CALLBACK = "/api/notion/callback";
+export const NOTION_COOKIE = "zhixin_notion_oauth";
+export const NOTION_STATE_MS = 10 * 60 * 1000;
+
+export function notionClient(env, doFetch = fetch) {
+  const { NOTION_CLIENT_ID: id, NOTION_CLIENT_SECRET: secret, NOTION_REDIRECT_URI: redirect } = env;
+  const configured = !!(id && secret && redirect);
+  async function request(path, authorization, body) {
+    const r = await doFetch(BASE + path, {
+      method: body ? "POST" : "GET",
+      headers: { Authorization: authorization, "Notion-Version": "2026-03-11", "Content-Type": "application/json" },
+      body: body && JSON.stringify(body),
+      redirect: "error",
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!r.ok) throw new Error("Notion 请求失败");
+    return r.json();
+  }
+  return {
+    configured,
+    redirect,
+    authorize(state) {
+      const query = new URLSearchParams({ client_id: id, redirect_uri: redirect, response_type: "code", owner: "user", state });
+      return BASE + "/oauth/authorize?" + query;
+    },
+    async exchange(code) {
+      const result = await request("/oauth/token", "Basic " + btoa(id + ":" + secret), {
+        grant_type: "authorization_code", code, redirect_uri: redirect,
+      });
+      if (typeof result.access_token !== "string" || !result.access_token) throw new Error("Notion 授权失败");
+      return result.access_token;
+    },
+    async recent(token) {
+      const { results } = await request("/search", "Bearer " + token, {
+        page_size: 8, filter: { property: "object", value: "page" },
+        sort: { timestamp: "last_edited_time", direction: "descending" },
+      });
+      return results.slice(0, 8).map(p => {
+        const title = Object.values(p.properties || {}).find(v => v.type === "title");
+        const name = (title?.title || []).map(part => part.plain_text || "").join("").slice(0, 160);
+        return { id: p.id, title: name || "无标题", edited: p.last_edited_time };
+      });
+    },
+    async read(token, id) {
+      const { markdown, truncated } = await request("/pages/" + encodeURIComponent(id) + "/markdown", "Bearer " + token);
+      return { text: markdown.slice(0, 4000), truncated: !!truncated || markdown.length > 4000 };
+    },
+  };
+}

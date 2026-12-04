@@ -1,0 +1,208 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { handle } from "../prototype/worker/app.js";
+import { agentTools } from "../prototype/worker/agent.js";
+import { DAILY_AGENT_RUNS, enqueueAgent, reserveAgentRun, sessionAlarm } from "../prototype/worker/agent-session.js";
+import { notionClient } from "../prototype/worker/notion.js";
+import { Invalid, SessionStore, TTL_MS } from "../prototype/worker/store.js";
+import { zhihuClient } from "../prototype/worker/zhihu.js";
+
+const ORIGIN = "https://demo.test";
+const TOKEN = "zhixinexample000001";
+const API = "/api/s/" + TOKEN;
+const CALLBACK = "/api/notion/callback";
+const PAGE_ID = "12345678-1234-1234-1234-123456789abc";
+const ANSWERED_ID = "2081315796362474610";
+const NEW_ID = "2094239068095602796";
+
+function storage() {
+  const map = new Map();
+  let alarm = null, last = Promise.resolve();
+  const mock = {
+    async get(k) { return structuredClone(map.get(k)); },
+    async put(k, v) { map.set(k, structuredClone(v)); },
+    async delete(keys) { for (const k of [].concat(keys)) map.delete(k); },
+    async deleteAll() { map.clear(); alarm = null; },
+    async getAlarm() { return alarm; },
+    async setAlarm(at) { alarm = at; },
+    transaction(fn) {
+      const next = last.then(() => fn(mock));
+      last = next.catch(() => {});
+      return next;
+    },
+  };
+  return mock;
+}
+
+function fixture() {
+  const quota = storage(), all = new Map(), notionRequests = [], zhihuRequests = [];
+  const notion = notionClient({
+    NOTION_CLIENT_ID: "fake-id", NOTION_CLIENT_SECRET: "fake-secret", NOTION_REDIRECT_URI: ORIGIN + CALLBACK,
+  }, async (input, options) => {
+    const path = new URL(input).pathname;
+    notionRequests.push({ path, options });
+    if (path.endsWith("/token")) return Response.json({ access_token: "fake-notion-token" });
+    if (path.endsWith("/search")) {
+      const p = { id: PAGE_ID, properties: { Name: { type: "title", title: [{ plain_text: "审查周记" }] } } };
+      return Response.json({ results: [p, ...Array(9).fill({ ...p, id: "other" })] });
+    }
+    assert.equal(path, "/v1/pages/" + PAGE_ID + "/markdown");
+    return Response.json({ markdown: "每次先审测试。".repeat(600) });
+  });
+  const zhihu = {
+    ...zhihuClient({ ZHIHU_ACCESS_SECRET: "fake-access-secret", ZHIHU_DEVELOPER_BASE: "https://zhihu.test" }, {
+      gapMs: 0,
+      fetch: async (url, options) => {
+        zhihuRequests.push({ url, options });
+        return Response.json({ Code: 0, Data: { Items: [{
+          Title: "虚构的知乎素材", Name: "虚构关注", Summary: "<p>示例摘要</p>", Url: `https://www.zhihu.com/question/${ANSWERED_ID}/answer/1`,
+        }] } });
+      },
+    }),
+    async search() {
+      return { questions: [ANSWERED_ID, NEW_ID].map(question_id => ({ question_id, title: "怎样提高审查效率？", url: `https://www.zhihu.com/question/${question_id}` })) };
+    },
+    async answers() { return { answers: ["我的审查列表"], total: 1 }; },
+  };
+  function sessions(token) {
+    if (all.has(token)) return all.get(token);
+    const s = storage(), store = new SessionStore(s), gate = storage();
+    const session = {
+      s, store,
+      startAgent(input) { return gate.transaction(() => enqueueAgent(s, input, () => reserveAgentRun(quota))); },
+      async call(op, ...args) {
+        try { return await store[op](...args); }
+        catch (err) { if (err instanceof Invalid) return { invalid: err.message }; throw err; }
+      },
+    };
+    all.set(token, session);
+    return session;
+  }
+  const request = (path, init) => handle(new Request(ORIGIN + path, init), sessions, zhihu, null, notion);
+  const post = (action, value, token = TOKEN, headers = {}) => request(`/api/s/${token}/${action}`, {
+    method: "POST", body: JSON.stringify(value), headers: { Origin: ORIGIN, ...headers },
+  });
+  const snap = async (key = TOKEN) => (await request("/api/s/" + key)).json();
+  const alarm = run => sessionAlarm(sessions(TOKEN).s, ctx => run({ ...ctx, notion, zhihu }));
+  return { request, post, snap, alarm, sessions, notionRequests, zhihuRequests, quota };
+}
+
+async function authorize(f) {
+  const { post, request } = f;
+  const init = await post("notion", {});
+  assert.equal(init.status, 200);
+  const header = init.headers.get("Set-Cookie");
+  assert.match(header, /HttpOnly; SameSite=Lax; Secure/);
+  const cookie = header.split(";")[0];
+  const authorizeUrl = new URL((await init.json()).url);
+  assert.equal(authorizeUrl.origin, "https://api.notion.com");
+  const state = authorizeUrl.searchParams.get("state");
+  assert.ok(/^[\da-f-]{36}$/.test(state));
+  assert.ok(!authorizeUrl.href.includes(TOKEN));
+  const cb = CALLBACK + "?code=fake-code&state=" + state;
+  assert.equal((await request(cb)).status, 400);
+  assert.equal((await request(CALLBACK + "?code=fake-code&state=wrong", { headers: { Cookie: cookie } })).status, 400);
+  const ok = await request(cb, { headers: { Cookie: cookie } });
+  assert.equal(ok.status, 303);
+  assert.equal(ok.headers.get("Location"), `/#s=${TOKEN}&agent=notion-ok`);
+  await request(cb, { headers: { Cookie: cookie } });
+  assert.equal(f.notionRequests.length, 1, "回调只兑换一次");
+  assert.deepEqual(JSON.parse(f.notionRequests[0].options.body), {
+    grant_type: "authorization_code", code: "fake-code", redirect_uri: ORIGIN + CALLBACK,
+  });
+}
+
+test("假 Notion、知乎与 agent：排队、读取素材、配题、写作和到期清理", async () => {
+  const f = fixture();
+  assert.equal((await f.post("notion", {}, TOKEN, { Origin: "https://other.test" })).status, 403);
+  await authorize(f);
+  const { store, s } = f.sessions(TOKEN);
+  assert.equal(await store.saveZhihuAuthorization("fake-author-token", Date.now() + 60000), true);
+  assert.equal((await f.snap()).notion_connected, true);
+  const requests = await Promise.all([f.post("agent", { message: "帮我回顾" }), f.post("agent", { message: "第二条" })]);
+  assert.deepEqual(requests.map(r => r.status), [202, 409]);
+  assert.equal((await f.snap()).agent.status, "queued");
+  assert.equal((await f.post("reset", {})).status, 409);
+  await f.alarm(async context => {
+    assert.equal((await f.snap()).agent.status, "running");
+    const tools = new Map(agentTools(context).map(t => [t.name, t.execute]));
+    assert.ok(!tools.has("publish_answer"));
+    assert.ok(!tools.has("submit_writing_details"));
+    const recent = JSON.parse(await tools.get("notion_recent_pages")());
+    assert.equal(recent.length, 8);
+    assert.equal(recent[0].title, "审查周记");
+    const page = JSON.parse(await tools.get("notion_read_page")({ page_id: recent[0].id }));
+    assert.equal(page.text.length, 4000);
+    assert.equal(page.truncated, true);
+    for (const kind of ["contents", "collections", "followees"]) {
+      const [data] = JSON.parse(await tools.get("zhihu_user_data")({ kind }));
+      assert.equal(data.summary, "示例摘要");
+    }
+    assert.match(await tools.get("submit_experience_card")({
+      tool: "测试提供方", apps_read: ["Notion", "知乎"],
+      experiences: [{ title: "先审测试", situation: "审查积压", practice: "每次先审测试", confidence: "有结果", sources: [{ ref: "Notion：审查周记" }] }],
+    }), /已收到/);
+    await tools.get("find_zhihu_questions")({ queries: ["审查效率"] });
+    assert.match(await tools.get("submit_topic_matches")({
+      matches: [ANSWERED_ID, NEW_ID].map(question_id => ({ experience_id: "x1", question_id, why_you: "你用过这个方法。" })),
+    }), /已把 1 道/);
+    return "经验和选题已经放到网页上。";
+  });
+  const snap = await f.snap();
+  assert.equal(snap.agent.status, "done");
+  assert.equal(snap.agent.messages.at(-1).text, "经验和选题已经放到网页上。");
+  assert.equal(snap.card.tool, "知新");
+  assert.equal(snap.connected, false, "不会把知新误标为已连接 ChatGPT");
+  assert.deepEqual(snap.card.apps_read, ["Notion", "知乎"]);
+  assert.deepEqual(snap.matches.map(m => m.id), [NEW_ID]);
+  for (const value of ["fake-author-token", "fake-notion-token", "fake-secret"]) assert.ok(!JSON.stringify(snap).includes(value));
+  assert.equal(f.zhihuRequests.length, 3);
+  assert.equal(f.zhihuRequests[0].url.searchParams.get("ContentType"), "answer");
+  assert.ok(f.zhihuRequests.every(r => r.options.headers["X-OAuth-Token"] === "fake-author-token"));
+  assert.equal((await f.snap("zhixinseparate00002")).notion_connected, false);
+
+  assert.equal((await f.post("pick", { question_id: NEW_ID })).status, 200);
+  assert.equal((await f.post("agent", { kind: "writing", message: "取写作角度" })).status, 202);
+  await f.alarm(async context => {
+    const tools = new Map(agentTools(context).map(t => [t.name, t.execute]));
+    assert.match(await tools.get("get_writing_task")(), /每次先审测试/);
+    assert.match(await tools.get("submit_writing_details")({ angles: [{ heading: "场景", yours: "审查积压" }, { heading: "做法", yours: "先审测试" }] }), /已把 2 个/);
+    return "写作角度已整理好。";
+  });
+  assert.equal((await f.snap()).details[NEW_ID].angles.length, 2);
+
+  const m = await s.get("meta");
+  assert.equal(await s.getAlarm(), m.created + TTL_MS);
+  await s.put("meta", { ...m, created: Date.now() - TTL_MS });
+  await f.alarm(() => assert.fail("已过期"));
+  assert.equal(await s.get("notionAccessToken"), undefined);
+  assert.equal(await s.get("zhihuAuthorization"), undefined);
+  assert.equal((await f.snap()).agent, null);
+});
+
+test("拒绝非法请求，全站共享 UTC 每日额度", async () => {
+  const f = fixture();
+  assert.equal((await f.request(API + "/agent")).status, 405);
+  for (const value of [null, { message: " " }, { message: "a".repeat(2001) }, { message: "a", kind: "publish" }]) {
+    assert.equal((await f.post("agent", value)).status, 400);
+  }
+  for (let i = 0; i < DAILY_AGENT_RUNS; i++) {
+    assert.equal((await f.post("agent", { message: "回顾" }, TOKEN + i)).status, 202);
+  }
+  assert.equal((await f.post("agent", { message: "跨会话仍计入配额" })).status, 429);
+  await f.quota.put("agentQuota", { day: "2000-01-01", count: DAILY_AGENT_RUNS });
+  assert.equal((await f.post("agent", { message: "新一天" })).status, 202);
+});
+
+test("agent 失败和闹钟重试可继续发起，错误细节不进网页", async () => {
+  const f = fixture();
+  await f.post("agent", { message: "回顾" });
+  await f.alarm(() => { throw new Error("内部假凭证"); });
+  assert.equal((await f.snap()).agent.status, "error");
+  assert.ok(!JSON.stringify(await f.snap()).includes("内部假凭证"));
+  assert.equal((await f.post("agent", { message: "重试" })).status, 202);
+  const { s } = f.sessions(TOKEN);
+  await s.put("agent", { ...(await s.get("agent")), status: "running" });
+  await f.alarm(() => assert.fail("闹钟重试不得重放已开始的模型请求"));
+  assert.equal((await f.snap()).agent.status, "error");
+});

@@ -1,6 +1,7 @@
 // 一次配对（一个令牌）对应的数据：经验卡、这次找到过的题、配好的题、选中的题、写作细节。
 // 只依赖 get / put / deleteAll / getAlarm / setAlarm 这几个存储方法，测试时用内存实现代替。
 import { askedFromId, urlOf } from "./zhihu.js";
+import { NOTION_STATE_MS } from "./notion.js";
 
 export const TTL_MS = 24 * 60 * 60 * 1000;
 export const APPS = { flomo: "flomo", notion: "Notion", feishu: "飞书文档", gdrive: "Google Drive", github: "GitHub" };
@@ -128,18 +129,49 @@ export class SessionStore {
   }
 
   async snapshot() {
-    const [m, card, matches, pick, details, seen, sources] = await Promise.all(["meta", "card", "matches", "pick", "details", "seen", "sources"].map(k => this.s.get(k)));
+    const [m, card, matches, pick, details, seen, sources, agent, notion] = await Promise.all(["meta", "card", "matches", "pick", "details", "seen", "sources", "agent", "notionAccessToken"].map(k => this.s.get(k)));
     // candidates：这次找到过几道候选题。有候选却迟迟没有 matches，说明 AI 找完了没发过来，网页据此提醒
     // started：AI 取过规则的时间。取了规则却没有经验卡，多半是它整理完在等作者确认
     // card_at：经验卡发来的时间。比 started 早，说明 AI 又开了新一轮，这张卡是上一轮的
-    return { v: (m && m.v) || 0, started: (m && m.started) || null, card_at: (m && card && m.cardAt) || null, task: m && m.taskAt ? { id: m.taskFor, at: m.taskAt } : null, candidates: Object.keys(seen || {}).length, connected: !!(m && m.connected), client: (m && m.client) || "", card: card ? { apps_read: [], apps_missing: [], ...card } : null, matches: matches || null, pick: pick || null, details: details || {}, sources: sources || [] };
+    return { v: (m && m.v) || 0, started: (m && m.started) || null, card_at: (m && card && m.cardAt) || null, task: m && m.taskAt ? { id: m.taskFor, at: m.taskAt } : null, candidates: Object.keys(seen || {}).length, connected: !!(m && m.connected), client: (m && m.client) || "", card: card ? { apps_read: [], apps_missing: [], ...card } : null, matches: matches || null, pick: pick || null, details: details || {}, sources: sources || [], notion_connected: !!notion, agent: agent ? { status: agent.status, kind: agent.kind, messages: agent.messages } : null };
   }
 
-  async putCard(input) {
+  async beginNotion(state) {
+    await this.s.put("notionPending", { state, expires: Date.now() + NOTION_STATE_MS, claimed: false });
+    await this.bump();
+  }
+
+  async claimNotion(state) {
+    const pending = await this.s.get("notionPending");
+    if (!pending || pending.state !== state || pending.claimed || pending.expires <= Date.now()) return false;
+    await this.s.put("notionPending", { ...pending, claimed: true });
+    return true;
+  }
+
+  async finishNotion(state, accessToken) {
+    const [pending, m] = await Promise.all([this.s.get("notionPending"), this.meta()]);
+    if (!pending?.claimed || pending.state !== state || pending.expires <= Date.now() || m.created + TTL_MS <= Date.now()) return false;
+    await this.s.put("notionAccessToken", accessToken);
+    await this.s.delete("notionPending");
+    await this.bump();
+    return true;
+  }
+
+  // 由受信任的知乎登录端绑定当前作者，公开网页路由不接收令牌。
+  async saveZhihuAuthorization(token, expiresAt) {
+    if (typeof token !== "string" || !token || !Number.isFinite(expiresAt) || expiresAt <= Date.now()) return false;
+    const m = await this.meta();
+    if (m.created + TTL_MS <= Date.now()) return false;
+    await this.s.put("zhihuAuthorization", { token, expiresAt });
+    await this.bump();
+    return true;
+  }
+
+  async putCard(input, connect = true) {
     const card = cleanCard(input);
     await this.s.put("card", card);
     await this.s.delete(["matches", "pick", "details", "voices"]);
-    await this.bump({ connected: true, cardAt: Date.now() });
+    await this.bump({ ...(connect ? { connected: true } : {}), cardAt: Date.now() });
     return card;
   }
 
@@ -205,9 +237,10 @@ export class SessionStore {
     await this.bump({ taskAt: Date.now(), taskFor: questionId });
   }
 
-  async putDetails(input) {
+  async putDetails(input, questionId) {
     const task = await this.task();
     if (task.error) throw new Invalid(task.error);
+    if (questionId && task.match.id !== questionId) throw new Invalid("所选题已变，请在网页重新选择。");
     const angles = cleanDetails(input, task);
     const details = (await this.s.get("details")) || {};
     details[task.match.id] = { angles, at: Date.now() };
@@ -218,7 +251,8 @@ export class SessionStore {
 
   // 重置只清数据。配对还在：作者的 AI 里存着这个地址，所以“已连上”要留着，不用重新加连接器
   async reset() {
-    const [m, sources] = await Promise.all([this.meta(), this.s.get("sources")]);
+    const [m, sources, agent] = await Promise.all([this.meta(), this.s.get("sources"), this.s.get("agent")]);
+    if (["queued", "running"].includes(agent?.status)) throw new Invalid("知新还在处理，请稍后再清空。");
     await this.s.deleteAll();
     if (sources) await this.s.put("sources", sources);
     if (m.connected || sources) await this.bump({ created: Date.now(), v: m.v, connected: m.connected, client: m.client });

@@ -2,7 +2,12 @@ wrangler.jsonc
 .assetsignore
 README.md
 .wrangler
-node_modules
+node_modules/
 .DS_Store
 .dev.vars
 worker
+
+package*.json
+.dev.vars.*
+.env
+.env.*

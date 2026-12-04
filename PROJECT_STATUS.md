@@ -1,7 +1,7 @@
 ---
 phase: 选题与报名
 updated: 2026-12-05
-next: ws-zhixin-agent 第一期：第 1 步已用 Gemini 跑通，Codex 做第 2–7 步，注册 Notion 公开集成；参赛想法已于 12-04 发布，确认链接已填回报名页；在自己的 ChatGPT 里接上 flomo 或 Notion 的连接器，实测 agent 是否按选择一起读并回报 apps_read / apps_missing；请 Sam 合并 orsonjyu/demo-deploy；12-05 领知乎登录凭证联调；写产品说明计划书
+next: ws-zhixin-agent 第一期：提交网页对话入口，注册 Notion 公开集成，接入知乎登录会话与凭证；参赛想法已于 12-04 发布，确认链接已填回报名页；在自己的 ChatGPT 里接上 flomo 或 Notion 的连接器，实测 agent 是否按选择一起读并回报 apps_read / apps_missing；请 Sam 合并 orsonjyu/demo-deploy；12-05 领知乎登录凭证联调；写产品说明计划书
 ---
 
 # 项目现状
@@ -37,7 +37,7 @@ next: ws-zhixin-agent 第一期：第 1 步已用 Gemini 跑通，Codex 做第 2
 - 12-02 同一个账号连接器在 Codex 对话里也实测通过。试过让 AI 等作者在网页上选完经验再找题，实测后当天撤掉，仍是发完经验接着找题（原因见 [prototype](prototype/README.md)）。产品名统一叫「知新」。
 - 12-02 按用户的 Figma 草稿和反馈重新设计网页（第三版，视觉风格不变）：只接 ChatGPT；顶栏和页面宽度固定，经验、题、写三页都是“左边选、右边看细节”；选 AI、连接、对 AI 说并进经验页；新增“自己写一句”的兜底入口，网页直接搜知乎。还没部署。见 [prototype](prototype/README.md) 的“第三版流程和布局”。
 - 12-03 兜底层：给不常用 agent、或常收藏很少写的作者，在知乎个人页收藏旁开「点子箱」入口，接入外部记录（flomo、Notion、粘贴）和知乎的收藏、想法、回答，挑出“我做过的”、问三句成经验，再对题。整理规则和流程沿用知新。内容稿见 [fallback-flow](docs/workstreams/active/ws-topic-selection/fallback-flow.md)。同日做成假交互页 `prototype/fallback.html`，带可开关的讲解层，部署到 demo.orsonjyu.space/fallback.html。
-- 12-05 定 D005：知新服务端自己跑 agent（OpenAI Agents SDK），第一期做兜底（网页直接对话，读 Notion 和知乎数据），第二期打通 Codex；知识来源这一版只接 Notion。Agents SDK 已在本机验证能在 Workers 里打包和启动，见 [ws-zhixin-agent](docs/workstreams/active/ws-zhixin-agent/README.md)。
+- 12-05 按 D005 和 D006 实现知新网页对话的服务端。模型经 OpenAI 兼容的 Chat Completions 调用，工具在 Worker 内执行。Notion OAuth、知乎用户数据读取、会话队列和限额通过 Mock 验证。见 [ws-zhixin-agent](docs/workstreams/active/ws-zhixin-agent/README.md)。
 - 12-04 按 D004 改版：落地页“知新 / 知识而常新 / 连接你的 AI，开始探索”；五步改为连接 AI → 知识来源 → 回顾对话 → 匹配选题 → 撰写回答；新增知识来源页（flomo、Notion、飞书文档、Google Drive、GitHub），选择存到服务端，agent 回顾时一起读并回报；去掉“自己写一句”和热榜。分工：后端、测试和图标 Codex，文案 Antigravity，前端 Claude（Fable）。
 
 ## 当前决定
@@ -54,7 +54,7 @@ next: ws-zhixin-agent 第一期：第 1 步已用 Gemini 跑通，Codex 做第 2
 
 ## 限制
 
-暂无。
+知新对话第一期还需真实模型 Key、Notion 公开集成注册，以及知乎凭证和作者登录服务对接。
 
 ## 下一步
 

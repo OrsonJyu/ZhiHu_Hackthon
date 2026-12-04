@@ -3,8 +3,11 @@ import { DurableObject } from "cloudflare:workers";
 import { handle } from "./app.js";
 import { SessionStore, Invalid } from "./store.js";
 import { zhihuClient } from "./zhihu.js";
+import { notionClient } from "./notion.js";
+import { enqueueAgent, reserveAgentRun, sessionAlarm } from "./agent-session.js";
+import { runAgent } from "./agent.js";
 
-const OPS = new Set(["hello", "start", "snapshot", "putCard", "putMatches", "setPick", "setSources", "task", "putDetails", "reset", "noteSeen", "noteAnswers", "setVoices"]);
+const OPS = new Set(["hello", "start", "snapshot", "putCard", "putMatches", "setPick", "setSources", "task", "putDetails", "reset", "noteSeen", "noteAnswers", "setVoices", "beginNotion", "claimNotion", "finishNotion"]);
 
 // 一个令牌一个对象，数据 24 小时后由闹钟清掉
 export class Session extends DurableObject {
@@ -14,7 +17,26 @@ export class Session extends DurableObject {
     try { return await store[op](...args); }
     catch (e) { if (e instanceof Invalid) return { invalid: e.message }; throw e; }
   }
-  async alarm() { await this.ctx.storage.deleteAll(); }
+  async startAgent(input) {
+    if (!this.env.MODEL_API_KEY || !this.env.MODEL_NAME || !this.env.MODEL_BASE_URL) return { status: 503, error: "知新尚未配置模型服务。" };
+    const quota = this.env.SESSIONS.getByName("agent-daily-quota");
+    return this.ctx.blockConcurrencyWhile(async () => {
+      try { return await enqueueAgent(this.ctx.storage, input, () => quota.reserveRun()); }
+      catch (e) { return { status: 503, error: "知新暂时无法开始，请稍后再试。" }; }
+    });
+  }
+
+  async saveZhihuAuthorization(token, expiresAt) {
+    return new SessionStore(this.ctx.storage).saveZhihuAuthorization(token, expiresAt);
+  }
+
+  async reserveRun() { return reserveAgentRun(this.ctx.storage); }
+
+  async alarm() {
+    await sessionAlarm(this.ctx.storage, context => runAgent(this.env, {
+      ...context, notion: notionClient(this.env), zhihu: zhihuClient(this.env),
+    }));
+  }
 }
 
 export default {
@@ -26,7 +48,7 @@ export default {
       if (!r.ok) throw new Error("no page");
       return r.text();
     };
-    try { return await handle(request, sessions, zhihuClient(env), page); }
+    try { return await handle(request, sessions, zhihuClient(env), page, notionClient(env)); }
     catch (e) { return new Response(JSON.stringify({ error: "internal error" }), { status: 500, headers: { "Content-Type": "application/json" } }); }
   },
 };

@@ -4,6 +4,7 @@
 // page() 取网页（index.html）的内容：插件的对话旁面板里放的就是这份网页。
 import { INSTRUCTIONS, GUIDE, PICK_RULES, WRITE_RULES, TOOLS, sourcesNote } from "./guide.js";
 import { APPS, buildVoices } from "./store.js";
+import { NOTION_CALLBACK, NOTION_COOKIE, NOTION_STATE_MS } from "./notion.js";
 import { ZhihuError } from "./zhihu.js";
 import { PANEL_URI, PANEL_MIME, PANEL_TOOL, PANEL_STATE_TOOL, withPanel, panelResource, panelPage, panelFallback } from "./panel.js";
 
@@ -32,7 +33,7 @@ async function readJson(request) {
   try { return { value: JSON.parse(text) }; } catch (e) { return { error: "parse" }; }
 }
 
-export async function handle(request, sessions, zhihu, page) {
+export async function handle(request, sessions, zhihu, page, notion) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, "") || "/";
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
@@ -41,8 +42,9 @@ export async function handle(request, sessions, zhihu, page) {
   // /mcp/<令牌>/panel 是插件用的地址：同一套工具，多一个对话旁面板
   if ((m = /^\/mcp\/([^/]+)\/panel$/.exec(path))) return mcp(request, url, sessions, zhihu, m[1], page || true);
   if ((m = /^\/mcp(?:\/([^/]+))?$/.exec(path))) return mcp(request, url, sessions, zhihu, m[1]);
+  if (path === NOTION_CALLBACK) return notionCallback(request, sessions, url, notion);
   if (path === "/api/hot") return hot(request, zhihu, url);
-  if ((m = /^\/api\/s\/([^/]+)(?:\/(pick|reset|find|sources))?$/.exec(path))) return api(request, sessions, m[1], m[2], zhihu, url);
+  if ((m = /^\/api\/s\/([^/]+)(?:\/(pick|reset|find|sources|agent|notion))?$/.exec(path))) return api(request, sessions, m[1], m[2], zhihu, url, notion);
   return json({ error: "not found" }, 404);
 }
 
@@ -70,7 +72,7 @@ async function hot(request, zhihu, url) {
   }
 }
 
-async function api(request, sessions, token, action, zhihu, url) {
+async function api(request, sessions, token, action, zhihu, url, notion) {
   if (!TOKEN.test(token)) return json({ error: "bad token" }, 400);
   const session = sessions(token);
   if (!action && request.method === "GET") return json(await session.call("snapshot"));
@@ -88,7 +90,27 @@ async function api(request, sessions, token, action, zhihu, url) {
     }
   }
   if (request.method !== "POST") return json({ error: "method not allowed" }, 405);
-  if (action === "reset") { await session.call("reset"); return json({ ok: true }); }
+  if (action === "reset") {
+    const result = await session.call("reset");
+    return result?.invalid ? json({ error: result.invalid }, 409) : json({ ok: true });
+  }
+  if (action === "agent") {
+    const body = await readJson(request);
+    const message = typeof body.value?.message === "string" ? body.value.message.trim() : "";
+    const kind = body.value?.kind ?? "topics";
+    if (!message || message.length > 2000 || !["topics", "writing"].includes(kind)) return json({ error: "请输入 1–2000 字。" }, 400);
+    const result = await session.startAgent({ message, kind });
+    return result.error ? json({ error: result.error }, result.status) : json({ status: "queued" }, 202);
+  }
+  if (action === "notion") {
+    if (request.headers.get("Origin") !== url.origin) return json({ error: "请在知新网页上连接 Notion。" }, 403);
+    if (!notion?.configured || notion.redirect !== url.origin + NOTION_CALLBACK) return json({ error: "这一地址尚未配置 Notion 授权。" }, 503);
+    const state = crypto.randomUUID();
+    await session.call("beginNotion", state);
+    return json({ url: notion.authorize(state) }, 200, {
+      "Set-Cookie": notionCookie(url, token + "." + state, NOTION_STATE_MS / 1000),
+    });
+  }
   if (action === "pick") {
     const body = await readJson(request);
     if (body.error) return json({ error: "bad request" }, 400);
@@ -103,6 +125,30 @@ async function api(request, sessions, token, action, zhihu, url) {
     return json({ ok: true });
   }
   return json({ error: "not found" }, 404);
+}
+
+function notionCookie(url, value, maxAge) {
+  return `${NOTION_COOKIE}=${value}; Path=${NOTION_CALLBACK}; Max-Age=${maxAge}; HttpOnly; SameSite=Lax${url.protocol === "https:" ? "; Secure" : ""}`;
+}
+
+async function notionCallback(request, sessions, url, notion) {
+  if (request.method !== "GET") return json({ error: "method not allowed" }, 405);
+  const cookie = (request.headers.get("Cookie") || "").split(";").map(c => c.trim()).find(c => c.startsWith(NOTION_COOKIE + "="));
+  const [token, expected] = (cookie || "").slice(NOTION_COOKIE.length + 1).split(".");
+  const state = url.searchParams.get("state"), code = url.searchParams.get("code");
+  if (!notion?.configured || notion.redirect !== url.origin + NOTION_CALLBACK || !TOKEN.test(token) || !expected || expected !== state) {
+    return json({ error: "Notion 授权已失效，请回到知新重试。" }, 400);
+  }
+  const session = sessions(token);
+  let connected = false;
+  if (await session.call("claimNotion", state) && code && !url.searchParams.has("error")) {
+    try { connected = await session.call("finishNotion", state, await notion.exchange(code)); }
+    catch (e) { /* 授权服务的错误里可能带凭证，只返回通用状态 */ }
+  }
+  return new Response(null, { status: 303, headers: {
+    Location: `/#s=${token}&agent=${connected ? "notion-ok" : "notion-error"}`,
+    "Set-Cookie": notionCookie(url, "", 0), "Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
+  } });
 }
 
 /* ---------- 连接器 ---------- */
@@ -175,7 +221,7 @@ const text = (t, isError = false) => ({ content: [{ type: "text", text: t }], is
 const phaseName = { done: "有结果", half: "做到一半", open: "还在摸索" };
 const readerName = { peer: "同行", client: "服务对象", newbie: "新人" };
 
-async function callTool(name, args, ctx) {
+export async function callTool(name, args, ctx) {
   const call = async (op, ...a) => {
     const r = await ctx.session.call(op, ...a);
     if (r && r.invalid) throw new ToolError(r.invalid);
