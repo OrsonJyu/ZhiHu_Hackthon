@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>知新 · 信息怎么流动</title>
+<style>
+:root { --paper: #faf9f6; --surface: #fff; --ink: #1a1917; --ink-2: #55524c; --mute: #7f7b73; --line: #e6e3dc; --wash: #f4f2ec; --mark: #ffe56b;
+  --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif; }
+* { box-sizing: border-box; margin: 0; }
+html, body { width: 1080px; height: 1440px; }
+body { position: relative; overflow: hidden; background: var(--paper); color: var(--ink); font: 30px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
+body::before { content: ""; position: absolute; inset: -200px -200px auto; height: 900px; z-index: 0;
+  background: radial-gradient(40% 50% at 30% 40%, rgba(255, 214, 90, .22), transparent 70%), radial-gradient(40% 50% at 75% 45%, rgba(140, 170, 255, .16), transparent 70%); }
+main { position: relative; z-index: 1; padding: 84px 96px 0; }
+.kicker { font-size: 28px; color: var(--mute); letter-spacing: .02em; }
+h1 { font-size: 68px; line-height: 1.08; letter-spacing: -.03em; font-weight: 700; margin-top: 14px; }
+.flow { margin-top: 48px; display: grid; gap: 0; }
+.step { display: grid; grid-template-columns: 64px 1fr; column-gap: 28px; }
+.dot { width: 64px; height: 64px; border-radius: 50%; background: var(--ink); color: var(--paper); display: grid; place-items: center; font-size: 28px; font-weight: 600; }
+.rail { grid-column: 1; justify-self: center; width: 2px; background: var(--line); }
+.label { font-size: 34px; font-weight: 600; letter-spacing: -.01em; line-height: 64px; }
+.label small { font-size: 26px; font-weight: 400; color: var(--mute); margin-left: 14px; }
+.body { grid-column: 2; padding: 10px 0 28px; }
+.chips { display: flex; flex-wrap: wrap; gap: 12px; }
+.chips span { padding: 8px 20px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-size: 26px; color: var(--ink-2); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 24px; padding: 24px 28px; box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 10px 30px rgba(0,0,0,.05); font-size: 28px; line-height: 1.55; }
+mark { background: linear-gradient(transparent 58%, var(--mark) 58%); color: inherit; padding: 0 2px; }
+.share { display: flex; align-items: center; gap: 16px; margin-top: 14px; font-size: 24px; color: var(--mute); }
+.share b { font-size: 30px; color: var(--ink); }
+.bar { flex: 1; height: 8px; border-radius: 4px; background: var(--wash); overflow: hidden; }
+.bar i { display: block; height: 100%; width: 11.5%; background: var(--ink); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+.two > div + div { border-left: 1px solid var(--line); padding-left: 24px; margin-left: 24px; }
+.two .lbl { font-size: 22px; color: var(--mute); }
+.two p { font-size: 26px; }
+footer { position: absolute; left: 96px; right: 96px; bottom: 64px; z-index: 1; display: flex; justify-content: space-between; font-size: 24px; color: var(--mute); border-top: 1px solid var(--line); padding-top: 24px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="kicker">知新 · 信息怎么流动</div>
+  <h1>从你做过的事，<br>到有人在等的回答。</h1>
+
+  <div class="flow">
+    <div class="step"><div class="dot">1</div><div class="label">你的记录<small>你平时说过、记过的</small></div>
+      <div class="rail"></div><div class="body"><div class="chips"><span>和 AI 的对话</span><span>Notion</span><span>飞书文档</span><span>flomo</span><span>Google Drive</span><span>GitHub</span></div></div></div>
+
+    <div class="step"><div class="dot">2</div><div class="label">一条条经验<small>你自己的 AI 回顾、整理</small></div>
+      <div class="rail"></div><div class="body"><div class="card"><mark>审查改成只看测试和接口，排队从一周降到两天。</mark></div></div></div>
+
+    <div class="step"><div class="dot">3</div><div class="label">对得上的题<small>知乎搜索 · 问题推荐</small></div>
+      <div class="rail"></div><div class="body"><div class="card">为什么团队引入 AI 编程助手后，代码审查反而变慢了？
+        <div class="share"><b>3</b><span>/ 26 个回答讲了自己的做法</span><span class="bar"><i></i></span></div></div></div></div>
+
+    <div class="step"><div class="dot">4</div><div class="label">你自己写<small>经历在左，读者在右</small></div>
+      <div></div><div class="body"><div class="card two"><div><div class="lbl">你</div><p><mark>人只审测试和接口改动</mark></p></div><div><div class="lbl">读者</div><p>“有多少是在读代码，有多少是在等人？”</p></div></div></div></div>
+  </div>
+</main>
+<footer><span>AI 不写正文</span><span>题目和读者原话都来自知乎</span></footer>
+</body>
+</html>
