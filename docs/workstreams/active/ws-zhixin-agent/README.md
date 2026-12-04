@@ -3,7 +3,7 @@ id: ws-zhixin-agent
 type: workstream
 status: active
 aliases: [知新 agent, 兜底层, Agents SDK, agent sdk, 知新打通 Codex, orsonjyu/zhixin-to-codex, fallback agent]
-related: [D004, ws-topic-selection, ws-oauth]
+related: [D004, D005, ws-topic-selection, ws-oauth]
 ---
 
 # 知新 Agent：用 Agents SDK 做兜底，并和作者的 Codex 打通
@@ -17,7 +17,7 @@ related: [D004, ws-topic-selection, ws-oauth]
 - **兜底**：作者没有常用的 AI 时，网页上接入的应用数据直接交给知新 agent；知新同时读作者在知乎上的回答，作者在网页上直接和知新对话。
 - **打通**：作者接了自己的 AI（比如 Codex）时，知新 agent 先根据接入的应用整理经验卡发给 Codex；Codex 把最近的对话和这些经验卡合并（和现在的 skill 流程一样），再结合知新发来的作者知乎回答、收藏、关注去匹配题，后面的路径和原来一样。
 
-这个方向重新打开了 [D004](../../../DECISIONS.md) 里“兜底层不再推进”“知乎自己的数据不作为来源”两条，确认后追加 D005。
+这个方向重新打开了 [D004](../../../DECISIONS.md) 里“兜底层不再推进”“知乎自己的数据不作为来源”两条。用户 12-05 确认，记为 [D005](../../../DECISIONS.md)。
 
 ## 用户的设想（2026-12-05）
 
@@ -26,16 +26,16 @@ related: [D004, ws-topic-selection, ws-oauth]
 1. 用户点上面的 MCP（知识来源）时，接入的数据进知新 agent；知新也读用户自己在知乎上的回答；直接对话就是兜底层。
 2. 用户选了接入自己的 AI（比如 Codex），就让 Codex 和知新 agent 打通：知新根据接入的数据整理经验卡发给 Codex，Codex 整理最近的对话记录并和知新的经验卡合并，再加上知新发来的知乎回答、收藏、关注，匹配相关问题，后续流程不变。
 
-## 讨论结论（待用户确认）
+## 讨论结论（12-05 确认，见 D005）
 
-方向可行，两种模式能说清楚。动手前要定的四点：
+方向可行，两种模式能说清楚。动手前定下的四点：
 
 1. **应用授权从作者的 AI 搬到知新。** 现在是作者的 agent 用它自己的连接器读 Notion 等应用，网页只存选择（D004）。新设想里知新 agent 直接读，就要替每个作者拿每个应用的授权并负责保管。
    - Notion 有官方远程 MCP，最顺；
    - GitHub、Google Drive、飞书要各自注册应用、走授权；
    - flomo 能否接入未核实。
 
-   建议这一版只接 Notion 做验证。
+   这一版只接 Notion。
 2. **“打通”不需要两个 agent 互相对话。** 连接器加一个工具（暂名 `get_zhixin_cards`），Codex 调它取知新 agent 已整理好的经验卡和知乎数据，再按原流程合并、匹配。知新 agent 一次要跑一两分钟，作者选好来源后就提前跑，Codex 来取时直接返回。
 3. **知乎数据分用途。**
    - 自己的回答：可作经验来源，也用来避开已答过的题，以后“补进旧回答”也要用；
@@ -70,11 +70,22 @@ related: [D004, ws-topic-selection, ws-oauth]
 
 后端（配置、agent、路由、防滥用、测试）交给 Codex，前端交给 Fable，Claude 定素材接口、写 D005、验收。
 
-## 待确认
+## 第一期任务
 
-- 上面四点，尤其是这一版只接 Notion。
-- 确认后追加 D005，开始第一期。
+按顺序做，前一步不通就停下来回报。
+
+1. **最小例子**：Agents SDK 在 Workers 里打包、启动、带 `hostedMcpTool` 发请求。12-05 已在本机验证到发出请求为止，见开发日志；还差用真实 Key 跑一次，确认 OpenAI 能连上我们部署的 `/mcp/<token>`，模型能调到 `start_topic_search`。
+2. **配置**：按上面“实现要点”加 `nodejs_compat`、`prototype/package.json`、`OPENAI_API_KEY` 和模型名。
+3. **Notion 授权**：知新注册 Notion 公开集成，作者在网页上点“连接 Notion”走 OAuth，令牌存在本会话的 `Session` 里，24 小时随会话清掉，不进日志。读取用 function tool 包 Notion REST API（搜索最近编辑的页面、读页面正文），只读。这样不绑定 `hostedMcpTool`，测试时能换成假的。Notion 官方远程 MCP 要另走一套 MCP 授权，第一期不用。
+4. **知乎数据**：用 12-05 领到的知乎登录凭证，在 Worker 里取作者的回答、收藏、关注（只有标题和摘要），用 function tool 交给 agent。接口和字段参照 `server/zhihu/user-data.js`。
+5. **Agent 和路由**：`prototype/worker/agent.js`、`POST /api/s/<token>/agent`、防滥用，同“实现要点”。
+6. **网页**：对话框、“连接 Notion”、运行状态；经验、选题、写作页不改。
+7. **测试和验收**：假 agent、假 Notion、假知乎跑通新路由；再用真实 Key、一个测试用 Notion 工作区和测试知乎账号跑一次全程。演示数据不用真实用户数据。
+
+素材交给 agent 的约定：Notion 页面和知乎回答进经验时，出处（`sources[].ref`）写“Notion：页面标题”“知乎回答：问题标题”；经验卡的 `apps_read` 写 `Notion`、`知乎`，`tool` 写 `知新`，网页沿用现在的“已读取”一行。
 
 ## 开发日志
 
 - 2026-12-05：建分支 `orsonjyu/zhixin-to-codex`，记录用户设想和讨论结论；未改代码。
+- 2026-12-05：用户确认四点，只接 Notion，追加 D005，开始第一期。
+- 2026-12-05：第一期第 1 步本机验证（scratchpad 里的临时项目，不进仓库）：`@openai/agents@0.23.1` 加 `nodejs_compat`，`wrangler deploy --dry-run` 打包通过，gzip 后 930 KiB（Workers 免费版上限 3 MB）；`wrangler dev` 里用假 Key 跑带 `hostedMcpTool` 的 agent，请求发到了 OpenAI，返回 `401 Incorrect API key provided`，说明 SDK 在 workerd 里能启动、能组请求。真实 Key 和 OpenAI 回连我们连接器这一段还没验证；回连要用公网地址，本机 `wrangler dev` 不行，要先部署。
