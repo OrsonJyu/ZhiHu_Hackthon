@@ -55,6 +55,7 @@ related: [hackathon-s3, ws-topic-selection]
 ## 待办
 
 - [ ] 建队、建项目，领 App ID / App Key（12-05 开放后马上做）。
+  - 官方技术指南（[快照](../../../../cloudfiles/official/tech-guide-2026-12-05.md)）：App ID 和 OAuth App Key 在黑客松项目广场的作品提交通道开启后领取，入口 `https://www.zhihu.com/hackathon?activity_code=zhihu_hackathon_2026_p3`。登录失败先查两点：授权的知乎账号要绑手机号并实名认证；`redirect_uri` 和登记的回调地址逐字一致（协议、域名、参数）。指南示例里“把密钥写进项目源码”不照做，密钥仍只放服务端。
 - [ ] 定公网 HTTPS 域名，登记回调地址，例如 `https://<域名>/auth/zhihu/callback`。
 - [ ] 准备绑定手机、完成实名认证的 OAuth 测试账号（不用个人主号）。
 - [ ] 用公网回调实际授权一次，测登录、退出、拒绝授权、过期；记录拒绝授权时知乎实际回什么参数。
