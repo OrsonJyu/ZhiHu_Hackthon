@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>知新｜故事板 5/5</title>
+<style>
+  :root {
+    color-scheme: light;
+    --paper: #faf9f6;
+    --ink: #1a1917;
+    --secondary: #55524c;
+    --muted: #736f68;
+    --mark: #ffe56b;
+    font-family: -apple-system, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); }
+
+  .poster {
+    width: 1080px;
+    height: 1440px;
+    padding: 104px 96px 70px;
+    margin-inline: auto;
+    display: grid;
+    grid-template-rows: 302px 1fr auto;
+    background:
+      radial-gradient(ellipse 480px 415px at 67% 58%, var(--blue), transparent),
+      radial-gradient(ellipse 470px 390px at 33% 67%, var(--warm), transparent),
+      var(--paper);
+  }
+
+  h1 { margin: 0; font-size: 76px; font-weight: 750; line-height: 1.19; letter-spacing: -.035em; }
+  p { margin: 28px 0 0; font-size: 36px; line-height: 1.4; color: var(--secondary); }
+
+  .scene {
+    display: block;
+    width: 888px;
+    height: 808px;
+    margin: auto 0;
+    overflow: visible;
+  }
+
+  .cool { --blue: rgba(123, 151, 196, .14); --warm: rgba(194, 174, 130, .10); }
+  .clear { --blue: rgba(126, 168, 255, .23); --warm: rgba(255, 214, 64, .22); }
+  .warm { --blue: rgba(126, 168, 255, .10); --warm: rgba(255, 214, 64, .28); }
+
+  .surface { fill: #fff; stroke: #dcd9d2; stroke-width: 2; }
+  .line, .ink, .faint, .accent {
+    fill: none;
+    stroke: #73716c;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .ink { stroke: var(--ink); }
+  .faint { stroke: #c0bdb5; }
+  .accent { stroke: var(--mark); }
+  .shadow { filter: url(#shadow); }
+  .question { fill: var(--ink); font-weight: 600; text-anchor: middle; }
+
+  footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    border-top: 1px solid #dfdcd4;
+    padding-top: 23px;
+    color: var(--muted);
+    font-size: 26px;
+    line-height: 1.4;
+  }
+  .folio { font-variant-numeric: tabular-nums; }
+</style>
+
+<main class="poster warm">
+  <header>
+    <h1>题由它找，<br>笔在你手。</h1>
+    <p>坐下来，写上三五句。</p>
+  </header>
+
+  <svg class="scene" viewBox="0 0 888 808" role="img" aria-labelledby="scene-title">
+    <title id="scene-title">一支笔搁在纸上，纸上已经写下几行字</title>
+    <defs>
+      <filter id="shadow" x="-45%" y="-75%" width="190%" height="260%">
+        <feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#352f23" flood-opacity=".10"/>
+      </filter>
+    </defs>
+    <g class="shadow" transform="translate(172 138) rotate(-8 224 264)">
+      <rect class="surface" width="448" height="528" rx="30"/>
+      <path d="M61 74v380" stroke="#ece8df" stroke-width="2"/>
+      <path class="accent" d="M89 132q114-8 236-1" style="stroke-width: 16"/>
+      <path class="ink" style="stroke-width: 3.4"
+            d="M89 122q26-3 54 0m13 0q36-4 63-2m15 0q42-4 86-1
+               M89 185q36-6 64-3m14 1q45-3 76 0m14-2q30-2 63-1m15 0 26-2
+               M89 248q44-3 77-4m15-1q34 1 64-2m14 0q37 1 73-1
+               M89 311q23-5 49-4m15-1q49-4 79-2m15-2q34-4 59-1
+               M89 374q32-4 57-2m15-2q22-4 41-3"/>
+    </g>
+
+    <g class="shadow" transform="translate(701 271) rotate(39)">
+      <rect x="-24" width="48" height="302" rx="18" fill="#fff3b6" stroke="#4d4737" stroke-width="2.8"/>
+      <path d="M-24 61h48" stroke="#4d4737" stroke-width="2"/>
+      <path d="M10 21v65c0 9-4 14-10 14" fill="none" stroke="#4d4737" stroke-width="3" stroke-linecap="round"/>
+      <path d="M-24 287H24L9 329H-9Z" fill="#fffdfa" stroke="#4d4737" stroke-width="2.8" stroke-linejoin="round"/>
+      <path d="M-9 329H9L0 347Z" fill="#413c31"/>
+    </g>
+  </svg>
+
+  <footer>
+    <span>#知乎黑客松 2026 · 队伍「知新」</span>
+    <span class="folio">5/5</span>
+  </footer>
+</main>
+</html>

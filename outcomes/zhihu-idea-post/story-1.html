@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>知新｜故事板 1/5</title>
+<style>
+  :root {
+    color-scheme: light;
+    --paper: #faf9f6;
+    --ink: #1a1917;
+    --secondary: #55524c;
+    --muted: #736f68;
+    --mark: #ffe56b;
+    font-family: -apple-system, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); }
+
+  .poster {
+    width: 1080px;
+    height: 1440px;
+    padding: 104px 96px 70px;
+    margin-inline: auto;
+    display: grid;
+    grid-template-rows: 302px 1fr auto;
+    background:
+      radial-gradient(ellipse 480px 415px at 67% 58%, var(--blue), transparent),
+      radial-gradient(ellipse 470px 390px at 33% 67%, var(--warm), transparent),
+      var(--paper);
+  }
+
+  h1 { margin: 0; font-size: 76px; font-weight: 750; line-height: 1.19; letter-spacing: -.035em; }
+  p { margin: 28px 0 0; font-size: 36px; line-height: 1.4; color: var(--secondary); }
+
+  .scene {
+    display: block;
+    width: 888px;
+    height: 808px;
+    margin: auto 0;
+    overflow: visible;
+  }
+
+  .cool { --blue: rgba(123, 151, 196, .14); --warm: rgba(194, 174, 130, .10); }
+  .clear { --blue: rgba(126, 168, 255, .23); --warm: rgba(255, 214, 64, .22); }
+  .warm { --blue: rgba(126, 168, 255, .10); --warm: rgba(255, 214, 64, .28); }
+
+  .surface { fill: #fff; stroke: #dcd9d2; stroke-width: 2; }
+  .line, .ink, .faint, .accent {
+    fill: none;
+    stroke: #73716c;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .ink { stroke: var(--ink); }
+  .faint { stroke: #c0bdb5; }
+  .accent { stroke: var(--mark); }
+  .shadow { filter: url(#shadow); }
+  .question { fill: var(--ink); font-weight: 600; text-anchor: middle; }
+
+  footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    border-top: 1px solid #dfdcd4;
+    padding-top: 23px;
+    color: var(--muted);
+    font-size: 26px;
+    line-height: 1.4;
+  }
+  .folio { font-variant-numeric: tabular-nums; }
+</style>
+
+<main class="poster cool">
+  <header>
+    <h1>你做过的事，<br>散在各处。</h1>
+    <p>对话里、笔记里、没写完的复盘里。</p>
+  </header>
+
+  <svg class="scene" viewBox="0 0 888 808" role="img" aria-labelledby="scene-title">
+    <title id="scene-title">对话气泡、笔记卡和没写完的文件散落在不同位置</title>
+    <defs>
+      <filter id="shadow" x="-45%" y="-75%" width="190%" height="260%">
+        <feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#352f23" flood-opacity=".10"/>
+      </filter>
+      <g id="chat">
+        <path class="surface" d="M24 0h176a24 24 0 0 1 24 24v85a24 24 0 0 1-24 24H92l-46 31 8-31H24a24 24 0 0 1-24-24V24A24 24 0 0 1 24 0Z"/>
+        <path class="line" d="M36 49h149M36 76h100"/>
+      </g>
+      <g id="notes">
+        <rect class="surface" width="195" height="203" rx="25"/>
+        <path class="faint" d="M51 1v201"/>
+        <path class="line" d="M74 63h86M74 92h74M74 121h86M74 150h48M26 62h5m-5 29h5m-5 29h5"/>
+      </g>
+      <g id="draft">
+        <path class="surface" d="M25 0h110l57 57v135a25 25 0 0 1-25 25H25a25 25 0 0 1-25-25V25A25 25 0 0 1 25 0Z"/>
+        <path d="M135 1v40a16 16 0 0 0 16 16h40" fill="#f4f1ea" stroke="#dcd9d2" stroke-width="2"/>
+        <path class="line" d="M36 93h119M36 122h119M36 151h55"/>
+        <path class="faint" d="M102 151h48" stroke-dasharray="3 9"/>
+      </g>
+    </defs>
+    <g class="faint" opacity=".56" stroke-dasharray="2 12">
+      <path d="M104 356c19 42 61 52 111 39M432 109c21-25 53-33 84-26M685 427c44 5 76-16 91-43M353 686c45 12 78 0 106-24"/>
+    </g>
+
+    <g class="shadow" transform="translate(157 154) rotate(-13)">
+      <use href="#chat" transform="scale(1.16)"/>
+    </g>
+    <g class="shadow" transform="translate(592 112) rotate(12)">
+      <use href="#notes" transform="scale(1.11)"/>
+    </g>
+    <g class="shadow" opacity=".77" transform="translate(388 322) rotate(9)">
+      <use href="#chat" transform="scale(.57)"/>
+    </g>
+    <g class="shadow" transform="translate(549 417) rotate(10)">
+      <use href="#draft" transform="scale(1.21)"/>
+    </g>
+    <g class="shadow" opacity=".89" transform="translate(193 467) rotate(-12)">
+      <use href="#notes" transform="scale(.78)"/>
+    </g>
+  </svg>
+
+  <footer>
+    <span>#知乎黑客松 2026 · 队伍「知新」</span>
+    <span class="folio">1/5</span>
+  </footer>
+</main>
+</html>
