@@ -139,6 +139,9 @@ test("假 Notion、知乎与 agent：排队、读取素材、配题、写作和�
       assert.equal(data.summary, "示例摘要");
     }
     assert.match(await tools.get("submit_experience_card")({
+      experiences: [{ title: "凭空的经历", sources: [{ ref: "知新对话", date: "2026-03-29" }] }],
+    }), /不是这次读到的素材/, "一句指令不算素材，编出来的经验要被退回");
+    assert.match(await tools.get("submit_experience_card")({
       tool: "测试提供方", apps_read: ["Notion", "知乎"],
       experiences: [{ title: "先审测试", situation: "审查积压", practice: "每次先审测试", confidence: "有结果", sources: [{ ref: "Notion：审查周记" }] }],
     }), /已收到/);

@@ -26,9 +26,22 @@ export function agentTools({ job, store, notion, notionToken, zhihu, zhihuToken,
   let recentPages, notionReads = 0;
   const userData = new Map();
   const answered = new Set(), appsRead = new Set();
+  // 经验的出处只能是这次实际读到的素材，挡住模型凭空编的经历
+  const readRefs = new Set();
+  // shortcut: 作者自己的话不到 40 字（多半只是一句指令）时不算素材；以后可改成让模型引用原话再核对
+  if (job.messages.filter(m => m.role === "user").map(m => m.text).join("").length >= 40) readRefs.add("知新对话");
+  const norm = ref => String(ref || "").replace(/:/g, "：").replace(/\s+/g, "");
   const session = {
     async call(op, ...args) {
       signal.throwIfAborted();
+      if (op === "putCard") {
+        const known = [...readRefs].map(norm);
+        (args[0]?.experiences || []).forEach((e, i) => {
+          if (!(e?.sources || []).some(src => known.some(k => norm(src?.ref).startsWith(k)))) {
+            throw new Invalid(`第 ${i + 1} 条经验的出处不是这次读到的素材。可用的出处：${[...readRefs].join("、") || "无"}。素材不够就在对话里问作者，不能编。`);
+          }
+        });
+      }
       if (op === "putCard") return store.putCard({
         ...args[0], tool: "知新", apps_read: ["Notion", "知乎"].filter(name => appsRead.has(name)),
         apps_missing: [...(!notionToken ? ["Notion"] : []), ...(!zhihuToken ? ["知乎"] : [])],
@@ -83,7 +96,10 @@ export function agentTools({ job, store, notion, notionToken, zhihu, zhihuToken,
         if (!userData.has(kind)) userData.set(kind, await zhihu.userData(zhihuToken, kind));
         const rows = userData.get(kind);
         if (rows.length) appsRead.add("知乎");
-        if (kind === "contents") for (const row of rows) if (row.question_id) answered.add(row.question_id);
+        if (kind === "contents") for (const row of rows) {
+          if (row.question_id) answered.add(row.question_id);
+          readRefs.add("知乎回答：" + row.title);
+        }
         return JSON.stringify(rows);
       }
       if (!notionToken) return "本会话未连接 Notion。";
@@ -94,7 +110,10 @@ export function agentTools({ job, store, notion, notionToken, zhihu, zhihuToken,
       if (!UUID.test(args.page_id || "") || !recentPages?.some(p => p.id === args.page_id)) return "请先列出页面，再用返回的 page_id。";
       if (++notionReads > 5) return "本轮最多读 5 个 Notion 页面。";
       const page = await notion.read(notionToken, args.page_id);
-      if (page.text) appsRead.add("Notion");
+      if (page.text) {
+        appsRead.add("Notion");
+        readRefs.add("Notion：" + recentPages.find(p => p.id === args.page_id).title);
+      }
       return JSON.stringify(page);
     }));
   }
@@ -108,9 +127,11 @@ export async function runAgent(env, context, doFetch = fetch) {
   const client = new OpenAI({ apiKey: env.MODEL_API_KEY, baseURL: env.MODEL_BASE_URL, fetch: doFetch, maxRetries: 0, timeout: 60000 });
   const writing = context.job.kind === "writing";
   const rules = writing ? "先调用 get_writing_task，根据匹配的经验和出处细化写作角度。\n" + WRITE_RULES : GUIDE.slice(GUIDE.indexOf("## 二、"));
+  const linked = [context.notionToken && "Notion", context.zhihuToken && "知乎"].filter(Boolean);
+  const status = `本次已连接：${linked.join("、") || "无"}。已连接的来源先用工具读再整理；作者要你读的来源没连接时直接告诉作者，不要拿别的内容代替。`;
   const agent = new Agent({
     name: "知新",
-    instructions: MATERIAL_RULES + "\n\n" + rules,
+    instructions: MATERIAL_RULES + "\n" + status + "\n\n" + rules,
     model: new OpenAIChatCompletionsModel(client, env.MODEL_NAME),
     modelSettings: { maxTokens: 3000 },
     tools: agentTools(context).map(options => tool(options)),
