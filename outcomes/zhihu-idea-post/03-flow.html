@@ -3,59 +3,228 @@
 <head>
 <meta charset="utf-8">
 <title>知新 · 信息怎么流动</title>
+<!-- 白板式信息图：橙色是作者自己的 AI，蓝色是知新和知乎这一侧，灰色是作者、记录和网页。
+     导出：#1 只显示图 1，#2 只显示图 2；无 hash 时两张都显示。 -->
 <style>
-:root { --paper: #faf9f6; --surface: #fff; --ink: #1a1917; --ink-2: #55524c; --mute: #7f7b73; --line: #e6e3dc; --wash: #f4f2ec; --mark: #ffe56b;
-  --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif; }
-* { box-sizing: border-box; margin: 0; }
-html, body { width: 1080px; height: 1440px; }
-body { position: relative; overflow: hidden; background: var(--paper); color: var(--ink); font: 30px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
-body::before { content: ""; position: absolute; inset: -200px -200px auto; height: 900px; z-index: 0;
-  background: radial-gradient(40% 50% at 30% 40%, rgba(255, 214, 90, .22), transparent 70%), radial-gradient(40% 50% at 75% 45%, rgba(140, 170, 255, .16), transparent 70%); }
-main { position: relative; z-index: 1; padding: 84px 96px 0; }
-.kicker { font-size: 28px; color: var(--mute); letter-spacing: .02em; }
-h1 { font-size: 68px; line-height: 1.08; letter-spacing: -.03em; font-weight: 700; margin-top: 14px; }
-.flow { margin-top: 48px; display: grid; gap: 0; }
-.step { display: grid; grid-template-columns: 64px 1fr; column-gap: 28px; }
-.dot { width: 64px; height: 64px; border-radius: 50%; background: var(--ink); color: var(--paper); display: grid; place-items: center; font-size: 28px; font-weight: 600; }
-.rail { grid-column: 1; justify-self: center; width: 2px; background: var(--line); }
-.label { font-size: 34px; font-weight: 600; letter-spacing: -.01em; line-height: 64px; }
-.label small { font-size: 26px; font-weight: 400; color: var(--mute); margin-left: 14px; }
-.body { grid-column: 2; padding: 10px 0 28px; }
-.chips { display: flex; flex-wrap: wrap; gap: 12px; }
-.chips span { padding: 8px 20px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-size: 26px; color: var(--ink-2); }
-.card { background: var(--surface); border: 1px solid var(--line); border-radius: 24px; padding: 24px 28px; box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 10px 30px rgba(0,0,0,.05); font-size: 28px; line-height: 1.55; }
-mark { background: linear-gradient(transparent 58%, var(--mark) 58%); color: inherit; padding: 0 2px; }
-.share { display: flex; align-items: center; gap: 16px; margin-top: 14px; font-size: 24px; color: var(--mute); }
-.share b { font-size: 30px; color: var(--ink); }
-.bar { flex: 1; height: 8px; border-radius: 4px; background: var(--wash); overflow: hidden; }
-.bar i { display: block; height: 100%; width: 11.5%; background: var(--ink); }
-.two { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
-.two > div + div { border-left: 1px solid var(--line); padding-left: 24px; margin-left: 24px; }
-.two .lbl { font-size: 22px; color: var(--mute); }
-.two p { font-size: 26px; }
-footer { position: absolute; left: 96px; right: 96px; bottom: 64px; z-index: 1; display: flex; justify-content: space-between; font-size: 24px; color: var(--mute); border-top: 1px solid var(--line); padding-top: 24px; }
+:root {
+  --bg: #F6F5F2; --surface: #FFFFFF; --fg: #1E1C19; --muted: #6F6B64;
+  --line: #DAD6CE; --line-strong: #B7B2A8;
+  --ai: #C2410C; --ai-bg: #FDEEE3;
+  --zx: #3447B8; --zx-bg: #E9ECFB;
+  --mark: #ffe56b;
+  --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; width: 1080px; background: var(--bg); color: var(--fg); font: 15px/1.6 var(--sans); -webkit-font-smoothing: antialiased; padding: 48px 56px 40px; }
+header { display: flex; flex-direction: column; gap: 10px; margin-bottom: 28px; }
+h1 { font-size: 30px; line-height: 1.2; font-weight: 650; letter-spacing: -.01em; margin: 0; }
+.meta { color: var(--muted); font-size: 14px; margin: 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 14px; color: var(--muted); margin: 0; padding: 0; list-style: none; }
+.legend li { display: flex; align-items: center; gap: 8px; }
+.sw { width: 15px; height: 15px; border-radius: 3px; border: 1px solid var(--line-strong); background: var(--surface); }
+.sw.ai { background: var(--ai-bg); border-color: var(--ai); }
+.sw.zx { background: var(--zx-bg); border-color: var(--zx); }
+section { display: flex; flex-direction: column; gap: 14px; }
+section + section { margin-top: 44px; }
+h2 { font-size: 20px; font-weight: 650; margin: 0; display: flex; gap: 10px; align-items: baseline; }
+h2 .n { font-family: var(--mono); font-size: 14px; font-weight: 500; color: var(--muted); }
+.box { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+svg { display: block; width: 100%; height: auto; }
+svg text { font-family: var(--sans); }
+.t { font-size: 14px; fill: var(--fg); } .th { font-size: 15px; font-weight: 650; fill: var(--fg); }
+.ts { font-size: 12.5px; fill: var(--muted); } .m { font-family: var(--mono); font-size: 12px; fill: var(--muted); }
+.tai { fill: var(--ai); } .tzx { fill: var(--zx); }
+.b { fill: var(--bg); stroke: var(--line-strong); }
+.bs { fill: var(--surface); stroke: var(--line-strong); }
+.bai { fill: var(--ai-bg); stroke: var(--ai); }
+.bzx { fill: var(--zx-bg); stroke: var(--zx); }
+.a { stroke: var(--muted); stroke-width: 1.3; fill: none; marker-end: url(#ah); }
+.aai { stroke: var(--ai); stroke-width: 1.6; fill: none; marker-end: url(#ah-ai); }
+.azx { stroke: var(--zx); stroke-width: 1.6; fill: none; marker-end: url(#ah-zx); }
+.d { stroke-dasharray: 5 4; }
+.life { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 4 5; }
+.mk { fill: var(--mark); }
+figcaption { margin-top: 14px; color: var(--muted); font-size: 14.5px; max-width: 72ch; }
+footer { margin-top: 36px; padding-top: 16px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; color: var(--muted); font-size: 13.5px; }
+body.only1 #f2, body.only2 #f1 { display: none; }
 </style>
 </head>
 <body>
-<main>
-  <div class="kicker">知新 · 信息怎么流动</div>
-  <h1>从你做过的事，<br>到有人在等的回答。</h1>
+<header>
+  <h1>知新 · 信息怎么流动</h1>
+  <p class="meta">从你做过的事，到知乎上有人在等的回答。AI 不写正文，题目和读者原话都来自知乎。</p>
+  <ul class="legend">
+    <li><span class="sw"></span>你、你的记录、知新网页</li>
+    <li><span class="sw ai"></span>你自己的 AI（ChatGPT · Codex）</li>
+    <li><span class="sw zx"></span>知新连接器与知乎开放接口</li>
+  </ul>
+</header>
 
-  <div class="flow">
-    <div class="step"><div class="dot">1</div><div class="label">你的记录<small>你平时说过、记过的</small></div>
-      <div class="rail"></div><div class="body"><div class="chips"><span>和 AI 的对话</span><span>Notion</span><span>飞书文档</span><span>flomo</span><span>Google Drive</span><span>GitHub</span></div></div></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6F6B64"/></marker>
+    <marker id="ah-ai" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#C2410C"/></marker>
+    <marker id="ah-zx" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#3447B8"/></marker>
+  </defs>
+</svg>
 
-    <div class="step"><div class="dot">2</div><div class="label">一条条经验<small>你自己的 AI 回顾、整理</small></div>
-      <div class="rail"></div><div class="body"><div class="card"><mark>审查改成只看测试和接口，排队从一周降到两天。</mark></div></div></div>
+<section id="f1">
+  <h2><span class="n">图 1</span>总览</h2>
+  <figure style="margin:0">
+    <div class="box">
+      <svg viewBox="0 0 944 600" role="img" aria-label="知新总览：你的记录经你的 AI 整理，经知新连接器对上知乎的题，结果出现在知新网页上">
+        <!-- 你 -->
+        <rect class="b" x="10" y="14" width="200" height="62" rx="8"/>
+        <text class="th" x="110" y="40" text-anchor="middle">你</text>
+        <text class="ts" x="110" y="61" text-anchor="middle">说一句话 · 选来源 · 自己写</text>
 
-    <div class="step"><div class="dot">3</div><div class="label">对得上的题<small>知乎搜索 · 问题推荐</small></div>
-      <div class="rail"></div><div class="body"><div class="card">为什么团队引入 AI 编程助手后，代码审查反而变慢了？
-        <div class="share"><b>3</b><span>/ 26 个回答讲了自己的做法</span><span class="bar"><i></i></span></div></div></div></div>
+        <!-- 你的记录 -->
+        <rect class="b" x="10" y="130" width="200" height="270" rx="8"/>
+        <text class="th" x="26" y="156">你的记录</text>
+        <rect class="bs" x="26" y="172" width="168" height="58" rx="6"/>
+        <text class="t" x="110" y="196" text-anchor="middle">和 AI 的对话</text><text class="ts" x="110" y="216" text-anchor="middle">记忆 · 项目说明</text>
+        <rect class="bs" x="26" y="246" width="168" height="58" rx="6"/>
+        <text class="t" x="110" y="270" text-anchor="middle">Notion · 飞书文档</text><text class="ts" x="110" y="290" text-anchor="middle">复盘 · 项目文档</text>
+        <rect class="bs" x="26" y="320" width="168" height="58" rx="6"/>
+        <text class="t" x="110" y="344" text-anchor="middle">flomo · Drive · GitHub</text><text class="ts" x="110" y="364" text-anchor="middle">随手记 · 文件 · 代码</text>
 
-    <div class="step"><div class="dot">4</div><div class="label">你自己写<small>经历在左，读者在右</small></div>
-      <div></div><div class="body"><div class="card two"><div><div class="lbl">你</div><p><mark>人只审测试和接口改动</mark></p></div><div><div class="lbl">读者</div><p>“有多少是在读代码，有多少是在等人？”</p></div></div></div></div>
-  </div>
-</main>
-<footer><span>AI 不写正文</span><span>题目和读者原话都来自知乎</span></footer>
+        <!-- 你的 AI -->
+        <rect class="bai" x="270" y="130" width="210" height="230" rx="8"/>
+        <text class="th tai" x="288" y="158">你的 AI</text>
+        <text class="ts" x="288" y="178">ChatGPT · Codex，只用这一个</text>
+        <text class="t" x="288" y="210">回顾对话，读你选的应用</text>
+        <text class="t" x="288" y="236">整理成一条条经验</text>
+        <text class="t" x="288" y="262">想读者会怎么问</text>
+        <text class="t" x="288" y="288">判断哪道题对得上</text>
+        <text class="t" x="288" y="314">回原对话取细节</text>
+        <text class="m" x="288" y="343">经验 · 题 · 写作角度</text>
+
+        <!-- 知新连接器 -->
+        <rect class="bzx" x="560" y="130" width="190" height="230" rx="8"/>
+        <text class="th tzx" x="578" y="158">知新连接器</text>
+        <text class="ts" x="578" y="178">远程 MCP 服务</text>
+        <text class="t" x="578" y="210">给回顾规则</text>
+        <text class="ts" x="578" y="230">按你选的来源实时拼</text>
+        <text class="t" x="578" y="260">存经验、题和角度</text>
+        <text class="t" x="578" y="290">题必须是搜到过的</text>
+        <text class="t" x="578" y="318">读者原话只能引用</text>
+        <text class="m" x="578" y="343">7 个工具</text>
+
+        <!-- 知乎开放接口 -->
+        <rect class="bzx" x="790" y="160" width="144" height="170" rx="8"/>
+        <text class="th tzx" x="806" y="188">知乎开放接口</text>
+        <text class="t" x="806" y="222">知乎搜索</text>
+        <text class="t" x="806" y="250">问题推荐</text>
+        <text class="t" x="806" y="278">回答列表</text>
+        <text class="ts" x="806" y="308">实时取，不缓存</text>
+
+        <!-- 知新网页 -->
+        <rect class="b" x="270" y="450" width="490" height="128" rx="8"/>
+        <text class="th" x="288" y="478">知新网页</text>
+        <text class="ts" x="372" y="478">你在这里看、选、写</text>
+        <g>
+          <rect class="bs" x="288" y="502" width="78" height="40" rx="6"/><text class="t" x="327" y="527" text-anchor="middle">连接 AI</text>
+          <rect class="bs" x="382" y="502" width="78" height="40" rx="6"/><text class="t" x="421" y="527" text-anchor="middle">知识来源</text>
+          <rect class="bs" x="476" y="502" width="78" height="40" rx="6"/><text class="t" x="515" y="527" text-anchor="middle">回顾对话</text>
+          <rect class="bs" x="570" y="502" width="78" height="40" rx="6"/><text class="t" x="609" y="527" text-anchor="middle">匹配选题</text>
+          <rect class="bs" x="664" y="502" width="78" height="40" rx="6"/><text class="t" x="703" y="527" text-anchor="middle">撰写回答</text>
+          <path class="a" d="M366 522H380"/><path class="a" d="M460 522H474"/><path class="a" d="M554 522H568"/><path class="a" d="M648 522H662"/>
+        </g>
+        <rect class="mk" x="664" y="554" width="78" height="6" rx="2"/>
+        <text class="ts" x="703" y="574" text-anchor="middle">正文由你写</text>
+
+        <!-- 知乎回答页 -->
+        <rect class="b" x="800" y="480" width="134" height="68" rx="8"/>
+        <text class="th" x="867" y="508" text-anchor="middle">知乎回答页</text>
+        <text class="ts" x="867" y="530" text-anchor="middle">由你发布</text>
+
+        <!-- 连线 -->
+        <path class="aai" d="M210 265H268"/>
+        <text class="ts" x="236" y="255">读取</text>
+        <path class="a" d="M210 45H385V128"/>
+        <text class="ts" x="230" y="36">“用知新看看我最近的经验”</text>
+        <path class="a" d="M110 76V110H228V514H268"/>
+        <text class="ts" x="118" y="102">在网页上选来源、选题、写</text>
+
+        <path class="aai" d="M480 200H558"/>
+        <text class="ts" x="490" y="192">经验 · 题</text>
+        <path class="azx" d="M560 290H482"/>
+        <text class="ts" x="488" y="282">规则 · 题目</text>
+
+        <path class="azx" d="M750 215H788"/>
+        <path class="azx d" d="M790 275H752"/>
+
+        <path class="azx" d="M690 360V448"/>
+        <text class="ts" x="698" y="402">经验 · 题</text><text class="ts" x="698" y="420">写作角度</text>
+        <path class="a" d="M600 448V362"/>
+        <text class="ts" x="514" y="402">选的来源</text><text class="ts" x="514" y="420">选中的题</text>
+
+        <path class="a d" d="M742 522H798"/>
+      </svg>
+    </div>
+    <figcaption>知新不自己调大模型。整理经验、想读者问法、判断哪道题对得上，都由你自己的 AI 来做；知新连接器负责给规则、实时查知乎、校验和存结果。你在网页上选来源、选题，最后自己落笔，去知乎发布。</figcaption>
+  </figure>
+</section>
+
+<section id="f2">
+  <h2><span class="n">图 2</span>一次使用的路</h2>
+  <figure style="margin:0">
+    <div class="box">
+      <svg viewBox="0 0 944 800" role="img" aria-label="一次使用的时序：从勾选知识来源，到 AI 回顾、找题、取细节，再到你自己写、去知乎回答">
+        <!-- 泳道头 -->
+        <rect class="b" x="20" y="12" width="140" height="40" rx="8"/><text class="th" x="90" y="38" text-anchor="middle">你</text>
+        <rect class="b" x="200" y="12" width="140" height="40" rx="8"/><text class="th" x="270" y="38" text-anchor="middle">知新网页</text>
+        <rect class="bai" x="390" y="12" width="140" height="40" rx="8"/><text class="th tai" x="460" y="38" text-anchor="middle">你的 AI</text>
+        <rect class="bzx" x="590" y="12" width="140" height="40" rx="8"/><text class="th tzx" x="660" y="38" text-anchor="middle">知新连接器</text>
+        <rect class="bzx" x="790" y="12" width="140" height="40" rx="8"/><text class="th tzx" x="860" y="38" text-anchor="middle">知乎</text>
+        <path class="life" d="M90 52V790M270 52V790M460 52V790M660 52V790M860 52V790"/>
+
+        <!-- 选来源 -->
+        <text class="m" x="20" y="92">选来源</text>
+        <path class="a" d="M90 106H268"/><text class="t" x="102" y="98">勾上 Notion、GitHub</text>
+        <path class="a" d="M270 140H658"/><text class="ts" x="282" y="132">存下你的选择</text>
+
+        <!-- 回顾 -->
+        <line x1="20" x2="924" y1="168" y2="168" stroke="#DAD6CE"/>
+        <text class="m" x="20" y="194">回顾对话</text>
+        <path class="a" d="M90 210H458"/><text class="t" x="102" y="202">“用知新看看我最近的经验”</text>
+        <path class="aai" d="M460 240H658"/><text class="ts" x="472" y="232">取规则</text>
+        <path class="azx d" d="M660 268H462"/><text class="ts" x="472" y="288">规则：也读 Notion、GitHub</text>
+        <rect class="bai" x="452" y="300" width="16" height="64" rx="3"/>
+        <text class="ts" x="480" y="322">回顾对话，读 Notion、GitHub</text>
+        <text class="ts" x="480" y="342">整理成几条经验</text>
+        <path class="aai" d="M468 378H658"/><text class="ts" x="480" y="370">发经验（读到了哪些）</text>
+        <path class="azx" d="M660 404H272"/><text class="ts" x="282" y="398">经验出现</text>
+
+        <!-- 找题 -->
+        <line x1="20" x2="924" y1="430" y2="430" stroke="#DAD6CE"/>
+        <text class="m" x="20" y="456">匹配选题</text>
+        <path class="aai" d="M460 470H658"/><text class="ts" x="472" y="462">用读者的问法找题</text>
+        <path class="azx" d="M660 492H858"/><text class="ts" x="672" y="484">搜索 · 推荐 · 回答</text>
+        <path class="azx d" d="M860 514H662"/><text class="ts" x="672" y="532">题目 · 回答摘要</text>
+        <path class="aai" d="M460 550H658"/><text class="ts" x="472" y="542">发配好的题</text>
+        <path class="azx" d="M660 574H272"/><text class="ts" x="282" y="568">题出现：这道题为什么是你</text>
+
+        <!-- 写 -->
+        <line x1="20" x2="924" y1="600" y2="600" stroke="#DAD6CE"/>
+        <text class="m" x="20" y="626">撰写回答</text>
+        <path class="a" d="M90 640H268"/><text class="t" x="102" y="632">选一道：写这道</text>
+        <path class="a" d="M90 676H458"/><text class="t" x="102" y="668">“用知新继续写那道题”</text>
+        <path class="aai" d="M460 704H658"/><text class="ts" x="472" y="696">回原对话取细节，发写作角度</text>
+        <path class="azx" d="M660 728H272"/><text class="ts" x="282" y="722">角度出现：你的经历 · 读者原话</text>
+        <rect class="mk" x="102" y="756" width="150" height="6" rx="2"/>
+        <path class="a d" d="M90 770H858"/><text class="t" x="102" y="752">你自己写三五句，去知乎回答</text>
+      </svg>
+    </div>
+    <figcaption>你只做三件事：勾选来源、对 AI 说两句话、自己写。回顾、找题、取细节由你的 AI 完成；知乎的题和读者原话由连接器实时取，AI 不能编。</figcaption>
+  </figure>
+</section>
+
+<footer><span>#知乎黑客松 2026 · 队伍「知新」</span><span>知识而常新</span></footer>
+<script>
+  // 导出时用 #1 / #2 只留一张图
+  if (location.hash === "#1" || location.hash === "#2") document.body.classList.add("only" + location.hash.slice(1));
+</script>
 </body>
 </html>

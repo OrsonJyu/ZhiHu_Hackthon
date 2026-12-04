@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>知新｜主视觉</title>
+<style>
+  :root {
+    color-scheme: light;
+    --paper: #faf9f6;
+    --ink: #1a1917;
+    --secondary: #55524c;
+    --muted: #7f7b73;
+    --glow-a: rgba(255, 214, 64, .16);
+    --glow-b: rgba(126, 168, 255, .14);
+    font-family: -apple-system, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); }
+
+  .poster {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 1080px;
+    height: 1440px;
+    padding: 136px 80px 77px;
+    margin-inline: auto;
+    text-align: center;
+  }
+
+  .poster::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 475px 28px 162px;
+    background:
+      radial-gradient(ellipse 43% 44% at 37% 44%, var(--glow-a), transparent),
+      radial-gradient(ellipse 39% 45% at 68% 49%, var(--glow-b), transparent);
+  }
+
+  h1 {
+    margin: 0;
+    padding-inline-end: .03em;
+    font-size: 210px;
+    font-weight: 800;
+    letter-spacing: -.03em;
+    line-height: 1.05;
+  }
+
+  .subtitle { margin: 20px 0 0; font-size: 54px; font-weight: 600; line-height: 1.2; }
+  .lead { margin: 34px 0 0; color: var(--secondary); font-size: 38px; line-height: 1.5; }
+
+  .illustration {
+    display: block;
+    flex: none;
+    width: 880px;
+    height: 600px;
+    margin-top: 62px;
+    overflow: visible;
+  }
+
+  .source-card { fill: #fff; stroke: #e1ded7; stroke-width: 2; }
+  .source-icon {
+    fill: none;
+    stroke: var(--secondary);
+    stroke-width: 2.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  footer { margin-top: auto; color: var(--muted); font-size: 30px; line-height: 1.4; }
+</style>
+
+<main class="poster">
+  <header>
+    <h1>知新</h1>
+    <p class="subtitle">知识而常新</p>
+    <p class="lead">你最近做过的事，知乎上正有人在问。</p>
+  </header>
+
+  <svg class="illustration" viewBox="0 0 880 600" role="img" aria-labelledby="cover-art">
+    <title id="cover-art">对话、笔记和清单汇入一张问题卡</title>
+    <defs>
+      <linearGradient id="question-surface" x1="0" y1="0" x2="1" y2="1">
+        <stop stop-color="#fff"/>
+        <stop offset="1" stop-color="#f9fafc"/>
+      </linearGradient>
+      <filter id="card-shadow" x="-30%" y="-40%" width="160%" height="200%">
+        <feDropShadow dx="0" dy="14" stdDeviation="20" flood-color="#302c20" flood-opacity=".09"/>
+      </filter>
+    </defs>
+
+    <g fill="none" stroke="#aaa69d" stroke-width="2" stroke-linecap="round">
+      <path d="M188 216V267C188 292 204 309 230 309H396C420 309 440 330 440 356"/>
+      <path d="M440 188V384"/>
+      <path d="M692 216V267C692 292 676 309 650 309H484C460 309 440 330 440 356"/>
+    </g>
+    <g fill="#faf9f6" stroke="#aaa69d" stroke-width="2">
+      <circle cx="188" cy="216" r="4"/>
+      <circle cx="440" cy="188" r="4"/>
+      <circle cx="692" cy="216" r="4"/>
+    </g>
+
+    <g filter="url(#card-shadow)">
+      <rect class="source-card" x="94" y="67" width="188" height="138" rx="25"/>
+      <rect class="source-card" x="346" y="39" width="188" height="138" rx="25"/>
+      <rect class="source-card" x="598" y="67" width="188" height="138" rx="25"/>
+    </g>
+    <g class="source-icon">
+      <path d="M166 112h44a9 9 0 0 1 9 9v20a9 9 0 0 1-9 9h-24l-13 11v-11h-7a9 9 0 0 1-9-9v-20a9 9 0 0 1 9-9Z"/>
+      <path d="M171 126h33m-33 11h20"/>
+      <path d="M424 76h26l14 14v43a6 6 0 0 1-6 6h-34a6 6 0 0 1-6-6V82a6 6 0 0 1 6-6Z"/>
+      <path d="M450 76v14h14m-35 14h24m-24 11h24m-24 11h15"/>
+      <rect x="665" y="105" width="54" height="62" rx="9"/>
+      <path d="m676 122 4 4 6-7m-10 21 4 4 6-7m9-13h12m-12 18h12m-12 13h12"/>
+      <circle cx="681" cy="155" r="2.4"/>
+    </g>
+
+    <rect x="218" y="384" width="444" height="160" rx="34" fill="url(#question-surface)"
+          stroke="#dedbd3" stroke-width="2" filter="url(#card-shadow)"/>
+    <circle cx="315" cy="464" r="31" fill="#f4f2ee" stroke="#e5e1d9" stroke-width="1.5"/>
+    <text x="315" y="478" text-anchor="middle" fill="#1a1917" font-size="39" font-weight="600">?</text>
+    <text x="503" y="481" text-anchor="middle" fill="#1a1917" font-size="46" font-weight="600">有人在问</text>
+  </svg>
+
+  <footer>#知乎黑客松 2026 · 队伍「知新」</footer>
+</main>
+</html>

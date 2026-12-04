@@ -1,7 +1,7 @@
 ---
 phase: 选题与报名
 updated: 2026-12-04
-next: 发布参赛想法（正文和图在 outcomes/zhihu-idea-post/），把链接填回报名页；在自己的 ChatGPT 里接上 flomo 或 Notion 的连接器，实测 agent 是否按选择一起读并回报 apps_read / apps_missing；请 Sam 合并 orsonjyu/demo-deploy；12-05 领知乎登录凭证联调；写产品说明计划书
+next: 发布参赛想法（正文和四张图在 outcomes/zhihu-idea-post/，按 post.md 顺序上传），把链接填回报名页；在自己的 ChatGPT 里接上 flomo 或 Notion 的连接器，实测 agent 是否按选择一起读并回报 apps_read / apps_missing；请 Sam 合并 orsonjyu/demo-deploy；12-05 领知乎登录凭证联调；写产品说明计划书
 ---
 
 # 项目现状
