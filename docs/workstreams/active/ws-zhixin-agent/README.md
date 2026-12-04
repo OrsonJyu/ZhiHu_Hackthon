@@ -97,3 +97,4 @@ related: [D004, D005, D006, ws-topic-selection, ws-oauth]
 - 2026-12-05：第 1 步跑通。用户用自己的 Gemini Key 在本机 `wrangler dev` 跑最小例子：`gemini-2.5-flash` 已对新用户下线（404），改用 `gemini-3.5-flash-lite` 后，模型按指令调用了 function tool，参数合法，返回 `{"tool_got":["将周报改为异步文档以减少会议","使用Notion数据库管理需求"],"output":"我已经为您记录下了这两条宝贵的经验。"}`。已告诉 Codex 默认模型名用 `gemini-3.5-flash-lite`。
 - 2026-12-05：完成第一期第 2–7 步的实现及模拟验收。采用 D006 的 Chat Completions 和 Worker 函数工具，默认 Gemini。网页新增「直接和知新对话」、Notion 授权和运行状态。`npm test` 通过 51 项，Wrangler dry-run 体积为 5,894.04 KiB（gzip 1,030.57 KiB）。用本地 workerd 和假模型验证了 202 排队、写入经验卡、第 10 轮后停止及网页轮询。真实模型的整套原型验收、Notion 公开集成注册、知乎凭证和与作者登录服务的绑定待完成。
 - 2026-12-05：Codex 完成第 2–7 步（87406ba、3b3d534），Claude 验收：`npm test` 51 项通过，仓库里没有密钥，Notion 令牌只存在服务端、网页只拿到是否已连接。Notion 图片读不懂，用户决定第一期不做，写进“限制”。
+- 2026-12-05：用户在本机 `wrangler dev` 用真实 Gemini Key（`gemini-3.5-flash-lite`）走网页「直接和知新对话」，输入虚构经历，经验卡出现在经验页。未配知乎凭证，找题没测；Notion 要部署后测。
