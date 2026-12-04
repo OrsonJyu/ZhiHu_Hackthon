@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>知新 · 怎么运转</title>
-<!-- 白板式信息图，只画理想情况下怎么运转，不写实现细节。橙色是作者自己的 AI，蓝色是知新和知乎，灰色是作者和记录。
+<!-- 白板式信息图，只画理想情况下怎么运转，不写实现细节。蓝色是知新，橙色是接在知新里的作者自己的 AI，灰色是作者、记录和知乎。
      导出：#1 只显示图 1，#2 只显示图 2；无 hash 时两张都显示。 -->
 <style>
 :root {
@@ -55,9 +55,9 @@ body.only1 #f2, body.only2 #f1 { display: none; }
   <h1>知新 · 怎么运转</h1>
   <p class="meta">你做过的事，遇见正在问的人。</p>
   <ul class="legend">
-    <li><span class="sw"></span>你和你的记录</li>
-    <li><span class="sw ai"></span>你自己的 AI</li>
-    <li><span class="sw zx"></span>知新与知乎</li>
+    <li><span class="sw zx"></span>知新</li>
+    <li><span class="sw ai"></span>你的 AI，接在知新里</li>
+    <li><span class="sw"></span>你、你的记录、知乎</li>
   </ul>
 </header>
 
@@ -70,9 +70,9 @@ body.only1 #f2, body.only2 #f1 { display: none; }
 </svg>
 
 <section id="f1">
-  <h2><span class="n">图 1</span>融进你的 AI</h2>
+  <h2><span class="n">图 1</span>总览</h2>
   <div class="box">
-    <svg viewBox="0 0 944 500" role="img" aria-label="知新融进你自己的 AI：回顾你的记录，到知乎上找有人在问的题，再由你自己写下回答">
+    <svg viewBox="0 0 944 500" role="img" aria-label="知新接上你自己的 AI：回顾你的记录，到知乎上找有人在问的题，再由你自己写下回答">
       <!-- 你 -->
       <rect class="b" x="380" y="10" width="180" height="52" rx="8"/>
       <text class="th" x="470" y="42" text-anchor="middle">你</text>
@@ -86,32 +86,31 @@ body.only1 #f2, body.only2 #f1 { display: none; }
       <rect class="bs" x="26" y="236" width="168" height="48" rx="6"/><text class="t" x="110" y="265" text-anchor="middle">Notion · 飞书文档</text>
       <rect class="bs" x="26" y="298" width="168" height="48" rx="6"/><text class="t" x="110" y="327" text-anchor="middle">flomo · Drive · GitHub</text>
 
-      <!-- 你的 AI，知新在里面 -->
-      <rect class="bai" x="290" y="130" width="360" height="250" rx="8"/>
-      <text class="th tai" x="310" y="160">你的 AI</text>
-      <text class="ts" x="372" y="160">ChatGPT · Codex</text>
-      <rect class="bzx" x="310" y="178" width="320" height="182" rx="8"/>
-      <text class="th tzx" x="328" y="206">知新</text>
-      <rect class="bs" x="328" y="220" width="284" height="36" rx="6"/><text class="m" x="342" y="243">1</text><text class="t" x="362" y="243">回顾你做过的事</text>
-      <rect class="bs" x="328" y="266" width="284" height="36" rx="6"/><text class="m" x="342" y="289">2</text><text class="t" x="362" y="289">找到有人在问的题</text>
-      <rect class="bs" x="328" y="312" width="284" height="36" rx="6"/><text class="m" x="342" y="335">3</text><text class="t" x="362" y="335">说清为什么该你来答</text>
+      <!-- 知新，里面接着你的 AI -->
+      <rect class="bzx" x="290" y="130" width="360" height="250" rx="8"/>
+      <text class="th tzx" x="310" y="164">知新</text>
+      <rect class="bai" x="512" y="144" width="118" height="30" rx="15"/>
+      <text class="t tai" x="571" y="164" text-anchor="middle">含你的 AI</text>
+      <rect class="bs" x="310" y="190" width="320" height="40" rx="6"/><text class="m" x="326" y="215">1</text><text class="t" x="348" y="215">回顾你做过的事</text>
+      <rect class="bs" x="310" y="246" width="320" height="40" rx="6"/><text class="m" x="326" y="271">2</text><text class="t" x="348" y="271">找到有人在问的题</text>
+      <rect class="bs" x="310" y="302" width="320" height="40" rx="6"/><text class="m" x="326" y="327">3</text><text class="t" x="348" y="327">说清为什么该你来答</text>
 
       <!-- 知乎 -->
-      <rect class="bzx" x="730" y="160" width="204" height="190" rx="8"/>
-      <text class="th tzx" x="748" y="188">知乎</text>
+      <rect class="b" x="730" y="160" width="204" height="190" rx="8"/>
+      <text class="th" x="748" y="188">知乎</text>
       <rect class="bs" x="748" y="204" width="168" height="36" rx="6"/><text class="t" x="764" y="227">有人在问的题</text>
       <rect class="bs" x="748" y="250" width="168" height="36" rx="6"/><text class="t" x="764" y="273">现有的回答</text>
       <rect class="bs" x="748" y="296" width="168" height="36" rx="6"/><text class="t" x="764" y="319">等答案的读者</text>
 
       <!-- 连线 -->
-      <path class="aai" d="M210 255H288"/>
+      <path class="azx" d="M210 255H288"/>
       <text class="ts" x="234" y="245">回顾</text>
       <path class="azx" d="M650 230H728"/>
       <text class="ts" x="672" y="222">找题</text>
       <path class="azx d" d="M730 300H652"/>
       <text class="ts" x="664" y="292">有人在问</text>
 
-      <path class="aai" d="M470 380V428"/>
+      <path class="azx" d="M470 380V428"/>
       <text class="ts" x="480" y="410">值得答的题</text>
       <rect class="b" x="340" y="430" width="260" height="60" rx="8"/>
       <rect class="mk" x="430" y="450" width="80" height="10" rx="2"/>
@@ -132,8 +131,8 @@ body.only1 #f2, body.only2 #f1 { display: none; }
     <svg viewBox="0 0 944 510" role="img" aria-label="一次使用：勾选来源，说一句话，AI 回顾并到知乎找题，你自己写下回答">
       <!-- 泳道头 -->
       <rect class="b" x="40" y="12" width="180" height="40" rx="8"/><text class="th" x="130" y="38" text-anchor="middle">你</text>
-      <rect class="bai" x="380" y="12" width="180" height="40" rx="8"/><text class="th" x="470" y="38" text-anchor="middle"><tspan class="tai">你的 AI</tspan><tspan class="tzx"> + 知新</tspan></text>
-      <rect class="bzx" x="720" y="12" width="180" height="40" rx="8"/><text class="th tzx" x="810" y="38" text-anchor="middle">知乎</text>
+      <rect class="bzx" x="380" y="12" width="180" height="40" rx="8"/><text class="th tzx" x="470" y="38" text-anchor="middle">知新</text>
+      <rect class="b" x="720" y="12" width="180" height="40" rx="8"/><text class="th" x="810" y="38" text-anchor="middle">知乎</text>
       <path class="life" d="M130 52V500M470 52V500M810 52V500"/>
 
       <text class="m" x="20" y="88">选来源</text>
@@ -142,15 +141,15 @@ body.only1 #f2, body.only2 #f1 { display: none; }
       <line x1="20" x2="924" y1="136" y2="136" stroke="#DAD6CE"/>
       <text class="m" x="20" y="162">回顾</text>
       <path class="a" d="M130 182H468"/><text class="t" x="142" y="174">“看看我最近的经验”</text>
-      <rect class="bai" x="462" y="196" width="16" height="56" rx="3"/>
-      <text class="ts" x="490" y="218">回顾对话和笔记</text>
+      <rect class="bzx" x="462" y="196" width="16" height="56" rx="3"/>
+      <text class="ts" x="490" y="218">和你的 AI 一起回顾对话和笔记</text>
       <text class="ts" x="490" y="240">理出几条经验</text>
 
       <line x1="20" x2="924" y1="270" y2="270" stroke="#DAD6CE"/>
       <text class="m" x="20" y="296">找题</text>
       <path class="azx" d="M470 316H808"/><text class="ts" x="482" y="308">找有人在问的题</text>
       <path class="azx d" d="M810 346H472"/><text class="ts" x="482" y="364">题目和现有回答</text>
-      <path class="aai" d="M470 394H132"/><text class="t" x="142" y="386">这道题，为什么该你来答</text>
+      <path class="azx" d="M470 394H132"/><text class="t" x="142" y="386">这道题，为什么该你来答</text>
 
       <line x1="20" x2="924" y1="420" y2="420" stroke="#DAD6CE"/>
       <text class="m" x="20" y="446">写</text>
