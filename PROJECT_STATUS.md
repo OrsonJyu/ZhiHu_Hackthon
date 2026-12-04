@@ -1,7 +1,7 @@
 ---
 phase: 选题与报名
-updated: 2026-12-04
-next: 参赛想法已于 12-04 发布，确认链接已填回报名页；在自己的 ChatGPT 里接上 flomo 或 Notion 的连接器，实测 agent 是否按选择一起读并回报 apps_read / apps_missing；请 Sam 合并 orsonjyu/demo-deploy；12-05 领知乎登录凭证联调；写产品说明计划书
+updated: 2026-12-05
+next: 确认 ws-zhixin-agent 的四个待定点（只接 Notion 等），再追加 D005、开工第一期；参赛想法已于 12-04 发布，确认链接已填回报名页；在自己的 ChatGPT 里接上 flomo 或 Notion 的连接器，实测 agent 是否按选择一起读并回报 apps_read / apps_missing；请 Sam 合并 orsonjyu/demo-deploy；12-05 领知乎登录凭证联调；写产品说明计划书
 ---
 
 # 项目现状
