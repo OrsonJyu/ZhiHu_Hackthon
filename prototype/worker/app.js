@@ -143,8 +143,8 @@ async function notionCallback(request, sessions, url, notion) {
   let connected = false;
   if (await session.call("claimNotion", state) && code && !url.searchParams.has("error")) {
     try { connected = await session.call("finishNotion", state, await notion.exchange(code)); }
-    catch (e) { /* 授权服务的错误里可能带凭证，只返回通用状态 */ }
-  }
+    catch (e) { console.error(e.message); /* 网页只拿通用状态；日志里只有状态码和错误码 */ }
+  } else console.error("Notion 授权未完成", url.searchParams.get("error") || (code ? "state" : "no code"));
   return new Response(null, { status: 303, headers: {
     Location: `/#s=${token}&agent=${connected ? "notion-ok" : "notion-error"}`,
     "Set-Cookie": notionCookie(url, "", 0), "Cache-Control": "no-store", "Referrer-Policy": "no-referrer",

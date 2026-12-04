@@ -14,7 +14,11 @@ export function notionClient(env, doFetch = fetch) {
       redirect: "error",
       signal: AbortSignal.timeout(10000),
     });
-    if (!r.ok) throw new Error("Notion 请求失败");
+    // 只带状态码和 Notion 的错误码（如 invalid_client），不带凭证，便于排查
+    if (!r.ok) {
+      const e = await r.json().catch(() => ({}));
+      throw new Error(`Notion 请求失败 ${r.status} ${e.error || e.code || ""}`.trim());
+    }
     return r.json();
   }
   return {
