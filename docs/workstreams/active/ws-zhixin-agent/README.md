@@ -99,3 +99,4 @@ related: [D004, D005, D006, ws-topic-selection, ws-oauth]
 - 2026-12-05：Codex 完成第 2–7 步（87406ba、3b3d534），Claude 验收：`npm test` 51 项通过，仓库里没有密钥，Notion 令牌只存在服务端、网页只拿到是否已连接。Notion 图片读不懂，用户决定第一期不做，写进“限制”。
 - 2026-12-05：用户在本机 `wrangler dev` 用真实 Gemini Key（`gemini-3.5-flash-lite`）走网页「直接和知新对话」，输入虚构经历，经验卡出现在经验页。未配知乎凭证，找题没测；Notion 要部署后测。
 - 2026-12-05：本机 `wrangler dev` 配上知乎 Access Secret 后跑完“说经历、经验卡、找题、配题”：`gemini-3.5-flash-lite` 把一段虚构的周报经历整理成 1 条经验，实时找到 4 道候选题，配上 1 道（“在职场怎样优化工作流程、减少拖延?”），回复“题已经在网页上了”。链路通了；但只配上 1 道题，经验也合成了一条，模型偏弱，配题质量要在完整验收时再看，必要时换更强的模型。
+- 2026-12-05：注册 Notion OAuth 连接（Developer connections → OAuth，回调 `https://demo.orsonjyu.space/api/notion/callback`），线上配好 `MODEL_API_KEY`、`NOTION_CLIENT_ID`、`NOTION_CLIENT_SECRET`、`ZHIHU_ACCESS_SECRET`。用户确认后从本分支 4df51f5 部署到 demo.orsonjyu.space（版本 f3fc77db）。冒烟检查：首页 200、连接器 7 个工具、页面有“直接和知新对话”“连接 Notion”，`/api/s/<token>/notion` 返回带正确 client_id 和回调的 Notion 授权地址。浏览器里的 Notion 授权和回顾还没测。
