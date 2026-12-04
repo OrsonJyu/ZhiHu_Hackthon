@@ -204,6 +204,44 @@ ChatGPT 桌面应用的内置浏览器支持 WebMCP（官方叫 site tools，说
 
 **验证到哪一步**：两位示例作者都从总览走到“写”，控制台没有报错；1400px 和 390px 宽度下没有横向滚动，讲解层开着也一样；暗色主题重画没有报错。没在 Safari、Firefox 里测，也没测读屏。
 
+## 知新网页对话（第一期）
+
+首页点「直接和知新对话」。可以输入自己的经历，或连接 Notion 后请知新回顾素材。队列状态和回复通过原有的会话轮询更新。从对话可查看经验和选题。选题后，写作页可请知新整理写作角度，正文由作者自己写。
+
+### 配置
+
+```sh
+npm ci --prefix prototype
+npm test
+cd prototype
+npx wrangler deploy --dry-run --outdir /tmp/zhixin-worker-dry-run
+```
+
+| 配置 | 用途 |
+| --- | --- |
+| `MODEL_NAME`、`MODEL_BASE_URL` | Wrangler vars，默认 `gemini-3.5-flash-lite` 和 `https://generativelanguage.googleapis.com/v1beta/openai/`。可换成支持 Chat Completions 函数工具的模型服务 |
+| `MODEL_API_KEY` | Wrangler secret，与所选模型服务对应 |
+| `NOTION_CLIENT_ID`、`NOTION_CLIENT_SECRET` | Notion 公开集成的 Wrangler secrets。为集成开启读取内容权限 |
+| `NOTION_REDIRECT_URI` | Wrangler var，须与 Notion 登记值一致，例如 `https://demo.orsonjyu.space/api/notion/callback` |
+| `ZHIHU_ACCESS_SECRET` | 知乎搜索和用户数据接口的 Wrangler secret |
+
+知新通过 Agents SDK 的 Chat Completions 模型运行，SDK tracing 关闭。函数工具直接调用会话存储与接口客户端。Notion 令牌存入当前会话，快照只返回是否已连接。授权码只兑换一次。工具最多列出 8 个最近编辑的授权页面，每轮最多读取 5 页，每页最多 4,000 字符。Notion 页面素材可交给所配置的模型服务。
+
+知乎用户数据客户端按 `server/zhihu/user-data.js` 的契约读回答、收藏、关注，每类最多 8 条标题和摘要。未来联调时，由受信任的知乎登录端通过 Session 内部 RPC `saveZhihuAuthorization(token, expiresAt)` 绑定当前作者的短期令牌。原独立 Node 登录服务与 Worker 的绑定仍待实施。假测试直接绑定会话；收藏和关注仅用于配题。
+
+`POST /api/s/<token>/agent` 接收 `{message, kind?}`，返回 `202` 后由 Durable Object 闹钟运行。轮询快照返回 `queued`、`running`、`done` 或 `error`。同一会话同时运行一次，整个 Worker 每 UTC 日接收 30 次，单次至多 10 个模型轮次和约 150 秒。会话数据在创建 24 小时后由闹钟清理。
+
+本地模拟覆盖 Notion 授权及读取、知乎用户数据、经验和写作角度、运行失败及限额。真实模型 Key、Notion 公开集成注册、知乎凭证及登录绑定待联调。
+
+### 第三方组件
+
+| 组件 | 来源和授权 |
+| --- | --- |
+| OpenAI Agents SDK JS 0.23.1 | [openai/openai-agents-js](https://github.com/openai/openai-agents-js)，MIT |
+| OpenAI JavaScript API library 7.69.0 | [openai/openai-node](https://github.com/openai/openai-node)，Apache-2.0 |
+| Zod 4.1.12 | [colinhacks/zod](https://github.com/colinhacks/zod)，MIT |
+| Wrangler 4.170.0（本地开发工具） | [cloudflare/workers-sdk](https://github.com/cloudflare/workers-sdk)，MIT 或 Apache-2.0 |
+
 ## 部署
 
 部署到 Cloudflare（域名 tanghao.space 由 Cloudflare 管理）。在本文件夹运行：

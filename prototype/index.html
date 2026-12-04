@@ -285,6 +285,10 @@ button.item:hover { border-color: var(--mute); }
 .say blockquote { margin: 20px 0 32px; font-size: clamp(19px, 3.4vw, 24px); line-height: 1.5; font-weight: 600; text-wrap: balance; }
 .say .to + blockquote { margin-top: 12px; }
 .say .row { align-items: center; }
+.agent-chat { display: grid; gap: 16px; }
+.agent-message { padding: 12px 16px; margin: 0; background: var(--paper); border-radius: 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.agent-chat textarea { display: block; width: 100%; margin: 8px 0 12px; }
+.agent-status { min-height: 1.5em; margin: 0; }
 .wait { display: flex; align-items: center; gap: 9px; margin: 0 0 20px; font-size: 14px; color: var(--ink-2); }
 .wait.ok::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--live); }
 .wait.off::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; border: 1.5px solid var(--mute); }
@@ -480,7 +484,7 @@ function read(key) {
     const v = JSON.parse(localStorage.getItem(key) || "null");
     if (!v || !v.view || !v.token) return null;
     const s = Object.assign(fresh(), v, { waiting: false, tool: "chatgpt" });
-    if (!["welcome", "tools", "sources", "notes", "write"].includes(s.view)) s.view = "notes"; /* 上一版存下的页面（首页、题页）已并进别处 */
+    if (!["welcome", "tools", "sources", "agent", "notes", "write"].includes(s.view)) s.view = "notes"; /* 上一版存下的页面（首页、题页）已并进别处 */
     return s;
   } catch (e) { return null; }
 }
@@ -489,10 +493,13 @@ function boot() {
   return s && (!P || s.token === P.token) ? s : fresh();
 }
 /* 每次打开和点顶栏“知新”都落到这里，不停在上次离开的那一页：有经验看经验，连上了选知识来源，否则先连接 AI */
-const home = () => notes().length ? "notes" : linked() ? "sources" : "tools";
+const home = () => notes().length ? "notes" : S.view === "agent" || R().agent ? "agent" : linked() ? "sources" : "tools";
 let S = boot();
-let timer = null, shown = false;
-function save() { try { localStorage.setItem(slot(), JSON.stringify(S)); } catch (e) {} }
+let timer = null, shown = false, agentDraft = "", agentError = "", agentSending = false;
+function save() {
+  const remote = S.remote && { ...S.remote, agent: undefined, v: undefined };
+  try { localStorage.setItem(slot(), JSON.stringify({ ...S, remote })); } catch (e) {}
+}
 /* 右上角“设置”点开的小面板：连没连上、连接器地址、示例数据、重置 */
 let menu = false;
 function settings() {
@@ -524,7 +531,10 @@ function adopt() {
   const m = /[#&]s=([a-z0-9]{16,40})/.exec(location.hash);
   if (!m) return false;
   if (S.token !== m[1]) { save(); S = Object.assign(fresh(), { token: m[1] }); }
-  S.view = "notes"; save();
+  const notionResult = new URLSearchParams(location.hash.slice(1)).get("agent");
+  S.view = notionResult ? "agent" : "notes";
+  if (notionResult === "notion-error") agentError = "Notion 连接没有完成，请重试。";
+  save();
   try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
   return true;
 }
@@ -582,14 +592,14 @@ const started = q => S.demo ? !!S.deep[q.id] : q.angles.length > 0;
 /* ---------- 和服务端同步 ---------- */
 function sig() {
   const r = R();
-  return [S.view, !!r.connected, !!r.started, stalled(), detailing(), JSON.stringify(r.card || null), JSON.stringify(r.matches || null), JSON.stringify((r.details || {})[S.pick] || null)].join("|");
+  return [S.view, JSON.stringify(r.agent), r.notion_connected, !!r.connected, !!r.started, stalled(), detailing(), JSON.stringify(r.card || null), JSON.stringify(r.matches || null), JSON.stringify((r.details || {})[S.pick] || null)].join("|");
 }
 /* AI 又开了新一轮（取规则比经验卡晚）：网页上那张卡是上一轮的，新的还在整理 */
 const stale = (r = R()) => !!(r.card && r.card_at && r.started > r.card_at);
 /* 面板刚打开时先空着，等第一次取到服务器上的数据再画，免得闪一下 */
 let landed = !P;
 /* AI 搜到了候选题，却过了一阵还没把配好的题发来：多半是它只在对话里列了题。这时网页直接给出要对它说的话 */
-const stalled = () => !S.demo && !R().matches && R().candidates > 0 && Date.now() - (S.candAt || 0) > 40000;
+const stalled = () => !S.demo && R().card?.tool !== "知新" && !R().matches && R().candidates > 0 && Date.now() - (S.candAt || 0) > 40000;
 let wasStalled = false;
 function apply(snap) {
   if (S.demo || (S.remote && S.remote.v === snap.v)) return;
@@ -615,7 +625,7 @@ async function poll() {
   if (S.demo || document.hidden || S.view === "welcome") return;
   if (stalled() !== wasStalled) { wasStalled = stalled(); render(true); } // 等够了：从“还在找题”换成提醒
   /* 没在等什么的时候慢一点问：题都到了，或者 ChatGPT 还没连上来 */
-  if (!S.waiting && (R().matches || !R().connected) && ++ticks % 4) return;
+  if (S.view !== "agent" && !agentRunning() && !S.waiting && (R().matches || !R().connected) && ++ticks % 4) return;
   const token = S.token;
   let snap = null;
   try { const r = await fetch(`${API}/api/s/${token}`, { cache: "no-store" }); if (r.ok) snap = await r.json(); } catch (e) {}
@@ -649,6 +659,10 @@ function render(quiet) {
 }
 
 const copyBox = (text, shown) => `<div class="copy"><code>${esc(shown || text)}</code><button data-do="copy" data-text="${esc(text)}">复制</button></div>`;
+const agentAvailable = () => !P && !API0 && !S.demo;
+const agentRunning = () => ["queued", "running"].includes(R().agent?.status);
+const agentLink = () => agentAvailable() ? `<button class="btn line" data-do="go" data-id="agent">直接和知新对话</button>` : "";
+const agentStatus = () => agentError || (agentSending || agentRunning() ? "知新正在处理…" : R().agent?.status === "error" && S.view !== "agent" ? "处理失败，可以再试一次。" : "");
 const hint = (text, live, extra) => `<div class="status ${live ? "live" : ""}"><p>${text}</p>${extra || ""}</div>`;
 const nudge = () => `
   <section class="say card">
@@ -657,12 +671,13 @@ const nudge = () => `
     <div class="row"><button class="btn" data-do="copy" data-text="把挑好的题发到知新网页">复制</button></div>
   </section>`;
 /* AI 的经验到了、题还没到：它正在找 */
-const seeking = () => !S.demo && notes().length > 0 && !R().matches;
+const seeking = () => !S.demo && notes().length > 0 && !R().matches && (R().card?.tool !== "知新" || agentRunning());
 /* 经验列表顶上一行：这张卡读了对话和哪些应用；没接上的应用再提一句。示例数据按网页上选的显示 */
 function readLine() {
   const c = R().card;
   if (!S.demo && !c) return "";
   const read = S.demo ? S.sources.map(appName) : c.apps_read || [], miss = S.demo ? [] : c.apps_missing || [];
+  if (c?.tool === "知新" && !S.demo) return `<p class="meta">已读取：${["知新对话", ...read].map(esc).join(" · ")}</p>`;
   return `<p class="meta">已读取：${["对话"].concat(read).map(esc).join(" · ")}</p>${miss.length ? `<p class="meta">${esc(miss.join("、"))} 还没接上。在 ChatGPT 里加上它的连接器就好。</p>` : ""}`;
 }
 /* 左右两栏。窄窗口里只有一列：细节排在选中的那一项下面 */
@@ -705,6 +720,7 @@ const V = {
       <p class="sub">知识而常新</p>
       <p class="lead">你最近做过的事，知乎上正有人在问。</p>
       <button class="btn lg" data-do="login">连接你的 AI，开始探索</button>
+      ${agentLink()}
       <ol class="flow" aria-label="流程">${STEP.map(([t, icon]) => `<li><i>${icon}</i>${t}</li>`).join("")}</ol>
     </section>`,
 
@@ -717,7 +733,7 @@ const V = {
         ${AIS.map(([k, name]) => k === "chatgpt" ? `<button class="tool card on" aria-pressed="true">${ICON[k]}${name} · ${TOOLS.chatgpt.cli}</button>` : `<button class="tool card" disabled><span class="tag">即将支持</span>${ICON[k]}${name}</button>`).join("")}
       </div>
       ${P ? "" : setupCard()}
-      <div class="row"><button class="btn" data-do="go" data-id="sources">下一步</button></div>
+      <div class="row"><button class="btn" data-do="go" data-id="sources">下一步</button>${agentLink()}</div>
     </section>`,
 
   /* 平时沉淀知识的应用，可多选。网页只记下选择，由作者的 AI 用它自己接的连接器去读 */
@@ -731,6 +747,23 @@ const V = {
         ${APPS.map(a => { const on = S.sources.includes(a[0]); return `<button class="srow ${on ? "on" : ""}" aria-pressed="${on}" data-do="src" data-id="${a[0]}">${tile(a)}<span class="tx"><b>${esc(a[1])}</b><span>${esc(a[2])}</span></span><span class="ck">${TICK}</span></button>`; }).join("")}
       </div>
       <div class="pickbar"><span class="meta" id="picked">${picked()}</span><button class="btn" data-do="review">开始回顾</button></div>
+    </section>`,
+
+  agent: () => `
+    <section class="col1 agent-chat">
+      <div class="row"><button class="quiet" data-do="go" data-id="tools">‹ 连接你的 AI</button><span class="grow"></span>
+      <button class="btn line sm" data-do="notion" ${R().notion_connected ? "disabled" : ""}>${R().notion_connected ? "Notion 已连接" : "连接 Notion"}</button></div>
+      <h1 class="h">和知新对话</h1>
+      <div class="say card agent-chat">
+        <div class="agent-chat" role="log" aria-label="对话记录">${(R().agent?.messages || []).map(m => `<div><div class="meta">${m.role === "user" ? "你" : "知新"}</div><p class="agent-message">${esc(m.text)}</p></div>`).join("")}</div>
+        <form data-agent-form>
+          <label class="meta" for="agent-message">最近做过什么？也可以请知新回顾已连接的素材。</label>
+          <textarea class="draft" id="agent-message" rows="3" maxlength="2000" required>${esc(agentDraft)}</textarea>
+          <div class="row"><button class="btn" ${agentSending || agentRunning() ? "disabled" : ""}>发送</button>
+          ${notes().length ? '<button type="button" class="btn line" data-do="go" data-id="notes">查看经验和选题</button>' : ""}</div>
+        </form>
+        <p class="meta agent-status" role="status">${esc(agentStatus())}</p>
+      </div>
     </section>`,
 
   notes: () => {
@@ -787,6 +820,11 @@ const waitText = kind => sorting(kind) ? `${esc(tool().name)} 正在整理经验
 
 function say(text, done) {
   const t = tool();
+  if (done === "deepin" && R().card?.tool === "知新" && agentAvailable()) return `
+    <section class="say card"><div class="to">知新</div><blockquote>${esc(text)}</blockquote>
+      <div class="row"><button class="btn" data-do="agent-writing" data-text="${esc(text)}" ${agentSending || agentRunning() ? "disabled" : ""}>整理写作角度</button></div>
+      <p class="meta agent-status" role="status">${esc(agentStatus())}</p>
+    </section>`;
   /* 面板里：话已经发出去，或者 AI 已经在干活，就只说在等什么，不再摆一个点不了的“发送” */
   if (P && busy(done)) return `<div class="seek" style="padding:48px 0"><p>${sorting(done) ? `${esc(t.name)} 正在整理经验` : detailing() ? `${esc(t.name)} 正在找这道题的细节` : `正在等 ${esc(t.name)}`}</p>${done === "deepin" ? `<p style="margin-top:22px"><button class="quiet" data-do="deepin">不取细节，直接写</button></p>` : ""}</div>`;
   const alt = done === "notesin" ? `<button class="quiet" data-do="demo">先看示例</button>`
@@ -822,7 +860,7 @@ function setupCard() {
       </ol>
     </div>`;
 }
-function connectPane() { return say(ASK, "notesin"); }
+function connectPane() { return say(ASK, "notesin") + agentLink(); }
 /* 回顾对话时左边那一栏：这次会读什么。对话总在，后面是选中的应用 */
 function srcSummary() {
   return `<div class="srcsum"><div class="grp">知识来源</div><ul>
@@ -995,7 +1033,40 @@ if (P) document.addEventListener("click", ev => {
   H.open(a.href);
 });
 
-document.addEventListener("click", ev => {
+async function sendAgent(message, kind = "topics") {
+  if (!message.trim() || agentSending || agentRunning()) return;
+  const token = S.token;
+  agentError = "";
+  agentSending = true;
+  render(true);
+  const r = await send("agent", { message, kind });
+  if (r?.ok) {
+    if (kind === "topics") agentDraft = "";
+    // 拉到已经排队的快照后再开放发送，避免额外提交。
+    await poll();
+  } else {
+    agentError = (await r?.json().catch(() => null))?.error || "没有连上知新，请重试。";
+  }
+  agentSending = false;
+  if (token === S.token) render(true);
+}
+
+async function connectNotion(button) {
+  button.disabled = true;
+  const r = await send("notion");
+  const result = await r?.json().catch(() => null);
+  if (r?.ok && result?.url) { location.assign(result.url); return; }
+  agentError = result?.error || "没有连上 Notion，请重试。";
+  render(true);
+}
+
+document.addEventListener("submit", ev => {
+  if (!ev.target.matches("[data-agent-form]")) return;
+  ev.preventDefault();
+  sendAgent(agentDraft);
+});
+
+document.addEventListener("click", async ev => {
   const el = ev.target.closest("[data-do]");
   /* 设置面板开着：点面板外面收起；点面板里除“复制”以外的按钮，做完也收起 */
   if (menu && !(el && el.dataset.do === "menu") && !(ev.target.closest(".pop") && (!el || el.dataset.do === "copy"))) { menu = false; if (!el || !el.dataset.do) { render(true); return; } }
@@ -1005,7 +1076,11 @@ document.addEventListener("click", ev => {
     case "menu": menu = !menu; render(true); break;
     /* 重置只清数据，配对令牌留着：连接器地址已经加在作者的 ChatGPT 里，换掉它两边就对不上了 */
     /* 知识来源和连接一样属于设置，服务端的 reset 也不清它 */
-    case "reset": { send("reset"); const { token, sources } = S; S = Object.assign(fresh(), { token, sources }); save(); render(); window.scrollTo(0, 0); break; }
+    case "reset": { const r = !S.demo && await send("reset");
+      if (!S.demo && !r?.ok) { toast((await r?.json().catch(() => null))?.error || "清空失败，请重试。"); break; }
+      agentDraft = ""; agentError = ""; const { token, sources } = S; S = Object.assign(fresh(), { token, sources }); save(); render(); window.scrollTo(0, 0); break; }
+    case "notion": connectNotion(el); break;
+    case "agent-writing": sendAgent(el.dataset.text, "writing"); break;
     case "login": set({ view: home() }); poll(); break;
     case "home": set({ view: home() }); break;
     case "zhihu": toast("知乎登录 12 月 5 日上线。现在就可以开始。"); break;
@@ -1029,7 +1104,9 @@ document.addEventListener("click", ev => {
     case "pick": {
       const q = qOf(id);
       if (!q) break;
+      agentError = "";
       const told = S.demo ? null : send("pick", { question_id: id });
+      if (!S.demo && R().card?.tool === "知新" && !(await told)?.ok) { toast("选题没有保存，请重试。"); break; }
       set({ view: "write", pick: id });
       /* 面板里：这道题还没有写作角度，就直接请 AI 去取。先等服务器记下选了哪道 */
       if (P && !S.demo && !q.angles.length && !busy("deepin")) Promise.resolve(told).then(() => { if (S.view === "write" && S.pick === id) tell(q.say, "deepin"); });
@@ -1039,6 +1116,7 @@ document.addEventListener("click", ev => {
   }
 });
 document.addEventListener("input", ev => {
+  if (ev.target.id === "agent-message") { agentDraft = ev.target.value; return; }
   const k = ev.target.dataset && ev.target.dataset.draft;
   if (!k) return;
   S.drafts[k] = ev.target.value; save(); fit(ev.target);
@@ -1094,7 +1172,7 @@ async function siteTools() {
 }
 
 /* 从 AI 的链接进来直接到经验页；否则每次打开都重新落位，落地页只在第一次出现 */
-if (!adopt() && !P && S.view !== "welcome") S.view = home();
+if (!adopt() && !P && !["welcome", "agent"].includes(S.view)) S.view = home();
 render();
 poll();
 siteTools();
