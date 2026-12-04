@@ -66,6 +66,10 @@ related: [D004, D005, D006, ws-topic-selection, ws-oauth]
 
 参考：[OpenAI Agents SDK JS · MCP](https://openai.github.io/openai-agents-js/guides/mcp)、[hostedMcpTool](https://openai.github.io/openai-agents-js/openai/agents/functions/hostedmcptool/)、[README（Workers 实验性，需 nodejs_compat）](https://cdn.jsdelivr.net/gh/openai/openai-agents-js@main/README.md)。
 
+## 限制
+
+- **Notion 里的图片读不懂。** `prototype/worker/notion.js` 把页面读成 Markdown，图片只剩 `![说明](链接)`；Chat Completions 的工具结果也只能是文字。所以模型只看到图片说明和链接，看不到截图、图表、白板照片的内容。用户 12-05 决定第一期不做。以后要做：Worker 下载图片（Notion 的图片链接一小时后失效），作为图片消息交给能看图的模型，或先单独调一次模型把图转成文字说明；费用和耗时都会增加。
+
 ## 分工
 
 第 2–7 步（后端、网页、测试）交给 Codex，12-05 已派出；Claude 做第 1 步、写决定、验收。
@@ -92,3 +96,4 @@ related: [D004, D005, D006, ws-topic-selection, ws-oauth]
 - 2026-12-05：第 2–7 步派给 Codex。用户手上是 Gemini 的 Key，也可能换开源模型，定 D006：模型走 OpenAI 兼容的 Chat Completions，工具改成 function tool，不用 `hostedMcpTool`；已通知 Codex。最小例子改成 Gemini 加一个 function tool，用假 Key 在 `wrangler dev` 里跑，请求到了 Gemini，返回 `400 Please pass a valid API key`。等用户用真实 Key 跑。
 - 2026-12-05：第 1 步跑通。用户用自己的 Gemini Key 在本机 `wrangler dev` 跑最小例子：`gemini-2.5-flash` 已对新用户下线（404），改用 `gemini-3.5-flash-lite` 后，模型按指令调用了 function tool，参数合法，返回 `{"tool_got":["将周报改为异步文档以减少会议","使用Notion数据库管理需求"],"output":"我已经为您记录下了这两条宝贵的经验。"}`。已告诉 Codex 默认模型名用 `gemini-3.5-flash-lite`。
 - 2026-12-05：完成第一期第 2–7 步的实现及模拟验收。采用 D006 的 Chat Completions 和 Worker 函数工具，默认 Gemini。网页新增「直接和知新对话」、Notion 授权和运行状态。`npm test` 通过 51 项，Wrangler dry-run 体积为 5,894.04 KiB（gzip 1,030.57 KiB）。用本地 workerd 和假模型验证了 202 排队、写入经验卡、第 10 轮后停止及网页轮询。真实模型的整套原型验收、Notion 公开集成注册、知乎凭证和与作者登录服务的绑定待完成。
+- 2026-12-05：Codex 完成第 2–7 步（87406ba、3b3d534），Claude 验收：`npm test` 51 项通过，仓库里没有密钥，Notion 令牌只存在服务端、网页只拿到是否已连接。Notion 图片读不懂，用户决定第一期不做，写进“限制”。

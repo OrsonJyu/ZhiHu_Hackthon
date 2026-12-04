@@ -56,6 +56,8 @@ next: ws-zhixin-agent 第一期：以真实模型 Key 验收完整网页流程�
 
 知新对话第一期还需真实模型 Key、Notion 公开集成注册，以及知乎凭证和作者登录服务对接。
 
+知新 agent 读不懂 Notion 里的图片，只看到图片说明和链接；第一期不做，见 [ws-zhixin-agent](docs/workstreams/active/ws-zhixin-agent/README.md) 的“限制”。
+
 ## 下一步
 
 - 建队并把队友拉进来（单人参赛也要建队），见 [ws-submission](docs/workstreams/active/ws-submission/README.md)。
