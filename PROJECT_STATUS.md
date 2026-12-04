@@ -61,7 +61,7 @@ next: ws-zhixin-agent 第一期：注册 Notion 公开集成、配 secrets、部
 ## 下一步
 
 - 建队并把队友拉进来（单人参赛也要建队），见 [ws-submission](docs/workstreams/active/ws-submission/README.md)。
-- 阅读官方技术指南，下载 `zhihu-cli` Skill。
+- 把知乎 Access Secret 配进 Worker（`ZHIHU_ACCESS_SECRET`），按 zhihu skill 的 `references/hackathon-oauth.md` 接作者的知乎登录。
 - 12-05 建项目后领 OAuth 凭证，用公网 HTTPS 回调实际联调，见 [ws-oauth](docs/workstreams/active/ws-oauth/README.md)。
 - 评审原型；给服务端配上知乎凭证，实测实时找题和接口参数；在 Claude 桌面应用里实测自定义连接器和预填对话链接；给 Claude Code / Codex 做读本机对话记录的技能。
 - 在创作者方向下选定功能、Demo 领域和赛道；然后写产品说明计划书。
