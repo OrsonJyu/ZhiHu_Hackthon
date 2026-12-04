@@ -3,7 +3,7 @@ id: ws-zhixin-agent
 type: workstream
 status: active
 aliases: [知新 agent, 兜底层, Agents SDK, agent sdk, 知新打通 Codex, orsonjyu/zhixin-to-codex, fallback agent]
-related: [D004, D005, ws-topic-selection, ws-oauth]
+related: [D004, D005, D006, ws-topic-selection, ws-oauth]
 ---
 
 # 知新 Agent：用 Agents SDK 做兜底，并和作者的 Codex 打通
@@ -51,30 +51,30 @@ related: [D004, D005, ws-topic-selection, ws-oauth]
 
 ## 实现要点（第一期草案）
 
-- **配置**：`prototype/wrangler.jsonc` 加 `"compatibility_flags": ["nodejs_compat"]`（Agents SDK JS 版对 Workers 的支持是实验性的）。`prototype/` 新建 `package.json`，装 `@openai/agents`、`zod`。`OPENAI_API_KEY` 用 `npx wrangler secret put`，不进 Git；模型名放环境变量。
-- **Agent**：新建 `prototype/worker/agent.js`。指令沿用 `GUIDE`，“回顾对话”改成“根据素材整理经验”。工具挂 `hostedMcpTool`，指向本次会话的 `/mcp/<token>`，不需人工批准；由 OpenAI 服务端替我们调连接器，经验卡、选题、写作页全部复用。
+- **配置**：`prototype/wrangler.jsonc` 加 `"compatibility_flags": ["nodejs_compat"]`（Agents SDK JS 版对 Workers 的支持是实验性的）。`prototype/` 新建 `package.json`，装 `@openai/agents`、`zod`。模型接口地址 `MODEL_BASE_URL` 和模型名 `MODEL_NAME` 放 `vars`，`MODEL_API_KEY` 用 `npx wrangler secret put`，不进 Git（D006）。
+- **Agent**：新建 `prototype/worker/agent.js`。指令沿用 `GUIDE`，“回顾对话”改成“根据素材整理经验”。模型用 `OpenAIChatCompletionsModel` 接任意 OpenAI 兼容接口，关掉 SDK 的 tracing。工具是 Worker 里的 function tool，直接读写 `SessionStore`，复用 `store.js` 的校验和 `guide.js` 的规则文字，经验卡、选题、写作页全部复用（D006，原先的 `hostedMcpTool` 方案作废）。
 - **运行位置**：放在 `Session` Durable Object 里跑（一次一两分钟，普通请求撑不住）。新增 `POST /api/s/<token>/agent`，立刻返回，进度靠网页已有的轮询。
 - **防滥用**：每个会话同时只跑一次；限制最大轮数；设每日总次数上限。不替作者发布内容。
 - **测试**：把 agent 运行换成假的，测新路由状态；再用 `npx wrangler dev` 和真实 Key 跑一次。
-- **先验证**：`hostedMcpTool` 在 Workers 里能不能用，官方没写，第一步先跑最小例子。
+- **先验证**：用 Gemini 或开源模型在 Workers 里跑一个带 function tool 的最小例子。
 
 ## Agents SDK 能否接别的 API
 
 - **调别的接口当工具**：可以。function tool 能把任意 HTTP 接口包成工具，知乎开放接口就这样接。
 - **换别家模型**：可以。兼容 OpenAI 格式的模型改接口地址即可；Claude 等其他家通过 `@openai/agents-extensions` 的 AI SDK 适配器接入。
-- **限制**：`hostedMcpTool` 只在用 OpenAI 自家模型时可用。换别家模型就得由 Worker 自己连 MCP，在 Workers 上更麻烦。第一期先用 OpenAI 模型。
+- **限制**：`hostedMcpTool` 只在用 OpenAI 自家模型时可用。D006 定为不用它，工具全部是 function tool，Gemini 和开源模型走 Chat Completions。
 
 参考：[OpenAI Agents SDK JS · MCP](https://openai.github.io/openai-agents-js/guides/mcp)、[hostedMcpTool](https://openai.github.io/openai-agents-js/openai/agents/functions/hostedmcptool/)、[README（Workers 实验性，需 nodejs_compat）](https://cdn.jsdelivr.net/gh/openai/openai-agents-js@main/README.md)。
 
 ## 分工
 
-后端（配置、agent、路由、防滥用、测试）交给 Codex，前端交给 Fable，Claude 定素材接口、写 D005、验收。
+第 2–7 步（后端、网页、测试）交给 Codex，12-05 已派出；Claude 做第 1 步、写决定、验收。
 
 ## 第一期任务
 
 按顺序做，前一步不通就停下来回报。
 
-1. **最小例子**：Agents SDK 在 Workers 里打包、启动、带 `hostedMcpTool` 发请求。12-05 已在本机验证到发出请求为止，见开发日志；还差用真实 Key 跑一次，确认 OpenAI 能连上我们部署的 `/mcp/<token>`，模型能调到 `start_topic_search`。
+1. **最小例子**：Agents SDK 在 Workers 里用 OpenAI 兼容接口接 Gemini 或开源模型，调一个 function tool。12-05 已在本机验证到请求发到 Gemini 为止，见开发日志；还差用户用真实 Key 跑一次，看模型是否真的调用工具、参数是否合法。
 2. **配置**：按上面“实现要点”加 `nodejs_compat`、`prototype/package.json`、`OPENAI_API_KEY` 和模型名。
 3. **Notion 授权**：知新注册 Notion 公开集成，作者在网页上点“连接 Notion”走 OAuth，令牌存在本会话的 `Session` 里，24 小时随会话清掉，不进日志。读取用 function tool 包 Notion REST API（搜索最近编辑的页面、读页面正文），只读。这样不绑定 `hostedMcpTool`，测试时能换成假的。Notion 官方远程 MCP 要另走一套 MCP 授权，第一期不用。
 4. **知乎数据**：用 12-05 领到的知乎登录凭证，在 Worker 里取作者的回答、收藏、关注（只有标题和摘要），用 function tool 交给 agent。接口和字段参照 `server/zhihu/user-data.js`。
@@ -89,3 +89,4 @@ related: [D004, D005, ws-topic-selection, ws-oauth]
 - 2026-12-05：建分支 `orsonjyu/zhixin-to-codex`，记录用户设想和讨论结论；未改代码。
 - 2026-12-05：用户确认四点，只接 Notion，追加 D005，开始第一期。
 - 2026-12-05：第一期第 1 步本机验证（scratchpad 里的临时项目，不进仓库）：`@openai/agents@0.23.1` 加 `nodejs_compat`，`wrangler deploy --dry-run` 打包通过，gzip 后 930 KiB（Workers 免费版上限 3 MB）；`wrangler dev` 里用假 Key 跑带 `hostedMcpTool` 的 agent，请求发到了 OpenAI，返回 `401 Incorrect API key provided`，说明 SDK 在 workerd 里能启动、能组请求。真实 Key 和 OpenAI 回连我们连接器这一段还没验证；回连要用公网地址，本机 `wrangler dev` 不行，要先部署。
+- 2026-12-05：第 2–7 步派给 Codex。用户手上是 Gemini 的 Key，也可能换开源模型，定 D006：模型走 OpenAI 兼容的 Chat Completions，工具改成 function tool，不用 `hostedMcpTool`；已通知 Codex。最小例子改成 Gemini 加一个 function tool，用假 Key 在 `wrangler dev` 里跑，请求到了 Gemini，返回 `400 Please pass a valid API key`。等用户用真实 Key 跑。

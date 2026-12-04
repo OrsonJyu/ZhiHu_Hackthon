@@ -1,7 +1,7 @@
 ---
 phase: 选题与报名
 updated: 2026-12-05
-next: ws-zhixin-agent 第一期：用真实 OpenAI Key 跑最小例子，确认 OpenAI 能回连部署的连接器，然后注册 Notion 公开集成；参赛想法已于 12-04 发布，确认链接已填回报名页；在自己的 ChatGPT 里接上 flomo 或 Notion 的连接器，实测 agent 是否按选择一起读并回报 apps_read / apps_missing；请 Sam 合并 orsonjyu/demo-deploy；12-05 领知乎登录凭证联调；写产品说明计划书
+next: ws-zhixin-agent 第一期：用户用 Gemini 或开源模型的 Key 跑最小例子，Codex 做第 2–7 步，注册 Notion 公开集成；参赛想法已于 12-04 发布，确认链接已填回报名页；在自己的 ChatGPT 里接上 flomo 或 Notion 的连接器，实测 agent 是否按选择一起读并回报 apps_read / apps_missing；请 Sam 合并 orsonjyu/demo-deploy；12-05 领知乎登录凭证联调；写产品说明计划书
 ---
 
 # 项目现状
@@ -44,7 +44,7 @@ next: ws-zhixin-agent 第一期：用真实 OpenAI Key 跑最小例子，确认 
 
 - 选题方向：面向创作者（答主、发帖者）的 AI 创新。
 - 接法：主路线是网页 + 远程 MCP 连接器（D003）；只用一个主 agent，外部知识来源由它自己的连接器读（D004）。插件面板和网页自带工具是可选的加强。
-- 知新 agent：服务端自己跑 agent 做兜底，第二期打通作者的 AI；这一版只接 Notion（D005）。
+- 知新 agent：服务端自己跑 agent 做兜底，第二期打通作者的 AI；这一版只接 Notion（D005）；模型走 OpenAI 兼容接口，可用 Gemini 或开源模型（D006）。
 
 完整记录在 [DECISIONS](docs/DECISIONS.md)。
 
