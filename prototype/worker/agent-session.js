@@ -1,7 +1,8 @@
 import { SessionStore, TTL_MS } from "./store.js";
 
 export const DAILY_AGENT_RUNS = 30;
-const RUN_MS = 150000;
+// 一轮最多 8 分钟：推理强度 medium、25 轮要这么久；Durable Object 的闹钟一次最多跑 15 分钟
+const RUN_MS = 480000;
 
 export async function reserveAgentRun(storage) {
   return storage.transaction(async tx => {
@@ -63,7 +64,10 @@ export async function sessionAlarm(storage, run) {
       if (typeof text === "string" && text.trim()) reply = text.trim().slice(0, 2000);
       else reply = "这一轮已完成。";
       status = "done";
-    } catch (e) { /* 上游错误可能包含凭证或原始素材，只向网页返回通用状态 */ }
+    } catch (e) {
+      /* 上游错误可能包含凭证或原始素材，只向网页返回通用状态；日志只记错误类型（如 MaxTurnsExceededError），方便看是不是撞了上限 */
+      console.error("agent run failed:", e?.name);
+    }
   }
   if (Date.now() >= expiresAt) { await storage.deleteAll(); return; }
   await storage.transaction(async tx => {
