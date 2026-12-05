@@ -156,6 +156,16 @@ test('开始找题：选过知识来源才在当前状态之后说明怎么读�
   assert.match(text, /apps_missing/);
 });
 
+test('开始找题：经历不限工作，聊天应用要分几次回想（D012）', async () => {
+  const s = stack();
+  const text = (await s.tool(MCP, 'start_topic_search')).content[0].text;
+  assert.match(text, /工作和生活都算/);
+  assert.match(text, /逐月回想/);
+  assert.match(text, /他提的要求、改动和取舍算他的做法/);
+  assert.match(text, /同一个项目或同一件事最多取 2 条/);
+  assert.doesNotMatch(text, /和工作有关的对话|生活琐事、娱乐、和专业无关的都丢掉|和专业无关的，直接放掉/);
+});
+
 test('经验卡：保存已读和未接上的应用名，名单和单项都有长度上限', async () => {
   const s = stack();
   const path = `/api/s/${TOKEN}`;
