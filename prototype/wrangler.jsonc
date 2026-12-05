@@ -39,10 +39,10 @@
     // 回调地址都要和各自平台上登记的逐字一致，域名和部署的域名一样。
     // Notion：在 Notion 的集成（integration）设置里把这个地址加进 Redirect URIs。
     "NOTION_REDIRECT_URI": "https://zhihu.tanghao.space/api/notion/callback",
-    // GitHub：GitHub App 设置里的 Callback URL，能登记多个，正式站和测试站各加一个。
+    // GitHub：GitHub App 设置里的 Redirect URI（旧界面叫 Callback URL），能登记多个，正式站和测试站各加一个。
     "GITHUB_REDIRECT_URI": "https://zhihu.tanghao.space/api/github/callback",
-    // GitHub App 的短名（github.com/apps/<短名>），作者还没装 App 时知新给安装地址用；建好 App 后填，两个站一样。
-    "GITHUB_APP_SLUG": "",
+    // GitHub App 的短名（github.com/apps/<短名>），作者还没装 App 时知新给安装地址用，两个站一样。
+    "GITHUB_APP_SLUG": "zhixin-zhihu",
     // 知乎：黑客松项目里登记的「知乎登录回调地址」。知乎只能登记一个，测试站也用这个。
     "ZHIHU_OAUTH_REDIRECT_URI": "https://zhihu.tanghao.space/auth/zhihu/callback",
     // 测试站开始的登录，回调先到这里，再转给测试站（见 worker/zhihu-login.js 开头）。只认本域名的子域名。
@@ -89,7 +89,7 @@
         "GUESS_REASONING_EFFORT": "medium",
         "NOTION_REDIRECT_URI": "https://test.zhihu.tanghao.space/api/notion/callback",
         "GITHUB_REDIRECT_URI": "https://test.zhihu.tanghao.space/api/github/callback",
-        "GITHUB_APP_SLUG": "",
+        "GITHUB_APP_SLUG": "zhixin-zhihu",
         "ZHIHU_OAUTH_REDIRECT_URI": "https://zhihu.tanghao.space/auth/zhihu/callback",
         "ZHIHU_OAUTH_RELAY_TO": ""
       },
