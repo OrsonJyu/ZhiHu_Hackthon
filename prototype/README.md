@@ -230,9 +230,11 @@ npx wrangler deploy --dry-run --outdir /tmp/zhixin-worker-dry-run
 | `MODEL2_*`、`MODEL3_*` | 知新 agent 的另两家模型服务，各有一组和 `MODEL_*` 同名的配置（`_API_KEY` 是 secret，其余是 vars）。按 `MODEL2`（Gemini，`gemini-4-neon`，推理强度 medium，D027）→ `MODEL3`（OpenAI-Eric）→ `MODEL`（OpenAI）的顺序试，前一家的模型服务报错才换下一家，这一轮从头跑；没配 Key 的跳过（D025）。猜你想答只用 `MODEL_*` |
 | `NOTION_CLIENT_ID`、`NOTION_CLIENT_SECRET` | Notion 公开集成的 Wrangler secrets。为集成开启读取内容权限 |
 | `NOTION_REDIRECT_URI` | Wrangler var，须与 Notion 登记值一致，现在是 `https://zhihu.tanghao.space/api/notion/callback` |
+| `GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET` | Google Drive 的 OAuth 客户端（勾了“将此客户端用于 AI 赋能的智能体”）的 Wrangler secrets |
+| `GOOGLE_REDIRECT_URI` | Wrangler var，须与 OAuth 客户端里登记的重定向 URI 一致，现在是 `https://zhihu.tanghao.space/api/google/callback` |
 | `ZHIHU_ACCESS_SECRET` | 知乎搜索和用户数据接口的 Wrangler secret |
 
-知新通过 Agents SDK 运行，模型按 `MODEL_API` 用 Chat Completions 或 Responses 接口，SDK tracing 关闭。换下一家模型服务时，日志里有一行 `model service failed, trying next` 加前缀和状态码。走 Responses 时，OpenAI 默认会把请求和回复保存 30 天。运行失败时网页只显示出错，`npx wrangler tail` 里有一行 `agent run failed` 加状态码和模型服务的报错（不含素材）。函数工具直接调用会话存储与接口客户端。Notion 令牌存入当前会话，快照只返回是否已连接。授权码只兑换一次。工具最多列出 8 个最近编辑的授权页面，每轮最多读取 5 页，每页最多 4,000 字符；上传的文件每轮最多读 10 个，每个最多 8,000 字符。Notion 页面素材可交给所配置的模型服务。
+知新通过 Agents SDK 运行，模型按 `MODEL_API` 用 Chat Completions 或 Responses 接口，SDK tracing 关闭。换下一家模型服务时，日志里有一行 `model service failed, trying next` 加前缀和状态码。走 Responses 时，OpenAI 默认会把请求和回复保存 30 天。运行失败时网页只显示出错，`npx wrangler tail` 里有一行 `agent run failed` 加状态码和模型服务的报错（不含素材）。函数工具直接调用会话存储与接口客户端。Notion 令牌存入当前会话，快照只返回是否已连接。授权码只兑换一次。工具最多列出 8 个最近编辑的授权页面，每轮最多读取 5 页，每页最多 4,000 字符；Google Drive 每次列出或搜到最多 8 个文件，每轮最多读 5 个，每个最多 6,000 字符；上传的文件每轮最多读 10 个，每个最多 8,000 字符。Notion 页面素材可交给所配置的模型服务。
 
 知乎用户数据客户端读最近的回答、点赞最多的回答（这两类带点赞、评论、收藏数和月份）、最近收藏、公开的收藏夹（名字和里面最近收的，几个收藏夹加起来最多 10 条）和关注，每类最多 10 条。作者登录了知乎时，网页取会话快照或调 agent 时，服务端把登录拿到的短期令牌通过 Session 内部 RPC `saveZhihuAuthorization(token, expiresAt)` 绑到这个会话上（快照时十分钟续一次），作者自己的 AI 经 `list_connected_sources` 也读得到这些数据。收藏、收藏夹和关注仅用于配题。只用 Mock 测过。
 
@@ -315,7 +317,7 @@ npx wrangler deploy   # 发布到 https://zhihu.tanghao.space
 | `ZHIHU_ACCESS_SECRET` | 要，不然取不到知乎数据；和正式站共用每日额度 |
 | `MODEL_API_KEY` | 要，不然整理和猜你想答用不了模型；费用算在同一个 Key 上 |
 | `NOTION_CLIENT_ID`、`NOTION_CLIENT_SECRET` | 要测 Notion 时配，并在 Notion 集成的 Redirect URIs 里加 `https://test.zhihu.tanghao.space/api/notion/callback` |
-| `GOOGLE_CLIENT_ID`、`GOOGLE_API_KEY`、`GOOGLE_APP_ID` | 要测 Google Drive 时配，和正式站一样的值；Google 那边的 OAuth 客户端和 API Key 要放行测试站域名，见最后一节 |
+| `GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET` | 要测 Google Drive 时配，和正式站一样的值；OAuth 客户端里已登记测试站的回调 `https://test.zhihu.tanghao.space/api/google/callback`，见最后一节 |
 | `ZHIHU_OAUTH_APP_ID`、`ZHIHU_OAUTH_APP_KEY` | 要，和正式站一样的值。配了之后测试站和正式站一样要先登录知乎；不配时首页不用登录就能进 |
 
 **测试站的知乎登录**：知乎只能登记一个回调地址，登记的是正式站的，所以测试站的 `ZHIHU_OAUTH_REDIRECT_URI` 也写正式站的回调。测试站开始登录时在 `zhihu.tanghao.space` 域名上种一个 10 分钟的转交 Cookie（`zx_zhihu_relay`，只是个标记），知乎跳回正式站后，正式站看到它就把回调原样转给 `ZHIHU_OAUTH_RELAY_TO`（测试站），由测试站自己换 Token、建会话。正式站只转给自己的子域名；测试站仍要求它自己开始登录时发的 Cookie，别人塞来的回调换不了 Token；正式站自己开始登录时会清掉转交 Cookie。测试见 `tests/zhihu-login-relay.test.js`。正式站要先部署过带这段的代码，测试站才登得上。
@@ -331,9 +333,9 @@ Worker 用的 Secret 用 `npx wrangler secret put <名字>` 配，不进 Git，�
 | `MODEL_API_KEY` | 服务端 agent 报“知新尚未配置模型服务” |
 | `MODEL2_API_KEY`、`MODEL3_API_KEY` | 知新跳过 Gemini 和 OpenAI-Eric，只用 `MODEL_API_KEY` |
 | `NOTION_CLIENT_ID`、`NOTION_CLIENT_SECRET` | Notion 连不上 |
-| `GOOGLE_CLIENT_ID`、`GOOGLE_API_KEY`、`GOOGLE_APP_ID` | 点 Google Drive 的“选择文件”提示尚未配置 |
+| `GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET` | 点 Google Drive 的“连接”提示尚未配置 |
 
-`MODEL2_API_KEY`、`MODEL3_API_KEY` 和三个 `GOOGLE_*` 还可以存成 GitHub 仓库 Secret（Settings → Secrets and variables → Actions，或本机 `gh secret set MODEL3_API_KEY`），不用登录 Cloudflare：Deploy 每次发布时把配了的这两个随代码一起存进 Worker，正式站和测试站都一样（D026）。只改了 Key 时，要在 Actions → Deploy 点 Run workflow 重新发布才会生效。
+`MODEL2_API_KEY`、`MODEL3_API_KEY` 和两个 `GOOGLE_*` 还可以存成 GitHub 仓库 Secret（Settings → Secrets and variables → Actions，或本机 `gh secret set MODEL3_API_KEY`），不用登录 Cloudflare：Deploy 每次发布时把配了的这两个随代码一起存进 Worker，正式站和测试站都一样（D026）。只改了 Key 时，要在 Actions → Deploy 点 Run workflow 重新发布才会生效。
 
 两个回调地址要和登记的逐字一致：知乎项目里的 `https://zhihu.tanghao.space/auth/zhihu/callback`，Notion 集成里的 `https://zhihu.tanghao.space/api/notion/callback`。
 
@@ -348,7 +350,7 @@ Worker 用的 Secret 用 `npx wrangler secret put <名字>` 配，不进 Git，�
 | 来源 | 怎么接 | 说明 |
 |-|-|-|
 | 我的 AI | 三步：把连接器地址加进 ChatGPT 的 Plugins 页；等它连上；对它说一句（“放入输入框”） | 现在只有 ChatGPT · Codex |
-| 常用应用 | Notion 走授权；Google Drive 用 Google 的文件选择器挑文件；飞书文档、GitHub 标“即将支持” | Notion 的授权和读取在服务端；Google Drive 由网页读出文字，和上传文件存在一起，见最后一节 |
+| 常用应用 | Notion、Google Drive 走授权；飞书文档、GitHub 标“即将支持” | 授权在服务端；Notion 走它的接口，Google Drive 由知新 agent 经 Drive MCP 搜和读，见最后一节 |
 | 上传文件 | 点选或拖进来 | `.md`、`.txt`，每个 2MB 以内，最多 10 个，每个只留前 3 万字 |
 
 **谁来整理**：接了自己的 AI 就由它整理，Notion 和文件通过连接器的 `list_connected_sources`、`read_connected_source` 交给它，网页不调服务端 agent。没接自己的 AI 时才用服务端的知新 agent（D005）：Notion 授权回来或文件传完，网页自动发起，作者不用再点。
@@ -573,25 +575,22 @@ Worker 用的 Secret 用 `npx wrangler secret put <名字>` 配，不进 Git，�
 
 **验证到哪一步**：`npm test` 89 项通过（新增：进度记进快照、新一轮从头记、只留 24 条）。本机用 worker 自己的 `handle()`、内存存储和假的知乎数据把 25 个状态（多了“鼠标移到已连接”“确认断开”）各截了一张图走过一遍。**没测**：ChatGPT 桌面应用内置浏览器里的磨砂和平滑圆角（`corner-shape` 只有较新的 Chromium 支持）；真实 ChatGPT 下进度那一行的节奏。
 
-## Google Drive（2026-12-06，D028）
+## Google Drive（2026-12-06，D029）
 
-“常用应用”里的 Google Drive 用 Google 的文件选择器（Picker）：点“选择文件”，第一次弹 Google 的授权窗口，再弹选择器，作者挑 Google 文档或 `.md`、`.txt`（一次最多 10 份）。网页拿短期访问令牌从 Drive 读出文字：Google 文档导出成 Markdown，`.md`、`.txt` 直接下载，没有后缀的补上；然后交给上传文件那一段，和上传的文件存在一起，上限也一样（最多 10 个，每个只留前 3 万字，24 小时后清掉）。没接自己的 AI 时传完就请知新读，接了的话由它经连接器读。
+“常用应用”里的 Google Drive 和 Notion 一样走授权：点“连接”，跳到 Google 的授权页，作者同意后回到知新，没接自己的 AI 时知新 agent 自动开始读。读的时候不是我们自己调 Drive 接口，而是经 Google 官方的 **Drive MCP 服务器**（`https://drivemcp.googleapis.com/mcp/v1self`）：agent 自己搜作者的云盘、挑相关的读。同一天上午做的文件选择器版本（D028，作者挑文件、网页读出文字走上传文件）被这一版取代，代码已删掉。
 
-- **权限只要 `drive.file`**：只读得到作者在选择器里挑的那几份。读整个云盘的 `drive.readonly` 是 Google 的受限权限，正式上线要过安全审核，所以不用。
-- **令牌不出浏览器**：访问令牌只在页面内存里，一小时内再选不用再授权；服务端不存 Google 的令牌，只存读出来的文字。
-- **先载入脚本**：打开“常用应用”面板时网页就取配置、载入 Google 的两个脚本，点“选择文件”时才能立刻弹出授权窗口，不被浏览器当弹窗拦掉。
-- **服务端**只多一个 `GET /api/google`，返回文件选择器要的 `{clientId, apiKey, appId}`，没配齐回 503。这三个值本来就要交给浏览器，不算机密；存成 Secret 是为了不进 Git，也和别的配置一样管。
-- **第三方服务**：运行时从 Google 载入 Google Identity Services（`https://accounts.google.com/gsi/client`）和 Google API 客户端（`https://apis.google.com/js/api.js`，用其中的 Picker），按 Google API 服务条款使用，不打包进仓库。
-- **国内打不开** Google 的授权页，这一版面向海外用户，不处理。
+- **权限**：`drive.readonly` 和 `drive.file`。`drive.readonly` 是 Google 的受限权限，没过 Google 的审核前授权页停在“测试”状态，只有测试用户名单里的账号能授权（现在只有 ohsingjyu@gmail.com），授权时会看到“Google 尚未验证此应用”，授权 7 天过期。作者在授权页上没勾读云盘的权限，就算没连上。
+- **令牌**：服务端只存刷新令牌，和 Notion 的令牌一样存在这次配对里，重置时留着，24 小时后随会话清掉；断开时先删掉再请 Google 作废。知新每轮用它换一个一小时的访问令牌，不存。
+- **agent 的三个工具**：`drive_recent_files`（最近修改的 8 个文件）、`drive_search_files`（Drive 搜索语法，比如 `fullText contains '复盘'`）、`drive_read_file`（只能读这一轮列出或搜到的文件，每轮最多 5 个，每个只给模型前 6,000 字）。分别调 Drive MCP 的 `list_recent_files`、`search_files`、`read_file_content`；`read_file_content` 读得懂 Google 文档、表格、幻灯片、PDF、Word、Excel、PPT。搜索语法写错时把 Drive 的报错交给模型改。出处写“Google Drive：文件名”。
+- **用 `/mcp/v1self`**：主入口 `/mcp/v1` 遇到要用户确认的操作会弹表单（MCP form elicitation），服务端的 agent 接不了；`v1self` 只放不用确认的工具，读文件够用。
+- **作者自己的 AI 读不到**：连接器的 `list_connected_sources` 只给 Notion 和上传的文件，Google Drive 这一版只给知新 agent。
+- **额度**：Drive MCP 在免费的 Standard Tier 每个项目每天 5,000 次，不需要付费账号，超了只会被拦下、不收费。
+- **Drive 的内容会交给所配的模型服务**（Gemini、OpenAI）整理，和 Notion 页面一样。
 
-**Google Cloud 里要配的**（在 https://console.cloud.google.com ，用一个项目）：
+**Google Cloud 里配好的**（项目 `zhixin-516818`，Google 账号 ohsingjyu@gmail.com，没绑付费账号）：启用 Google Drive API、Drive MCP API（`drivemcp.googleapis.com`）；授权页“知新”，外部用户；数据访问里有 `drive.readonly`（受限）和 `drive.file`；OAuth 客户端“知新 agent（Drive MCP）”，Web 应用，勾了“将此客户端用于 AI 赋能的智能体”（Google 要求调 Workspace MCP 的客户端勾这一项），重定向 URI 登记了正式站、测试站和 `http://localhost:8787` 的 `/api/google/callback`。客户端 ID 和密钥存成 `GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET`，正式站和测试站都配了。D028 用过的“知新网页”客户端和 API Key 还在 Google Cloud 里，已不用。
 
-1. API 和服务 → 库：启用 **Google Drive API** 和 **Google Picker API**。
-2. OAuth 同意屏幕（Google Auth Platform）：用户类型选 External，应用名写“知新”；数据访问里只加 `https://www.googleapis.com/auth/drive.file`。测试状态下只有加进测试用户的账号能用；`drive.file` 是非敏感权限，发布成正式版不用过权限审核。
-3. 客户端 → 创建 OAuth 客户端 ID，类型选 Web 应用；“已获授权的 JavaScript 来源”填 `https://zhihu.tanghao.space`、`https://test.zhihu.tanghao.space`，本机试再加 `http://localhost:8787`。不用填重定向 URI。得到的客户端 ID 就是 `GOOGLE_CLIENT_ID`。
-4. 凭据 → 创建 API 密钥：应用限制选“网站”，填 `https://zhihu.tanghao.space/*`、`https://test.zhihu.tanghao.space/*` 和 `https://docs.google.com/*`（选择器在 docs.google.com 的 iframe 里，少了它会报 `API developer key is invalid`）；API 限制只选 Google Picker API 和 Google Drive API。得到的就是 `GOOGLE_API_KEY`。
-5. 项目设置里的“项目编号”（一串数字，不是项目 ID）就是 `GOOGLE_APP_ID`。
+**本机试**：`.dev.vars` 里写 `GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET` 和 `GOOGLE_REDIRECT_URI=http://localhost:8787/api/google/callback`，运行 `npx wrangler dev --port 8787 --local-upstream localhost:8787`（不加 `--local-upstream` 时请求地址会变成正式域名，回调对不上，点“连接”提示尚未配置）。
 
-三个值存成 GitHub 仓库 Secret（`gh secret set GOOGLE_CLIENT_ID` 等），在 Actions → Deploy 点 Run workflow 重新发布，正式站和测试站各发一次；能登录部署账户的也可以直接 `npx wrangler secret put <名字>`（测试站加 `--env test`）。
+**验证到哪一步**：`npm test` 有一项用假的 Google 和 Drive MCP 测授权、只存刷新令牌、三个工具、读取上限、断开作废、没勾读云盘算没连上。本机 `wrangler dev` 里用测试用户走完了真实授权，再用存下的刷新令牌直接调 Drive MCP：换访问令牌、`list_recent_files`（8 个）、`search_files`、语法错误回报错、`read_file_content` 读 HTML（3.8 万字）和 Word（6.6 万字）都成功。还没在线上让知新 agent 真的用这几个工具整理一次。
 
-**验证到哪一步**：`npm test` 有一项测 `/api/google`。本机 `wrangler dev` 里点过：没配时“选择文件”提示尚未配置；配假的值时，两个 Google 脚本都载入了，授权窗口弹出来（Google 回 `invalid_client`），关掉窗口网页不报错、按钮恢复。还没用真的 Google 凭证走过选择器和读文件。
+**待办（D029 之后要不要做，用户 12-07 和 Sam 讨论）**：申请 Google 的受限权限审核和安全评估，见 [PROJECT_STATUS](../PROJECT_STATUS.md) 的“下一步”。
