@@ -298,6 +298,26 @@ npx wrangler deploy   # 发布到 https://zhihu.tanghao.space
 
 手动部署的是本机当前的代码，会盖掉线上的版本；平时只从 main 发布。
 
+### 测试站
+
+没合进 main 的分支先发到测试站 https://test.zhihu.tanghao.space 看效果（D022）。它是另一个 Worker `zhihu-demo-test`（`wrangler.jsonc` 末尾的 `env.test`），数据和 Secret 都和正式站分开，发布不影响正式站。只有一个测试站，谁最后发布，上面就是谁的分支。
+
+两种发法，任选一种：
+
+- **GitHub 上**：Actions → Deploy → Run workflow，“Use workflow from”选分支，目标选 `test`。分支要从有这个功能的 main 开出来。
+- **本机**：切到要看的分支，在本文件夹运行 `npm ci`（依赖变了时）和 `npx --no-install wrangler deploy --env test`。
+
+第一次发布后，给测试站另配 Secret（`npx wrangler secret put <名字> --env test`，存进去马上生效）：
+
+| Secret | 测试站要不要配 |
+|-|-|
+| `ZHIHU_ACCESS_SECRET` | 要，不然取不到知乎数据；和正式站共用每日额度 |
+| `MODEL_API_KEY` | 要，不然整理和猜你想答用不了模型；费用算在同一个 Key 上 |
+| `NOTION_CLIENT_ID`、`NOTION_CLIENT_SECRET` | 要测 Notion 时配，并在 Notion 集成的 Redirect URIs 里加 `https://test.zhihu.tanghao.space/api/notion/callback` |
+| `ZHIHU_OAUTH_APP_ID`、`ZHIHU_OAUTH_APP_KEY` | **不要配**。知乎项目只登记了正式站的回调地址，配了反而会挡在欢迎页登录不了。不配时首页不用登录就能进 |
+
+测试站测不了知乎登录和依赖登录的部分（按作者知乎数据的猜你想答、作者自己的 AI 读知乎数据），这些合进 main 后在正式站看。`tests/wrangler-config.test.js` 检查测试站和正式站的配置项一致：改了上面的 `vars` 或 Durable Object，`env.test` 也要跟着改。
+
 Worker 用的 Secret 用 `npx wrangler secret put <名字>` 配，不进 Git，自动部署不会动它们：
 
 | Secret | 没配时 |
