@@ -233,6 +233,8 @@ npx wrangler deploy --dry-run --outdir /tmp/zhixin-worker-dry-run
 | `GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET` | Google Drive 的 OAuth 客户端（勾了“将此客户端用于 AI 赋能的智能体”）的 Wrangler secrets |
 | `GOOGLE_REDIRECT_URI` | Wrangler var，须与 OAuth 客户端里登记的重定向 URI 一致，现在是 `https://zhihu.tanghao.space/api/google/callback` |
 | `GITHUB_CLIENT_ID`、`GITHUB_CLIENT_SECRET` | GitHub App 的 Wrangler secrets（D030），见最后一节 |
+| `FEISHU_APP_ID`、`FEISHU_APP_SECRET` | 飞书企业自建应用的 Wrangler secrets（D031），也可以存成 GitHub 仓库 Secret 随发布存进 Worker；见“飞书文档”一节 |
+| `FEISHU_REDIRECT_URI` | Wrangler var，须与飞书应用「安全设置」里的重定向 URL 一致，现在是 `https://zhihu.tanghao.space/api/feishu/callback` |
 | `GITHUB_REDIRECT_URI`、`GITHUB_APP_SLUG` | Wrangler vars。回调地址须在 GitHub App 里登记，现在是 `https://zhihu.tanghao.space/api/github/callback`；短名是 `github.com/apps/<短名>` 那一段，现在是 `zhixin-zhihu` |
 | `ZHIHU_ACCESS_SECRET` | 知乎搜索和用户数据接口的 Wrangler secret |
 
@@ -321,6 +323,7 @@ npx wrangler deploy   # 发布到 https://zhihu.tanghao.space
 | `NOTION_CLIENT_ID`、`NOTION_CLIENT_SECRET` | 要测 Notion 时配，并在 Notion 集成的 Redirect URIs 里加 `https://test.zhihu.tanghao.space/api/notion/callback` |
 | `GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET` | 要测 Google Drive 时配，和正式站一样的值；OAuth 客户端里已登记测试站的回调 `https://test.zhihu.tanghao.space/api/google/callback`，见最后一节 |
 | `GITHUB_CLIENT_ID`、`GITHUB_CLIENT_SECRET` | 要测 GitHub 时配，和正式站一样的值；GitHub App 里要登记测试站的回调，见“GitHub”一节 |
+| `FEISHU_APP_ID`、`FEISHU_APP_SECRET` | 要测飞书时配，和正式站一样的值；飞书应用的重定向 URL 里要加测试站的回调，见“飞书文档”一节 |
 | `ZHIHU_OAUTH_APP_ID`、`ZHIHU_OAUTH_APP_KEY` | 要，和正式站一样的值。配了之后测试站和正式站一样要先登录知乎；不配时首页不用登录就能进 |
 
 **测试站的知乎登录**：知乎只能登记一个回调地址，登记的是正式站的，所以测试站的 `ZHIHU_OAUTH_REDIRECT_URI` 也写正式站的回调。测试站开始登录时在 `zhihu.tanghao.space` 域名上种一个 10 分钟的转交 Cookie（`zx_zhihu_relay`，只是个标记），知乎跳回正式站后，正式站看到它就把回调原样转给 `ZHIHU_OAUTH_RELAY_TO`（测试站），由测试站自己换 Token、建会话。正式站只转给自己的子域名；测试站仍要求它自己开始登录时发的 Cookie，别人塞来的回调换不了 Token；正式站自己开始登录时会清掉转交 Cookie。测试见 `tests/zhihu-login-relay.test.js`。正式站要先部署过带这段的代码，测试站才登得上。
@@ -338,8 +341,9 @@ Worker 用的 Secret 用 `npx wrangler secret put <名字>` 配，不进 Git，�
 | `NOTION_CLIENT_ID`、`NOTION_CLIENT_SECRET` | Notion 连不上 |
 | `GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET` | 点 Google Drive 的“连接”提示尚未配置 |
 | `GITHUB_CLIENT_ID`、`GITHUB_CLIENT_SECRET` | 点 GitHub 的“连接”提示尚未配置 |
+| `FEISHU_APP_ID`、`FEISHU_APP_SECRET` | 点飞书文档的“连接”提示尚未配置 |
 
-`MODEL2_API_KEY`、`MODEL3_API_KEY` 和两个 `GOOGLE_*` 还可以存成 GitHub 仓库 Secret（Settings → Secrets and variables → Actions，或本机 `gh secret set MODEL3_API_KEY`），不用登录 Cloudflare：Deploy 每次发布时把配了的这两个随代码一起存进 Worker，正式站和测试站都一样（D026）。只改了 Key 时，要在 Actions → Deploy 点 Run workflow 重新发布才会生效。
+`MODEL2_API_KEY`、`MODEL3_API_KEY`、两个 `GOOGLE_*` 和两个 `FEISHU_*` 还可以存成 GitHub 仓库 Secret（Settings → Secrets and variables → Actions，或本机 `gh secret set MODEL3_API_KEY`），不用登录 Cloudflare：Deploy 每次发布时把配了的这两个随代码一起存进 Worker，正式站和测试站都一样（D026）。只改了 Key 时，要在 Actions → Deploy 点 Run workflow 重新发布才会生效。
 
 回调地址要和登记的逐字一致：知乎项目里的 `https://zhihu.tanghao.space/auth/zhihu/callback`，Notion 集成里的 `https://zhihu.tanghao.space/api/notion/callback`，GitHub App 里的 `https://zhihu.tanghao.space/api/github/callback`。
 
@@ -622,3 +626,22 @@ Worker 用的 Secret 用 `npx wrangler secret put <名字>` 配，不进 Git，�
 Client ID 和 client secret 在本文件夹用 `npx wrangler secret put GITHUB_CLIENT_ID --env=""`、`npx wrangler secret put GITHUB_CLIENT_SECRET --env=""` 存进正式站，再用 `--env test` 存进测试站。本机 Wrangler 能管多个 Cloudflare 账户时，先 `export CLOUDFLARE_ACCOUNT_ID=14d2661a68811026cc841a6ab1bc5307`（部署两个站的账户）：不指定时 Wrangler 可能用缓存里的另一个账户，那里没有 `zhihu-demo`，它会问要不要新建一个，答 yes 就把 Secret 存进了新建的空 Worker。GitHub 仓库 Secret 的名字不能用 `GITHUB_` 开头，所以这两个不走 D026 随发布存进去的那条路。
 
 **验证到哪一步**：`npm test` 有一项用假的 GitHub 走完授权、列仓库、读目录和文件、带 `..` 的路径不发请求、令牌过期的提示、出处核对和断开。本机 `wrangler dev` 里：没配时点“连接”提示尚未配置，别的站发来的请求被拒；在浏览器里把快照改成已连接，入口显示“GitHub”加勾、那一行显示“已连接”，两个都连上时入口写“Notion · GitHub”，点断开提示“已断开 GitHub”。GitHub App 已建，还没存 Secret，没用真的 GitHub 账号走过。
+
+## 飞书文档（2026-12-06，D031）
+
+“常用应用”里的飞书文档和 Notion、GitHub 一样点“连接”：网页跳到飞书的授权页，作者同意后回到知新，令牌存在服务端这次会话里，网页只知道连没连上。和 GitHub 一样只由知新读，接了自己的 AI 时不经连接器交给它。断开时只删我们这边的令牌：飞书没有作废用户令牌的接口。
+
+- **用飞书企业自建应用授权**。自建应用只有本企业的成员能授权，企业外的飞书账号连不上（飞书报 20010）；要让任何人都能连得做商店应用，要审核，这一版不做。网页上飞书文档那一行的名字下面写着小字“仅演示，即将支持开放”。
+- **知新的两个工具**：`feishu_docs` 列文档，`query` 传空串时列云空间根目录里最近编辑的，传主题词时用飞书的搜索接口搜作者看得到的文档，只留文档（新旧版都算），最多 8 篇；`feishu_read_doc` 读其中一篇的纯文本（`docx/v1/documents/:id/raw_content`，最多 4,000 字）。只能读列出来或搜出来的，每轮最多读 5 篇。出处写“飞书文档：文档标题”，和别的来源一样核对。
+- **读不到的**：知识库（wiki）里的文档搜不到也列不出；旧版文档（doc）读正文会失败，知新会换一篇。
+- **令牌 2 小时过期**。过期后知新会请作者断开再连接；这一版不存 refresh token，不自动续。
+- 授权、回调和断开和 Notion、GitHub 用同一段代码：`/api/s/<token>/feishu` 发起或断开，`/api/feishu/callback` 回调，Cookie 是 `zhixin_feishu_oauth`。授权地址 `open.feishu.cn/open-apis/authen/v1/authorize`、换令牌 `authen/v2/oauth/token`，照官方 [lark-openapi-mcp](https://github.com/larksuite/lark-openapi-mcp)（MIT）0.5.1 的写法，只参考，没有用它的代码。
+
+**飞书开放平台上要做的**（[开发者后台](https://open.feishu.cn/app) → 创建企业自建应用）：
+
+1. 「安全设置」→ 重定向 URL 加两个：`https://zhihu.tanghao.space/api/feishu/callback`、`https://test.zhihu.tanghao.space/api/feishu/callback`。
+2. 「权限管理」→ 用户身份权限（user_access_token）开通：查看新版文档（`docx:document:readonly`，读正文）、搜索云文档（`search:docs:read`）、获取云空间文件夹下的云文档清单（`space:document:retrieve`，列根目录）。后两项也可以只开一个“查看、评论和下载云空间中所有文件”（`drive:drive:readonly`），但它给的范围更大。授权时不带 scope，飞书按应用开通的全部用户权限给。
+3. 「版本管理与发布」创建版本并发布，权限才生效。「事件与回调」「对外共享」都不用配。
+4. 「凭证与基础信息」里的 App ID 和 App Secret 存成 GitHub 仓库 Secret `FEISHU_APP_ID`、`FEISHU_APP_SECRET`（`gh secret set FEISHU_APP_ID`），再在 Actions → Deploy 点 Run workflow 发布一次，就随发布存进 Worker（D026 那条路）。也可以用 `npx wrangler secret put` 直接存。
+
+**验证到哪一步**：`npm test` 有一项用假的飞书走完授权（含换令牌的请求体）、列最近文档（文件夹被滤掉）、搜索（表格被滤掉）、没列过的不让读、令牌过期的提示（HTTP 200 但 `code` 是 99991677）、出处核对和断开。`wrangler deploy --dry-run` 打包通过。接口地址、请求和返回的字段、权限名都对照过飞书开放平台的文档（12-06 抓的）。还没用真的飞书账号走过。

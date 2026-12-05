@@ -283,8 +283,9 @@ mark { background: linear-gradient(transparent 58%, var(--mark) 58%); color: inh
 .pick .quiet { margin-left: 6px; font-size: 13px; font-weight: 400; }
 .step .row { display: flex; align-items: center; gap: 12px; }
 .apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
-.app { display: flex; align-items: center; gap: 12px; height: 62px; padding: 0 12px; border-radius: 16px; border: 1px solid var(--line); font-size: 15px; font-weight: 500; }
+.app { display: flex; align-items: center; gap: 12px; min-height: 62px; padding: 8px 12px; border-radius: 16px; border: 1px solid var(--line); font-size: 15px; font-weight: 500; }
 .app > span:nth-child(2) { flex: 1; }
+.app > span:nth-child(2) em { display: block; margin-top: 2px; line-height: 1.35; }
 .dropz { display: grid; place-items: center; align-content: center; gap: 8px; width: 100%; min-height: 150px; border-radius: 18px; border: 1.5px dashed var(--line); background: var(--wash); color: var(--ink-2); font-size: 15px; transition: border-color .15s, background .15s; }
 .dropz:hover, .dropz.over { border-color: var(--ink-2); }
 .dropz.over { background: color-mix(in srgb, var(--mark) 22%, var(--wash)); }
@@ -579,10 +580,10 @@ const ICON = {
 /* 图标底板：一律白底。整张就是应用图标的（Codex、WorkBuddy）铺满，其余是白底上的标志 */
 const FULL = ["codex", "workbuddy"];
 const tile = id => `<i class="ico ${FULL.includes(id) ? "full" : "logo"}">${ICON[id]}</i>`;
-/* 常用应用：id 和服务端 store.js 的 APPS 一致。Notion、Google Drive、GitHub 在网页上授权连接，其余先占位 */
+/* 常用应用：id 和服务端 store.js 的 APPS 一致。Notion、Google Drive、GitHub、飞书文档在网页上授权连接，其余先占位 */
 const APPS = [["notion", "Notion"], ["feishu", "飞书文档"], ["gdrive", "Google Drive"], ["github", "GitHub"]];
 /* 在网页上授权接入的应用：图标 id → 服务端的接口名（快照里是 <接口名>_connected） */
-const AUTHED = { notion: "notion", gdrive: "google", github: "github" };
+const AUTHED = { notion: "notion", gdrive: "google", github: "github", feishu: "feishu" };
 const appName = id => APPS.find(a => a[0] === id)[1];
 /* 出处里可能写到的应用名（经历卡的 sources[].ref），用来标来源 */
 const APP_NAMES = ["Notion", "飞书文档", "flomo", "Google Drive", "GitHub"];
@@ -854,7 +855,7 @@ const vt = (kind, id) => kind + "-" + String(id).replace(/[^\w-]/g, "");
 /* ---------- 和服务端同步 ---------- */
 function sig() {
   const r = R();
-  return [S.view, S.ans && S.pick, JSON.stringify(r.agent), r.notion_connected, r.google_connected, r.github_connected, JSON.stringify(r.files || null), !!r.connected, !!r.cut, !!r.started, stalled(), detailing(), working(), JSON.stringify(r.card || null), JSON.stringify(r.matches || null), JSON.stringify((r.details || {})[S.pick] || null)].join("|");
+  return [S.view, S.ans && S.pick, JSON.stringify(r.agent), r.notion_connected, r.google_connected, r.github_connected, r.feishu_connected, JSON.stringify(r.files || null), !!r.connected, !!r.cut, !!r.started, stalled(), detailing(), working(), JSON.stringify(r.card || null), JSON.stringify(r.matches || null), JSON.stringify((r.details || {})[S.pick] || null)].join("|");
 }
 /* AI 又开了新一轮（取规则比经验卡晚）：网页上那张卡是上一轮的，新的还在整理 */
 const stale = (r = R()) => !!(r.card && r.card_at && r.started > r.card_at);
@@ -1106,7 +1107,7 @@ function go() {
 /* 上面一排图标：对谁说（自己的 AI），细线后面是它会经知新一起读到的应用和文件 */
 function tellBody(text) {
   const t = tool(), on = S.waiting, slow = on && late();
-  /* Google Drive、GitHub 只由知新读（D029、D030），不经连接器交给自己的 AI */
+  /* Google Drive、GitHub、飞书文档只由知新读（D029、D030、D031），不经连接器交给自己的 AI */
   const also = [R().notion_connected ? tile("notion") : "", files().length ? `<i class="ico plain">${UI.doc}</i>` : ""].join("");
   return `<span class="icos" role="img" aria-label="对 ${esc(t.name)} 说">${tile("chatgpt")}${tile("codex")}${also ? `<i class="sep"></i>${also}` : ""}</span>
     <blockquote>${esc(text)}</blockquote>
@@ -1140,8 +1141,9 @@ function panel() {
         <div class="step ${ai ? "ok" : ""}"><b>${n(2)}粘贴地址</b>${copyBox(connectorUrl())}</div>
       </div></section>`;
   }
+  /* 飞书用的是自建应用，只有我们自己的飞书团队能授权（D031），所以标“仅演示” */
   if (S.panel === "app") return `<section class="panel of-app" id="panel"><div class="apps">${APPS.map(a => Object.hasOwn(AUTHED, a[0])
-      ? `<div class="app">${tile(a[0])}<span>${a[1]}</span>${R()[AUTHED[a[0]] + "_connected"] ? cutter(a[0], "un" + a[0]) : `<button class="btn sm" data-do="${a[0]}">连接</button>`}</div>`
+      ? `<div class="app">${tile(a[0])}<span>${a[1]}${a[0] === "feishu" ? "<em>仅演示，即将支持开放</em>" : ""}</span>${R()[AUTHED[a[0]] + "_connected"] ? cutter(a[0], "un" + a[0]) : `<button class="btn sm" data-do="${a[0]}">连接</button>`}</div>`
       : `<div class="app off">${tile(a[0])}<span>${a[1]}</span><em>即将支持</em></div>`).join("")}</div></section>`;
   /* 上传文件：没传时是一整块拖放区；传了以后排成格子，第一格继续添加 */
   const f = files(), chars = n => n >= 10000 ? (n / 10000).toFixed(1).replace(/\.0$/, "") + " 万字" : n + " 字";
@@ -1681,7 +1683,7 @@ document.addEventListener("click", async ev => {
   /* 账号面板开着：点面板外面收起；点面板里的按钮，做完也收起 */
   if (menu && !(el && el.dataset.do === "menu") && !(ev.target.closest(".pop") && !el)) { menu = false; if (!el || !el.dataset.do) { render(true); return; } }
   /* 来源面板开着：点面板外面任何地方都收起它。点的是入口本身或“找提问”，交给下面照常处理（换一个面板或收起） */
-  if (cutAsk && !(el && ["askcut", "unagent", "unnotion", "ungdrive", "ungithub"].includes(el.dataset.do))) { cutAsk = ""; if (!el || !el.dataset.do) { render(true); return; } }
+  if (cutAsk && !(el && ["askcut", "unagent", "unnotion", "ungdrive", "ungithub", "unfeishu"].includes(el.dataset.do))) { cutAsk = ""; if (!el || !el.dataset.do) { render(true); return; } }
   if (S.panel && !ev.target.closest("#panel") && !(el && ["panel", "find"].includes(el.dataset.do))) {
     set({ panel: null }, true);
     if (!el || !el.dataset.do || el.closest("#area")) return;
@@ -1694,7 +1696,7 @@ document.addEventListener("click", async ev => {
     case "reset": { const r = await send("reset");
       if (!r?.ok) { toast((await r?.json().catch(() => null))?.error || "清空失败，请重试。"); break; }
       agentDraft = ""; agentError = ""; const { token } = S; S = Object.assign(fresh(), { token, view: "home" }); save(); render(); window.scrollTo(0, 0); poll(true); break; }
-    case "notion": case "gdrive": case "github": connectApp(el, el.dataset.do); break;
+    case "notion": case "gdrive": case "github": case "feishu": connectApp(el, el.dataset.do); break;
     case "agent-writing": sendAgent(el.dataset.text, "writing"); break;
     case "login": case "home": if (gated()) break; if (answering()) { leave(); break; } set({ view: "home", panel: null, ans: false }); poll(true); break;
     case "zhihu": loginZhihu(); break;
@@ -1712,10 +1714,10 @@ document.addEventListener("click", async ev => {
     }
     case "choose": document.getElementById("pickfile").click(); break;
     case "unfile": await send("files", { remove: id }); await poll(true); break;
-    /* 断开 Notion、Google Drive 或 GitHub：服务端删掉授权，并请对方作废它 */
+    /* 断开 Notion、Google Drive、GitHub 或飞书文档：服务端删掉授权，能作废的请对方作废 */
     case "askcut": cutAsk = id; render(true); break;
     case "nocut": render(true); break;
-    case "unnotion": case "ungdrive": case "ungithub": { cutAsk = ""; const app = el.dataset.do.slice(2), r = await send(AUTHED[app], { disconnect: true });
+    case "unnotion": case "ungdrive": case "ungithub": case "unfeishu": { cutAsk = ""; const app = el.dataset.do.slice(2), r = await send(AUTHED[app], { disconnect: true });
       if (r?.ok) { toast(`已断开 ${appName(app)}`); await poll(true); } else toast("没有断开，请重试。");
       break; }
     /* 断开自己的 AI：从这一刻起它经连接器读不到也写不进；地址还留在它那边，重新连接点一下就行 */

@@ -57,9 +57,9 @@ export async function sessionAlarm(storage, run) {
     });
     await store.bump();
     try {
-      const [notionToken, githubToken, googleRefresh, zhihuAuth] = await Promise.all(["notionAccessToken", "githubAccessToken", "googleRefreshToken", "zhihuAuthorization"].map(k => storage.get(k)));
+      const [notionToken, githubToken, feishuToken, googleRefresh, zhihuAuth] = await Promise.all(["notionAccessToken", "githubAccessToken", "feishuAccessToken", "googleRefreshToken", "zhihuAuthorization"].map(k => storage.get(k)));
       const zhihuToken = zhihuAuth?.expiresAt > Date.now() ? zhihuAuth.token : null;
-      const text = await run({ job, store, notionToken, githubToken, googleRefresh, zhihuToken, signal });
+      const text = await run({ job, store, notionToken, githubToken, feishuToken, googleRefresh, zhihuToken, signal });
       signal.throwIfAborted();
       if (typeof text === "string" && text.trim()) reply = text.trim().slice(0, 2000);
       else reply = "这一轮已完成。";

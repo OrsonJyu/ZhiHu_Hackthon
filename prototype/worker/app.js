@@ -2,7 +2,7 @@
 // sessions(token) 返回一个带 call(方法名, ...参数) 的对象：线上是 Durable Object，测试里是内存实现。
 // zhihu 是知乎接口的客户端（search、answers），线上实时调用，测试里换成假的。
 // page() 取网页（index.html）的内容：插件的对话旁面板里放的就是这份网页。
-// notion、github 是 Notion、GitHub 接口的客户端；login() 取这个浏览器当前登录的知乎账号（没登录是 null），只有线上的入口会传。
+// notion、github、feishu 是 Notion、GitHub、飞书接口的客户端；login() 取这个浏览器当前登录的知乎账号（没登录是 null），只有线上的入口会传。
 // gdrive 是 Google Drive 的客户端（授权和 Drive MCP），线上的入口才传。
 import { INSTRUCTIONS, GUIDE, PICK_RULES, WRITE_RULES, TOOLS, sourcesNote, connectedNote } from "./guide.js";
 import { APPS, AUTH_STATE_MS, buildVoices } from "./store.js";
@@ -16,8 +16,8 @@ const VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const TOKEN = /^[a-z0-9]{16,40}$/;
 const MAX_BODY = 100 * 1024;
 const SERVER = { name: "zhihu-topics", title: "知新", version: "0.1.0" };
-// 在网页上授权接入的 Notion、GitHub：同一套连接、回调和断开（D030）。Google Drive 的在下面单写（D029）
-const AUTH_APPS = { notion: "Notion", github: "GitHub" };
+// 在网页上授权接入的 Notion、GitHub、飞书文档：同一套连接、回调和断开（D030、D031）。Google Drive 的在下面单写（D029）
+const AUTH_APPS = { notion: "Notion", github: "GitHub", feishu: "飞书文档" };
 const callbackOf = app => `/api/${app}/callback`;
 const cookieOf = app => `zhixin_${app}_oauth`;
 
@@ -41,7 +41,7 @@ async function readJson(request) {
   try { return { value: JSON.parse(text) }; } catch (e) { return { error: "parse" }; }
 }
 
-export async function handle(request, sessions, zhihu, page, notion, login, brain = null, gdrive = null, github = null) {
+export async function handle(request, sessions, zhihu, page, notion, login, brain = null, gdrive = null, github = null, feishu = null) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, "") || "/";
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
@@ -50,12 +50,12 @@ export async function handle(request, sessions, zhihu, page, notion, login, brai
   // /mcp/<令牌>/panel 是插件用的地址：同一套工具，多一个对话旁面板
   if ((m = /^\/mcp\/([^/]+)\/panel$/.exec(path))) return mcp(request, url, sessions, zhihu, m[1], page || true, notion);
   if ((m = /^\/mcp(?:\/([^/]+))?$/.exec(path))) return mcp(request, url, sessions, zhihu, m[1], false, notion);
-  const clients = { notion, github };
+  const clients = { notion, github, feishu };
   for (const app in AUTH_APPS) if (path === callbackOf(app)) return authCallback(request, sessions, url, app, clients[app]);
   if (path === GOOGLE_CALLBACK) return googleCallback(request, sessions, url, gdrive);
   if (path === "/api/hot") return hot(request, zhihu, url);
   if (path === "/api/guess") return guess(request, zhihu, url, login, brain);
-  if ((m = /^\/api\/s\/([^/]+)(?:\/(pick|reset|find|sources|agent|notion|google|github|files|link))?$/.exec(path))) return api(request, sessions, m[1], m[2], zhihu, url, clients, login, gdrive);
+  if ((m = /^\/api\/s\/([^/]+)(?:\/(pick|reset|find|sources|agent|notion|google|github|feishu|files|link))?$/.exec(path))) return api(request, sessions, m[1], m[2], zhihu, url, clients, login, gdrive);
   return json({ error: "not found" }, 404);
 }
 

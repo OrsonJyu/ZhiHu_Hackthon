@@ -6,6 +6,7 @@ import { DAILY_AGENT_RUNS, enqueueAgent, reserveAgentRun, sessionAlarm } from ".
 import { notionClient } from "../prototype/worker/notion.js";
 import { gdriveClient } from "../prototype/worker/gdrive.js";
 import { githubClient } from "../prototype/worker/github.js";
+import { feishuClient } from "../prototype/worker/feishu.js";
 import { Invalid, SessionStore, TTL_MS } from "../prototype/worker/store.js";
 import { ZhihuError, zhihuClient } from "../prototype/worker/zhihu.js";
 
@@ -37,7 +38,7 @@ function storage() {
 }
 
 function fixture() {
-  const quota = storage(), all = new Map(), notionRequests = [], githubRequests = [], zhihuRequests = [];
+  const quota = storage(), all = new Map(), notionRequests = [], githubRequests = [], feishuRequests = [], zhihuRequests = [];
   const notion = notionClient({
     NOTION_CLIENT_ID: "fake-id", NOTION_CLIENT_SECRET: "fake-secret", NOTION_REDIRECT_URI: ORIGIN + CALLBACK,
   }, async (input, options) => {
@@ -66,6 +67,26 @@ function fixture() {
     if (url.pathname === "/repos/author/notes/contents") return Response.json([{ path: "review.md", type: "file", sha: "x" }]);
     if (url.pathname === "/repos/author/notes/contents/review.md") return Response.json({ type: "file", encoding: "base64", content: Buffer.from("每次先审测试。").toString("base64") });
     return new Response("{}", { status: url.pathname.endsWith("/expired.md") ? 401 : 404 });
+  });
+  const feishu = feishuClient({
+    FEISHU_APP_ID: "cli_fake", FEISHU_APP_SECRET: "fake-fs-secret", FEISHU_REDIRECT_URI: ORIGIN + "/api/feishu/callback",
+  }, async (input, options) => {
+    const url = new URL(input);
+    feishuRequests.push({ url, options });
+    const ok = data => Response.json({ code: 0, msg: "success", data });
+    if (url.pathname === "/open-apis/authen/v2/oauth/token") return Response.json({ code: 0, access_token: "fake-feishu-token", expires_in: 7200 });
+    if (url.pathname === "/open-apis/drive/v1/files") return ok({ files: [
+      { token: "fld1", name: "文件夹", type: "folder" },
+      { token: "doxReview", name: "审查周记", type: "docx", modified_time: "1764460800" },
+    ] });
+    if (url.pathname === "/open-apis/suite/docs-api/search/object") return ok({ docs_entities: [
+      { docs_token: "shtX", docs_type: "sheet", title: "表格" },
+      { docs_token: "doxOld", docs_type: "docx", title: "旧笔记" },
+    ] });
+    if (url.pathname === "/open-apis/docx/v1/documents/doxReview/raw_content") return ok({ content: "每次先审测试。" });
+    // 飞书出错时 HTTP 状态可能是 200，错误在 code 里
+    if (url.pathname === "/open-apis/docx/v1/documents/doxOld/raw_content") return Response.json({ code: 99991677, msg: "token expired" });
+    return Response.json({ code: 1770002, msg: "not found" }, { status: 404 });
   });
   const zhihu = {
     ...zhihuClient({ ZHIHU_ACCESS_SECRET: "fake-access-secret", ZHIHU_DEVELOPER_BASE: "https://zhihu.test" }, {
@@ -96,13 +117,13 @@ function fixture() {
     all.set(token, session);
     return session;
   }
-  const request = (path, init) => handle(new Request(ORIGIN + path, init), sessions, zhihu, null, notion, null, null, null, github);
+  const request = (path, init) => handle(new Request(ORIGIN + path, init), sessions, zhihu, null, notion, null, null, null, github, feishu);
   const post = (action, value, token = TOKEN, headers = {}) => request(`/api/s/${token}/${action}`, {
     method: "POST", body: JSON.stringify(value), headers: { Origin: ORIGIN, ...headers },
   });
   const snap = async (key = TOKEN) => (await request("/api/s/" + key)).json();
-  const alarm = run => sessionAlarm(sessions(TOKEN).s, ctx => run({ ...ctx, notion, github, zhihu }));
-  return { request, post, snap, alarm, sessions, notionRequests, githubRequests, zhihuRequests, quota };
+  const alarm = run => sessionAlarm(sessions(TOKEN).s, ctx => run({ ...ctx, notion, github, feishu, zhihu }));
+  return { request, post, snap, alarm, sessions, notionRequests, githubRequests, feishuRequests, zhihuRequests, quota };
 }
 
 async function authorize(f) {
@@ -247,6 +268,50 @@ test("假 GitHub：授权、只读装了 App 的仓库、出处核对、过期�
   assert.equal(revoke.url.pathname, "/applications/fake-gh-id/token");
   assert.equal(revoke.options.headers.Authorization, "Basic " + btoa("fake-gh-id:fake-gh-secret"));
   assert.equal((await f.snap()).github_connected, false);
+});
+
+test("假飞书：授权、列最近文档和搜索、只读列出过的、出处核对、过期和断开", async () => {
+  const f = fixture();
+  const init = await f.post("feishu", {});
+  const cookie = init.headers.get("Set-Cookie").split(";")[0];
+  const authorizeUrl = new URL((await init.json()).url);
+  assert.equal(authorizeUrl.origin + authorizeUrl.pathname, "https://open.feishu.cn/open-apis/authen/v1/authorize");
+  assert.deepEqual(["client_id", "response_type", "redirect_uri"].map(k => authorizeUrl.searchParams.get(k)), ["cli_fake", "code", ORIGIN + "/api/feishu/callback"]);
+  const state = authorizeUrl.searchParams.get("state");
+  assert.equal((await f.request("/api/github/callback?code=c&state=" + state, { headers: { Cookie: cookie } })).status, 400, "飞书的授权不能拿去 GitHub 的回调用");
+  const ok = await f.request("/api/feishu/callback?code=fake-code&state=" + state, { headers: { Cookie: cookie } });
+  assert.equal(ok.headers.get("Location"), `/#s=${TOKEN}&agent=feishu-ok`);
+  assert.deepEqual(JSON.parse(f.feishuRequests[0].options.body), {
+    grant_type: "authorization_code", client_id: "cli_fake", client_secret: "fake-fs-secret", code: "fake-code", redirect_uri: ORIGIN + "/api/feishu/callback",
+  });
+  let snap = await f.snap();
+  assert.deepEqual([snap.feishu_connected, snap.github_connected], [true, false]);
+  assert.ok(!JSON.stringify(snap).includes("fake-feishu-token"));
+
+  assert.equal((await f.post("agent", { message: "读我的飞书文档" })).status, 202);
+  await f.alarm(async context => {
+    const tools = new Map(agentTools(context).map(t => [t.name, t.execute]));
+    assert.match(await tools.get("feishu_read_doc")({ doc_id: "doxReview" }), /先用 feishu_docs 列出/);
+    assert.deepEqual(JSON.parse(await tools.get("feishu_docs")({ query: "" })), [{ doc_id: "doxReview", title: "审查周记", edited: "2025-11-30T00:00:00.000Z" }]);
+    assert.deepEqual(JSON.parse(await tools.get("feishu_docs")({ query: "审查" })).map(d => d.doc_id), ["doxOld"], "搜索只留文档");
+    assert.match(await tools.get("feishu_read_doc")({ doc_id: "doxOld" }), /授权已过期/);
+    assert.equal(JSON.parse(await tools.get("feishu_read_doc")({ doc_id: "doxReview" })).text, "每次先审测试。");
+    assert.match(await tools.get("submit_experience_card")({
+      experiences: [{ title: "先审测试", situation: "审查积压", practice: "每次先审测试", confidence: "有结果", sources: [{ ref: "飞书文档：审查周记" }] }],
+    }), /已收到/);
+    return "已整理。";
+  });
+  snap = await f.snap();
+  assert.deepEqual(snap.card.apps_read, ["飞书文档"]);
+  assert.ok(snap.card.apps_missing.includes("Notion") && !snap.card.apps_missing.includes("飞书文档"));
+  assert.ok(f.feishuRequests.slice(1).every(r => r.options.headers.Authorization === "Bearer fake-feishu-token"));
+  const search = f.feishuRequests.find(r => r.url.pathname.endsWith("/search/object"));
+  assert.deepEqual(JSON.parse(search.options.body), { search_key: "审查", count: 20, docs_types: ["doc"] });
+
+  const sent = f.feishuRequests.length;
+  assert.equal((await f.post("feishu", { disconnect: true })).status, 200);
+  assert.equal(f.feishuRequests.length, sent, "飞书没有作废接口，断开只删我们这边的令牌");
+  assert.equal((await f.snap()).feishu_connected, false);
 });
 
 test("拒绝非法请求，全站共享 UTC 每日额度", async () => {
