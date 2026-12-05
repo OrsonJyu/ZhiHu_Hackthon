@@ -18,6 +18,7 @@ next: D024 合进 main 后自动上了正式站：拿同一份材料分别让正
 
 ## 最近改动
 
+- 12-06 提交 12-03 写的创作者工作流调研 [creator-workflow-research.md](docs/workstreams/active/ws-topic-selection/creator-workflow-research.md)，在 [ws-topic-selection](docs/workstreams/active/ws-topic-selection/README.md) 里加了链接。
 - 12-06 按 D024 调服务端 agent 的 harness（PR 25，用户要直接上正式站）：输出上限 16000（推理强度 medium 见 D023）、最多 25 轮、一轮 8 分钟、每次搜 8 句 3 个主题词、单写“先盘点再挑”的规则、工具报错告诉模型怎么办、模型请求重试 2 次。见 [ws-zhixin-agent](docs/workstreams/active/ws-zhixin-agent/README.md) 开发日志。
 - 12-06 知新服务端 agent 的推理强度从 low 改成 medium，正式站和测试站一样（D023）；猜你想答不变。同晚测试站配好知乎和模型的 Secret，用真实知乎账号在测试站登录成功（借正式站回调转交）。
 - 12-06 第一次从 GitHub Actions 部署：main（e164f66）发到 zhihu.tanghao.space（版本 50aa7707），线上已是上传文件最多 10 个的新版，知乎登录正常；测试站也发了一次（zhihu-demo-test，版本 8a6251d9），HTTPS 正常，还没配 Secret。仓库的两个 Cloudflare Secret 由队友在 12-06 配好（Token 90 天，到 2027-03-06）。

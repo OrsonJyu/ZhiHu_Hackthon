@@ -8,7 +8,7 @@ related: [hackathon-s3]
 
 # 选题
 
-更新：2026-11-29。
+更新：2026-12-06。
 
 ## 目标
 
@@ -66,6 +66,8 @@ AI 持续盯着作者已经发布的帖子，主动发现相关细节的变化�
 2026-12-02：按用户的 Figma 草稿和反馈重新设计原型：只接 ChatGPT，顶栏和版式固定，经验、题、写三页都是左边选、右边看细节。开发记录见 [prototype](../../../../prototype/README.md) 的“第三版流程和布局”。同日按第三轮反馈把首页改回单列（两个入口，上划看知乎热门问题），选 AI 一页加了 DeepSeek 和 WorkBuddy 占位。
 
 2026-12-03：兜底层「点子箱」假交互页 [prototype/fallback.html](../../../../prototype/fallback.html)，内容稿 [fallback-flow](fallback-flow.md)、文案稿 [fallback-copy](fallback-copy.md)，说明见 [prototype](../../../../prototype/README.md) 的“兜底层”一节。
+
+2026-12-03：补一份行业面的调研 [creator-workflow-research.md](creator-workflow-research.md)：中国社交媒体上个人知识创作者的分层、从捕捉到变现的 6 步创作链路、各平台怎么改写、三套工具组合和 5 个常见痛点，和 [user-research.md](user-research.md) 互补。里面的数字只写了报告名，没给具体链接。
 
 ## 当前判断
 
