@@ -11,7 +11,7 @@
    光晕是页面最底下的一朵云：四种颜色叠在一起混成一片渐变，慢慢流动；鼠标停在哪个来源或按钮上、点开了哪个面板，整朵云滑过去，对应的颜色涨大 */
 :root {
   --paper: #faf9f6; --surface: #ffffff; --ink: #1a1917; --ink-2: #55524c; --mute: #7f7b73;
-  --line: #e6e3dc; --wash: #f4f2ec; --mark: #ffe56b; --btn: #1a1917; --on-btn: #faf9f6; --live: #3fa66b;
+  --line: #e6e3dc; --wash: #f4f2ec; --mark: #ffe56b; --claim: linear-gradient(90deg, #a86a00, #c94b3c 50%, #3d63d0); --btn: #1a1917; --on-btn: #faf9f6; --live: #3fa66b;
   --g1: rgba(255, 208, 84, .62); --g2: rgba(255, 158, 140, .44); --g3: rgba(200, 162, 255, .46); --g4: rgba(120, 178, 255, .52);
   --shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 12px 32px -16px rgba(0, 0, 0, .16); --sh-ico: inset 0 0 0 .5px rgba(0, 0, 0, .1), 0 1px 1.5px rgba(0, 0, 0, .1);
   --glass: rgba(255, 255, 255, .62); --glass-hi: rgba(255, 255, 255, .8); --glass-edge: inset 0 0 0 1px rgba(255, 255, 255, .75), inset 0 1px 0 rgba(255, 255, 255, .9);
@@ -21,14 +21,14 @@
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --paper: #141413; --surface: #1c1c1a; --ink: #eceae4; --ink-2: #b5b1a8; --mute: #8b8880;
-  --line: #2f2e2b; --wash: #272725; --mark: rgba(255, 214, 64, .3); --btn: #eceae4; --on-btn: #141413; --live: #5cc98a;
+  --line: #2f2e2b; --wash: #272725; --mark: rgba(255, 214, 64, .3); --claim: linear-gradient(90deg, #ffc94d, #ff8f80 50%, #8fb4ff); --btn: #eceae4; --on-btn: #141413; --live: #5cc98a;
   --g1: rgba(255, 208, 84, .17); --g2: rgba(255, 158, 140, .14); --g3: rgba(200, 162, 255, .18); --g4: rgba(120, 178, 255, .22);
   --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 14px 36px -14px rgba(0, 0, 0, .7); --sh-ico: inset 0 0 0 .5px rgba(255, 255, 255, .16), 0 1px 1.5px rgba(0, 0, 0, .5); color-scheme: dark;
   --glass: rgba(40, 40, 38, .6); --glass-hi: rgba(48, 48, 46, .75); --glass-edge: inset 0 0 0 1px rgba(255, 255, 255, .07);
 } }
 :root[data-theme="dark"] {
   --paper: #141413; --surface: #1c1c1a; --ink: #eceae4; --ink-2: #b5b1a8; --mute: #8b8880;
-  --line: #2f2e2b; --wash: #272725; --mark: rgba(255, 214, 64, .3); --btn: #eceae4; --on-btn: #141413; --live: #5cc98a;
+  --line: #2f2e2b; --wash: #272725; --mark: rgba(255, 214, 64, .3); --claim: linear-gradient(90deg, #ffc94d, #ff8f80 50%, #8fb4ff); --btn: #eceae4; --on-btn: #141413; --live: #5cc98a;
   --g1: rgba(255, 208, 84, .17); --g2: rgba(255, 158, 140, .14); --g3: rgba(200, 162, 255, .18); --g4: rgba(120, 178, 255, .22);
   --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 14px 36px -14px rgba(0, 0, 0, .7); --sh-ico: inset 0 0 0 .5px rgba(255, 255, 255, .16), 0 1px 1.5px rgba(0, 0, 0, .5); color-scheme: dark;
   --glass: rgba(40, 40, 38, .6); --glass-hi: rgba(48, 48, 46, .75); --glass-edge: inset 0 0 0 1px rgba(255, 255, 255, .07);
@@ -182,7 +182,7 @@ mark { background: linear-gradient(transparent 58%, var(--mark) 58%); color: inh
 .art-card .icos .ico.full svg { width: 100%; height: 100%; }
 .art-card s { display: block; height: 9px; margin-top: 10px; border-radius: 5px; background: color-mix(in srgb, var(--ink) 11%, transparent); text-decoration: none; }
 .art-card s.t { height: 12px; width: 82%; margin-top: 0; background: color-mix(in srgb, var(--ink) 22%, transparent); }
-.art-card s.mk { width: 70%; height: 10px; background: linear-gradient(90deg, #ffc94d, #ff8f80 55%, #8fb4ff); opacity: .75; }
+.art-card s.mk { width: 70%; height: 10px; background: var(--claim); opacity: .75; }
 .art-card .q { display: grid; place-items: center; width: 26px; height: 26px; margin-bottom: 18px; padding: 0; border-radius: 50%; background: var(--ink); color: var(--on-btn); font-size: 14px; font-weight: 700; }
 .art-card .nums { display: flex; gap: 14px; margin-top: 18px; }
 .art-card .nums s { flex: 1; height: 18px; margin: 0; border-radius: 6px; background: color-mix(in srgb, var(--ink) 7%, transparent); }
@@ -402,9 +402,8 @@ button.item:hover { background: var(--wash); }
 .fit { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 18px; }
 .fit li { min-width: 0; }
 /* 我的那一句：不用黄色荧光笔，左边一道光晕颜色的细竖线，字是正文色、加粗 */
-.claim { position: relative; margin: 0; padding-left: 16px; font-size: 15.5px; line-height: 1.7; font-weight: 600; color: var(--ink); }
-.claim::before { content: ""; position: absolute; left: 0; top: .35em; bottom: .35em; width: 3px; border-radius: 3px; background: linear-gradient(180deg, #ffc94d, #ff8f80 52%, #8fb4ff); }
-.fit p:not(.claim) { margin: 4px 0 0 16px; font-size: 14.5px; line-height: 1.7; color: var(--ink-2); }
+.claim { width: fit-content; max-width: 100%; margin: 0; font-size: 15.5px; line-height: 1.7; font-weight: 600; color: var(--ink); background: var(--claim); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.fit p:not(.claim) { margin: 4px 0 0; font-size: 14.5px; line-height: 1.7; color: var(--ink-2); }
 .mine .todo { margin: 18px 0 0; font-size: 13.5px; color: var(--mute); }
 .mine .row { margin-top: 22px; }
 .q .row { margin-top: 18px; }
@@ -480,11 +479,10 @@ button.item:hover { background: var(--wash); }
 .fact:hover { background: var(--wash); color: var(--ink); }
 .fact.used { color: var(--mute); }
 /* 写的地方：不套框，左边距里一道竖线标出这是自己写的，正文和上面的字对齐；正在写时竖线变深 */
-.draft { display: block; width: calc(100% + 16px); margin: 12px 0 0 -16px; border: 0; border-left: 2px solid var(--line); border-radius: 0; background: transparent; color: var(--ink); font: 15.5px/1.8 var(--sans); padding: 0 0 0 14px; resize: none; min-height: 30px; overflow: hidden; transition: border-color .15s; }
+.draft { display: block; width: 100%; margin: 12px 0 0; border: 0; border-left: 2px solid var(--line); border-radius: 0; background: transparent; color: var(--ink); font: 15.5px/1.8 var(--sans); padding: 0 0 0 14px; resize: none; min-height: 30px; overflow: hidden; transition: border-color .15s; }
 .draft:focus { outline: none; border-left-color: var(--ink); }
 .draft::placeholder { color: color-mix(in srgb, var(--mute) 80%, transparent); }
 .part.lead .draft { margin-top: 0; min-height: 180px; font-size: 16px; }
-.say form .draft { margin-left: -16px; }
 .dock { position: sticky; bottom: 0; padding: 14px 0 calc(14px + env(safe-area-inset-bottom, 0px)); background: color-mix(in srgb, var(--paper) 88%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .dock #count { margin-left: auto; }
 
