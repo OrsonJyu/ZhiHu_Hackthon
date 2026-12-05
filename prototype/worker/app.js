@@ -3,9 +3,10 @@
 // zhihu 是知乎接口的客户端（search、answers），线上实时调用，测试里换成假的。
 // page() 取网页（index.html）的内容：插件的对话旁面板里放的就是这份网页。
 // notion、github、feishu 是 Notion、GitHub、飞书接口的客户端；login() 取这个浏览器当前登录的知乎账号（没登录是 null），只有线上的入口会传。
-// google 是 Google Drive 文件选择器用的 { clientId, apiKey, appId }，没配齐是 null。
+// gdrive 是 Google Drive 的客户端（授权和 Drive MCP），线上的入口才传。
 import { INSTRUCTIONS, GUIDE, PICK_RULES, WRITE_RULES, TOOLS, sourcesNote, connectedNote } from "./guide.js";
 import { APPS, AUTH_STATE_MS, buildVoices } from "./store.js";
+import { GOOGLE_CALLBACK, GOOGLE_COOKIE } from "./gdrive.js";
 import { ZhihuError, LENSES } from "./zhihu.js";
 import { GUESS_SIZE, profileItems, modelGuess, keywordGuess } from "./guess.js";
 import { ModelError } from "./guess-model.js";
@@ -15,7 +16,7 @@ const VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const TOKEN = /^[a-z0-9]{16,40}$/;
 const MAX_BODY = 100 * 1024;
 const SERVER = { name: "zhihu-topics", title: "知新", version: "0.1.0" };
-// 在网页上授权接入的应用：同一套连接、回调和断开（D029、D030）
+// 在网页上授权接入的 Notion、GitHub、飞书文档：同一套连接、回调和断开（D030、D031）。Google Drive 的在下面单写（D029）
 const AUTH_APPS = { notion: "Notion", github: "GitHub", feishu: "飞书文档" };
 const callbackOf = app => `/api/${app}/callback`;
 const cookieOf = app => `zhixin_${app}_oauth`;
@@ -40,7 +41,7 @@ async function readJson(request) {
   try { return { value: JSON.parse(text) }; } catch (e) { return { error: "parse" }; }
 }
 
-export async function handle(request, sessions, zhihu, page, notion, login, brain = null, google = null, github = null, feishu = null) {
+export async function handle(request, sessions, zhihu, page, notion, login, brain = null, gdrive = null, github = null, feishu = null) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, "") || "/";
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
@@ -51,11 +52,10 @@ export async function handle(request, sessions, zhihu, page, notion, login, brai
   if ((m = /^\/mcp(?:\/([^/]+))?$/.exec(path))) return mcp(request, url, sessions, zhihu, m[1], false, notion);
   const clients = { notion, github, feishu };
   for (const app in AUTH_APPS) if (path === callbackOf(app)) return authCallback(request, sessions, url, app, clients[app]);
+  if (path === GOOGLE_CALLBACK) return googleCallback(request, sessions, url, gdrive);
   if (path === "/api/hot") return hot(request, zhihu, url);
   if (path === "/api/guess") return guess(request, zhihu, url, login, brain);
-  // 这三个值本来就要交给浏览器去开文件选择器，不算机密；API Key 在 Google 那边只放行本站和 docs.google.com
-  if (path === "/api/google") return google ? json(google) : json({ error: "这一地址尚未配置 Google Drive。" }, 503);
-  if ((m = /^\/api\/s\/([^/]+)(?:\/(pick|reset|find|sources|agent|notion|github|feishu|files|link))?$/.exec(path))) return api(request, sessions, m[1], m[2], zhihu, url, clients, login);
+  if ((m = /^\/api\/s\/([^/]+)(?:\/(pick|reset|find|sources|agent|notion|google|github|feishu|files|link))?$/.exec(path))) return api(request, sessions, m[1], m[2], zhihu, url, clients, login, gdrive);
   return json({ error: "not found" }, 404);
 }
 
@@ -161,7 +161,7 @@ async function guess(request, zhihu, url, login, brain) {
   return json(body);
 }
 
-async function api(request, sessions, token, action, zhihu, url, clients, login) {
+async function api(request, sessions, token, action, zhihu, url, clients, login, gdrive) {
   if (!TOKEN.test(token)) return json({ error: "bad token" }, 400);
   const session = sessions(token);
   if (!action && request.method === "GET") {
@@ -228,6 +228,21 @@ async function api(request, sessions, token, action, zhihu, url, clients, login)
       "Set-Cookie": authCookie(url, action, token + "." + state, AUTH_STATE_MS / 1000),
     });
   }
+  // Google Drive 和 Notion 一样：断开时先删令牌再请 Google 作废；连接时种一个 10 分钟的 Cookie，回调核对 state
+  if (action === "google") {
+    if (request.headers.get("Origin") !== url.origin) return json({ error: "请在知新网页上连接 Google Drive。" }, 403);
+    if ((await readJson(request)).value?.disconnect === true) {
+      const old = await session.call("dropGoogle");
+      if (old && typeof old === "string" && gdrive?.configured) await gdrive.revoke(old).catch(() => {});
+      return json({ ok: true });
+    }
+    if (!gdrive?.configured || gdrive.redirect !== url.origin + GOOGLE_CALLBACK) return json({ error: "这一地址尚未配置 Google Drive 授权。" }, 503);
+    const state = crypto.randomUUID();
+    await session.call("beginGoogle", state);
+    return json({ url: gdrive.authorize(state) }, 200, {
+      "Set-Cookie": oauthCookie(url, GOOGLE_COOKIE, GOOGLE_CALLBACK, token + "." + state, AUTH_STATE_MS / 1000),
+    });
+  }
   // 上传一个文件（网页读出文字后发来），或者移除一个
   if (action === "files") {
     const body = await readJson(request);
@@ -252,9 +267,10 @@ async function api(request, sessions, token, action, zhihu, url, clients, login)
   return json({ error: "not found" }, 404);
 }
 
-function authCookie(url, app, value, maxAge) {
-  return `${cookieOf(app)}=${value}; Path=${callbackOf(app)}; Max-Age=${maxAge}; HttpOnly; SameSite=Lax${url.protocol === "https:" ? "; Secure" : ""}`;
+function oauthCookie(url, name, path, value, maxAge) {
+  return `${name}=${value}; Path=${path}; Max-Age=${maxAge}; HttpOnly; SameSite=Lax${url.protocol === "https:" ? "; Secure" : ""}`;
 }
+const authCookie = (url, app, value, maxAge) => oauthCookie(url, cookieOf(app), callbackOf(app), value, maxAge);
 
 async function authCallback(request, sessions, url, app, client) {
   if (request.method !== "GET") return json({ error: "method not allowed" }, 405);
@@ -278,6 +294,26 @@ async function authCallback(request, sessions, url, app, client) {
 }
 
 /* ---------- 连接器 ---------- */
+async function googleCallback(request, sessions, url, gdrive) {
+  if (request.method !== "GET") return json({ error: "method not allowed" }, 405);
+  const cookie = (request.headers.get("Cookie") || "").split(";").map(c => c.trim()).find(c => c.startsWith(GOOGLE_COOKIE + "="));
+  const [token, expected] = (cookie || "").slice(GOOGLE_COOKIE.length + 1).split(".");
+  const state = url.searchParams.get("state"), code = url.searchParams.get("code");
+  if (!gdrive?.configured || gdrive.redirect !== url.origin + GOOGLE_CALLBACK || !TOKEN.test(token) || !expected || expected !== state) {
+    return json({ error: "Google Drive 授权已失效，请回到知新重试。" }, 400);
+  }
+  const session = sessions(token);
+  let connected = false;
+  if (await session.call("claimGoogle", state) && code && !url.searchParams.has("error")) {
+    try { connected = await session.call("finishGoogle", state, await gdrive.exchange(code)); }
+    catch (e) { console.error(e.message); }
+  } else console.error("Google Drive 授权未完成", url.searchParams.get("error") || (code ? "state" : "no code"));
+  return new Response(null, { status: 303, headers: {
+    Location: `/#s=${token}&agent=${connected ? "gdrive-ok" : "gdrive-error"}`,
+    "Set-Cookie": oauthCookie(url, GOOGLE_COOKIE, GOOGLE_CALLBACK, "", 0), "Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
+  } });
+}
+
 async function mcp(request, url, sessions, zhihu, pathToken, panel = false, notion = null) {
   if (pathToken && !TOKEN.test(pathToken)) return json({ error: "bad token" }, 404);
   if (request.method === "GET") return new Response(null, { status: 405, headers: { Allow: "POST, DELETE", ...CORS } }); // 不提供服务端推送

@@ -5,7 +5,7 @@
 # - PR 只打包检查，不发布。
 # 要两个仓库 Secret：CLOUDFLARE_API_TOKEN（Cloudflare 的「Edit Cloudflare Workers」模板，只给本账号和 tanghao.space）、CLOUDFLARE_ACCOUNT_ID。
 # 可选的两个仓库 Secret：MODEL2_API_KEY（Gemini）、MODEL3_API_KEY（OpenAI-Eric），配了就随这次发布存进 Worker（D026）；
-# Google Drive 文件选择器的 GOOGLE_CLIENT_ID、GOOGLE_API_KEY、GOOGLE_APP_ID 也一样（D028），飞书的 FEISHU_APP_ID、FEISHU_APP_SECRET 也一样（D030）；
+# Google Drive 授权的 GOOGLE_CLIENT_ID、GOOGLE_CLIENT_SECRET 也一样（D029），飞书的 FEISHU_APP_ID、FEISHU_APP_SECRET 也一样（D031）；
 # 没配的不动 Worker 上已有的。改了它们之后，要在 Actions → Deploy 点 Run workflow 重新发布才会生效。
 # Worker 里其他的密钥（知乎、Notion、MODEL_API_KEY）用 wrangler secret 存在 Cloudflare 上，部署不会动它们，这里也不碰。
 name: Deploy
@@ -87,8 +87,7 @@ jobs:
           MODEL2_API_KEY: ${{ secrets.MODEL2_API_KEY }}
           MODEL3_API_KEY: ${{ secrets.MODEL3_API_KEY }}
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
-          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
-          GOOGLE_APP_ID: ${{ secrets.GOOGLE_APP_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
           FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
         run: |
@@ -98,7 +97,7 @@ jobs:
             exit 0
           fi
           # 只把配了的 Key 写进文件；wrangler 把它们和代码一起发布，文件里没有的 Secret 保留原样
-          jq -n 'env | {MODEL2_API_KEY, MODEL3_API_KEY, GOOGLE_CLIENT_ID, GOOGLE_API_KEY, GOOGLE_APP_ID, FEISHU_APP_ID, FEISHU_APP_SECRET} | with_entries(select(.value != null and .value != ""))' > "$RUNNER_TEMP/secrets.json"
+          jq -n 'env | {MODEL2_API_KEY, MODEL3_API_KEY, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, FEISHU_APP_ID, FEISHU_APP_SECRET} | with_entries(select(.value != null and .value != ""))' > "$RUNNER_TEMP/secrets.json"
           npx --no-install wrangler deploy $ENV_FLAG --secrets-file "$RUNNER_TEMP/secrets.json" --message "GitHub Actions ${GITHUB_SHA::7} (${GITHUB_REF_NAME})"
           echo "随这次发布存进 Worker 的 Key：$(jq -r 'keys | join("、") | if . == "" then "无" else . end' "$RUNNER_TEMP/secrets.json")" >> "$GITHUB_STEP_SUMMARY"
           rm -f "$RUNNER_TEMP/secrets.json"

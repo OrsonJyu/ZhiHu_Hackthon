@@ -1,4 +1,4 @@
-// GitHub：用我们注册的 GitHub App 拿作者的授权（D029）。App 只要 Contents 和 Metadata 只读，
+// GitHub：用我们注册的 GitHub App 拿作者的授权（D030）。App 只要 Contents 和 Metadata 只读，
 // 作者把 App 装到哪些仓库，知新就只读得到哪些：没装的账号里，公开仓库也读不到。
 // 文档：https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app
 const API = "https://api.github.com";

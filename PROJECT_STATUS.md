@@ -1,7 +1,7 @@
 ---
 phase: 选题与报名
 updated: 2026-12-06
-next: 飞书文档（D030，分支 `claude/feishu-source`，叠在 PR 36 上，PR 36 合了再合）：飞书应用配重定向 URL（两个站）、开通 `docx:document:readonly`、`search:docs:read`、`space:document:retrieve` 三个用户身份权限并发布版本，把 App ID、App Secret 存成仓库 Secret `FEISHU_APP_ID`、`FEISHU_APP_SECRET`，从本分支手动发测试站，用本企业的飞书账号连接、让知新读一次；GitHub（D029，分支 `claude/github-source`，PR 待合）：建 GitHub App（Contents、Metadata 只读，两个站的回调都登记），`wrangler secret put` 存 `GITHUB_CLIENT_ID`、`GITHUB_CLIENT_SECRET`（两个站都存），`GITHUB_APP_SLUG` 填进 `wrangler.jsonc`，先发测试站，用真实账号装 App、连接、让知新读一次；Google Drive（D028）合进 main 后：在正式站用测试用户 ohsingjyu@gmail.com 挑一份 Google 文档试；要让所有 Google 账号都能用，补品牌页（首页、隐私政策链接）后发布成正式版；在测试站用真实素材跑一次知新，看 Worker 日志里是不是先用 Gemini、出错时有没有 `model service failed, trying next`；没问题就合并 PR 29，正式站自动发布时存进两个 Key（D025、D026）；Eric 先在 OpenAI 平台单开项目、设 20 美元硬上限，再用这个项目建 Key；确认 Gemini 用哪个模型（现在写的是 gemini-3.5-flash-lite）；D024 已上正式站（PR 25，版本 8ae52d63）：拿同一份材料分别让正式站的知新和 Codex 经连接器整理，比经历和配的提问；不够好就看 Worker 日志里有没有 MaxTurnsExceededError；在线上看一眼 12-06 自动部署的版本（上传文件最多 10 个、Figma 第四五轮 D019、D020）；以后改动都从 main 开分支、开 PR，合进 main 自动上线，不再在 Mac mini 上部署正式站；给测试站配 ZHIHU_ACCESS_SECRET、MODEL_API_KEY、ZHIHU_OAUTH_APP_ID、ZHIHU_OAUTH_APP_KEY（要测 Notion 再配 Notion 两个并在集成里加测试站回调），Mac mini 上的克隆切到 main；部署后在 ChatGPT 桌面应用内置浏览器里看磨砂、平滑圆角和渐变文字、真实整理时进度那一行；用有回答的账号看 /api/guess 的 how 和 probe.themes、首次算要多久；在真实 ChatGPT 里重新整理一次，看新规则写出来的要点够不够通俗、9–10 月的旅行规划能不能出来、提问卡上的最高赞同有没有数；用有回答和收藏的真实账号看猜你想答、“老回答”筛选和取细节的 recent_changes；Notion 要有一个回调在 zhihu.tanghao.space 的公开集成并配两个 Secret；准备给评委的实名测试账号；写产品说明计划书
+next: 飞书文档（D031）合进 main 后自动上正式站：用你自己的飞书账号在正式站点飞书文档的“连接”，让知新读一次，看经历里有没有“飞书文档：标题”的出处；飞书应用要已发布版本、开通 `docx:document:readonly`、`search:docs:read`、`space:document:retrieve`，重定向 URL 登记两个站；外部账号连不上是预期（只有本团队能授权）；GitHub（D030）已上正式站（PR 36，版本 2d5c0c0a）：用真实 GitHub 账号打开 https://github.com/apps/zhixin-zhihu/installations/new 把 App 装到放笔记的仓库，在正式站连接 GitHub，让知新读一次，看经历里有没有“GitHub：仓库/路径”的出处；Google Drive 完全走 MCP（D029）合进 main 后：在正式站用测试用户 ohsingjyu@gmail.com 连接 Google Drive，让知新整理一次，看它会不会搜、读 Drive 里的文件；12-07 和 Sam 讨论要不要申请 Google 的受限权限审核和安全评估（见“下一步”的待办）；在测试站用真实素材跑一次知新，看 Worker 日志里是不是先用 Gemini、出错时有没有 `model service failed, trying next`；没问题就合并 PR 29，正式站自动发布时存进两个 Key（D025、D026）；Eric 先在 OpenAI 平台单开项目、设 20 美元硬上限，再用这个项目建 Key；确认 Gemini 用哪个模型（现在写的是 gemini-3.5-flash-lite）；D024 已上正式站（PR 25，版本 8ae52d63）：拿同一份材料分别让正式站的知新和 Codex 经连接器整理，比经历和配的提问；不够好就看 Worker 日志里有没有 MaxTurnsExceededError；在线上看一眼 12-06 自动部署的版本（上传文件最多 10 个、Figma 第四五轮 D019、D020）；以后改动都从 main 开分支、开 PR，合进 main 自动上线，不再在 Mac mini 上部署正式站；给测试站配 ZHIHU_ACCESS_SECRET、MODEL_API_KEY、ZHIHU_OAUTH_APP_ID、ZHIHU_OAUTH_APP_KEY（要测 Notion 再配 Notion 两个并在集成里加测试站回调），Mac mini 上的克隆切到 main；部署后在 ChatGPT 桌面应用内置浏览器里看磨砂、平滑圆角和渐变文字、真实整理时进度那一行；用有回答的账号看 /api/guess 的 how 和 probe.themes、首次算要多久；在真实 ChatGPT 里重新整理一次，看新规则写出来的要点够不够通俗、9–10 月的旅行规划能不能出来、提问卡上的最高赞同有没有数；用有回答和收藏的真实账号看猜你想答、“老回答”筛选和取细节的 recent_changes；Notion 要有一个回调在 zhihu.tanghao.space 的公开集成并配两个 Secret；准备给评委的实名测试账号；写产品说明计划书
 ---
 
 # 项目现状
@@ -18,8 +18,9 @@ next: 飞书文档（D030，分支 `claude/feishu-source`，叠在 PR 36 上，P
 
 ## 最近改动
 
-- 12-06 常用应用接上飞书文档（D030，分支 `claude/feishu-source`，叠在 `claude/github-source` 上）：照 Notion 和 GitHub 的做法，用飞书企业自建应用授权，知新用两个 function tool 列文档（根目录最近编辑的，或按主题词搜）、读正文，不接飞书的 MCP。只有本企业成员能连；令牌 2 小时过期，过期请作者重连；知识库里的文档读不到。只用假的飞书测过。
-- 12-06 常用应用接上 GitHub（D029，分支 `claude/github-source`）：照 Notion 的做法，用 GitHub App 授权，知新用两个 function tool 列仓库、读目录和文件，不接 GitHub 的 MCP。Notion 的授权、回调和断开改成 Notion、GitHub 共用一套。GitHub App 还没建，只用假的 GitHub 测过。步骤见 [prototype](prototype/README.md) 的“GitHub”一节。
+- 12-06 常用应用接上飞书文档（D031，PR 38）：照 Notion 和 GitHub 的做法，用飞书企业自建应用授权，知新用两个 function tool 列文档（根目录最近编辑的，或按主题词搜）、读正文，不接飞书的 MCP。只有本团队成员能连，网页上那一行标着“仅演示，即将支持开放”；令牌 2 小时过期，过期请作者重连；知识库里的文档读不到。只用假的飞书测过。仓库 Secret 已有 `FEISHU_APP_ID`、`FEISHU_APP_SECRET`，随发布存进 Worker。
+- 12-06 常用应用接上 GitHub（D030，PR 36）：照 Notion 的做法，用 GitHub App 授权，知新用两个 function tool 列仓库、读目录和文件，不接 GitHub 的 MCP。Notion 的授权、回调和断开改成 Notion、GitHub 共用一套。GitHub App `zhixin-zhihu` 已建（@OrsonJyu 名下），两个站的 Secret 已存。12-06 合进 main，由 GitHub Actions 发到正式站（版本 2d5c0c0a），线上点“连接”能拿到 GitHub 的授权地址；没用真的 GitHub 账号走过。步骤见 [prototype](prototype/README.md) 的“GitHub”一节。
+- 12-06 Google Drive 改成完全走 MCP（D029，分支 `claude/gdrive-mcp`），取代上午的文件选择器（D028）：网页点“连接”走 Google 授权，服务端只存刷新令牌；知新 agent 经 Google 官方的 Drive MCP 服务器搜作者的云盘、读文件（Google 文档、PDF、Word 等）。Google Cloud 里启用了 Drive MCP API，加了受限权限 `drive.readonly`，新建了勾“AI 赋能的智能体”的 OAuth 客户端，ID 和密钥已存进正式站和测试站。本机用测试用户走完真实授权，直接调 Drive MCP 的列文件、搜文件、读文件都成功；还没让知新 agent 在线上真的用一次。
 - 12-06 Google Cloud 配好了：项目 `zhixin-516818`（Google 账号 ohsingjyu@gmail.com，没绑付费账号），启用 Drive API 和 Picker API；授权页“知新”，外部用户，只要 `drive.file`；Web OAuth 客户端放行正式站、测试站和 `http://localhost:8787`；API Key 只放行这三个站和 `docs.google.com`，只能调 Drive 和 Picker。三个值已用 `wrangler secret put` 存进 `zhihu-demo` 和 `zhihu-demo-test`。授权页还在“测试”状态，测试用户只有 ohsingjyu@gmail.com（用户自己加的），名单外的账号授权不了；发布成正式版要先在品牌页填首页和隐私政策链接。用户要求直接发到正式站，PR 33 合进 main。
 - 12-06 用户的 Cloudflare 账号（zhu.kecheng@outlook.com）接受了队友的邀请，在部署两个站的账户 Tanghao.yu.hi@gmail.com's Account（`14d2661a68811026cc841a6ab1bc5307`）里是 Workers Admin。用户本机重新 `wrangler login` 后能读到 `zhihu-demo` 和 `zhihu-demo-test` 的 Secret，可以直接 `wrangler secret put`，不用再只靠 D026 的仓库 Secret。本机 Wrangler 现在有两个账户，命令前要加 `CLOUDFLARE_ACCOUNT_ID=14d2661a68811026cc841a6ab1bc5307`。
 - 12-06 常用应用接上 Google Drive（D028，分支 `claude/gdrive-picker`）：用 Google 的文件选择器挑 Google 文档或 `.md`、`.txt`，网页读出文字后走上传文件，只要 `drive.file` 权限，服务端不存 Google 的令牌。Google 那边的三个值还没配，没走过真实的选择器；本机点过按钮、载入脚本和弹授权窗口。步骤见 [prototype](prototype/README.md) 的“Google Drive”一节。
@@ -78,7 +79,7 @@ next: 飞书文档（D030，分支 `claude/feishu-source`，叠在 PR 36 上，P
 - 选题方向：面向创作者（答主、发帖者）的 AI 创新。
 - 接法：主路线是网页 + 远程 MCP 连接器（D003）；只用一个主 agent，外部知识来源由它自己的连接器读（D004）。插件面板和网页自带工具是可选的加强。
 - 首页和域名：首页是“三个经历来源加列表”；接了自己的 AI 就由它整理并读 Notion 和文件，没接才用服务端 agent；提交用 zhihu.tanghao.space（D007）。
-- 知新 agent：服务端自己跑 agent 做兜底，第二期打通作者的 AI；应用由知新直接接的有 Notion（D005）、Google Drive（网页文件选择器，D028）和 GitHub（GitHub App 授权，D029）；模型走 OpenAI 兼容接口，可用 Gemini 或开源模型（D006）；zhihu.tanghao.space 上用 OpenAI 的模型，走 Responses 接口（D008）。
+- 知新 agent：服务端自己跑 agent 做兜底，第二期打通作者的 AI；应用由知新直接接的有 Notion（D005）、Google Drive（走 Drive MCP，D029）和 GitHub（GitHub App 授权，D030）；模型走 OpenAI 兼容接口，可用 Gemini 或开源模型（D006）；zhihu.tanghao.space 上用 OpenAI 的模型，走 Responses 接口（D008）。
 - 代码和部署：main 就是线上版本，合进 main 自动部署到 zhihu.tanghao.space（D021）；没合进 main 的分支发到测试站 test.zhihu.tanghao.space（D022）。
 
 完整记录在 [DECISIONS](docs/DECISIONS.md)。
@@ -97,6 +98,8 @@ zhihu.tanghao.space 上还没配 Notion 的两个 Secret，Notion 要有一个�
 
 ## 下一步
 
+- **待办，12-07 和 Sam 讨论要不要做**：让所有 Google 账号都能用 Google Drive（D029）。要申请 Google 的受限权限审核，几周起步，赶不上 12-07 提交和 12-19 决赛：① 在 zhihu.tanghao.space 加首页和隐私政策页（写明 Drive 内容会交给模型服务整理、24 小时后删除）；② 队友在 `tanghao.space` 的 DNS 里加 Google Search Console 给的 TXT 记录，证明域名归我们；③ 在 Google Auth Platform 的品牌页填首页、隐私政策地址和授权域名；④ 写 `drive.readonly` 的用途说明；⑤ 录一段授权和使用的演示视频，传 YouTube 设为不公开；⑥ 通过后还要找 Google 认可的机构做安全评估（CASA），每年一次，一般收费。不申请的话一直是测试模式：最多 100 个测试用户，授权 7 天过期。
+- D028 留下的“知新网页”OAuth 客户端和 API Key 还在 Google Cloud 里，已不用，确认后删掉；Worker 上的 `GOOGLE_API_KEY`、`GOOGLE_APP_ID` 也不再用。
 - 建队并把队友拉进来（单人参赛也要建队），见 [ws-submission](docs/workstreams/active/ws-submission/README.md)。
 - 在 zhihu.tanghao.space 配 Notion 的两个 Secret（存进去就生效，不用重新部署），步骤见 [prototype](prototype/README.md) 的“部署”。
 - 用真实登录看 `/api/guess` 的 `probe`，实测创作列表、关注、收藏；线上测 Notion 授权、服务端 agent 和“用我的经历答”。

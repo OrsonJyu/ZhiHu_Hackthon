@@ -1,4 +1,4 @@
-// 飞书文档：用我们在飞书开放平台建的企业自建应用拿作者的授权（D030）。自建应用只有本企业的成员能授权，
+// 飞书文档：用我们在飞书开放平台建的企业自建应用拿作者的授权（D031）。自建应用只有本企业的成员能授权，
 // 读得到的是作者本人在飞书里看得到的文档。授权和换令牌的地址照官方 lark-openapi-mcp 的写法。
 // 文档：https://open.feishu.cn/document/authentication-management/access-token/get-user-access-token
 const BASE = "https://open.feishu.cn/open-apis";
