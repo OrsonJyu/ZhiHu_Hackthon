@@ -20,7 +20,7 @@ const SOURCE_TOOLS = [
   ["notion_read_page", "读取 Notion 页面正文。用最近页面列表中的 page_id。", { page_id: { type: "string" } }],
   ["uploaded_files", "列出作者上传的文件（文件名和 file_id）。", {}],
   ["read_uploaded_file", "读取作者上传的一个文件。用文件列表中的 file_id。", { file_id: { type: "string" } }],
-  ["zhihu_user_data", "取作者的知乎数据，每类最多 8 条。contents 是最近的回答，top 是点赞最多的回答（这两类带点赞、评论、收藏数和月份），collections 是最近的收藏，favlists 是公开的收藏夹（名字和最近收的几条），followees 是关注。", {
+  ["zhihu_user_data", "取作者的知乎数据，每类最多 10 条。contents 是最近的回答，top 是点赞最多的回答（这两类带点赞、评论、收藏数和月份），works 是最近写的文章、想法和提过的问题，collections 是最近的收藏，favlists 是公开的收藏夹（名字和最近收的几条），followees 是关注。", {
     kind: { type: "string", enum: USER_KINDS },
   }],
 ];
