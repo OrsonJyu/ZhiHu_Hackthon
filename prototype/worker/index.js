@@ -7,6 +7,7 @@ import { zhihuClient } from "./zhihu.js";
 import { notionClient } from "./notion.js";
 import { enqueueAgent, reserveAgentRun, sessionAlarm } from "./agent-session.js";
 import { runAgent } from "./agent.js";
+import { guessModel } from "./guess-model.js";
 
 const OPS = new Set(["hello", "start", "snapshot", "putCard", "putMatches", "setPick", "setSources", "task", "putDetails", "reset", "noteSeen", "noteAnswers", "setVoices", "beginNotion", "claimNotion", "finishNotion", "dropNotion", "dropAgent", "allowAgent", "putFile", "dropFile", "readFile", "access", "notePages", "pages", "note"]);
 
@@ -73,7 +74,7 @@ export default {
       return r.text();
     };
     const logins = name => env.ZHIHU_LOGINS.get(env.ZHIHU_LOGINS.idFromName(name));
-    try { return (await handleZhihuLogin(request, env, logins)) || await handle(request, sessions, zhihuClient(env), page, notionClient(env), () => currentZhihuLogin(request, logins)); }
+    try { return (await handleZhihuLogin(request, env, logins)) || await handle(request, sessions, zhihuClient(env), page, notionClient(env), () => currentZhihuLogin(request, logins), guessModel(env)); }
     catch (e) { return new Response(JSON.stringify({ error: "internal error" }), { status: 500, headers: { "Content-Type": "application/json" } }); }
   },
 };

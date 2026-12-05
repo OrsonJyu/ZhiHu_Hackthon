@@ -865,7 +865,7 @@ function send(action, body) { return fetch(`${API}/api/s/${S.token}/${action}`, 
 
 /* ---------- 知乎登录 ----------
    可选，不挡主流程。授权、换 Token 都在服务端（worker/zhihu-login.js），Token 不到网页；网页只问“现在是谁”，拿昵称和头像。
-   登录后“猜你想答”按这个账号在知乎上答过、收藏过的内容来取；没登录是知乎热榜。
+   登录后“猜你想答”按这个账号在知乎上答过、收藏过的内容来取。
    服务端没配好凭证时不显示登录。面板里和直接打开本文件时不登录（登录的 Cookie 只在本站有效） */
 const ZH = !P && API === "";
 let ME = { configured: false, user: null }, meAsked = null, meKnown = false;
@@ -1101,8 +1101,8 @@ function panel() {
     : `<button class="dropz" data-do="choose">${UI.up}<span>把文件拖到这里，或点一下选择</span><small>.md  .txt</small></button>`}</section>`;
 }
 
-/* 猜你想答：按这个知乎账号回答过、收藏过的内容找相近的提问，中间穿插热榜；每张卡上写着它为什么在这里。
-   没法登录的地方（直接打开本文件、服务端没配登录）只有热榜，标题也照实写“知乎热榜” */
+/* 猜你想答：按这个知乎账号回答过、收藏过的内容找相近的提问，最多 20 个，凑不够才用热榜补；每张卡上写着它为什么在这里。
+   要登录才进得了首页，所以页签一直叫“猜你想答” */
 let G = { state: "idle", personal: false, list: [] };
 async function loadGuess() {
   G.state = "loading";
@@ -1115,7 +1115,8 @@ async function loadGuess() {
   G = next;
   if (S.view === "home") render(true);
 }
-const guessTitle = () => ME.user || G.personal ? "猜你想答" : "知乎热榜";
+const guessTitle = () => "猜你想答";
+/* 每张卡为什么在这里：服务端按这个账号算出的理由（q.why，比如“和你的收藏夹「旅行」相近”）优先，没有就按种类给一句 */
 const WHY = { answered: ["pen", "你回答过相近的提问"], collected: ["star", "你收藏过相近的内容"], hot: ["fire", "知乎热榜"] };
 function guess() {
   if (G.state !== "ok" && G.state !== "fail") return `<div class="cols">${[104, 168, 132, 104, 168, 104].map(h => `<div class="rec sk" style="height:${h}px"></div>`).join("")}</div>`;
@@ -1124,7 +1125,7 @@ function guess() {
   /* 有经历来源时，每个提问多一个入口：拿它去对经历。接了自己的 AI 是放进它的输入框，否则请知新去对 */
   const own = linked() && !P, mate = !own && agentAvailable() && (hasApp() || files().length > 0);
   return `<div class="cols">${list.map(q => {
-    const [icon, why] = WHY[q.kind] || WHY.hot, ask = `用知新看看我有没有经历能回答知乎上的这个提问：${q.title} ${q.url}`;
+    const [icon, kindWhy] = WHY[q.kind] || WHY.hot, why = q.why || kindWhy, ask = `用知新看看我有没有经历能回答知乎上的这个提问：${q.title} ${q.url}`;
     return `<article class="rec"><span class="why">${icon ? UI[icon] : ""}${why}</span><h3><a href="${esc(q.url)}" target="_blank" rel="noopener">${esc(q.title)}</a></h3>${q.summary ? `<p>${esc(q.summary)}</p>` : ""}
       ${own ? `<a class="foot" href="${esc(tool().app(ask))}" data-do="opened" data-then="notesin">去回答${UI.arrow}</a>` : mate ? `<button class="foot" data-do="askq" data-text="${esc(ask)}">去回答${UI.arrow}</button>` : ""}</article>`;
   }).join("")}</div>`;
