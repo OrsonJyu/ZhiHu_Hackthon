@@ -3,7 +3,7 @@ id: ws-zhixin-agent
 type: workstream
 status: active
 aliases: [知新 agent, 兜底层, Agents SDK, agent sdk, 知新打通 Codex, orsonjyu/zhixin-to-codex, fallback agent]
-related: [D004, D005, D006, D007, D008, D029, D030, ws-topic-selection, ws-oauth]
+related: [D004, D005, D006, D007, D008, D029, D030, D032, ws-topic-selection, ws-oauth]
 ---
 
 # 知新 Agent：用 Agents SDK 做兜底，并和作者的 Codex 打通
@@ -124,3 +124,4 @@ related: [D004, D005, D006, D007, D008, D029, D030, ws-topic-selection, ws-oauth
 - 2026-12-06：用户问飞书文档能不能用 MCP 加进来。Claude 先以为是给本机 Claude Code 装，介绍了官方的 lark-openapi-mcp（`@larksuiteoapi/lark-mcp` 0.5.1，只能本机 stdio 跑）；用户说是给知新装，问是不是照 Notion 走。Claude 读了 Notion 和 GitHub（PR 36）的接法，答是：Worker 里跑不了 stdio 的 MCP，照 GitHub 那套通用授权接。提醒两点：飞书自建应用只有本企业成员能授权（评委连不上），用户令牌 2 小时过期。用户接受，开始在飞书开放平台建应用（发来的“回调配置”“对外共享”两页都不用配）。实现（分支 `claude/feishu-source`，从 `claude/github-source` 拉出，要等 PR 36 合了再合）：`worker/feishu.js` 照 lark-mcp 的授权和换令牌地址写，列文档用云空间根目录清单和飞书搜索，读正文用 `raw_content`；`AUTH_APPS` 加 `feishu`，知新多 `feishu_docs`、`feishu_read_doc` 两个工具；Deploy 随发布存 `FEISHU_APP_ID`、`FEISHU_APP_SECRET`。接口字段和权限名对照飞书开放平台文档核对。`npm test` 110 项全过，`wrangler deploy --dry-run` 打包通过（D031）。
 - 2026-12-06：用户要上正式站。PR 36 和 PR 37 已先合进 main（GitHub 改成 D030），飞书顺延成 D031。把 main 合进 `claude/feishu-source`：冲突的文件都用 main 的版本，再把飞书的改动重新加上（`AUTHED` 在 main 上改成了“图标 id → 接口名”，加 `feishu: "feishu"`）。网页上飞书那一行加小字“仅演示，即将支持开放”，因为自建应用只有本团队能授权。`npm test` 110 项全过。
 - 2026-12-06：PR 38 的检查（check、test、Build check）都通过后合进 main（eafe967），Deploy 发到正式站，版本 29a29c6c，`FEISHU_APP_ID`、`FEISHU_APP_SECRET` 随发布存进 Worker。线上首页 200，页面里有“仅演示，即将支持开放”；用一个临时令牌请求 `/api/s/<令牌>/feishu`，回的授权地址是 `open.feishu.cn/open-apis/authen/v1/authorize`，`redirect_uri` 是正式站的回调，说明两个 Secret 和回调都配上了。还没用真实飞书账号走完授权。
+- 2026-12-06：用户问能不能不用另外安装 App，像 Notion 那样。Claude 说明 Notion 授权页上也要勾页面，GitHub App 的安装就是勾仓库，给了三个办法：合成一步、换 OAuth App（没有只读私有仓库的权限）、只读公开仓库。用户选合成一步（D032，分支 `claude/github-one-step`，从 main 的 eafe967 分出；main 上 D031 已是飞书）。实现：`github.js` 的 `authorize(state, installed)` 没连过时给安装页地址（带 `state`），连过时给授权地址；`app.js` 的回调在 Cookie 对得上、却没带 `state` 时，不换令牌，303 到带着 Cookie 里 `state` 的授权地址；网页在 `github-ok` 回来时往 localStorage 记 `zhixin_github_installed`，以后点“连接”带 `installed: true`。飞书、Notion 的授权不受影响（它们的客户端没有 `oauth`，没带 `state` 照旧报授权已失效）。`npm test` 110 项通过（GitHub 那一项改成先装再授权，测了跳转、没有 Cookie 不跳、不带 state 的授权码不换令牌、连过的直接授权）。还没真点：GitHub 装完回来带不带 `state`、老用户落到设置页的情况。

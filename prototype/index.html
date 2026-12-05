@@ -737,6 +737,8 @@ function adopt() {
   const [app, result] = (new URLSearchParams(location.hash.slice(1)).get("agent") || "").split("-"), back = Object.hasOwn(AUTHED, app);
   Object.assign(S, { view: "home", tab: "mine", panel: back && result === "error" ? "app" : null, auto: back && result === "ok" });
   if (back && result === "error") setTimeout(() => toast(`${appName(app)} 连接没有完成，请重试`, 3200));
+  /* 连上过 GitHub 就是装过 App 了：这个浏览器以后点“连接”直接授权，不再去安装页（D032） */
+  if (app === "github" && result === "ok") try { localStorage.setItem(GH_INSTALLED, "1"); } catch (e) {}
   save();
   try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
   return true;
@@ -1639,9 +1641,11 @@ async function sendAgent(message, kind = "topics") {
   if (token === S.token) render(true);
 }
 
+const GH_INSTALLED = "zhixin_github_installed";
+const ghInstalled = () => { try { return localStorage.getItem(GH_INSTALLED) === "1"; } catch (e) { return false; } };
 async function connectApp(button, app) {
   button.disabled = true;
-  const r = await send(AUTHED[app]);
+  const r = await send(AUTHED[app], app === "github" && ghInstalled() ? { installed: true } : {});
   const result = await r?.json().catch(() => null);
   if (r?.ok && result?.url) { location.assign(result.url); return; }
   toast(result?.error || `没有连上 ${appName(app)}，请重试。`, 3200);

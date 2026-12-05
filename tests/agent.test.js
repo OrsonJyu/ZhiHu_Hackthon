@@ -226,14 +226,22 @@ test("假 Notion、知乎与 agent：排队、读取素材、配题、写作和�
   assert.equal((await f.snap()).agent, null);
 });
 
-test("假 GitHub：授权、只读装了 App 的仓库、出处核对、过期和断开", async () => {
+test("假 GitHub：先装再授权、只读装了 App 的仓库、出处核对、过期和断开", async () => {
   const f = fixture();
   const init = await f.post("github", {});
   const cookie = init.headers.get("Set-Cookie").split(";")[0];
-  const authorizeUrl = new URL((await init.json()).url);
+  const installUrl = new URL((await init.json()).url);
+  assert.equal(installUrl.origin + installUrl.pathname, "https://github.com/apps/zhixin-test/installations/new", "第一次连接先到安装页");
+  const state = installUrl.searchParams.get("state");
+  // 装完回来不带 state：这次的授权码不换，带着 Cookie 里的 state 再授权一次
+  const bounce = await f.request("/api/github/callback?code=from-install&installation_id=7&setup_action=install", { headers: { Cookie: cookie } });
+  assert.equal(bounce.status, 303);
+  const authorizeUrl = new URL(bounce.headers.get("Location"));
   assert.equal(authorizeUrl.origin + authorizeUrl.pathname, "https://github.com/login/oauth/authorize");
   assert.equal(authorizeUrl.searchParams.get("redirect_uri"), ORIGIN + "/api/github/callback");
-  const state = authorizeUrl.searchParams.get("state");
+  assert.equal(authorizeUrl.searchParams.get("state"), state);
+  assert.equal((await f.request("/api/github/callback?code=from-install")).status, 400, "没有 Cookie 不跳");
+  assert.equal(f.githubRequests.length, 0, "不带 state 的授权码不换令牌");
   assert.equal((await f.request("/api/notion/callback?code=c&state=" + state, { headers: { Cookie: cookie } })).status, 400, "GitHub 的授权不能拿去 Notion 的回调用");
   const ok = await f.request("/api/github/callback?code=fake-code&state=" + state, { headers: { Cookie: cookie } });
   assert.equal(ok.headers.get("Location"), `/#s=${TOKEN}&agent=github-ok`);
@@ -262,6 +270,8 @@ test("假 GitHub：授权、只读装了 App 的仓库、出处核对、过期�
   assert.deepEqual(snap.card.apps_read, ["GitHub"]);
   assert.ok(f.githubRequests.slice(1).every(r => r.options.headers.Authorization === "Bearer fake-github-token" && r.options.headers["User-Agent"]));
 
+  const again = new URL((await (await f.post("github", { installed: true })).json()).url);
+  assert.equal(again.origin + again.pathname, "https://github.com/login/oauth/authorize", "这个浏览器连过的直接授权");
   assert.equal((await f.post("github", { disconnect: true })).status, 200);
   const revoke = f.githubRequests.at(-1);
   assert.equal(revoke.options.method, "DELETE");
