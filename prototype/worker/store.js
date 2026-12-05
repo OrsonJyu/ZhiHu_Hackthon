@@ -173,6 +173,14 @@ export class SessionStore {
     return true;
   }
 
+  // 断开 Notion：删掉令牌和列过的页面。返回原来的令牌，好让调用方请 Notion 作废它
+  async dropNotion() {
+    const token = await this.s.get("notionAccessToken");
+    await this.s.delete(["notionAccessToken", "notionPages", "notionPending"]);
+    if (token) await this.bump();
+    return token || null;
+  }
+
   async finishNotion(state, accessToken) {
     const [pending, m] = await Promise.all([this.s.get("notionPending"), this.meta()]);
     if (!pending?.claimed || pending.state !== state || pending.expires <= Date.now() || m.created + TTL_MS <= Date.now()) return false;

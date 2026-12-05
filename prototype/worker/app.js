@@ -162,6 +162,12 @@ async function api(request, sessions, token, action, zhihu, url, notion, login) 
   }
   if (action === "notion") {
     if (request.headers.get("Origin") !== url.origin) return json({ error: "请在知新网页上连接 Notion。" }, 403);
+    // 断开：先删掉我们这边存的令牌，再请 Notion 作废它（作废不成也算断开了，令牌已经不在）
+    if ((await readJson(request)).value?.disconnect === true) {
+      const old = await session.call("dropNotion");
+      if (old && typeof old === "string" && notion?.configured && notion.revoke) await notion.revoke(old).catch(() => {});
+      return json({ ok: true });
+    }
     if (!notion?.configured || notion.redirect !== url.origin + NOTION_CALLBACK) return json({ error: "这一地址尚未配置 Notion 授权。" }, 503);
     const state = crypto.randomUUID();
     await session.call("beginNotion", state);

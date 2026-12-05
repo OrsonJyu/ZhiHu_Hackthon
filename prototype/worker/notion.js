@@ -36,6 +36,10 @@ export function notionClient(env, doFetch = fetch) {
       if (typeof result.access_token !== "string" || !result.access_token) throw new Error("Notion 授权失败");
       return result.access_token;
     },
+    // 作废一个授权（作者在网页上点了“断开”）。Notion 那边作废不了也不拦：我们这边的令牌已经删掉了
+    async revoke(token) {
+      await request("/oauth/revoke", "Basic " + btoa(id + ":" + secret), { token });
+    },
     async recent(token) {
       const { results } = await request("/search", "Bearer " + token, {
         page_size: 8, filter: { property: "object", value: "page" },

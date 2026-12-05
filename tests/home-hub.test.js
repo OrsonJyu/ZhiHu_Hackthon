@@ -45,7 +45,7 @@ function stack({ zhihu = {}, notion = null, login = null } = {}) {
   const post = (path, body) => call(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const get = async path => (await call(path)).json();
   const tool = async (name, args = {}) => (await (await post(MCP, { jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).json()).result;
-  return { post, get, tool, storage, bound };
+  return { post, get, tool, storage, bound, sessions, notion };
 }
 
 const fakeNotion = (calls = []) => ({
@@ -207,4 +207,22 @@ test('猜你想答：空账号退回热榜；请知新整理时把知乎登录�
 
   assert.equal((await s.post(`${API}/agent`, { message: '回顾我接入的资料，整理经历并找题' })).status, 202);
   assert.deepEqual(s.bound, [['fake-oauth-token-guess-2', 1999999999999]]);
+});
+
+test('断开 Notion：删掉令牌和列过的页面，请 Notion 作废授权；只认本站网页发来的', async () => {
+  const revoked = [];
+  const s = stack({ notion: { ...fakeNotion(), redirect: BASE + '/api/notion/callback', async revoke(token) { revoked.push(token); throw new Error('Notion 请求失败 500'); } } });
+  await s.storage(TOKEN).put('notionAccessToken', 'fake-notion-token');
+  await s.tool('list_connected_sources');
+  assert.equal((await s.get(API)).notion_connected, true);
+
+  assert.equal((await s.post(`${API}/notion`, { disconnect: true })).status, 403, '没带本站的 Origin');
+  const call = body => handle(new Request(BASE + `${API}/notion`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: BASE }, body: JSON.stringify(body) }), s.sessions, {}, null, s.notion, null);
+  assert.equal((await call({ disconnect: true })).status, 200, 'Notion 那边作废失败也算断开');
+  assert.deepEqual(revoked, ['fake-notion-token']);
+  assert.equal((await s.get(API)).notion_connected, false);
+  assert.equal(await s.storage(TOKEN).get('notionPages'), undefined);
+  assert.match((await s.tool('list_connected_sources')).content[0].text, /没有在知新网页接入 Notion/);
+  assert.equal((await call({ disconnect: true })).status, 200, '再点一次不报错');
+  assert.equal(revoked.length, 1);
 });

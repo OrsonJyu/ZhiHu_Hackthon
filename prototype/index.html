@@ -79,9 +79,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 ::view-transition-group(root) { overflow: visible; border-radius: 0; }
 ::view-transition-old(*), ::view-transition-new(*) { height: 100%; object-fit: none; object-position: left top; animation-duration: .3s; }
 
-/* 顶栏在页面最顶上时是透明的，光晕能一直铺到顶；往下滚了才垫上半透明的底 */
-header { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; transition: background .25s; }
-.scrolled header { background: color-mix(in srgb, var(--paper) 80%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+/* 顶栏没有底色，也不跟着页面停在顶上：光晕从页面最顶上铺下来，往下滚时顶栏和光晕一起走 */
+header { position: relative; z-index: 5; }
 header .wrap { display: flex; align-items: center; gap: 28px; height: 60px; }
 .word { font-size: 16px; font-weight: 600; line-height: 1; letter-spacing: .02em; background: none; border: 0; padding: 0; white-space: nowrap; flex: none; }
 .grow { flex: 1; }
@@ -94,16 +93,17 @@ header .wrap { display: flex; align-items: center; gap: 28px; height: 60px; }
 .face { position: relative; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; overflow: hidden; flex: none; background: var(--wash); color: var(--ink-2); font-size: 12.5px; font-weight: 600; }
 .face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .face svg { width: 16px; height: 16px; }
-.pop { position: absolute; top: calc(100% + 8px); right: 0; z-index: 9; width: min(340px, calc(100vw - 40px)); padding: 6px 18px; box-shadow: var(--shadow); animation: drop .16s cubic-bezier(.2, .8, .2, 1); }
+.pop { position: absolute; top: calc(100% + 8px); right: 0; z-index: 9; width: min(340px, calc(100vw - 40px)); padding: 4px 18px; box-shadow: var(--shadow); animation: drop .16s cubic-bezier(.2, .8, .2, 1); }
 @keyframes drop { from { opacity: 0; transform: translateY(-6px); } }
 .prow { display: flex; align-items: center; gap: 12px; padding: 13px 0; }
 .prow + .prow { border-top: 1px solid var(--line); }
 .prow > div { flex: 1; min-width: 0; display: grid; gap: 2px; }
-.prow b { font-size: 14.5px; font-weight: 500; }
-.prow.col { flex-direction: column; align-items: stretch; gap: 8px; }
-.prow .copy { margin-top: 0; }
-.prow .copy code { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.prow .face { width: 32px; height: 32px; font-size: 14px; }
+.prow b { font-size: 14.5px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prow .face { width: 40px; height: 40px; font-size: 16px; }
+.prow .ico { width: 30px; height: 30px; border-radius: 9px; }
+.prow .ico svg { width: 16px; height: 16px; }
+.prow.id { padding: 16px 0; } .prow.id b { font-size: 16px; font-weight: 600; }
+.prow.end { justify-content: space-between; }
 
 main { position: relative; z-index: 1; flex: 1; padding-block: 0 96px; }
 main.center { display: grid; align-content: center; padding-block: 24px 120px; }
@@ -224,6 +224,7 @@ mark { background: linear-gradient(transparent 58%, var(--mark) 58%); color: inh
 .apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin-right: 36px; }
 .app { display: flex; align-items: center; gap: 12px; height: 62px; padding: 0 14px 0 12px; border-radius: 14px; border: 1px solid var(--line); font-size: 15px; font-weight: 500; }
 .app > span:nth-child(2) { flex: 1; }
+.app .quiet { font-size: 13px; }
 .panel > .meta { margin-top: 14px; }
 .dropz { display: grid; place-items: center; align-content: center; gap: 8px; width: 100%; min-height: 150px; margin-top: 22px; border-radius: 16px; border: 1.5px dashed var(--line); background: var(--wash); color: var(--ink-2); font-size: 15px; transition: border-color .15s, background .15s; }
 .dropz:hover, .dropz.over { border-color: var(--ink-2); }
@@ -267,7 +268,7 @@ mark { background: linear-gradient(transparent 58%, var(--mark) 58%); color: inh
 /* 我的经历：左边一列选经历，右边是它对得上的提问。回答时还是这两栏：左边换成那个提问，右边是这段经历 */
 .readline { display: flex; gap: 2px 16px; flex-wrap: wrap; padding: 0 19px 10px; }
 .panes { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 20px var(--gap); align-items: start; }
-.side { position: sticky; top: calc(76px + env(safe-area-inset-top, 0px)); max-height: calc(100vh - 96px); overflow-y: auto; scrollbar-width: thin; display: grid; gap: 6px; padding: 1px; min-width: 0; }
+.side { position: sticky; top: calc(20px + env(safe-area-inset-top, 0px)); max-height: calc(100vh - 40px); overflow-y: auto; scrollbar-width: thin; display: grid; gap: 6px; padding: 1px; min-width: 0; }
 .main { display: grid; gap: 16px; min-width: 0; padding-top: 1px; }
 .under { display: grid; gap: 16px; margin: 4px 0 12px 8px; padding-left: 16px; border-left: 1.5px solid var(--ink); min-width: 0; }
 .after { padding-left: 4px; }
@@ -467,11 +468,6 @@ const TOOLS = {
     where: "Plugins 页，添加自定义 MCP 服务器（Add custom MCP server）", cli: "Codex", cmd: u => "codex mcp add zhihu-topics --url " + u },
 };
 
-/* ---------- 示例数据 ----------
-   没接上自己的 AI 时用来看一遍流程。
-   知乎问题、回答统计和评论原话：2026-11-29 经知乎开放接口只读取得，只用摘要，不含答主信息。
-   作者、经验、对话出处：虚构。 */
-
 const PHASE = { done: "有结果", half: "做到一半", open: "还在摸索" };
 const FIT = { full: "能直接回答", part: "能回答一部分" };
 /* 一篇亲历回答的五个部分，顺序固定（和服务端 store.js 的 PARTS 一致）：读者先判断“和我像不像”，再看“怎么做的”“为什么没用别的办法”“有没有用”“还剩什么”。
@@ -483,115 +479,7 @@ const PARTS = [
   ["outcome", "结果", "前后差了多少，有数字吗？花了多久？"],
   ["open", "还没解决的", "现在还卡在哪，哪里拿不准？"],
 ];
-/* 示例里的经历，字段和连接器发来的经验卡一样 */
-const NOTES = [
-  { id: "e1", phase: "done", title: "AI 写代码后，代码审查排队一周", when: "11 月 12 日、18 日的对话",
-    situation: "6 人小组都用上 AI 编程助手后，提交量翻倍，单个 PR 从两百行涨到五六百行，审查排队一周。",
-    change: "以前逐行审，11 月起只审测试和接口改动。",
-    practice: "改成人只审测试和接口，“禁止跨层调用”写成 lint 规则。",
-    rejected: "全部交给 AI 审：出了事说不清是谁批的。",
-    outcome: "排队从一周降到两天。" },
-  { id: "e2", phase: "half", title: "新服务选型，没用 AI 推荐的新框架", when: "11 月 21 日的对话",
-    situation: "新建一个对账服务，AI 推荐了一个较新的框架。",
-    change: "以前选型看性能和社区，这次多看了一条：AI 对它熟不熟。",
-    practice: "选了团队和 AI 都熟的老框架，生成的代码一次跑通的多。",
-    rejected: "新框架：AI 生成的代码常混进旧版本写法，排查比写还慢。",
-    outcome: "刚上线两周。" },
-  { id: "e3", phase: "done", title: "用 AI 重构老模块，第一次回滚了", when: "11 月 8 日、15 日的对话",
-    situation: "让 AI 一次重构整个订单模块，测试没覆盖到的分支出了问题，回滚了。",
-    practice: "第二次先补测试，再一次只让 AI 改一个文件。",
-    rejected: "一次改完再统一测。",
-    outcome: "没再出事，多花了三天。" },
-  { id: "e4", phase: "open", title: "组里新人的代码全靠 AI 写，怎么带", when: "11 月 25 日的对话",
-    situation: "两个应届生的代码基本都让 AI 写，出了问题说不清原因。",
-    change: "以前新人靠写小功能练手，现在这一步被 AI 跳过了。",
-    practice: "正在试：提交前先口头讲一遍思路，讲不清就先不提。",
-    outcome: "还没有结论。" },
-];
-
 const READER = { peer: "同行", client: "客户", newbie: "新人" };
-/* 示例里配好的提问。detail 是“回原对话取回来的细节”，字段和连接器的 submit_writing_details 一样：示例里点了“回原对话”才摆出来 */
-const QUESTIONS = [
-  { id: "review", about: "团队用上 AI 编程助手之后，代码写得更快了，审查却排起了队，整体反而变慢。提问的人想知道慢在哪，别的团队是怎么处理的。", note: "e1", reader: "peer", date: "2026 年 9 月", fit: "full",
-    title: "为什么团队引入 AI 编程助手后，代码审查反而变慢了？",
-    url: "https://www.zhihu.com/question/2081315796362474610",
-    gap: { n: 26, k: 3, text: "26 个回答，3 个讲了自己怎么做" },
-    mine: "你把审查改成只看测试和接口，排队从一周降到两天。",
-    related: [["AI写代码，你还在自己review吗，如何保证正确性？", "https://www.zhihu.com/question/2075991494582875755"]],
-    s: { gap: 3, demand: 3, fresh: 3, ground: 3 }, say: "用知新继续回答知乎上“代码审查变慢”这个提问",
-    voices: [
-      { text: "这两天有多少是在读代码，有多少是在等人。", from: "这个提问下的一条回答" },
-      { text: "把「禁止跨层调用」写成 lint rule 比写在 AGENTS.md 里管用得多——agent 会绕过文档，但绕不过报错。", from: "相近内容下的评论" },
-      { text: "会批 diff 不代表你会审，人还得盯住该不该合、出事谁背锅。", from: "相近内容下的评论" },
-    ],
-    detail: [
-      { part: "situation", heading: "为什么我们组的审查会变慢", highlight: "慢在排队，不在读代码", details: ["6 人小组，9 月起都用上了 AI 编程助手", "提交量翻了一倍，单个 PR 从两百行涨到五六百行", "一个 PR 要排一周才有人审，真正读代码只用半天"] },
-      { part: "practice", heading: "我们改了什么", highlight: "人只审测试和接口", details: ["11 月起，人只审测试和接口改动，实现细节不再逐行看", "“禁止跨层调用”写成 lint 规则，不合规的提交过不了检查", "超过 400 行的 PR 要拆开再提"] },
-      { part: "rejected", heading: "为什么没全交给 AI 审", highlight: "没有全交给 AI 审", details: ["让 AI 先审一遍试了两周：意见太多，没人看得完", "全交给 AI 审：出了事说不清是谁批的"] },
-      { part: "outcome", heading: "改完之后", highlight: "排队从一周降到两天", details: ["排队从一周降到两天", "头两周漏过一个接口兼容问题，之后把接口改动列成必审"] },
-      { part: "open", heading: "还没解决的", ask: "现在还卡在哪？比如跨团队的改动怎么审。" },
-    ] },
-  { id: "review2", about: "AI 写得太快，人审不过来。提问的人在犹豫：还要不要坚持每个改动都审。", note: "e1", reader: "peer", date: "", fit: "part",
-    title: "AI 写代码太快，Review 不过来，要不要违背祖训放弃 Review？",
-    url: "https://www.zhihu.com/question/2094239068095602796",
-    gap: null, mine: "你没有放弃审查，改成人只审测试和接口。",
-    related: [], s: { gap: 2, demand: 3, fresh: 3, ground: 2 }, say: "用知新继续回答知乎上“要不要放弃 Review”这个提问",
-    voices: [],
-    detail: [
-      { part: "situation", heading: "审不过来的时候", details: ["6 人小组，提交量翻倍，一个 PR 排一周"] },
-      { part: "practice", heading: "先砍了什么，留了什么", highlight: "先砍掉逐行审", details: ["逐行审先停掉。11 月起人只审测试和接口改动", "“禁止跨层调用”写成 lint 规则，能写成规则的交给机器"] },
-      { part: "rejected", heading: "为什么没有放弃审查", highlight: "没有放弃审查", details: ["全交给 AI 审：出了事说不清是谁批的"] },
-      { part: "outcome", heading: "现在怎么样", details: ["排队从一周降到两天"] },
-      { part: "open", heading: "提交量再涨怎么办", ask: "提交量再翻一倍，现在的办法还撑得住吗？" },
-    ] },
-  { id: "select", about: "有了新技术，很多人做选型反而更保守。提问的人想知道这背后是什么考虑。", note: "e2", reader: "peer", date: "2026 年 1 月", fit: "full",
-    title: "为什么很多程序员在工作中越来越倾向于“保守技术选型”？",
-    url: "https://www.zhihu.com/question/1999554244387304361",
-    gap: { n: 16, k: 1, text: "16 个回答，1 个讲了自己的经历" },
-    mine: "你选型时多看了一条：AI 对它熟不熟。",
-    related: [], s: { gap: 3, demand: 2, fresh: 2, ground: 2 }, say: "用知新继续回答知乎上“保守技术选型”这个提问",
-    voices: [
-      { text: "当年选成熟技术是为了可控稳定。现在选成熟技术是为了AI在这个语言上的表现~。", from: "这个提问下的一条回答" },
-      { text: "很多看似保守的策略是验证以后的最优解，新技术需要试点验证以后再推广", from: "这个提问下的评论" },
-    ],
-    detail: [
-      { part: "situation", heading: "这次选型是什么情况", details: ["新建一个对账服务，AI 推荐了一个较新的框架"] },
-      { part: "practice", heading: "以前怎么选，这次多看了哪一条", highlight: "选型多看一条：AI 对它熟不熟", details: ["以前选型看性能和社区，这次多看了“AI 对它熟不熟”", "最后选了团队和 AI 都熟的老框架"] },
-      { part: "rejected", heading: "为什么没用 AI 推荐的新框架", highlight: "没用 AI 推荐的新框架", details: ["新框架试了两天：AI 生成的代码常混进旧版本写法，排查比写还慢"] },
-      { part: "outcome", heading: "上线两周，现在能说的", details: ["刚上线两周，生成的代码一次跑通的多"] },
-      { part: "open", heading: "还要再看的", ask: "你打算看哪些指标，来判断选对了没有？" },
-    ] },
-  { id: "newbie", about: "新人从第一天起就让 AI 写代码，少了自己动手练的过程。提问的人担心这样长不出判断力，想知道该怎么成长。", note: "e4", reader: "newbie", date: "2026 年 10 月", fit: "part",
-    title: "如果从入行第一天起就有 AI 帮忙写代码，程序员该怎么成长？",
-    url: "https://www.zhihu.com/question/2094233983907094709",
-    gap: { n: 3, k: 0, text: "搜到 3 个回答，没有人讲怎么带新人" },
-    mine: "你正在试：提交前先口头讲一遍思路。",
-    related: [["AI正在拿走初级程序员的“练级场”，新人还怎么熬成高手？", "https://www.zhihu.com/question/2032939979454859157"]],
-    s: { gap: 3, demand: 2, fresh: 3, ground: 1 }, say: "用知新继续回答知乎上“新人怎么成长”这个提问",
-    voices: [
-      { text: "老手才能问出合适的问题，新手都不知道该问什么问题。", from: "这个提问下的评论" },
-      { text: "新人需要的“练级场”，应当包含亲自判断、尝试、纠错和复盘的机会。", from: "相近提问下的一条回答" },
-      { text: "等5年就知道如何培养新人了", from: "这个提问下的评论" },
-    ],
-    detail: [
-      { part: "situation", heading: "组里新人现在是怎么写代码的", highlight: "新人说不清自己的代码为什么出问题", details: ["两个应届生，代码基本都让 AI 写", "出了问题，说不清原因"] },
-      { part: "practice", heading: "我正在试的办法", highlight: "提交前先口头讲一遍思路", details: ["提交前先口头讲一遍思路，讲不清就先不提"] },
-      { part: "rejected", heading: "没走的路", ask: "试过别的办法吗？比如先不让新人用 AI。" },
-      { part: "outcome", heading: "试了之后", ask: "试了之后，哪里有变化，哪里还不对劲？" },
-    ] },
-  { id: "refactor", about: "让 AI 改代码，常常改出新 bug，测试也跟着出问题。提问的人想要能照着做的办法。", note: "e3", reader: "peer", date: "2026 年 1 月", fit: "full",
-    title: "用 Claude Code 写代码，总是改出新bug、测试也出问题，怎么办？",
-    url: "https://www.zhihu.com/question/1997281495581206278",
-    gap: null, mine: "你第一次重构回滚了，第二次先补测试、一次只改一个文件。",
-    related: [], s: { gap: 2, demand: 2, fresh: 2, ground: 3 }, say: "用知新继续回答知乎上“AI 改出新 bug”这个提问",
-    voices: [{ text: "你们是使用的 BDD 吗？", from: "相近文章下的评论" }],
-    detail: [
-      { part: "situation", heading: "第一次为什么回滚", highlight: "一次让 AI 改整个模块，回滚了", details: ["让 AI 一次重构了整个订单模块", "测试没覆盖到的分支出了问题，上线当天回滚"] },
-      { part: "practice", heading: "第二次怎么改的", highlight: "先补测试，一次只改一个文件", details: ["先把订单模块的测试补上", "再一次只让 AI 改一个文件，每改一次跑一遍测试"] },
-      { part: "rejected", heading: "不再这么做", details: ["一次改完再统一测"] },
-      { part: "outcome", heading: "多花的三天值不值", details: ["没再出事，多花了三天"] },
-    ] },
-];
 
 const ASK = "用知新看看我最近的经历，能回答知乎上的哪些提问";
 
@@ -602,14 +490,15 @@ const ASK = "用知新看看我最近的经历，能回答知乎上的哪些提�
    sel：我的经历里右边选中的那一项（"connect" 是“对 ChatGPT 说”）。
    auto：刚接上应用，等取到快照后自动请知新整理。runCard：请知新整理时网页上那张卡的时间，用来认出新卡 */
 function newToken() { return Array.from(crypto.getRandomValues(new Uint8Array(20)), b => "abcdefghijklmnopqrstuvwxyz0123456789"[b % 36]).join(""); }
-const fresh = () => ({ view: P ? "home" : "welcome", tool: "chatgpt", token: P ? P.token : newToken(), demo: false, remote: null, keep: {},
-  panel: null, tab: null, auto: false, runCard: null, sel: null, gone: [], pick: null, ans: false, deep: {}, drafts: {}, waiting: false });
+const fresh = () => ({ view: P ? "home" : "welcome", tool: "chatgpt", token: P ? P.token : newToken(), remote: null, keep: {},
+  panel: null, tab: null, auto: false, runCard: null, sel: null, gone: [], pick: null, ans: false, drafts: {}, waiting: false });
 const slot = () => P ? "jxt-4:panel" : "jxt-4:chatgpt";
 function read(key) {
   try {
     const v = JSON.parse(localStorage.getItem(key) || "null");
     if (!v || !v.view || !v.token) return null;
     const s = Object.assign(fresh(), v, { waiting: false, tool: "chatgpt", panel: null });
+    delete s.demo; delete s.deep; /* 以前的示例数据已经去掉 */
     if (s.view === "write") s.ans = true; /* 以前“写”是单独一页，现在在首页里 */
     if (!["welcome", "home"].includes(s.view)) s.view = "home"; /* 以前存下的页面（选 AI、知识来源、经验页、写）都并进了首页 */
     return s;
@@ -625,17 +514,19 @@ function save() {
   const remote = S.remote && { ...S.remote, agent: undefined, v: undefined };
   try { localStorage.setItem(slot(), JSON.stringify({ ...S, remote })); } catch (e) {}
 }
-/* 右上角点开的小面板：知乎账号、连接器地址、示例数据、重置 */
+/* 右上角点开头像的面板：我是谁；知新现在能读到我的哪些东西，每一项都能在这里拿掉；清空整理出来的经历；退出。
+   没有可放的东西时（面板里、没登录也没接东西）不显示入口 */
 let menu = false;
 function settings() {
-  const row = (label, act, text) => `<div class="prow"><div><b>${label}</b></div><button class="btn line sm" data-do="${act}">${text}</button></div>`;
-  return `<div class="pop card" role="dialog" aria-label="账号和设置">
-    ${ME.user ? `<div class="prow">${face(ME.user)}<div><b>${esc(ME.user.name)}</b><span class="meta">知乎账号</span></div><button class="btn line sm" data-do="logout">退出</button></div>`
-      : ME.configured ? row("知乎账号", "zhihu", "登录") : ""}
-    ${P ? "" : `<div class="prow col"><span class="meta">连接器地址</span>${copyBox(connectorUrl())}</div>`}
-    ${row("示例数据", S.demo ? "reset" : "demo", S.demo ? "退出示例" : "看示例")}
-    ${row("清空经历和提问", "reset", "重置")}
-  </div>`;
+  const row = (icon, name, act, text, id) => `<div class="prow">${icon}<div><b>${name}</b></div><button class="btn line sm" data-do="${act}"${id ? ` data-id="${esc(id)}"` : ""}>${text}</button></div>`;
+  const rows = [
+    ME.user ? `<div class="prow id">${face(ME.user)}<div><b>${esc(ME.user.name)}</b><span class="meta">知乎账号</span></div></div>` : "",
+    !P && R().connected ? row(`<i class="ico chat">${ICON.chatgpt}</i>`, "ChatGPT · Codex", "panel", "查看", "agent") : "",
+    hasApp() ? row(tile(APPS[0]), "Notion", "unnotion", "断开") : "",
+    ...files().map(d => row(`<i class="ico plain">${UI.doc}</i>`, esc(d.name), "unfile", "移除", d.id)),
+    R().card || ME.user ? `<div class="prow end">${R().card ? `<button class="quiet" data-do="reset">清空经历和提问</button>` : "<span></span>"}${ME.user ? `<button class="quiet" data-do="logout">退出登录</button>` : ""}</div>` : "",
+  ].join("");
+  return rows && `<div class="pop card" role="dialog" aria-label="账号">${rows}</div>`;
 }
 /* 换页直接切换，不做动画 */
 function set(patch, keepScroll) { Object.assign(S, patch); save(); if (!keepScroll) window.scrollTo(0, 0); render(true); }
@@ -646,7 +537,7 @@ function morph(after) {
   if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(go); else go();
 }
 /* 把列表区顶到顶栏下面：开始回答和退回来时用 */
-function toArea() { const a = document.getElementById("area"); if (a) window.scrollTo(0, P ? 0 : Math.max(0, a.getBoundingClientRect().top + scrollY - 76)); }
+function toArea() { const a = document.getElementById("area"); if (a) window.scrollTo(0, P ? 0 : Math.max(0, a.getBoundingClientRect().top + scrollY - 20)); }
 
 /* 带着令牌的链接：ChatGPT 发来的网页链接（说明它已经连上），或者从 Notion 授权页回来。接过令牌，到首页看“我的经历” */
 function adopt() {
@@ -655,7 +546,7 @@ function adopt() {
   if (!m) return false;
   if (S.token !== m[1]) { save(); S = Object.assign(fresh(), { token: m[1] }); }
   const notion = new URLSearchParams(location.hash.slice(1)).get("agent");
-  Object.assign(S, { view: "home", tab: "mine", demo: false, panel: notion === "notion-error" ? "app" : null, auto: notion === "notion-ok" });
+  Object.assign(S, { view: "home", tab: "mine", panel: notion === "notion-error" ? "app" : null, auto: notion === "notion-ok" });
   if (notion === "notion-error") setTimeout(() => toast("Notion 连接没有完成，请重试", 3200));
   save();
   try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
@@ -688,7 +579,7 @@ const shape = e => {
   const body = [e.practice, e.outcome].filter(Boolean).map(dot).join("");
   return { id: e.id, ph: e.phase || null, title: e.title, body: body || e.situation || "", when: e.when || when(e.sources || []) };
 };
-const cards = () => S.demo ? NOTES : (R().card || {}).experiences || [];
+const cards = () => (R().card || {}).experiences || [];
 function notes() { return cards().map(shape); }
 const asked = s => s ? `${s.slice(0, 4)} 年 ${day(s)}` : "";
 /* 把一段经历拆成回答的五个部分。angles 是 AI 回原对话取来的细节（每个部分一组，可能没有）：有就用它的，
@@ -702,7 +593,7 @@ function partsOf(e, angles) {
   });
 }
 function questions() {
-  const list = S.demo ? QUESTIONS : (R().matches || []).map(m => {
+  const list = (R().matches || []).map(m => {
     const detail = ((R().details || {})[m.id] || {}).angles || null;
     const short = m.title.length > 18 ? m.title.slice(0, 18) + "…" : m.title;
     /* 读者的原话：配提问时服务端从搜到的评论和回答里留下的，加上取细节时 AI 对上的那几条 */
@@ -713,7 +604,7 @@ function questions() {
       voices: voices.filter((v, i) => voices.findIndex(x => x.text === v.text) === i).slice(0, 5), detail };
   });
   return list.map(q => {
-    const e = cards().find(x => x.id === q.note) || {}, ai = S.demo ? !!S.deep[q.id] : !!q.detail, full = partsOf(e, q.detail);
+    const e = cards().find(x => x.id === q.note) || {}, ai = !!q.detail, full = partsOf(e, q.detail);
     /* ai：细节取回来了。parts 是回答时右边的五个部分；hits、todo 给列表里那张卡用：哪几个部分有细节，哪几个还可以补 */
     return { ...q, ai, parts: ai ? full : partsOf(e, null), hits: q.detail ? full.filter(x => x.got.length) : [], todo: q.detail ? full.filter(x => !x.got.length).map(x => x.name) : [] };
   });
@@ -740,10 +631,10 @@ const stale = (r = R()) => !!(r.card && r.card_at && r.started > r.card_at);
 /* 面板刚打开时先空着，等第一次取到服务器上的数据再画，免得闪一下 */
 let landed = !P;
 /* AI 搜到了候选的提问，却过了一阵还没把配好的发来：多半是它只在对话里列了出来。这时网页直接给出要对它说的话 */
-const stalled = () => !S.demo && R().card?.tool !== "知新" && !R().matches && R().candidates > 0 && Date.now() - (S.candAt || 0) > 40000;
+const stalled = () => R().card?.tool !== "知新" && !R().matches && R().candidates > 0 && Date.now() - (S.candAt || 0) > 40000;
 let wasStalled = false, wasWorking = false;
 function apply(snap) {
-  if (S.demo || (S.remote && S.remote.v === snap.v)) return;
+  if ((S.remote && S.remote.v === snap.v)) return;
   const before = sig();
   if ((snap.candidates || 0) !== (R().candidates || 0)) S.candAt = Date.now();
   const again = P && landed && snap.started && snap.started !== R().started && stale(snap); /* 面板开着的时候 AI 开了新一轮 */
@@ -769,7 +660,7 @@ let ticks = 3, wasBusy = false; /* 从 3 数起：打开网页那一次马上取
 async function poll(now) {
   const waiting = busy(S.ans ? "deepin" : "notesin");
   if (P && wasBusy !== waiting) { wasBusy = waiting; render(true); } /* 发出去一阵没动静：把“发送”放回来 */
-  if (S.demo || document.hidden || S.view === "welcome") return;
+  if (document.hidden || S.view === "welcome") return;
   if (stalled() !== wasStalled) { wasStalled = stalled(); render(true); } // 等够了：从“还在找提问”换成提醒
   if (working() !== wasWorking) { wasWorking = working(); render(true); }
   /* 没在等什么的时候慢一点问：提问都到了，或者 ChatGPT 还没连上来。开着“我的 AI”面板时是在等它连上，照常问 */
@@ -791,51 +682,55 @@ function send(action, body) { return fetch(`${API}/api/s/${S.token}/${action}`, 
    服务端没配好凭证时不显示登录。面板里和直接打开本文件时不登录（登录的 Cookie 只在本站有效） */
 const ZH = !P && API === "";
 let ME = { configured: false, user: null }, meAsked = null, meKnown = false;
+/* 必须登录知乎才能进首页：本站开通了登录、这个浏览器又没登录时，只能停在欢迎页。
+   面板里、直接打开本文件、服务端没配登录凭证时没法登录，不拦 */
+const gated = () => ZH && meKnown && ME.configured && !ME.user;
+/* 还不知道登没登录：先不画首页，免得闪一下又退回欢迎页 */
+const holding = () => ZH && !meKnown && S.view !== "welcome";
 function loadMe() {
   if (!ZH) return Promise.resolve(ME);
-  return meAsked = fetch("/api/zhihu/me", { cache: "no-store" })
-    .then(r => r.ok ? r.json() : null)
-    .then(d => {
-      if (!d) return ME;
-      const was = JSON.stringify(ME), who = ME.user && ME.user.name;
-      ME = { configured: !!d.configured, user: d.user || null };
-      /* 换了人：猜你想答重新取。第一次问到是谁不算，那时已经在取了，服务端认的是同一个登录 */
-      if (meKnown && (ME.user && ME.user.name) !== who) G = { state: "idle", personal: false, list: [] };
-      meKnown = true;
-      if (ME.user && S.view === "welcome") set({ view: "home" });
-      else if (JSON.stringify(ME) !== was) render(true);
-      return ME;
-    })
-    .catch(() => ME);
+  const settle = d => {
+    const was = JSON.stringify(ME), who = ME.user && ME.user.name, first = !meKnown;
+    if (d) ME = { configured: !!d.configured, user: d.user || null };
+    /* 换了人：猜你想答重新取。第一次问到是谁不算，那时已经在取了，服务端认的是同一个登录 */
+    if (meKnown && (ME.user && ME.user.name) !== who) G = { state: "idle", personal: false, list: [] };
+    meKnown = true;
+    if (gated() && S.view !== "welcome") { menu = false; set({ view: "welcome", panel: null, ans: false }); }
+    else if (ME.user && S.view === "welcome") { set({ view: "home" }); poll(true); }
+    else if (first || JSON.stringify(ME) !== was) render(true);
+    return ME;
+  };
+  return meAsked = fetch("/api/zhihu/me", { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(settle, () => settle(null));
 }
 async function loginZhihu() {
   await (meAsked || loadMe());
   if (ME.configured && !ME.user) { location.href = "/auth/zhihu/login?return_to=" + encodeURIComponent(location.pathname); return; }
   set({ view: "home" }); poll(true);
 }
+/* 退出后回到欢迎页。经历和接好的来源还在这个浏览器里，再登录就回来 */
 async function logoutZhihu() {
   try { await fetch("/auth/zhihu/logout", { method: "POST" }); } catch (e) {}
   ME = { configured: ME.configured, user: null };
   G = { state: "idle", personal: false, list: [] };
-  render(true);
+  menu = false;
+  if (gated()) set({ view: "welcome", panel: null, ans: false }); else render(true);
   toast("已退出知乎账号");
 }
 /* 头像取不到时显示昵称的第一个字 */
 const face = u => `<span class="face" aria-hidden="true">${esc(Array.from(u.name)[0] || "知")}${u.avatar ? `<img src="${esc(u.avatar)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</span>`;
-/* 从知乎授权页回来：没成功也不挡路，说一句就进首页 */
+/* 从知乎授权页回来：没成功就留在欢迎页，说一句为什么 */
 function zhihuReturn() {
   const q = new URLSearchParams(location.search), r = q.get("zhihu");
   if (!r) return;
   q.delete("zhihu");
   history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash);
-  const say = { denied: "没有授权知乎登录，可以先继续用", failed: "知乎登录没成功，可以稍后再试", expired: "登录等得太久了，再点一次试试", off: "知乎登录还没开通" }[r];
+  const say = { denied: "没有授权，知新需要知乎登录才能用", failed: "知乎登录没成功，请再试一次", expired: "登录等得太久了，再点一次试试", off: "知乎登录还没开通" }[r];
   if (say) toast(say, 3200);
-  if (S.view === "welcome") set({ view: "home" });
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden) loadMe(); });
 
 /* ---------- 视图 ----------
-   顶栏每一页都一样：左边“知新”，右边一个入口，点开是账号和设置（落地页上是“用知乎登录”）。
+   顶栏：左边“知新”，右边是头像，点开是账号面板。欢迎页上只有“知新”，登录按钮在页面正中。
    首页：问候语；一行三个经历来源（我的 AI、常用应用、上传文件）和“用我的经历找提问”；点一个来源，下面长出它的面板，把列表往下推。
    列表区跟着“有没有经历来源”走：一个都没接时是“猜你想答”；接了以后默认是“我的经历”（左边选经历，右边是它对得上的提问），“猜你想答”退成第二个页签。
    回答：还在列表区。左边是那个提问，右边是这段经历拆成的五个部分，每个部分下面自己写；左上角随时退回。 */
@@ -850,15 +745,15 @@ function render(quiet) {
   const at = document.activeElement, key = at && at.dataset && at.dataset.draft, caret = key ? [at.selectionStart, at.selectionEnd] : null;
   const app = S.view !== "welcome";
   const who = ME.user
-    ? `<button class="me" data-do="menu" aria-haspopup="dialog" aria-expanded="${menu}" title="账号和设置">${face(ME.user)}<span>${esc(ME.user.name)}</span></button>`
-    : `<button class="me bare" data-do="menu" aria-haspopup="dialog" aria-expanded="${menu}" aria-label="账号和设置" title="账号和设置"><span class="face">${UI.user}</span></button>`;
+    ? `<button class="me" data-do="menu" aria-haspopup="dialog" aria-expanded="${menu}" title="账号">${face(ME.user)}<span>${esc(ME.user.name)}</span></button>`
+    : `<button class="me bare" data-do="menu" aria-haspopup="dialog" aria-expanded="${menu}" aria-label="账号" title="账号"><span class="face">${UI.user}</span></button>`;
   document.getElementById("head").innerHTML = `
     <button class="word" data-do="${app ? "home" : ""}">知新</button><span class="grow"></span>
-    ${app ? `<span class="menu ${menu ? "open" : ""}">${who}${menu ? settings() : ""}</span>` : ME.configured ? `<button class="quiet" data-do="zhihu">用知乎登录</button>` : ""}`;
-  document.getElementById("src").textContent = S.demo ? "示例数据：知乎上的提问、回答和评论是真实内容，作者与经历为虚构" : "知乎上的提问、回答和评论由知乎开放接口实时取得";
+    ${app && settings() ? `<span class="menu ${menu ? "open" : ""}">${who}${menu ? settings() : ""}</span>` : ""}`;
+  document.getElementById("src").textContent = "知乎上的提问、回答和评论由知乎开放接口实时取得";
   const main = document.getElementById("main");
   main.className = S.view === "welcome" ? "center" : "";
-  shown = landed || !!S.remote;
+  shown = (landed || !!S.remote) && !holding();
   main.innerHTML = shown ? `<div class="wrap ${quiet ? "" : "in"}">${V[S.view]()}</div>` : "";
   document.querySelectorAll("textarea.draft").forEach(fit);
   const back = key && main.querySelector(`[data-draft="${key}"]`);
@@ -894,13 +789,10 @@ document.addEventListener("pointerover", ev => {
   if (key !== hot) { hot = key; aim(); }
 });
 window.addEventListener("resize", aim);
-const onScroll = () => document.body.classList.toggle("scrolled", scrollY > 8);
-window.addEventListener("scroll", onScroll, { passive: true });
-onScroll();
 
 const copyBox = (text, shown) => `<div class="copy"><code>${esc(shown || text)}</code><button data-do="copy" data-text="${esc(text)}">复制</button></div>`;
 /* 知新自己的 agent（服务端）：只在本站的网页上用，面板里、示例数据里不用 */
-const agentAvailable = () => !P && !API0 && !S.demo;
+const agentAvailable = () => !P && !API0;
 const agentRunning = () => ["queued", "running"].includes(R().agent?.status);
 const AGENT_ASK = "回顾我接入的资料，整理经历并找提问";
 /* 知新在跑的是哪一种：整理经历并找提问（topics），还是给选中的提问取细节（writing）。取细节时首页不算“正在整理” */
@@ -915,11 +807,11 @@ const nudge = () => `
     <div class="row"><button class="btn" data-do="copy" data-text="把挑好的提问发到知新网页">复制</button></div>
   </section>`;
 /* 经历到了、提问还没到：还在找 */
-const seeking = () => !S.demo && notes().length > 0 && !R().matches && (R().card?.tool !== "知新" || agentSorting());
+const seeking = () => notes().length > 0 && !R().matches && (R().card?.tool !== "知新" || agentSorting());
 /* 两栏上面的一行：这张卡读了哪些地方。放在两栏外面，左右两栏的第一块才能顶端对齐 */
 function readLine() {
   const c = R().card;
-  if (S.demo || !c) return "";
+  if (!c) return "";
   const read = c.apps_read || [], miss = c.apps_missing || [];
   const line = c.tool === "知新" ? (read.length ? `<p class="meta">已读取：${read.map(esc).join(" · ")}</p>` : "")
     : `<p class="meta">已读取：${["对话"].concat(read).map(esc).join(" · ")}</p>${miss.length ? `<p class="meta">${esc(miss.join("、"))} 还没接上。</p>` : ""}`;
@@ -927,14 +819,14 @@ function readLine() {
 }
 
 /* 三个来源现在各是什么状态 */
-const files = () => S.demo ? [] : R().files || [];
-const hasApp = () => !S.demo && !!R().notion_connected;
+const files = () => R().files || [];
+const hasApp = () => !!R().notion_connected;
 const any = () => linked() || hasApp() || files().length > 0;
 /* 正在整理：知新在跑，或者作者的 AI 取了规则、经验卡还没到 */
-const working = () => !S.demo && (agentSorting() || (sorting("notesin") && recent(R().started)));
+const working = () => (agentSorting() || (sorting("notesin") && recent(R().started)));
 /* 网页上这张卡是不是这一轮的：知新在跑的时候，要等它发来新卡才算 */
 const cardFresh = () => !!R().card && !stale() && (!agentSorting() || R().card_at !== S.runCard);
-const showNotes = () => notes().length > 0 && S.sel !== "connect" && (S.demo || !working() || cardFresh());
+const showNotes = () => notes().length > 0 && S.sel !== "connect" && (!working() || cardFresh());
 const tab = () => {
   const t = S.tab || (any() || notes().length ? "mine" : "guess");
   return t === "mine" && !any() && !notes().length && !working() ? "guess" : t;
@@ -956,7 +848,7 @@ function slots() {
 function go() {
   if (working()) return `<button class="go busy" data-aim="go" disabled><i class="spin"></i>正在整理</button>`;
   const done = notes().length > 0, cls = `go ${done ? "done" : any() ? "ready" : "off"}`, label = done ? `${UI.redo}重新整理` : `${UI.spark}用我的经历找提问`;
-  if (linked() && !S.demo) return `<a class="${cls}" data-aim="go" href="${esc(tool().app(ASK))}" data-do="opened" data-then="notesin">${label}</a>`;
+  if (linked()) return `<a class="${cls}" data-aim="go" href="${esc(tool().app(ASK))}" data-do="opened" data-then="notesin">${label}</a>`;
   return `<button class="${cls}" data-aim="go" data-do="find">${label}</button>`;
 }
 function panel() {
@@ -970,13 +862,13 @@ function panel() {
       <div class="steps">
         <div class="step ${ai ? "ok" : ""}"><b>${n(1)}打开 Plugins 页</b><p>在 ChatGPT 桌面应用里添加自定义 MCP 服务器，名称填“知新”。</p></div>
         <div class="step ${ai ? "ok" : ""}"><b>${n(2)}粘贴地址</b>${copyBox(connectorUrl())}<span class="conn ${ai ? "ok" : ""}"><i></i>${ai ? "已连上" : "加好后这里会自己变"}</span></div>
-        <div class="step ${ai ? "" : "later"}"><b><i class="num">3</i>对它说</b><p class="words">${ASK}</p>${ai && !S.demo ? `<a class="btn" href="${esc(t.app(ASK))}" data-do="opened" data-then="notesin">放入输入框</a>` : `<button class="btn" ${ai ? `data-do="find"` : "disabled"}>放入输入框</button>`}</div>
+        <div class="step ${ai ? "" : "later"}"><b><i class="num">3</i>对它说</b><p class="words">${ASK}</p>${ai ? `<a class="btn" href="${esc(t.app(ASK))}" data-do="opened" data-then="notesin">放入输入框</a>` : `<button class="btn" disabled>放入输入框</button>`}</div>
       </div></section>`;
   }
   /* 交给谁读要说清：接了自己的 AI 就由它读（内容会到它的服务商那里），没接由知新读 */
   const reader = `<p class="meta">${ai ? "接好后，你的 ChatGPT 通过知新读这里的内容。" : "接好后由知新读，只用来整理你的经历。"}</p>`;
   if (S.panel === "app") return `<section class="panel" id="panel">${x}<div class="apps">${APPS.map(a => a[0] === "notion"
-      ? `<div class="app">${tile(a)}<span>${a[1]}</span>${hasApp() ? `<span class="conn ok"><i></i>已连接</span>` : `<button class="btn sm" data-do="notion">连接</button>`}</div>`
+      ? `<div class="app">${tile(a)}<span>${a[1]}</span>${hasApp() ? `<span class="conn ok"><i></i>已连接</span><button class="quiet" data-do="unnotion">断开</button>` : `<button class="btn sm" data-do="notion">连接</button>`}</div>`
       : `<div class="app off">${tile(a)}<span>${a[1]}</span><em>即将支持</em></div>`).join("")}</div>${reader}</section>`;
   const f = files();
   return `<section class="panel" id="panel">${x}
@@ -984,8 +876,8 @@ function panel() {
     ${f.length ? `<ul class="files">${f.map(d => `<li>${UI.doc}<span>${esc(d.name)}</span><button class="quiet" data-do="unfile" data-id="${esc(d.id)}">移除</button></li>`).join("")}</ul>` : ""}${reader}</section>`;
 }
 
-/* 猜你想答：登录了知乎，按这个账号答过、收藏过的内容找相近的提问，不够的用热榜补；没登录就是知乎热榜，标题也照实写。
-   取不到时（直接打开本文件、断网）用示例里的那几个提问顶上，标明是示例 */
+/* 猜你想答：按这个知乎账号回答过、收藏过的内容找相近的提问，中间穿插热榜；每张卡上写着它为什么在这里。
+   没法登录的地方（直接打开本文件、服务端没配登录）只有热榜，标题也照实写“知乎热榜” */
 let G = { state: "idle", personal: false, list: [] };
 async function loadGuess() {
   G.state = "loading";
@@ -998,13 +890,14 @@ async function loadGuess() {
   G = next;
   if (S.view === "home") render(true);
 }
-const guessTitle = () => G.personal || G.state === "fail" || (G.state !== "ok" && ME.user) ? "猜你想答" : "知乎热榜";
-const WHY = { answered: ["pen", "你回答过相近的提问"], collected: ["star", "你收藏过相近的内容"], hot: ["fire", "知乎热榜"], sample: ["", "示例"] };
+const guessTitle = () => ME.user || G.personal ? "猜你想答" : "知乎热榜";
+const WHY = { answered: ["pen", "你回答过相近的提问"], collected: ["star", "你收藏过相近的内容"], hot: ["fire", "知乎热榜"] };
 function guess() {
   if (G.state !== "ok" && G.state !== "fail") return `<div class="cols">${[104, 168, 132, 104, 168, 104].map(h => `<div class="rec sk" style="height:${h}px"></div>`).join("")}</div>`;
-  const list = G.state === "ok" ? G.list : QUESTIONS.map(q => ({ title: q.title, url: q.url, kind: "sample" }));
+  if (G.state === "fail") return hint("暂时取不到知乎上的提问", false, `<button class="btn line sm" data-do="reguess">再试一次</button>`);
+  const list = G.list;
   /* 有经历来源时，每个提问多一个入口：拿它去对经历。接了自己的 AI 是放进它的输入框，否则请知新去对 */
-  const own = linked() && !P && !S.demo, mate = !own && agentAvailable() && (hasApp() || files().length > 0);
+  const own = linked() && !P, mate = !own && agentAvailable() && (hasApp() || files().length > 0);
   return `<div class="cols">${list.map(q => {
     const [icon, why] = WHY[q.kind] || WHY.hot, ask = `用知新看看我有没有经历能回答知乎上的这个提问：${q.title} ${q.url}`;
     return `<article class="rec"><span class="why">${icon ? UI[icon] : ""}${why}</span><h3><a href="${esc(q.url)}" target="_blank" rel="noopener">${esc(q.title)}</a></h3>${q.summary ? `<p>${esc(q.summary)}</p>` : ""}
@@ -1047,7 +940,7 @@ function mine() {
 function listHead() {
   const t = tab(), busy = working() && !showNotes();
   if (busy && t === "mine") return `<span class="doing"><i class="spin"></i>${workText()}</span>`;
-  if (!any() && !notes().length) return `<h2>${guessTitle()}</h2>${ME.configured && !ME.user ? `<button class="quiet" data-do="zhihu">登录知乎，换成猜你想答</button>` : ""}`;
+  if (!any() && !notes().length) return `<h2>${guessTitle()}</h2>`;
   const n = notes().length;
   return `<div class="seg" role="tablist"><button role="tab" aria-selected="${t === "mine"}" class="${t === "mine" ? "on" : ""}" data-do="tab" data-id="mine">我的经历${busy ? `<i class="spin"></i>` : n ? `<i>${n}</i>` : ""}</button><button role="tab" aria-selected="${t === "guess"}" class="${t === "guess" ? "on" : ""}" data-do="tab" data-id="guess">${guessTitle()}</button></div>`;
 }
@@ -1059,7 +952,7 @@ const V = {
       <h1>知新</h1>
       <p class="sub">知识而常新</p>
       <p class="lead">你最近做过的事，知乎上正有人在问。</p>
-      <button class="btn lg" data-do="login">开始探索</button>
+      ${ZH && (!meKnown || ME.configured) ? `<button class="btn lg" data-do="zhihu">用知乎登录</button>` : `<button class="btn lg" data-do="login">开始探索</button>`}
       <ol class="flow" aria-label="流程">${FLOW.map(([t, icon]) => `<li><i>${icon}</i>${t}</li>`).join("")}</ol>
     </section>`,
 
@@ -1085,16 +978,16 @@ const noter = () => { const a = document.oai && document.oai.annotation; return 
 const inApp = () => !!((document.modelContext && typeof document.modelContext.registerTool === "function") || noter());
 /* 在 ChatGPT 桌面应用里打开：对话框就在旁边，不用加连接器 */
 const beside = () => inApp();
-const linked = () => S.demo || !!P || inApp() || !!R().connected;
+const linked = () => !!P || inApp() || !!R().connected;
 /* AI 取过规则、还没发来经验卡：它在回看对话，整理完会直接发过来 */
-const sorting = kind => kind === "notesin" && !S.demo && !!R().started && (!R().card || stale());
+const sorting = kind => kind === "notesin" && !!R().started && (!R().card || stale());
 /* AI 取了这个提问的写作任务、细节还没发来：它在回看对话里的细节 */
-const detailing = () => !S.demo && !!R().task && R().task.id === S.pick && !(R().details || {})[S.pick] && recent(R().task.at);
+const detailing = () => !!R().task && R().task.id === S.pick && !(R().details || {})[S.pick] && recent(R().task.at);
 /* 点了“放入输入框”以后：话在 ChatGPT 的输入框里，还要作者按一下发送。过了一分钟还没动静，再说没收到 */
 let placedAt = 0;
 const late = () => Date.now() - placedAt > 60000;
 const waitText = kind => sorting(kind) ? `${esc(tool().name)} 正在整理经历，好了会出现在这里`
-  : S.demo ? `正在等 ${esc(tool().name)}` : late() ? `还没收到 ${esc(tool().name)} 的回应` : `在 ${esc(tool().name)} 里按下发送`;
+  : late() ? `还没收到 ${esc(tool().name)} 的回应` : `在 ${esc(tool().name)} 里按下发送`;
 
 /* 请作者的 AI 整理经历的那句话，和把它放进输入框的按钮 */
 function say(text) {
@@ -1103,22 +996,22 @@ function say(text) {
   if (P && busy(done)) return `<div class="seek" style="padding:48px 0"><p>${sorting(done) ? `${esc(t.name)} 正在整理经历` : `正在等 ${esc(t.name)}`}</p></div>`;
   /* 已经有经历、点了“重新整理”：留一个回去的口 */
   const first = notes().find(n => keepOn(n.id));
-  const alt = first ? `<button class="quiet" data-do="select" data-id="${first.id}">返回</button>` : `<button class="quiet" data-do="demo">先看示例</button>`;
+  const alt = first ? `<button class="quiet" data-do="select" data-id="${first.id}">返回</button>` : "";
   /* AI 已经在干活就不摆按钮；放过一次还没动静，按钮退成“再放一次” */
   const working = sorting(done) && recent(R().started), on = S.waiting || sorting(done) || working;
   const put = `class="btn ${on ? "line" : ""}" data-do="opened" data-then="${done}"`, label = on ? "再放一次" : "放入输入框";
   /* codex://new?prompt= 把话填进 ChatGPT 桌面应用的输入框：在应用右侧栏里打开本页时也一样（12-03 在 Work 和 Codex 里都试过）。
-     示例数据不动真的输入框。普通浏览器里没装桌面应用的人走网页版 */
+     普通浏览器里没装桌面应用的人走网页版 */
   return `
   <section class="say card solo">
     <span class="who" role="img" aria-label="对 ${esc(t.name)} 说">${ICON.chatgpt}</span>
     <blockquote>${esc(text)}</blockquote>
-    ${on ? `<div class="wait ${S.waiting && !sorting(done) && !working && !S.demo && late() ? "off" : "live"}"><span>${waitText(done)}</span></div>` : ""}
+    ${on ? `<div class="wait ${S.waiting && !sorting(done) && !working && late() ? "off" : "live"}"><span>${waitText(done)}</span></div>` : ""}
     <div class="row">
       ${P ? `<button class="btn" data-do="tell" data-text="${esc(text)}" data-then="${done}">发送</button>`
-      : working ? "" : S.demo ? `<button ${put}>${label}</button>` : `<a ${put} href="${esc(t.app(text))}">${label}</a>`}
+      : working ? "" : `<a ${put} href="${esc(t.app(text))}">${label}</a>`}
       ${!P && !working && on && late() && !linked() ? `<button class="quiet" data-do="panel" data-id="agent">检查连接</button>`
-      : P || S.demo || working || beside() ? "" : `<a class="quiet" href="${esc(t.url(text))}" target="_blank" rel="noopener" data-do="opened" data-then="${done}">用网页版 ↗</a>`}
+      : P || working || beside() ? "" : `<a class="quiet" href="${esc(t.url(text))}" target="_blank" rel="noopener" data-do="opened" data-then="${done}">用网页版 ↗</a>`}
       <span class="grow"></span>${alt}
     </div>
   </section>`;
@@ -1132,9 +1025,9 @@ function noteItem(n, at) {
 }
 /* 选中的这条经历对得上的提问：能直接回答的排在只能回答一部分的前面。提问还没到时，说清在等什么 */
 function forNote(n) {
-  /* 同一档里：示例数据按“和这件事有多对得上”加“是不是常被问到”排；真实数据的顺序由作者的 AI 排好 */
-  const list = questionsOf(n.id), w = q => q.s ? q.s.ground + q.s.demand : 0, f = q => q.fit === "part" ? 1 : 0;
-  list.sort((a, b) => f(a) - f(b) || (S.demo ? w(b) - w(a) : 0));
+  /* 同一档里的顺序由作者的 AI 排好 */
+  const list = questionsOf(n.id), f = q => q.fit === "part" ? 1 : 0;
+  list.sort((a, b) => f(a) - f(b));
   if (list.length) return list.map(q => qcard(q)).join("");
   if (stalled()) return nudge();
   return seeking() ? hint("ChatGPT 还在找提问", true) : hint("这件事暂时没有对得上的提问");
@@ -1213,7 +1106,7 @@ let recallHow = "paste";
 function recall(q) {
   if (q.ai) return "";
   const t = tool(), box = inner => `<div class="recall">${inner}</div>`, text = `data-text="${esc(q.say)}"`;
-  if (!S.demo && R().card?.tool === "知新") {
+  if (R().card?.tool === "知新") {
     if (!agentAvailable()) return "";
     if (agentWriting()) return box(`<i class="spin"></i><p>知新正在回看资料里的细节</p>`);
     const failed = agentError || (R().agent?.status === "error" && R().agent?.kind === "writing" ? "这一次没有取到细节" : "");
@@ -1221,23 +1114,19 @@ function recall(q) {
   }
   if (detailing() || (P && busy("deepin"))) return box(`<i class="spin"></i><p>${esc(t.name)} 正在回看对话里的细节</p>`);
   if (P) return box(`${ICON.chatgpt}<p>${esc(q.say)}</p><button class="btn sm" data-do="tell" ${text} data-then="deepin">发送</button>`);
-  if (S.waiting) return box(`<i class="spin"></i><p>${S.demo ? `正在等 ${esc(t.name)}` : late() ? `还没收到 ${esc(t.name)} 的回应` : recallHow === "new" ? `在 ${esc(t.name)} 里按下发送` : "在原来的对话里粘贴、发送，细节会出现在下面"}</p>${S.demo ? "" : `<button class="quiet" data-do="recall" ${text}>再复制一次</button>`}`);
-  const thread = !S.demo && R().card?.thread;
+  if (S.waiting) return box(`<i class="spin"></i><p>${late() ? `还没收到 ${esc(t.name)} 的回应` : recallHow === "new" ? `在 ${esc(t.name)} 里按下发送` : "在原来的对话里粘贴、发送，细节会出现在下面"}</p><button class="quiet" data-do="recall" ${text}>再复制一次</button>`);
+  const thread = R().card?.thread;
   return box(`${ICON.chatgpt}<p>${esc(q.say)}</p>${thread
     ? `<a class="btn sm" href="codex://threads/${esc(thread)}" data-do="recall" ${text}>复制并回原对话</a>`
-    : `<button class="btn sm" data-do="recall" ${text}>${S.demo ? "复制并回原对话" : "复制，回原对话粘贴"}</button>`}${S.demo ? "" : `<a class="quiet" href="${esc(t.app(q.say))}" data-do="opened" data-then="deepin">新开对话</a>`}`);
+    : `<button class="btn sm" data-do="recall" ${text}>复制，回原对话粘贴</button>`}<a class="quiet" href="${esc(t.app(q.say))}" data-do="opened" data-then="deepin">新开对话</a>`);
 }
 
-function arrive(kind) {
-  if (kind === "notesin") set({ view: "home", tab: "mine", panel: null, waiting: false, sel: S.sel === "connect" ? null : S.sel });
-  else { S.deep[S.pick] = true; S.waiting = false; morph(); }
-}
-/* 示例里模拟 AI 两秒后回传；接了真实连接器时，等轮询取到它发来的数据 */
-function awaitAI(kind) {
+/* 话放进了作者的 AI（或者复制好了）：等轮询取到它发来的数据 */
+function awaitAI() {
   S.waiting = true; placedAt = Date.now(); save();
   clearTimeout(timer); clearTimeout(nag);
-  setTimeout(() => { render(true); if (S.demo) timer = setTimeout(() => arrive(kind), 2400); }); /* 等链接的默认动作先走完：当场重画会把刚点的链接从页面上拿掉，就不跳了 */
-  if (!S.demo) { poll(); nag = setTimeout(() => { if (S.waiting) render(true); }, 61000); }
+  setTimeout(() => render(true)); /* 等链接的默认动作先走完：当场重画会把刚点的链接从页面上拿掉，就不跳了 */
+  poll(); nag = setTimeout(() => { if (S.waiting) render(true); }, 61000);
 }
 let nag = null;
 function fit(el) { el.style.height = "auto"; el.style.height = Math.max(76, el.scrollHeight + 2) + "px"; }
@@ -1327,9 +1216,8 @@ const H = P && (() => {
 let sentAt = 0, sentFor = null;
 const recent = t => Date.now() - t < 300000;
 const forWhat = kind => kind === "deepin" ? S.pick : "ask";
-const busy = kind => (S.waiting && sentFor === forWhat(kind) && Date.now() - sentAt < 90000) || (kind === "deepin" ? detailing() : !S.demo && !!R().started && (!R().card || stale()) && recent(R().started));
+const busy = kind => (S.waiting && sentFor === forWhat(kind) && Date.now() - sentAt < 90000) || (kind === "deepin" ? detailing() : !!R().started && (!R().card || stale()) && recent(R().started));
 async function tell(text, kind) {
-  if (S.demo) return awaitAI(kind);
   sentAt = Date.now(); sentFor = forWhat(kind); S.waiting = true; save(); render();
   const how = await H.say(text);
   if (how === "failed") { sentAt = 0; render(); copy(text, "没发出去，已复制"); }
@@ -1365,7 +1253,6 @@ async function sendAgent(message, kind = "topics") {
 }
 
 async function connectNotion(button) {
-  if (S.demo) { toast("示例里不连接应用"); return; }
   button.disabled = true;
   const r = await send("notion");
   const result = await r?.json().catch(() => null);
@@ -1378,7 +1265,6 @@ async function connectNotion(button) {
    没接自己的 AI 时传完就请知新读；接了的话由它经连接器读，等作者对它说那句话 */
 const FILE_CHARS = 30000;
 async function upload(list) {
-  if (S.demo) { toast("示例里不上传文件"); return; }
   const picked = [...list].filter(f => /\.(md|markdown|txt)$/i.test(f.name)).slice(0, 5);
   if (!picked.length) { toast("只支持 .md 和 .txt"); return; }
   let ok = 0, error = "";
@@ -1407,26 +1293,31 @@ document.addEventListener("submit", ev => {
 
 document.addEventListener("click", async ev => {
   const el = ev.target.closest("[data-do]");
-  /* 设置面板开着：点面板外面收起；点面板里除“复制”以外的按钮，做完也收起 */
-  if (menu && !(el && el.dataset.do === "menu") && !(ev.target.closest(".pop") && (!el || el.dataset.do === "copy"))) { menu = false; if (!el || !el.dataset.do) { render(true); return; } }
+  /* 账号面板开着：点面板外面收起；点面板里的按钮，做完也收起（断开、移除除外，可以接着拿掉下一项） */
+  if (menu && !(el && el.dataset.do === "menu") && !(ev.target.closest(".pop") && (!el || ["unfile", "unnotion"].includes(el.dataset.do)))) { menu = false; if (!el || !el.dataset.do) { render(true); return; } }
   if (!el || !el.dataset.do) return;
   const id = el.dataset.id;
   switch (el.dataset.do) {
     case "menu": menu = !menu; render(true); break;
     /* 重置只清经历和提问。配对令牌留着：连接器地址已经加在作者的 ChatGPT 里，换掉它两边就对不上了；接好的应用和传的文件也留着 */
-    case "reset": { const r = !S.demo && await send("reset");
-      if (!S.demo && !r?.ok) { toast((await r?.json().catch(() => null))?.error || "清空失败，请重试。"); break; }
+    case "reset": { const r = await send("reset");
+      if (!r?.ok) { toast((await r?.json().catch(() => null))?.error || "清空失败，请重试。"); break; }
       agentDraft = ""; agentError = ""; const { token } = S; S = Object.assign(fresh(), { token, view: "home" }); save(); render(); window.scrollTo(0, 0); poll(true); break; }
     case "notion": connectNotion(el); break;
     case "agent-writing": sendAgent(el.dataset.text, "writing"); break;
-    case "login": case "home": set({ view: "home", panel: null, ans: false }); poll(true); break;
+    case "login": case "home": if (gated()) break; set({ view: "home", panel: null, ans: false }); poll(true); break;
     case "zhihu": loginZhihu(); break;
     case "logout": logoutZhihu(); break;
     /* 点一个来源：下面长出它的面板，再点一次收起 */
     case "panel": set({ panel: S.panel === id ? null : id }, true); poll(true); break;
     case "tab": set({ tab: id, ans: false }, true); break;
     case "choose": document.getElementById("pickfile").click(); break;
-    case "unfile": await send("files", { remove: id }); poll(true); break;
+    case "unfile": await send("files", { remove: id }); await poll(true); break;
+    /* 断开 Notion：服务端删掉授权，并请 Notion 作废它 */
+    case "unnotion": { const r = await send("notion", { disconnect: true });
+      if (r?.ok) { toast("已断开 Notion"); await poll(true); } else toast("没有断开，请重试。");
+      break; }
+    case "reguess": loadGuess(); render(true); break;
     /* 用我的经历找提问：一个来源都没有就先去接；接了自己的 AI（示例、面板里）是对它说那句话；只接了应用或文件，请知新直接读 */
     case "find":
       if (!any()) { set({ panel: "agent" }, true); break; }
@@ -1436,7 +1327,6 @@ document.addEventListener("click", async ev => {
     case "askq": sendAgent(el.dataset.text); break;
     /* 从回答退回列表，停在这个提问对应的那条经历上 */
     case "back": Object.assign(S, { ans: false, tab: "mine", waiting: false, sel: (qOf(S.pick) || {}).note || S.sel }); morph(toArea); break;
-    case "demo": Object.assign(S, { demo: true, sel: null }); arrive("notesin"); break;
     case "copy": copy(el.dataset.text); if (el.dataset.then) awaitAI(el.dataset.then); break;
     case "tell": tell(el.dataset.text, el.dataset.then); break;
     /* 点了“放入输入框”（是个链接，话由链接带进 ChatGPT）：列表换到“我的经历”，等它 */
@@ -1451,15 +1341,15 @@ document.addEventListener("click", async ev => {
       const q = qOf(id);
       if (!q) break;
       agentError = "";
-      const told = S.demo ? null : send("pick", { question_id: id });
-      const zx = !S.demo && R().card?.tool === "知新";
+      const told = send("pick", { question_id: id });
+      const zx = R().card?.tool === "知新";
       if (zx && !(await told)?.ok) { toast("没有记下选的是哪个提问，请重试。"); break; }
       /* 不换页：这张提问卡滑到左边，经历在右边展开 */
       Object.assign(S, { pick: id, ans: true, sel: q.note, tab: "mine", waiting: false });
       morph(toArea);
       /* 细节还没取过：经历是知新整理的，就请知新去取；面板里 AI 就在旁边那段对话里，直接请它取。都要先等服务器记下选了哪个 */
       if (zx && !q.ai && agentAvailable()) sendAgent(q.say, "writing");
-      if (P && !S.demo && !q.ai && !busy("deepin")) Promise.resolve(told).then(() => { if (S.ans && S.pick === id) tell(q.say, "deepin"); });
+      if (P && !q.ai && !busy("deepin")) Promise.resolve(told).then(() => { if (S.ans && S.pick === id) tell(q.say, "deepin"); });
       break;
     }
     /* 点一条细节：放进这一段的末尾。只改这一格，不重画 */
@@ -1510,8 +1400,7 @@ async function siteTools() {
   };
   /* 工具被调用，说明是 ChatGPT 桌面应用在用这一页：切到 ChatGPT 那一份数据，页面进入等经验的状态 */
   const attend = async () => {
-    if (S.demo) { const { token } = S; S = Object.assign(fresh(), { token }); }
-    if (S.view === "welcome") S.view = "home";
+    if (S.view === "welcome" && !gated()) S.view = "home";
     S.tab = "mine";
     save(); render();
     if (!greeted.has(S.token)) { greeted.add(S.token); await rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "ChatGPT 桌面应用" } }).catch(() => {}); }
@@ -1523,8 +1412,8 @@ async function siteTools() {
     description: "读「知新」这一页现在的状态：停在哪一步、有几条经历、几个配好的提问、选中了哪个提问。只读，不发送任何数据。",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     annotations: { readOnlyHint: true },
-    execute: async () => ({ step: answering() ? "write" : S.view, experiences: notes().length, experiences_kept: notes().filter(n => keepOn(n.id)).length, questions: S.demo ? 0 : questions().length,
-      picked: S.pick && qOf(S.pick) ? qOf(S.pick).title : null, showing_sample: !!S.demo }),
+    execute: async () => ({ step: answering() ? "write" : S.view, experiences: notes().length, experiences_kept: notes().filter(n => keepOn(n.id)).length, questions: questions().length,
+      picked: S.pick && qOf(S.pick) ? qOf(S.pick).title : null }),
   });
   let tools = [];
   try { tools = (await rpc("tools/list")).tools || []; } catch (e) { console.warn("site tools", e); }
