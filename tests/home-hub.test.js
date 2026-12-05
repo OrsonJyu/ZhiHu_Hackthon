@@ -217,7 +217,7 @@ test('猜你想答：没登录是热榜，照实标出不是个人推荐', async
   assert.deepEqual(await down.get('/api/guess'), { error: 'zhihu unavailable' });
 });
 
-test('猜你想答：登录后按最受欢迎的回答、最近的回答、收藏和收藏夹找相近的题，去掉答过的，热榜补位，六小时内只算一次', async () => {
+test('猜你想答：登录后先按回答、再按收藏找相近的提问，去掉答过的，凑不够 20 个才用热榜补，六小时内只算一次', async () => {
   const calls = { userData: [], search: [] };
   const zhihu = {
     async hot() { return [1, 2, 3, 4].map(hotRow); },
@@ -240,11 +240,11 @@ test('猜你想答：登录后按最受欢迎的回答、最近的回答、收�
   const s = stack({ zhihu, login: async () => ({ token: 'fake-oauth-token-guess-1', expiresAt: Date.now() + 3600e3, user: { name: '示例答主' } }) });
   const body = await s.get('/api/guess');
   assert.equal(body.personal, true);
-  assert.deepEqual(body.questions.slice(0, 4).map(q => [q.kind, q.title, q.why]), [
-    ['answered', '审查排队怎么办', '和你最受欢迎的回答相近'], ['collected', '新人怎么用 AI 写代码', '你收藏过相近的内容'], ['hot', '热榜第 1 题', undefined],
-    ['collected', '京都五天怎么安排', '和你的收藏夹「旅行」相近'],
-  ]);
-  assert.equal(body.questions.length, 7);
+  assert.deepEqual(body.questions.map(q => [q.kind, q.title, q.why]), [
+    ['answered', '审查排队怎么办', '和你最受欢迎的回答相近'],
+    ['collected', '新人怎么用 AI 写代码', '你收藏过相近的内容'], ['collected', '京都五天怎么安排', '和你的收藏夹「旅行」相近'],
+    ['hot', '热榜第 1 题', undefined], ['hot', '热榜第 2 题', undefined], ['hot', '热榜第 3 题', undefined], ['hot', '热榜第 4 题', undefined],
+  ], '自己的在前（回答找到的先于收藏找到的），热榜只补在后面');
   assert.deepEqual(body.mine, [{ title: '代码审查为什么变慢', url: 'https://www.zhihu.com/question/111/answer/1', likes: 320, comments: 12, favorites: 40, month: '2024-03', old: true }], '点赞最多的回答带上数字，写了一年多的标 old');
   assert.deepEqual(body.probe, { top: 1, contents: 1, collections: 1, favlists: 2 });
   assert.ok(!JSON.stringify(body).includes('fake-oauth-token'));
@@ -252,6 +252,30 @@ test('猜你想答：登录后按最受欢迎的回答、最近的回答、收�
   await s.get('/api/guess');
   assert.equal(calls.userData.length, 4);
   assert.deepEqual(calls.search, ['代码审查为什么变慢', 'AI 编程', '第一次去京都怎么排路线'], '同一个标题只搜一次；空的默认收藏夹不拿名字去搜');
+});
+
+test('猜你想答：自己的够 20 个就不用热榜；回答占搜索词的大头，几个词轮流出', async () => {
+  const q = (id, title) => ({ question_id: id, title, url: `https://www.zhihu.com/question/${id}` });
+  let hotAsked = 0, n = 1000;
+  const zhihu = {
+    async hot() { hotAsked++; return [hotRow(1)]; },
+    async userData(token, kind) {
+      if (kind === 'top') return ['回答甲', '回答乙', '回答丙'].map((title, i) => ({ title, summary: '', question_id: String(10 + i) }));
+      if (kind === 'contents') return ['回答丁', '回答戊'].map((title, i) => ({ title, summary: '', question_id: String(20 + i) }));
+      if (kind === 'collections') return [{ title: '收藏甲', summary: '' }];
+      return [];
+    },
+    async search(query) { return { questions: Array.from({ length: 6 }, () => { n++; return q(String(n), `${query}的相近提问 ${n}`); }) }; },
+  };
+  const s = stack({ zhihu, login: async () => ({ token: 'fake-oauth-token-guess-3', expiresAt: Date.now() + 3600e3, user: { name: '多产答主' } }) });
+  const body = await s.get('/api/guess');
+  assert.equal(body.questions.length, 20);
+  assert.equal(hotAsked, 0, '够 20 个，不取热榜');
+  assert.ok(body.questions.every(x => x.kind !== 'hot'));
+  const seedsUsed = [...new Set(body.questions.map(x => x.title.split('的相近提问')[0]))];
+  assert.deepEqual(seedsUsed, ['回答甲', '回答丁', '回答乙', '回答戊', '收藏甲'], '回答按“点赞最多、最近”交替取 4 个，收藏 1 个');
+  assert.deepEqual(body.questions.slice(0, 4).map(x => x.title.split('的相近提问')[0]), ['回答甲', '回答丁', '回答乙', '回答戊'], '同一类里几个词轮流出');
+  assert.equal(body.questions.at(-1).kind, 'collected', '收藏找到的排在回答找到的后面');
 });
 
 test('猜你想答：空账号退回热榜；请知新整理时把知乎登录绑到这次配对上', async () => {

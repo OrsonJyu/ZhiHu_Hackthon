@@ -602,21 +602,26 @@ test('知乎客户端：搜索可以按老回答、讨论多筛；作者的回�
   const rows = await zhihuClient({ ZHIHU_ACCESS_SECRET: 's' }, { fetch: top.fetch, gapMs: 0 }).userData('oauth-x', 'top');
   const q = top.requests[0];
   assert.equal(q.url.pathname, '/api/v1/user/contents');
-  assert.deepEqual(['ContentType', 'SortField', 'SortOrder', 'Limit'].map(k => q.url.searchParams.get(k)), ['answer', 'like_count', 'desc', '8']);
+  assert.deepEqual(['ContentType', 'SortField', 'SortOrder', 'Limit'].map(k => q.url.searchParams.get(k)), ['answer', 'like_count', 'desc', '10']);
   assert.equal(q.headers['X-OAuth-Token'], 'oauth-x');
   assert.deepEqual(rows, [{ title: '代码审查为什么变慢', summary: '摘要', question_id: '2081315796362474610', url: 'https://www.zhihu.com/question/2081315796362474610/answer/2', likes: 320, comments: 12, favorites: 40, month: '2024-03' }], '只留回答，带点赞、评论、收藏数和月份');
 
+  const nine = Array.from({ length: 9 }, (_, i) => ({ Title: `第三个里的第 ${i + 1} 条`, FavTime: 1000 - i }));
   const fav = mockFetch([
-    { Code: 0, Data: { Items: [{ UrlToken: 11, Title: '旅行', Description: '路线和攻略', IsPublic: true }, { UrlToken: 12, Title: '装修' }, { UrlToken: 13, Title: '第三个' }] } },
+    { Code: 0, Data: { Items: [{ UrlToken: 11, Title: '旅行', Description: '路线和攻略', IsPublic: true }, { UrlToken: 12, Title: '装修' }, { UrlToken: 13, Title: '第三个' }, { UrlToken: 14, Title: '第四个' }] } },
     { Code: 0, Data: { Items: [{ Title: '旧的一条', FavTime: 100 }, { Title: '京都五天怎么安排', FavTime: 300 }, { Title: '', FavTime: 400 }] } },
     { Code: 0, Data: { Items: [] } },
+    { Code: 0, Data: { Items: nine } },
   ]);
   const lists = await zhihuClient({ ZHIHU_ACCESS_SECRET: 's' }, { fetch: fav.fetch, gapMs: 0 }).userData('oauth-x', 'favlists');
-  assert.deepEqual(fav.requests.map(r => [r.url.pathname, r.url.searchParams.get('FavlistUrlToken')]), [['/api/v1/user/favlists', null], ['/api/v1/user/favlist_contents', '11'], ['/api/v1/user/favlist_contents', '12']], '只看前两个收藏夹里的内容');
+  assert.deepEqual(fav.requests.map(r => [r.url.pathname, r.url.searchParams.get('FavlistUrlToken'), r.url.searchParams.get('Limit')]), [
+    ['/api/v1/user/favlists', null, '10'], ['/api/v1/user/favlist_contents', '11', '10'], ['/api/v1/user/favlist_contents', '12', '10'], ['/api/v1/user/favlist_contents', '13', '10'],
+  ], '按顺序读收藏夹里的内容，凑够 10 条就不再读');
   assert.deepEqual(lists, [
     { title: '旅行', summary: '路线和攻略', recent: ['京都五天怎么安排', '旧的一条'] },
     { title: '装修', summary: '', recent: [] },
-    { title: '第三个', summary: '' },
+    { title: '第三个', summary: '', recent: nine.slice(0, 8).map(r => r.Title) },
+    { title: '第四个', summary: '' },
   ]);
   await assert.rejects(() => client.userData('oauth-x', 'views'), /知乎用户数据不可用/);
 

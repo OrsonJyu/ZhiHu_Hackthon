@@ -77,14 +77,16 @@ async function hot(request, zhihu, url) {
   }
 }
 
-// 首页的“猜你想答”。没登录知乎：就是热榜（personal 为 false，网页照实写“知乎热榜”）。
-// 登录了：读这个账号点赞最多的回答、最近的回答、最近的收藏和公开的收藏夹（开放接口没有浏览记录），
-// 拿它们的标题去知乎搜相近的题，去掉已经答过的，不够的用热榜补。搜索走每天 5000 次的那个接口，不占“问题发现”的 100 次。
-// 每道自己的题带 why：它为什么在这里（网页可以直接显示）。mine 是作者点赞最多的几个回答和它们的数字，old 表示写了一年多，
+// 首页的“猜你想答”。没登录知乎（直接打开文件、没配登录时才会这样）：就是热榜。
+// 登录了：读这个账号的回答（点赞最多的、最近的）、收藏和公开的收藏夹，每类最多 10 条（开放接口没有点赞和浏览记录），
+// 拿它们的标题去知乎搜相近的提问，去掉已经答过的。回答排在收藏前面：答过说明写得了，收藏只说明感兴趣。
+// 最多 20 个；按自己的数据凑不够 20 个，才用热榜补。搜索走每天 5000 次的那个接口，不占“问题发现”的 100 次。
+// 每个自己的提问带 why：它为什么在这里（网页直接显示）。mine 是作者点赞最多的几个回答和它们的数字，old 表示写了一年多，
 // 留给“更新旧回答”用。一个账号六小时内只算一次：存在边缘缓存里，键是 OAuth Token 的摘要，不含 Token 本身。
 // probe 是各个用户数据接口这次取到几条（或者报了什么错），给联调时核对用，只有登录的人自己看得到。
 const ZHIHU_RELINK_MS = 10 * 60e3;
 const GUESS_TTL = 6 * 3600;
+const GUESS_SIZE = 20, GUESS_SEEDS = 5, PER_SEED = 4;
 const DEFAULT_FAVLIST = /^(默认收藏夹|默认收藏|我的收藏|默认|收藏|收藏夹)$/;
 const guessMemo = new Map();
 async function guess(request, zhihu, url, login) {
@@ -93,14 +95,14 @@ async function guess(request, zhihu, url, login) {
   const me = login ? await login().catch(() => null) : null;
   if (!me) {
     const list = await soft(() => hotList(zhihu, url));
-    return list instanceof ZhihuError ? json({ error: "zhihu unavailable" }, 502) : json({ personal: false, questions: list.slice(0, 12).map(q => ({ ...q, kind: "hot" })) });
+    return list instanceof ZhihuError ? json({ error: "zhihu unavailable" }, 502) : json({ personal: false, questions: list.slice(0, GUESS_SIZE).map(q => ({ ...q, kind: "hot" })) });
   }
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(me.token));
   const id = [...new Uint8Array(digest)].slice(0, 16).map(b => b.toString(16).padStart(2, "0")).join("");
   const memo = guessMemo.get(id);
   if (memo && Date.now() - memo.at < GUESS_TTL * 1000) return json(memo.body);
   // 键里带版本：算法改了就换一个，免得边缘缓存里留着旧结果
-  const edge = edgeCache(), key = new Request(url.origin + "/api/guess/v2/" + id);
+  const edge = edgeCache(), key = new Request(url.origin + "/api/guess/v3/" + id);
   const hit = edge && await edge.match(key);
   if (hit) return json(await hit.json());
 
@@ -110,36 +112,52 @@ async function guess(request, zhihu, url, login) {
     data[kind] = rows instanceof ZhihuError ? [] : rows;
     probe[kind] = rows instanceof ZhihuError ? rows.message.slice(0, 120) : rows.length;
   }
-  const seen = new Set([...data.top, ...data.contents].map(r => r.question_id).filter(Boolean)), personal = [];
-  // 最多五个种子：点赞最多的回答、最近的回答、最近的收藏、前两个收藏夹里最近收的一条（收藏夹没有内容就用它的名字）
-  const seeds = [];
-  const add = (kind, seed, why) => { if (seed && !seeds.some(x => x[1] === seed)) seeds.push([kind, seed, why]); };
-  if (data.top[0]) add("answered", data.top[0].title, "和你最受欢迎的回答相近");
-  if (data.contents[0]) add("answered", data.contents[0].title, "你回答过相近的提问");
-  if (data.collections[0]) add("collected", data.collections[0].title, "你收藏过相近的内容");
+  const seen = new Set([...data.top, ...data.contents].map(r => r.question_id).filter(Boolean));
+  // 搜索词：先回答，后收藏。回答按“点赞最多的、最近的”交替取；收藏按“单条收藏、收藏夹里收的”交替取。
   // 收藏夹里没内容时：自己起名的用名字去搜；默认收藏夹的名字（“我的收藏”这类）说明不了什么，跳过（线上空账号实测会搜出“收藏夹在哪”）
-  for (const f of data.favlists.slice(0, 2)) {
-    const plain = DEFAULT_FAVLIST.test(f.title);
-    add("collected", (f.recent && f.recent[0]) || (plain ? "" : f.title), plain ? "你收藏过相近的内容" : `和你的收藏夹「${f.title}」相近`);
+  const answered = [], collected = [];
+  const push = (list, kind, seed, why) => { if (seed && ![...answered, ...collected].some(x => x[1] === seed)) list.push([kind, seed, why]); };
+  for (let i = 0; i < Math.max(data.top.length, data.contents.length); i++) {
+    if (data.top[i]) push(answered, "answered", data.top[i].title, i === 0 ? "和你最受欢迎的回答相近" : "和你赞同多的回答相近");
+    if (data.contents[i]) push(answered, "answered", data.contents[i].title, "你回答过相近的提问");
   }
-  for (const [kind, seed, why] of seeds.slice(0, 5)) {
-    const found = await soft(() => zhihu.search(seed.slice(0, 40)));
-    if (found instanceof ZhihuError) { probe.search = found.message.slice(0, 120); continue; }
-    for (const q of found.questions.filter(q => !seen.has(q.question_id)).slice(0, 3)) { seen.add(q.question_id); personal.push({ title: q.title, url: q.url, kind, why }); }
+  const fromFolders = data.favlists.flatMap(f => {
+    const plain = DEFAULT_FAVLIST.test(f.title), why = plain ? "你收藏过相近的内容" : `和你的收藏夹「${f.title}」相近`;
+    return f.recent && f.recent.length ? f.recent.map(t => [t, why]) : plain ? [] : [[f.title, why]];
+  });
+  for (let i = 0; i < Math.max(data.collections.length, fromFolders.length); i++) {
+    if (data.collections[i]) push(collected, "collected", data.collections[i].title, "你收藏过相近的内容");
+    if (fromFolders[i]) push(collected, "collected", ...fromFolders[i]);
   }
+  // 一共最多 5 个词：回答至少占 3 个（有的话），收藏不够时回答多占
+  const nAnswered = Math.max(3, GUESS_SEEDS - collected.length);
+  const seeds = [...answered.slice(0, nAnswered), ...collected].slice(0, GUESS_SEEDS);
+  const found = [];
+  for (const [kind, seed, why] of seeds) {
+    const r = await soft(() => zhihu.search(seed.slice(0, 40)));
+    if (r instanceof ZhihuError) { probe.search = r.message.slice(0, 120); found.push([]); continue; }
+    const mineHere = r.questions.filter(q => !seen.has(q.question_id)).slice(0, PER_SEED);
+    mineHere.forEach(q => seen.add(q.question_id));
+    found.push(mineHere.map(q => ({ title: q.title, url: q.url, kind, why })));
+  }
+  // 排序：回答找到的全在收藏找到的前面；同一类里几个词轮流出，免得前几个全是同一件事
+  const rotate = lists => { const out = []; for (let i = 0; lists.some(l => l[i]); i++) lists.forEach(l => l[i] && out.push(l[i])); return out; };
+  const personal = ["answered", "collected"].flatMap(kind => rotate(found.filter((l, i) => seeds[i][0] === kind)));
   const year = Date.now() - 365 * 864e5;
   const mine = data.top.slice(0, 5).map(r => ({
     title: r.title, ...(r.url ? { url: r.url } : {}),
     ...Object.fromEntries(["likes", "comments", "favorites", "month"].filter(k => r[k] !== undefined).map(k => [k, r[k]])),
     ...(r.month && Date.parse(r.month + "-01T00:00:00Z") < year ? { old: true } : {}),
   }));
-  const hotRows = await soft(() => hotList(zhihu, url));
-  const rest = (hotRows instanceof ZhihuError ? [] : hotRows).filter(q => !personal.some(p => p.title === q.title)).map(q => ({ ...q, kind: "hot" }));
-  // 两道自己的配一道热榜，一共十二道
-  const questions = [];
-  while (questions.length < 12 && (personal.length || rest.length)) questions.push(...personal.splice(0, 2), ...rest.splice(0, 1));
+  // 自己的凑不够 20 个，才用热榜补
+  const questions = personal.slice(0, GUESS_SIZE);
+  if (questions.length < GUESS_SIZE) {
+    const hotRows = await soft(() => hotList(zhihu, url));
+    const rest = (hotRows instanceof ZhihuError ? [] : hotRows).filter(q => !questions.some(p => p.title === q.title)).map(q => ({ ...q, kind: "hot" }));
+    questions.push(...rest.slice(0, GUESS_SIZE - questions.length));
+  }
   if (!questions.length) return json({ error: "zhihu unavailable", probe }, 502);
-  const body = { personal: questions.some(q => q.kind !== "hot"), questions: questions.slice(0, 12), ...(mine.length ? { mine } : {}), probe };
+  const body = { personal: questions.some(q => q.kind !== "hot"), questions, ...(mine.length ? { mine } : {}), probe };
   // 一条自己的都没取到（空账号，或者接口出错）就少存一会儿
   const ttl = body.personal ? GUESS_TTL : 600;
   guessMemo.set(id, { at: Date.now() - (GUESS_TTL - ttl) * 1000, body });
