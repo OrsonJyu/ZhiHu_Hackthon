@@ -1,7 +1,7 @@
 ---
 phase: 选题与报名
 updated: 2026-12-06
-next: 给正式站和测试站各配 MODEL2_API_KEY（Gemini）和 MODEL3_API_KEY（OpenAI-Eric）两个 Secret（D025）；Eric 先在 OpenAI 平台单开项目、设 20 美元硬上限，再用这个项目建 Key；确认 Gemini 用哪个模型（现在写的是 gemini-3.5-flash-lite）；D024 已上正式站（PR 25，版本 8ae52d63）：拿同一份材料分别让正式站的知新和 Codex 经连接器整理，比经历和配的提问；不够好就看 Worker 日志里有没有 MaxTurnsExceededError；在线上看一眼 12-06 自动部署的版本（上传文件最多 10 个、Figma 第四五轮 D019、D020）；以后改动都从 main 开分支、开 PR，合进 main 自动上线，不再在 Mac mini 上部署正式站；给测试站配 ZHIHU_ACCESS_SECRET、MODEL_API_KEY、ZHIHU_OAUTH_APP_ID、ZHIHU_OAUTH_APP_KEY（要测 Notion 再配 Notion 两个并在集成里加测试站回调），Mac mini 上的克隆切到 main；部署后在 ChatGPT 桌面应用内置浏览器里看磨砂、平滑圆角和渐变文字、真实整理时进度那一行；用有回答的账号看 /api/guess 的 how 和 probe.themes、首次算要多久；在真实 ChatGPT 里重新整理一次，看新规则写出来的要点够不够通俗、9–10 月的旅行规划能不能出来、提问卡上的最高赞同有没有数；用有回答和收藏的真实账号看猜你想答、“老回答”筛选和取细节的 recent_changes；Notion 要有一个回调在 zhihu.tanghao.space 的公开集成并配两个 Secret；准备给评委的实名测试账号；写产品说明计划书
+next: 在 GitHub 仓库 Secret 里配 MODEL2_API_KEY（Gemini）和 MODEL3_API_KEY（OpenAI-Eric），合并 PR 29 后由 Deploy 存进 Worker（D025、D026），看 Actions 摘要里写了哪几个 Key；Eric 先在 OpenAI 平台单开项目、设 20 美元硬上限，再用这个项目建 Key；确认 Gemini 用哪个模型（现在写的是 gemini-3.5-flash-lite）；D024 已上正式站（PR 25，版本 8ae52d63）：拿同一份材料分别让正式站的知新和 Codex 经连接器整理，比经历和配的提问；不够好就看 Worker 日志里有没有 MaxTurnsExceededError；在线上看一眼 12-06 自动部署的版本（上传文件最多 10 个、Figma 第四五轮 D019、D020）；以后改动都从 main 开分支、开 PR，合进 main 自动上线，不再在 Mac mini 上部署正式站；给测试站配 ZHIHU_ACCESS_SECRET、MODEL_API_KEY、ZHIHU_OAUTH_APP_ID、ZHIHU_OAUTH_APP_KEY（要测 Notion 再配 Notion 两个并在集成里加测试站回调），Mac mini 上的克隆切到 main；部署后在 ChatGPT 桌面应用内置浏览器里看磨砂、平滑圆角和渐变文字、真实整理时进度那一行；用有回答的账号看 /api/guess 的 how 和 probe.themes、首次算要多久；在真实 ChatGPT 里重新整理一次，看新规则写出来的要点够不够通俗、9–10 月的旅行规划能不能出来、提问卡上的最高赞同有没有数；用有回答和收藏的真实账号看猜你想答、“老回答”筛选和取细节的 recent_changes；Notion 要有一个回调在 zhihu.tanghao.space 的公开集成并配两个 Secret；准备给评委的实名测试账号；写产品说明计划书
 ---
 
 # 项目现状
@@ -18,7 +18,7 @@ next: 给正式站和测试站各配 MODEL2_API_KEY（Gemini）和 MODEL3_API_KE
 
 ## 最近改动
 
-- 12-06 知新服务端 agent 按 Gemini → OpenAI-Eric → OpenAI 的顺序试模型服务，前一家报错才换下一家（D025，分支 `claude/agent-harness-tuning`）。新的两个 Key 还没配，配上前线上照旧只用 OpenAI。
+- 12-06 知新服务端 agent 按 Gemini → OpenAI-Eric → OpenAI 的顺序试模型服务，前一家报错才换下一家（D025，分支 `claude/agent-harness-tuning`）。新的两个 Key 还没配，配上前线上照旧只用 OpenAI。这两个 Key 可以存成 GitHub 仓库 Secret，Deploy 发布时存进 Worker（D026）。
 - 12-06 提交 12-03 写的创作者工作流调研 [creator-workflow-research.md](docs/workstreams/active/ws-topic-selection/creator-workflow-research.md)，在 [ws-topic-selection](docs/workstreams/active/ws-topic-selection/README.md) 里加了链接。
 - 12-06 按 D024 调服务端 agent 的 harness（PR 25，12-06 由 GitHub Actions 发到正式站，版本 8ae52d63）：输出上限 16000（推理强度 medium 见 D023）、最多 25 轮、一轮 8 分钟、每次搜 8 句 3 个主题词、单写“先盘点再挑”的规则、工具报错告诉模型怎么办、模型请求重试 2 次。见 [ws-zhixin-agent](docs/workstreams/active/ws-zhixin-agent/README.md) 开发日志。
 - 12-06 知新服务端 agent 的推理强度从 low 改成 medium，正式站和测试站一样（D023）；猜你想答不变。同晚测试站配好知乎和模型的 Secret，用真实知乎账号在测试站登录成功（借正式站回调转交）。

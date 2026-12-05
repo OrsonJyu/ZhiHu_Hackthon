@@ -328,7 +328,10 @@ Worker 用的 Secret 用 `npx wrangler secret put <名字>` 配，不进 Git，�
 | `ZHIHU_ACCESS_SECRET` | 找题、热榜、猜你想答都取不到，列表退回示例题 |
 | `ZHIHU_OAUTH_APP_ID`、`ZHIHU_OAUTH_APP_KEY` | 不显示知乎登录 |
 | `MODEL_API_KEY` | 服务端 agent 报“知新尚未配置模型服务” |
+| `MODEL2_API_KEY`、`MODEL3_API_KEY` | 知新跳过 Gemini 和 OpenAI-Eric，只用 `MODEL_API_KEY` |
 | `NOTION_CLIENT_ID`、`NOTION_CLIENT_SECRET` | Notion 连不上 |
+
+`MODEL2_API_KEY` 和 `MODEL3_API_KEY` 还可以存成 GitHub 仓库 Secret（Settings → Secrets and variables → Actions，或本机 `gh secret set MODEL3_API_KEY`），不用登录 Cloudflare：Deploy 每次发布时把配了的这两个随代码一起存进 Worker，正式站和测试站都一样（D026）。只改了 Key 时，要在 Actions → Deploy 点 Run workflow 重新发布才会生效。
 
 两个回调地址要和登记的逐字一致：知乎项目里的 `https://zhihu.tanghao.space/auth/zhihu/callback`，Notion 集成里的 `https://zhihu.tanghao.space/api/notion/callback`。
 
