@@ -295,7 +295,7 @@ test('猜你想答：配了模型时，先归纳主题和问法去搜，再按�
     async search(query) {
       asked.push(query);
       if (query.includes('审查')) return { questions: [q('111', '答过的那道'), q('900', '热门的审查提问', { top_votes: 50 }), q('222', '审查排队怎么办', { top_votes: 2000 }), q('333', '不相关的提问')] };
-      return { questions: [q('444', '京都五天怎么安排')] };
+      return { questions: [q('444', '京都五天怎么安排'), q('555', '京都哪个季节去好', { top_votes: 5000 })] };
     },
   };
   const calls = [];
@@ -307,11 +307,12 @@ test('猜你想答：配了模型时，先归纳主题和问法去搜，再按�
         { name: 'AI 代码审查', weight: 3, basis: '你答过代码审查变慢', queries: ['AI 写代码后审查变慢怎么办', '代码审查排队太久怎么办'] },
       ] };
       return { picks: [
-        { id: '444', theme: '京都旅行', relevance: 2, why: '你收藏过京都路线' },
-        { id: '222', theme: 'AI 代码审查', relevance: 3, why: '你答过审查变慢' },
-        { id: '900', theme: 'AI 代码审查', relevance: 3, why: '你答过审查变慢，这里也在问' },
+        { id: '555', theme: '京都旅行', relevance: 2, why: '你收藏过京都' },
+        { id: '444', theme: '京都旅行', relevance: 3, why: '你收藏过京都路线' },
+        { id: '222', theme: 'AI 代码审查', relevance: 5, why: '你答过审查变慢' },
+        { id: '900', theme: 'AI 代码审查', relevance: 5, why: '你答过审查变慢，这里也在问' },
         { id: '333', theme: 'AI 代码审查', relevance: 1, why: '沾边' },
-        { id: '111', theme: 'AI 代码审查', relevance: 3, why: '答过的不该出现' },
+        { id: '111', theme: 'AI 代码审查', relevance: 5, why: '答过的不该出现' },
       ] };
     },
   };
@@ -321,13 +322,14 @@ test('猜你想答：配了模型时，先归纳主题和问法去搜，再按�
   assert.deepEqual(calls[0][1], GUESS_THEME_RULES, '第一次调用用规则文件里的“归纳主题”说明');
   assert.deepEqual(calls[0][2].items.map(x => x.src), ['回答', '文章', '收藏夹「旅行」', '收藏'], '作者数据按分量排，标出来源；默认收藏夹里的算单条收藏');
   assert.deepEqual(asked, ['AI 写代码后审查变慢怎么办', '京都第一次去怎么排路线', '代码审查排队太久怎么办'], '分量重的主题先搜，问法轮流取');
-  assert.deepEqual(calls[1][2].candidates.map(c => c.id), ['900', '222', '333', '444'], '答过的提问不给模型看');
+  assert.deepEqual(calls[1][2].candidates.map(c => c.id), ['900', '222', '333', '444', '555'], '答过的提问不给模型看');
   assert.deepEqual(body.questions.filter(x => x.kind !== 'hot').map(x => [x.title, x.kind, x.why]), [
     ['热门的审查提问', 'answered', '你答过审查变慢，这里也在问'],
     ['审查排队怎么办', 'answered', '你答过审查变慢'],
     ['京都五天怎么安排', 'collected', '你收藏过京都路线'],
-  ], '相关度 3 的在前；同是 3，在热榜上的排前面；相关度 1 的不要');
-  assert.equal(body.questions.length, 3, '热榜里唯一那条已经在里面了，不重复补');
+    ['京都哪个季节去好', 'collected', '你收藏过京都'],
+  ], '分高的在前（5 分制，2 分的哪怕赞同再多也排在 3 分以上的后面）；同分时在热榜上的排前面；1 分的不要');
+  assert.equal(body.questions.length, 4, '热榜里唯一那条已经在里面了，不重复补');
   assert.deepEqual(body.probe.themes, ['AI 代码审查（3）', '京都旅行（2）']);
 });
 

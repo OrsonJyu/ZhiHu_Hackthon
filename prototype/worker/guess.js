@@ -1,13 +1,14 @@
 // 猜你想答的两种找法。app.js 的 guess() 先读作者的知乎数据，再调这里。
 //   model：模型先从作者的数据里归纳主题和读者问法 → 拿问法搜知乎 → 模型给搜到的提问打相关度、写理由 → 代码排序。
 //   keywords：不用模型，直接拿回答和收藏的标题去搜（没配模型、模型出错、模型一个都没挑出来时用）。
-// 排序：相关性 > 有人在看（在热榜上、最高赞同、最近半年有人答）> 还有位置（搜到的回答少、最近一年没人答）。
+// 排序：相关性（模型打 1 到 5 分，3 分及以上优先，2 分只补位，1 分不要）> 有人在看（在热榜上、最高赞同、最近半年有人答）
+//   > 还有位置（搜到的回答少、最近一年没人答）。
 // 关注数、浏览量开放接口不给；回答总数要用每天 100 次的“问题发现”额度，这里不查。
 import { GUESS_THEME_RULES, GUESS_RANK_RULES } from "./guide.js";
 import { ZhihuError } from "./zhihu.js";
 
 export const GUESS_SIZE = 20;
-const MAX_THEMES = 4, MAX_QUERIES = 6, MAX_CANDIDATES = 40, PER_SEED = 4, SEEDS = 5;
+const MAX_THEMES = 5, MAX_QUERIES = 8, MAX_CANDIDATES = 50, PER_SEED = 4, SEEDS = 5;
 // 默认收藏夹的名字说明不了什么（线上空账号实测会搜出“收藏夹在哪”）
 export const DEFAULT_FAVLIST = /^(默认收藏夹|默认收藏|我的收藏|默认|收藏|收藏夹)$/;
 const TYPE = { article: "文章", pin: "想法", question: "提过的问题", zvideo: "视频" };
@@ -49,9 +50,9 @@ export async function modelGuess({ data, brain, zhihu, seen, hot, soft }) {
     .sort((a, b) => b.weight - a.weight).slice(0, MAX_THEMES);
   if (!ok.length) return { personal: [], themes: [] };
 
-  // 问法轮流取：每个主题先出第一句，再出第二句，一共最多 6 句
+  // 问法轮流取：每个主题先出第一句，再出第二句、第三句，一共最多 8 句
   const queries = [];
-  for (let i = 0; i < 2; i++) for (const t of ok) if (t.queries[i] && queries.length < MAX_QUERIES && !queries.includes(t.queries[i])) queries.push(t.queries[i]);
+  for (let i = 0; i < 3; i++) for (const t of ok) if (t.queries[i] && queries.length < MAX_QUERIES && !queries.includes(t.queries[i])) queries.push(t.queries[i]);
   const pool = new Map();
   let searchError;
   for (const q of queries) {
@@ -66,7 +67,7 @@ export async function modelGuess({ data, brain, zhihu, seen, hot, soft }) {
 
   const hotTitles = new Set((hot || []).map(h => h.title)), themeOf = new Map(ok.map(t => [t.name, t])), used = new Set(), scored = [];
   for (const p of Array.isArray(picks) ? picks : []) {
-    const c = pool.get(String(p && p.id)), rel = Math.round(Number(p && p.relevance));
+    const c = pool.get(String(p && p.id)), rel = Math.min(5, Math.round(Number(p && p.relevance)));
     if (!c || used.has(c.question_id) || !(rel >= 2)) continue;
     used.add(c.question_id);
     const votes = c.top_votes || 0, t = themeOf.get(clip(p.theme, 12));
