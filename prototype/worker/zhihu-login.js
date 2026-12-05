@@ -129,7 +129,8 @@ async function callback(ctx) {
     token = await exchangeCode(ctx, code);
     user = await fetchUser(ctx, token.accessToken);
   } catch (e) {
-    log(e instanceof ZhihuAuthError ? `login failed: ${e.message}` : "login failed: unexpected error");
+    // 只记哪一步、HTTP 状态和知乎的错误码与说明（不含 Token、授权码和密钥），便于用 wrangler tail 排查
+    log(e instanceof ZhihuAuthError ? `login failed: ${scrub(e.message, [config.appKey, code])}` : "login failed: unexpected error");
     return fail(pending.back, "failed");
   }
 
@@ -162,12 +163,20 @@ export class ZhihuAuthError extends Error {}
 async function call(ctx, path, init) {
   let res;
   try { res = await ctx.fetch(ctx.config.base + path, { ...init, redirect: "manual", signal: AbortSignal.timeout(TIMEOUT_MS) }); }
-  catch (e) { throw new ZhihuAuthError(`${path} network error`); }
+  catch (e) { throw new ZhihuAuthError(`${path} network error (${e && e.name || "Error"})`); }
   const text = await res.text();
   let body = null;
-  try { body = text ? parseLossless(text) : null; } catch (e) { throw new ZhihuAuthError(`${path} HTTP ${res.status}, not JSON`); }
+  try { body = text ? parseLossless(text) : null; } catch (e) { throw new ZhihuAuthError(`${path} HTTP ${res.status}, not JSON (${res.headers.get("Content-Type") || "no type"})`); }
   return { status: res.status, body };
 }
+
+// 知乎出错时常是 HTTP 200 加 {"code": 20001, "data": "说明"}：把错误码和说明带进日志
+function why(path, status, body) {
+  const code = body && typeof body === "object" && body.code !== undefined ? ` code ${String(body.code).slice(0, 12)}` : "";
+  const note = body && typeof body === "object" ? [body.data, body.message, body.msg, body.error, body.error_description].find(v => typeof v === "string") : "";
+  return `${path} HTTP ${status}${code}${note ? ": " + note.replace(/\s+/g, " ").slice(0, 120) : ""}`;
+}
+const scrub = (text, secrets) => secrets.filter(v => v && v.length >= 3).reduce((t, v) => t.split(v).join("***"), text);
 
 // 成功体可能在顶层，也可能包在 data 里；业务码 20000 表示成功
 function payload(body, ok) {
@@ -185,7 +194,7 @@ async function exchangeCode(ctx, code) {
     method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" }, body: form.toString(),
   });
   const p = payload(body, b => typeof b.access_token === "string" && b.access_token);
-  if (!p) throw new ZhihuAuthError(`/access_token HTTP ${status}`);
+  if (!p) throw new ZhihuAuthError(why("/access_token", status, body));
   const expiresIn = Number(p.expires_in);
   return { accessToken: p.access_token, expiresIn: Number.isFinite(expiresIn) && expiresIn > 0 ? expiresIn : DEFAULT_EXPIRES_IN };
 }
@@ -193,7 +202,7 @@ async function exchangeCode(ctx, code) {
 async function fetchUser(ctx, accessToken) {
   const { status, body } = await call(ctx, "/user", { method: "GET", headers: { Authorization: `Bearer ${accessToken}`, Accept: "application/json" } });
   const p = status === 200 ? payload(body, b => idString(b.uid) || (typeof b.hash_id === "string" && b.hash_id)) : null;
-  if (!p) throw new ZhihuAuthError(`/user HTTP ${status}`);
+  if (!p) throw new ZhihuAuthError(why("/user", status, body));
   // 只留网页要用的字段，不存邮箱和手机号
   return {
     uid: idString(p.uid),

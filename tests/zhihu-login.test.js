@@ -232,6 +232,19 @@ test('换 Token 失败、读用户失败、网络出错：都不建会话', asyn
   }
 });
 
+test('知乎用 HTTP 200 加错误码回错：日志里写明哪一步、错误码和说明，不带密钥和授权码', async () => {
+  const zhihu = fakeZhihu({ token: () => new Response('{"code": 20001, "data": "Access denied: not exists key-secret-456 abc-code"}', { status: 200 }) });
+  const t = setup({ zhihu });
+  try {
+    await t.go('/auth/zhihu/login');
+    const res = await t.go('/auth/zhihu/callback?authorization_code=abc-code');
+    assert.equal(res.headers.get('Location'), '/?zhihu=failed');
+    const logs = t.logs.join('\n');
+    assert.match(logs, /login failed: \/access_token HTTP 200 code 20001: Access denied: not exists/);
+    assert.ok(!logs.includes('key-secret-456') && !logs.includes('abc-code'), '日志里没有 App Key 和授权码');
+  } finally { t.restore(); }
+});
+
 test('Token 过期后会话自动结束，清掉 Cookie', async () => {
   const t = setup();
   try {
