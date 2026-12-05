@@ -288,7 +288,7 @@ test('完整流程：取规则、发经验卡、找题、发配对、选题、�
   const details = await s.tool(MCP, 'submit_writing_details', {
     angles: [
       { heading: '我们改了什么', yours: '人只审测试和接口改动。', reader_voice: 999 },
-      { part: '当时的情况', heading: '为什么审查会变慢', details: ['6 人小组，10 月起都用上 AI 编程助手', '提交量翻倍，排队一周', '', 3, 4, 5, 6], reader_voice: voice.index },
+      { part: '当时的情况', heading: '为什么审查会变慢', details: ['6 人小组，10 月起都用上 AI 编程助手', '提交量翻倍，排队一周', '', 3, 4, 5, 6, 7], reader_voice: voice.index },
       { heading: '我们改了什么', yours: '同名的方面只留第一个。' },
       { heading: '还没解决的', ask: '现在还卡在哪？' },
     ],
@@ -300,7 +300,7 @@ test('完整流程：取规则、发经验卡、找题、发配对、选题、�
   assert.deepEqual(angles.map(a => a.heading), ['我们改了什么', '为什么审查会变慢', '还没解决的'], '分成哪几个方面、什么顺序都照 AI 给的，不套固定的框架');
   assert.ok(angles.every(a => !('part' in a)), '旧的 part 不再用');
   assert.deepEqual(angles[1].details.slice(0, 2), ['6 人小组，10 月起都用上 AI 编程助手', '提交量翻倍，排队一周']);
-  assert.equal(angles[1].details.length, 5, '每个方面最多 5 条细节');
+  assert.equal(angles[1].details.length, 6, '每个方面最多 6 条细节');
   assert.match(angles[1].yours, /^6 人小组/, '旧的一段话写法由细节拼出来');
   assert.equal(angles[1].voice, voice.text, '读者原话由服务端按编号填，不能由 AI 编');
   assert.equal(angles[0].voice, undefined, '编号对不上的读者原话不收');
