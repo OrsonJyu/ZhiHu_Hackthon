@@ -997,6 +997,7 @@ async function loadGuess() {
   G = next;
   if (S.view === "home") render(true);
 }
+const guessTitle = () => "猜你想答";
 /* 每张卡为什么在这里：服务端按这个账号算出的理由（q.why，比如“和你的收藏夹「旅行」相近”）优先，没有就按种类给一句 */
 const WHY = { answered: ["pen", "你回答过相近的提问"], collected: ["star", "你收藏过相近的内容"], hot: ["fire", "知乎热榜"] };
 function guess() {
@@ -1047,10 +1048,10 @@ function mine() {
 }
 function listHead() {
   const t = tab(), busy = working() && !showNotes();
-  if (!hasMine()) return `<h2>猜你想答</h2>`;
+  if (!hasMine()) return `<h2>${guessTitle()}</h2>`;
   if (busy && t === "mine") return `<span class="doing"><i class="spin"></i>${workText()}</span>`;
   const n = notes().length;
-  return `<div class="seg" role="tablist"><button role="tab" aria-selected="${t === "mine"}" class="${t === "mine" ? "on" : ""}" data-do="tab" data-id="mine">我的经历${busy ? `<i class="spin"></i>` : n ? `<i>${n}</i>` : ""}</button><button role="tab" aria-selected="${t === "guess"}" class="${t === "guess" ? "on" : ""}" data-do="tab" data-id="guess">猜你想答</button></div>`;
+  return `<div class="seg" role="tablist"><button role="tab" aria-selected="${t === "mine"}" class="${t === "mine" ? "on" : ""}" data-do="tab" data-id="mine">我的经历${busy ? `<i class="spin"></i>` : n ? `<i>${n}</i>` : ""}</button><button role="tab" aria-selected="${t === "guess"}" class="${t === "guess" ? "on" : ""}" data-do="tab" data-id="guess">${guessTitle()}</button></div>`;
 }
 const FLOW = [["接入经历", UI.link], ["匹配提问", UI.find], ["撰写回答", UI.pen]];
 
