@@ -1,14 +1,14 @@
 // Cloudflare Worker 入口：/mcp、/api 和知乎登录（/auth/zhihu）走这里，其余路径由静态资源（index.html）直接响应。
 import { DurableObject } from "cloudflare:workers";
 import { handle } from "./app.js";
-import { handleZhihuLogin } from "./zhihu-login.js";
+import { handleZhihuLogin, currentZhihuLogin } from "./zhihu-login.js";
 import { SessionStore, Invalid } from "./store.js";
 import { zhihuClient } from "./zhihu.js";
 import { notionClient } from "./notion.js";
 import { enqueueAgent, reserveAgentRun, sessionAlarm } from "./agent-session.js";
 import { runAgent } from "./agent.js";
 
-const OPS = new Set(["hello", "start", "snapshot", "putCard", "putMatches", "setPick", "setSources", "task", "putDetails", "reset", "noteSeen", "noteAnswers", "setVoices", "beginNotion", "claimNotion", "finishNotion"]);
+const OPS = new Set(["hello", "start", "snapshot", "putCard", "putMatches", "setPick", "setSources", "task", "putDetails", "reset", "noteSeen", "noteAnswers", "setVoices", "beginNotion", "claimNotion", "finishNotion", "putFile", "dropFile", "readFile", "access", "notePages", "pages"]);
 
 // 一个令牌一个对象，数据 24 小时后由闹钟清掉
 export class Session extends DurableObject {
@@ -69,7 +69,7 @@ export default {
       return r.text();
     };
     const logins = name => env.ZHIHU_LOGINS.get(env.ZHIHU_LOGINS.idFromName(name));
-    try { return (await handleZhihuLogin(request, env, logins)) || await handle(request, sessions, zhihuClient(env), page, notionClient(env)); }
+    try { return (await handleZhihuLogin(request, env, logins)) || await handle(request, sessions, zhihuClient(env), page, notionClient(env), () => currentZhihuLogin(request, logins)); }
     catch (e) { return new Response(JSON.stringify({ error: "internal error" }), { status: 500, headers: { "Content-Type": "application/json" } }); }
   },
 };

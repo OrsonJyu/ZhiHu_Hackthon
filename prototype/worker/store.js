@@ -5,6 +5,11 @@ import { NOTION_STATE_MS } from "./notion.js";
 
 export const TTL_MS = 24 * 60 * 60 * 1000;
 export const APPS = { flomo: "flomo", notion: "Notion", feishu: "飞书文档", gdrive: "Google Drive", github: "GitHub" };
+// 上传的文件：只收 .md 和 .txt，一份最多留这么多字，一次配对最多几份。正文一份一个键，免得超过单个键的大小上限
+export const FILE_CHARS = 30000, MAX_FILES = 5;
+const FILE_NAME = /\.(md|markdown|txt)$/i;
+// 重置时留下的：接好的来源和登录，和经历、题无关
+const KEEP = ["sources", "notionAccessToken", "notionPages", "zhihuAuthorization", "files"];
 
 const PHASES = { "有结果": "done", "做到一半": "half", "还在摸索": "open", done: "done", half: "half", open: "open" };
 const READERS = { "同行": "peer", "服务对象": "client", "客户": "client", "新人": "newbie", "想入行的人": "newbie", peer: "peer", client: "client", newbie: "newbie" };
@@ -121,19 +126,19 @@ export class SessionStore {
 
   // AI 取规则时调用：记下开始时间，并把网页上现在真有什么告诉它，免得它凭上一轮的记忆以为已经提交过
   async start() {
-    const [card, matches, sources] = await Promise.all(["card", "matches", "sources"].map(k => this.s.get(k)));
+    const [card, matches, sources, notion, files] = await Promise.all(["card", "matches", "sources", "notionAccessToken", "files"].map(k => this.s.get(k)));
     const now = Date.now(), m = await this.meta();
     // 这张卡没记过时间（旧数据）：补成刚好早于这一轮，网页才认得出它是上一轮的
     await this.bump({ connected: true, started: now, ...(card && !m.cardAt ? { cardAt: now - 1 } : {}) });
-    return { card: card ? card.experiences.length : 0, matches: matches ? matches.length : 0, sources: sources || [] };
+    return { card: card ? card.experiences.length : 0, matches: matches ? matches.length : 0, sources: sources || [], notion: !!notion, files: (files || []).length };
   }
 
   async snapshot() {
-    const [m, card, matches, pick, details, seen, sources, agent, notion] = await Promise.all(["meta", "card", "matches", "pick", "details", "seen", "sources", "agent", "notionAccessToken"].map(k => this.s.get(k)));
+    const [m, card, matches, pick, details, seen, sources, agent, notion, files] = await Promise.all(["meta", "card", "matches", "pick", "details", "seen", "sources", "agent", "notionAccessToken", "files"].map(k => this.s.get(k)));
     // candidates：这次找到过几道候选题。有候选却迟迟没有 matches，说明 AI 找完了没发过来，网页据此提醒
     // started：AI 取过规则的时间。取了规则却没有经验卡，多半是它整理完在等作者确认
     // card_at：经验卡发来的时间。比 started 早，说明 AI 又开了新一轮，这张卡是上一轮的
-    return { v: (m && m.v) || 0, started: (m && m.started) || null, card_at: (m && card && m.cardAt) || null, task: m && m.taskAt ? { id: m.taskFor, at: m.taskAt } : null, candidates: Object.keys(seen || {}).length, connected: !!(m && m.connected), client: (m && m.client) || "", card: card ? { apps_read: [], apps_missing: [], ...card } : null, matches: matches || null, pick: pick || null, details: details || {}, sources: sources || [], notion_connected: !!notion, agent: agent ? { status: agent.status, kind: agent.kind, messages: agent.messages } : null };
+    return { v: (m && m.v) || 0, started: (m && m.started) || null, card_at: (m && card && m.cardAt) || null, task: m && m.taskAt ? { id: m.taskFor, at: m.taskAt } : null, candidates: Object.keys(seen || {}).length, connected: !!(m && m.connected), client: (m && m.client) || "", card: card ? { apps_read: [], apps_missing: [], ...card } : null, matches: matches || null, pick: pick || null, details: details || {}, sources: sources || [], notion_connected: !!notion, files: files || [], agent: agent ? { status: agent.status, kind: agent.kind, messages: agent.messages } : null };
   }
 
   async beginNotion(state) {
@@ -166,6 +171,51 @@ export class SessionStore {
     await this.bump();
     return true;
   }
+
+  // 作者在网页上传的文件。同名的换掉旧的。files 里只有名字和字数，正文在 file:<id>
+  async putFile(input) {
+    const name = String((input && input.name) || "").replace(/[\u0000-\u001f\\/]+/g, " ").trim().slice(-80);
+    const text = input && typeof input.text === "string" ? input.text.replace(/\u0000/g, "").slice(0, FILE_CHARS) : "";
+    if (!FILE_NAME.test(name)) throw new Invalid("只支持 .md 和 .txt 文件。");
+    if (!text.trim()) throw new Invalid("文件是空的。");
+    const list = (await this.s.get("files")) || [];
+    const old = list.find(f => f.name === name);
+    if (!old && list.length >= MAX_FILES) throw new Invalid(`最多放 ${MAX_FILES} 个文件，先移除一个。`);
+    const id = old ? old.id : "f" + (Math.max(0, ...list.map(f => Number(f.id.slice(1)) || 0)) + 1);
+    await this.s.put("file:" + id, text);
+    const next = list.filter(f => f.id !== id).concat({ id, name, chars: text.length });
+    await this.s.put("files", next);
+    await this.bump();
+    return next;
+  }
+
+  async dropFile(id) {
+    const list = (await this.s.get("files")) || [];
+    const next = list.filter(f => f.id !== id);
+    if (next.length !== list.length) {
+      await this.s.delete("file:" + id);
+      await this.s.put("files", next);
+      await this.bump();
+    }
+    return next;
+  }
+
+  async readFile(id, max = FILE_CHARS) {
+    const f = ((await this.s.get("files")) || []).find(x => x.id === id);
+    if (!f) throw new Invalid("没有这个文件：用列表里返回的 id。");
+    const text = (await this.s.get("file:" + id)) || "";
+    return { name: f.name, text: text.slice(0, max), truncated: text.length > max };
+  }
+
+  // 读接入的来源时用。Notion 的令牌只在服务端的代码之间传，不进任何工具的返回，也不到网页
+  async access() {
+    const [notion, files] = await Promise.all(["notionAccessToken", "files"].map(k => this.s.get(k)));
+    return { notion: notion || null, files: files || [] };
+  }
+
+  // 记下列给作者的 AI 看过的 Notion 页面：之后只让它读这里面的
+  async notePages(pages) { await this.s.put("notionPages", pages.map(p => ({ id: p.id, title: p.title }))); }
+  async pages() { return (await this.s.get("notionPages")) || []; }
 
   async putCard(input, connect = true) {
     const card = cleanCard(input);
@@ -249,12 +299,17 @@ export class SessionStore {
     return { question: task.match, angles };
   }
 
-  // 重置只清数据。配对还在：作者的 AI 里存着这个地址，所以“已连上”要留着，不用重新加连接器
+  // 重置只清经历和题。配对还在：作者的 AI 里存着这个地址，所以“已连上”要留着，不用重新加连接器；
+  // 接好的 Notion、传的文件、知乎登录也留着。留着这些私人材料时不重新计时：仍然是从第一次用起 24 小时后清掉
   async reset() {
-    const [m, sources, agent] = await Promise.all([this.meta(), this.s.get("sources"), this.s.get("agent")]);
+    const [m, agent, ...kept] = await Promise.all([this.meta(), this.s.get("agent"), ...KEEP.map(k => this.s.get(k))]);
     if (["queued", "running"].includes(agent?.status)) throw new Invalid("知新还在处理，请稍后再清空。");
+    const files = kept[KEEP.indexOf("files")] || [];
+    const texts = await Promise.all(files.map(f => this.s.get("file:" + f.id)));
     await this.s.deleteAll();
-    if (sources) await this.s.put("sources", sources);
-    if (m.connected || sources) await this.bump({ created: Date.now(), v: m.v, connected: m.connected, client: m.client });
+    for (const [i, k] of KEEP.entries()) if (kept[i] != null) await this.s.put(k, kept[i]);
+    for (const [i, f] of files.entries()) if (texts[i] != null) await this.s.put("file:" + f.id, texts[i]);
+    const personal = kept.some((v, i) => v != null && KEEP[i] !== "sources");
+    if (m.connected || kept.some(v => v != null)) await this.bump({ created: personal ? m.created : Date.now(), v: m.v, connected: m.connected, client: m.client });
   }
 }

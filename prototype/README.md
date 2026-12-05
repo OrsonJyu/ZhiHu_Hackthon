@@ -65,6 +65,8 @@
 
 **限制**：已经在跑的那一轮不变，要下一次回顾才生效；网页没法检测 agent 到底接没接这些应用，只能靠它回报。选择和连接一样属于设置，“重置”不清它。
 
+12-05 新首页起，网页不再让作者勾选应用：Notion 改由网页授权、经连接器交给作者的 AI（见“首页”一节），`sources` 接口留着但网页不调。
+
 点子箱（`fallback.html`）里“接入作者自己的记录”的方向已被这一版取代：不由我们接应用，而是作者的 agent 自己读。文件留作记录。
 
 ### 背后的流程
@@ -85,13 +87,15 @@
 
 **怎么配对**：网页给每个 AI 各生成一个随机令牌（Claude 一个、ChatGPT 一个），连接器地址里带着它，所以不用登录；两个 AI 的经验和题各存各的，点右上角的 AI 名字可以切换。作者把这个地址加进 Claude 或 ChatGPT 的自定义连接器（Claude Code、Codex 用一条命令加），网页那边会显示"已连上"。之后作者的 AI 发来的东西都记在这个令牌下，网页每两秒取一次。数据 24 小时后清掉。网页上的"重置"只清数据，令牌不变，所以连接器加一次就一直能用；换了浏览器或清了网页数据会生成新令牌，这时点 AI 回复里带令牌的网页链接就能接回去。地址里没带令牌时（比如以后做成固定地址的插件），连接器会在返回里给一个带令牌的网页链接，点开也能接上。
 
-**七个工具**，对应流程里作者在 AI 里说的两句话：
+**九个工具**，其中七个对应流程里作者在 AI 里说的两句话：
 
 | 作者说 | 他的 AI 依次调用 | 网页上发生什么 |
 |-|-|-|
 | 用知新看看我最近的经验，能在知乎答什么题 | `start_topic_search` 取整理经验的规则（回看最近半年，这只是给 AI 的指示，服务端管不了；各工具自己留多久的记录是另一回事，比如 Claude Code 默认只留 30 天）；整理好直接 `submit_experience_card` | 出现经验列表 |
 | （同一轮接着做） | `find_zhihu_questions` 按读者的问法实时搜知乎；`get_question_answers` 看最想推荐的两三道题现有的回答；`submit_topic_matches` 发配好的题 | 出现题目卡片 |
 | 用知新继续写知乎那道"……"的题 | `get_writing_task` 取选中的题、对得上的经验和出处、读者原话；回到原来的对话取细节，整理好直接 `submit_writing_details` | 出现写作角度 |
+
+另外两个是 12-05 加的，让作者自己的 AI 读到网页上接入的资料：`list_connected_sources` 列出作者授权的 Notion 页面和上传的文件，`read_connected_source` 读其中一项（Notion 只能读刚列出来的页面）。`start_topic_search` 返回的规则里会写明这次接了哪些资料，见“首页”一节。
 
 **不在对话里确认**（2026-12-01 按产品负责人的要求改）：早先的规则是 AI 把经验列出来、作者回"确认"才发。实测下来多一轮对话，作者嫌慢，现在改成整理好直接发到网页，一句话走完。作者改在网页上把关：经验页逐条可关，"重置"清掉服务端的全部数据。代价是内容在作者看到之前就已经存到服务端了（24 小时后清掉），所以规则里把脱敏写得更重。这和方案文档里"发出前作者一定看到"的底线不一样，写计划书时要按现在的做法说。
 
@@ -133,7 +137,7 @@ ChatGPT 桌面应用的内置浏览器支持 WebMCP（官方叫 site tools，说
 
 - 只在浏览器提供 `document.modelContext.registerTool` 时执行，别的浏览器不受影响。
 - 登记一个只读的 `get_page_state`，返回页面停在哪一步、有几条经验、几道题，方便 AI 核对。
-- 从服务端取连接器那七个工具的定义，逐个登记；被调用时由网页用自己的配对令牌转给 `/mcp/<令牌>`，所以规则和校验只有服务端一份。第一次被调用时，页面切到 ChatGPT 那一份数据并进入等经验的状态。
+- 从服务端取连接器那九个工具的定义，逐个登记；被调用时由网页用自己的配对令牌转给 `/mcp/<令牌>`，所以规则和校验只有服务端一份。第一次被调用时，页面切到 ChatGPT 那一份数据并进入等经验的状态。
 
 在这个浏览器里，落地页点"连接你的 AI"之后照常选 AI。ChatGPT 那一格标"已连接"并先选中，不用加连接器，点"下一步"到"对 ChatGPT 说"。选别的 AI 仍按原来的步骤加连接器。
 
@@ -147,7 +151,7 @@ ChatGPT 桌面应用的内置浏览器支持 WebMCP（官方叫 site tools，说
 
 **做了什么**
 
-- 连接器多一个地址 `/mcp/<令牌>/panel`，只给插件用：七个工具照旧，另加 `open_topic_panel`（声明对话旁入口 `entrypoints: [{ type: "thread" }]`）和面板自己用的 `get_panel_state`。原来的 `/mcp/<令牌>` 不变，网页和别的连接器看不到这两个工具。代码在 `worker/panel.js`。
+- 连接器多一个地址 `/mcp/<令牌>/panel`，只给插件用：九个工具照旧，另加 `open_topic_panel`（声明对话旁入口 `entrypoints: [{ type: "thread" }]`）和面板自己用的 `get_panel_state`。原来的 `/mcp/<令牌>` 不变，网页和别的连接器看不到这两个工具。代码在 `worker/panel.js`。
 - 在插件地址下，`start_topic_search` 也带着面板（`_meta.ui.resourceUri`）：ChatGPT 一开始找题，宿主就把面板显示出来，作者不用自己去找入口。
 - 面板的内容（`resources/read`）就是 `index.html` 本身，服务端只在 `</head>` 前塞一行开场数据 `window.JXT_PANEL`：这个安装自己的令牌和服务器地址。网页看到它就进入面板模式，同一份页面、同一套界面，区别只有这几处：
   - 不走"用知乎登录"和"选 AI"两步，按服务器上现在有什么直接落到对应的一步（等经验、看经验、选题）。
@@ -204,20 +208,9 @@ ChatGPT 桌面应用的内置浏览器支持 WebMCP（官方叫 site tools，说
 
 **验证到哪一步**：两位示例作者都从总览走到“写”，控制台没有报错；1400px 和 390px 宽度下没有横向滚动，讲解层开着也一样；暗色主题重画没有报错。没在 Safari、Firefox 里测，也没测读屏。
 
-## 知新网页对话（第一期）
+## 知新 agent（服务端，第一期）
 
-首页点「直接和知新对话」。可以输入自己的经历，或连接 Notion 后请知新回顾素材。队列状态和回复通过原有的会话轮询更新。从对话可查看经验和选题。选题后，写作页可请知新整理写作角度，正文由作者自己写。
-
-### 对话页布局（2026-12-05）
-
-左右两栏，沿用经验页的 `.panes`，窄窗口时来源在上、对话在下。左边“知识来源”一行一个应用，样式和知识来源页的 `.srow` 一样：Notion 没连时点它跳授权，连上后显示“已连接”并禁用；flomo、飞书文档、Google Drive、GitHub 列出但标“即将支持”，以后逐个打开。右边是对话记录、输入框、按钮和状态行。
-
-主按钮按快照里的 `notion_connected` 变：
-
-| 状态 | 输入框 | 主按钮 | 发出的消息 |
-| --- | --- | --- | --- |
-| 没连来源 | 必填，“最近做过什么？” | 发送 | 输入原文 |
-| 已连 Notion | 可不填，“可以补充最近做过的事” | 按 Notion 和我的输入整理经验卡 | 有输入发原文；空着发“回顾我的 Notion，整理经验卡并找题” |
+服务端自己跑的 agent，作者没接自己的 AI 时用它。12-05 新首页起没有单独的对话页：作者在首页连上 Notion 或传完文件，网页直接发一句“回顾我接入的资料，整理经历并找题”给它；在“猜你想答”里点“用我的经历答”时把那道题发给它；写作页可请它整理写作角度。正文由作者自己写。队列状态和结果通过原有的会话轮询更新。接了自己的 AI 时网页不调它。
 
 ### 配置
 
@@ -233,16 +226,16 @@ npx wrangler deploy --dry-run --outdir /tmp/zhixin-worker-dry-run
 | `MODEL_NAME`、`MODEL_BASE_URL` | Wrangler vars，默认 `gemini-3.5-flash-lite` 和 `https://generativelanguage.googleapis.com/v1beta/openai/`。可换成支持 Chat Completions 函数工具的模型服务 |
 | `MODEL_API_KEY` | Wrangler secret，与所选模型服务对应 |
 | `NOTION_CLIENT_ID`、`NOTION_CLIENT_SECRET` | Notion 公开集成的 Wrangler secrets。为集成开启读取内容权限 |
-| `NOTION_REDIRECT_URI` | Wrangler var，须与 Notion 登记值一致，例如 `https://demo.orsonjyu.space/api/notion/callback` |
+| `NOTION_REDIRECT_URI` | Wrangler var，须与 Notion 登记值一致，现在是 `https://zhihu.tanghao.space/api/notion/callback` |
 | `ZHIHU_ACCESS_SECRET` | 知乎搜索和用户数据接口的 Wrangler secret |
 
-知新通过 Agents SDK 的 Chat Completions 模型运行，SDK tracing 关闭。函数工具直接调用会话存储与接口客户端。Notion 令牌存入当前会话，快照只返回是否已连接。授权码只兑换一次。工具最多列出 8 个最近编辑的授权页面，每轮最多读取 5 页，每页最多 4,000 字符。Notion 页面素材可交给所配置的模型服务。
+知新通过 Agents SDK 的 Chat Completions 模型运行，SDK tracing 关闭。函数工具直接调用会话存储与接口客户端。Notion 令牌存入当前会话，快照只返回是否已连接。授权码只兑换一次。工具最多列出 8 个最近编辑的授权页面，每轮最多读取 5 页，每页最多 4,000 字符；上传的文件每轮最多读 5 个，每个最多 8,000 字符。Notion 页面素材可交给所配置的模型服务。
 
-知乎用户数据客户端按 `server/zhihu/user-data.js` 的契约读回答、收藏、关注，每类最多 8 条标题和摘要。未来联调时，由受信任的知乎登录端通过 Session 内部 RPC `saveZhihuAuthorization(token, expiresAt)` 绑定当前作者的短期令牌。原独立 Node 登录服务与 Worker 的绑定仍待实施。假测试直接绑定会话；收藏和关注仅用于配题。
+知乎用户数据客户端按 `server/zhihu/user-data.js` 的契约读回答、收藏、关注，每类最多 8 条标题和摘要。作者登录了知乎时，网页调 agent 的那一刻，服务端把登录拿到的短期令牌通过 Session 内部 RPC `saveZhihuAuthorization(token, expiresAt)` 绑到这个会话上（12-05 接上，只用 Mock 测过）。收藏和关注仅用于配题。
 
 `POST /api/s/<token>/agent` 接收 `{message, kind?}`，返回 `202` 后由 Durable Object 闹钟运行。轮询快照返回 `queued`、`running`、`done` 或 `error`。同一会话同时运行一次，整个 Worker 每 UTC 日接收 30 次，单次至多 10 个模型轮次和约 150 秒。会话数据在创建 24 小时后由闹钟清理。
 
-本地模拟覆盖 Notion 授权及读取、知乎用户数据、经验和写作角度、运行失败及限额。真实模型 Key、Notion 公开集成注册、知乎凭证及登录绑定待联调。
+本地模拟覆盖 Notion 授权及读取、知乎用户数据、经验和写作角度、运行失败及限额。新域名上的 Notion 授权、用登录凭证读知乎用户数据还没在线上测过。
 
 ### 第三方组件
 
@@ -278,30 +271,71 @@ npx wrangler deploy --dry-run --outdir /tmp/zhixin-worker-dry-run
 - **本机试**：在本文件夹的 `.dev.vars`（不进 Git）里写 `ZHIHU_OAUTH_MOCK=1` 和 `ZHIHU_OAUTH_REDIRECT_URI=http://localhost:8787/auth/zhihu/callback`，运行 `npx wrangler dev --local-upstream localhost:8787`，打开 `http://localhost:8787`。授权页是本机模拟的（同意、拒绝两个链接），用户是虚构的“示例答主”。Mock 只在 localhost 生效。
 - **测试**：仓库根目录 `npm test`（`tests/zhihu-login.test.js`）覆盖授权地址、换 Token 的表单、回调用 `authorization_code` 或 `code`、成功体包在 `data` 里、没带登录 Cookie、重放、超时、`state` 不符、拒绝授权、换 Token 或读用户失败、Token 过期、退出、跨站退出、开放跳转、`uid` 无损解析，以及接口和日志里不出现 Token、App Key、邮箱和手机号。Mock 通过不代表线上联调通过。
 
-**合到队友的代码上之后（12-05）**：欢迎页用的是队友那一版，主按钮是“连接你的 AI，开始探索”，“用知乎登录”在顶栏右上角，所以没有“暂不登录”；登录后直接进应用，顶栏设置左边是头像和昵称。没配凭证时右上角不显示登录。`wrangler.jsonc` 的部署目标是 demo.orsonjyu.space，回调地址还是登记过的 zhihu.tanghao.space，定下最终域名后要改成一致，登录才能在新域名上用。
+**新首页之后（12-05）**：欢迎页右上角是“用知乎登录”，主按钮直接进首页；登录后顶栏右边是头像和昵称，点开是设置（退出、连接器地址、示例数据、清空）。没配凭证时右上角不显示登录。部署目标和两个回调地址都在 zhihu.tanghao.space。
 
 ## 部署
 
 部署到 Cloudflare（域名 tanghao.space 由 Cloudflare 管理）。在本文件夹运行：
 
 ```sh
+npm ci                # 服务端 agent 用到的依赖，第一次或依赖变了时需要
 npx wrangler login    # 第一次需要，在浏览器里授权
 npx wrangler deploy   # 发布到 https://zhihu.tanghao.space
 ```
 
+Secret 用 `npx wrangler secret put <名字>` 配，不进 Git：
+
+| Secret | 没配时 |
+|-|-|
+| `ZHIHU_ACCESS_SECRET` | 找题、热榜、猜你想答都取不到，列表退回示例题 |
+| `ZHIHU_OAUTH_APP_ID`、`ZHIHU_OAUTH_APP_KEY` | 不显示知乎登录 |
+| `MODEL_API_KEY` | 服务端 agent 报“知新尚未配置模型服务” |
+| `NOTION_CLIENT_ID`、`NOTION_CLIENT_SECRET` | Notion 连不上 |
+
+两个回调地址要和登记的逐字一致：知乎项目里的 `https://zhihu.tanghao.space/auth/zhihu/callback`，Notion 集成里的 `https://zhihu.tanghao.space/api/notion/callback`。
+
 `wrangler.jsonc` 把 `index.html` 作为静态页面发布，`worker/` 处理 `/mcp`、`/api` 和 `/auth/zhihu`，并绑定自定义域名；`.assetsignore` 排除配置、说明、服务端代码和本地凭证文件。本地联调用 `npx wrangler dev`，网页和连接器都在 `http://localhost:8787`。
 
-## 首页新框架（2026-12-05，样式稿，还没定）
+## 首页（2026-12-05 新框架）
 
-用户在 Figma 里画了新的首页草稿：登录后只有一个首页，上面一行是三个经历来源（自己的 AI、常用应用、上传文件）和右边的“用我的经历找问题”，下面是双列的问题卡“猜你想答”。可点的样式稿在 [outcomes/home-redesign-1205/home-mock.html](../outcomes/home-redesign-1205/home-mock.html)（单文件，示例数据，底部可切五种状态），还没写进 `index.html`。
+登录后只有首页和写两页，原来的步骤条、选 AI、知识来源、对话、经验、题这几页都并进首页。布局按用户的 Figma 草稿：问候语，一行三个经历来源和右边的“用我的经历找问题”，下面是列表。早先的静态样式稿留在 [outcomes/home-redesign-1205/home-mock.html](../outcomes/home-redesign-1205/home-mock.html)。
 
-样式稿里提的做法，等用户确认：
+**三个来源**，点开后在这一行下面展开，列表往下让：
 
-- 列表跟着“有没有经历来源”走。什么都没接时是“猜你想答”；接了应用或传了文件，服务端的知新 agent 自动开始整理，列表换成“我的经历”（左边经历、右边对得上的题，沿用现在的版式）；接好自己的 AI 还没整理时，“我的经历”里只有要对 AI 说的那句话和“放入输入框”；整理完“猜你想答”变成第二个页签，右边按钮缩成“重新整理”。
-- 原来的四步步骤条去掉，只剩首页和写两页。账号和设置合成顶栏右边一个入口。
-- 光晕沿用欢迎页的黄、蓝两团，加一团淡粉，放在问候语后面，整理时慢慢动。
+| 来源 | 怎么接 | 说明 |
+|-|-|-|
+| 我的 AI | 三步：把连接器地址加进 ChatGPT 的 Plugins 页；等它连上；对它说一句（“放入输入框”） | 现在只有 ChatGPT · Codex |
+| 常用应用 | Notion 走授权；飞书文档、flomo、Google Drive、GitHub 标“即将支持” | 授权和读取都在服务端 |
+| 上传文件 | 点选或拖进来 | `.md`、`.txt`，每个 2MB 以内，最多 5 个，每个只留前 3 万字 |
 
-边界：
+**谁来整理**：接了自己的 AI 就由它整理，Notion 和文件通过连接器的 `list_connected_sources`、`read_connected_source` 交给它，网页不调服务端 agent。没接自己的 AI 时才用服务端的知新 agent（D005）：Notion 授权回来或文件传完，网页自动发起，作者不用再点。
 
-- 网页不能凭空让作者自己的 AI 开始一轮对话，连接器只在作者发消息时被调用。OpenAI 的 [MCP Events](https://developers.openai.com/plugins/build/mcp-events.md) 可以让服务器推事件、ChatGPT 在已订阅的对话里接着处理，但要作者先在对话里订阅一次，文档只写了 Work 对话，没实测，这一版不做。
-- “猜你想答”能用的知乎数据：登录用户的创作列表（标题和摘要）、关注、近期收藏，没有点赞和浏览（见 `server/zhihu/user-data.js`）。问题推荐接口只给题目和链接，每天 100 次，和回答列表共用，要按人缓存。空账号退回热榜，那时不叫“猜你想答”。
+**列表跟着状态走**：
+
+| 状态 | 列表 | 右边按钮 |
+|-|-|-|
+| 什么都没接 | 没登录知乎是“知乎热榜”，登录后是“猜你想答” | 虚线，不可点 |
+| 接了自己的 AI，还没整理 | “我的经历”里只有要对 AI 说的那句话和“放入输入框”；“猜你想答”是第二个页签 | 可点，作用相同 |
+| 正在整理 | 骨架和一句进度 | 整理中 |
+| 有经历 | 左边经历、右边对得上的题，沿用原来的版式 | 缩成“重新整理” |
+
+**猜你想答**（`GET /api/guess`）：
+
+- 没登录或没配凭证：返回知乎热榜，`personal: false`，网页标题写“知乎热榜”。
+- 登录后：读这个账号的创作列表、收藏、关注（只有标题和摘要），取 2 个答过的题目、2 个收藏夹名字去搜知乎，去掉已经答过的，再和热榜按 2 比 1 穿插，最多 12 道。每道题标一句原因（“你答过相近的题”“你收藏过相近的内容”“知乎热榜”）。
+- 结果按账号缓存 6 小时（账号里什么都没有时 10 分钟），一次计算用 2 到 4 次搜索额度和 1 次热榜额度。
+- 返回里的 `probe` 是三类用户数据各取到几条或报了什么错，联调时看它。
+- 取不到时网页退回示例题，并标“示例”。
+- 卡片上的“用我的经历答”：接了自己的 AI 时是一句放进输入框的话，只接了应用或文件时发给服务端 agent。
+
+**上传文件**：`POST /api/s/<令牌>/files`，`{name, text}` 加一个，`{remove: id}` 删一个；快照里的 `files` 只有名字和字数。文件正文只存在这个会话里，24 小时后清掉。设置里的“清空经历和题”保留连接、Notion 授权和文件。
+
+**光晕**：一层不随页面重画的背景，黄、粉、蓝三团各在一处，不连成一片，都保持大半径模糊。鼠标移到某个来源或按钮上、或者面板开着时，离它最近的一团滑过去并变亮，另外两团变淡；来源接好、可以开始时，蓝色那团停在右边按钮上；整理时三团靠拢并缓慢呼吸。系统设了“减少动态效果”时不动。
+
+**验证到哪一步**：`npm test` 76 项通过（新增 `tests/home-hub.test.js`：上传、连接器读资料、Notion 失败、agent 读文件、清空保留连接、猜你想答）。本机用假的知乎接口和模拟登录，在无界面浏览器里走过欢迎页、三个面板、登录后的猜你想答、连接器连上、传文件、整理中、出经历、出题、写作页，页面没有报错，1440 和 420 宽都没有横向滚动。没测的：真实登录凭证读知乎用户数据、新域名上的 Notion 授权、线上的服务端 agent、真实 ChatGPT 里的“用我的经历答”、插件面板里的新首页。
+
+**边界**：
+
+- 网页不能凭空让作者自己的 AI 开始一轮对话，连接器只在作者发消息时被调用，所以接好自己的 AI 之后仍要作者说一句。OpenAI 的 [MCP Events](https://developers.openai.com/plugins/build/mcp-events.md) 可以让服务器推事件、ChatGPT 在已订阅的对话里接着处理，但要作者先在对话里订阅一次，文档只写了 Work 对话，没实测，这一版不做。
+- 知乎给的用户数据只有创作列表、关注、近期收藏，没有点赞和浏览。
+- 应用图标的来源和授权见上面“连接器”一节的“第三方素材”。

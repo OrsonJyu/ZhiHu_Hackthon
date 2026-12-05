@@ -6,77 +6,114 @@
 <title>知新</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
+/* 布局：一条顶栏（左边知新，右边账号和设置）；首页是问候语、一行“三个来源 → 找问题”，下面一块列表区，按有没有经历来源换内容；写是左选右写。
+   光晕是页面最底下的三团模糊色块，各在各的位置慢慢飘；鼠标停在哪个来源或按钮上、点开了哪个面板，离它最近的那一团就滑过去、变亮，其余两团淡下去 */
 :root {
   --paper: #faf9f6; --surface: #ffffff; --ink: #1a1917; --ink-2: #55524c; --mute: #7f7b73;
   --line: #e6e3dc; --wash: #f4f2ec; --mark: #ffe56b; --btn: #1a1917; --on-btn: #faf9f6; --live: #3fa66b;
-  --glow-a: rgba(255, 214, 64, .26); --glow-b: rgba(126, 168, 255, .18);
+  --glow-a: rgba(255, 206, 64, .36); --glow-b: rgba(120, 162, 255, .28); --glow-c: rgba(255, 150, 170, .3);
+  --shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 12px 32px -16px rgba(0, 0, 0, .16); --sh-ico: inset 0 0 0 .5px rgba(0, 0, 0, .1), 0 1px 1.5px rgba(0, 0, 0, .1);
   --w: 1040px; --gap: 40px;
   --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --paper: #141413; --surface: #1c1c1a; --ink: #eceae4; --ink-2: #b5b1a8; --mute: #8b8880;
-  --line: #2f2e2b; --wash: #272725; --mark: rgba(255, 214, 64, .3); --btn: #eceae4; --on-btn: #141413; --live: #5cc98a; --glow-a: rgba(255, 214, 64, .08); --glow-b: rgba(126, 168, 255, .11); color-scheme: dark;
+  --line: #2f2e2b; --wash: #272725; --mark: rgba(255, 214, 64, .3); --btn: #eceae4; --on-btn: #141413; --live: #5cc98a;
+  --glow-a: rgba(255, 206, 64, .12); --glow-b: rgba(120, 162, 255, .17); --glow-c: rgba(255, 150, 170, .1);
+  --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 14px 36px -14px rgba(0, 0, 0, .7); --sh-ico: inset 0 0 0 .5px rgba(255, 255, 255, .16), 0 1px 1.5px rgba(0, 0, 0, .5); color-scheme: dark;
 } }
 :root[data-theme="dark"] {
   --paper: #141413; --surface: #1c1c1a; --ink: #eceae4; --ink-2: #b5b1a8; --mute: #8b8880;
-  --line: #2f2e2b; --wash: #272725; --mark: rgba(255, 214, 64, .3); --btn: #eceae4; --on-btn: #141413; --live: #5cc98a; --glow-a: rgba(255, 214, 64, .08); --glow-b: rgba(126, 168, 255, .11); color-scheme: dark;
+  --line: #2f2e2b; --wash: #272725; --mark: rgba(255, 214, 64, .3); --btn: #eceae4; --on-btn: #141413; --live: #5cc98a;
+  --glow-a: rgba(255, 206, 64, .12); --glow-b: rgba(120, 162, 255, .17); --glow-c: rgba(255, 150, 170, .1);
+  --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 14px 36px -14px rgba(0, 0, 0, .7); --sh-ico: inset 0 0 0 .5px rgba(255, 255, 255, .16), 0 1px 1.5px rgba(0, 0, 0, .5); color-scheme: dark;
 }
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--paper); color: var(--ink); font: 15px/1.7 var(--sans); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+html { -webkit-text-size-adjust: 100%; overflow-x: clip; }
+body { position: relative; margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--paper); color: var(--ink); font: 15px/1.7 var(--sans); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
 h1, h2, h3, p { margin: 0; }
 h1, h2, h3 { text-wrap: balance; font-weight: 600; }
 p { text-wrap: pretty; }
 a { color: inherit; }
 button { font: inherit; color: inherit; cursor: pointer; }
 code { font: 13px/1.6 var(--mono); }
+i, em { font-style: normal; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 .wrap { width: 100%; max-width: calc(var(--w) + 40px); margin: 0 auto; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--paper); }
-header { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: color-mix(in srgb, var(--paper) 88%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+
+/* 光晕。每团是一个大圆，颜色从中心淡到透明，再整体模糊；位置用 --x、--y，换位置时慢慢滑过去。
+   a（黄）、b（粉）、c（蓝）平时在各自的位置，中间留空，不连成一片。
+   有焦点时（data-focus，位置是 --fx、--fy，由脚本量出来）：黄的去“我的 AI”，粉的去“常用应用”或“上传文件”，蓝的去“找问题”；另外两团淡下去 */
+#aura { position: absolute; inset: 0 0 auto; height: 680px; z-index: 0; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .8s;
+  -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
+#aura.on { opacity: 1; }
+#aura i { position: absolute; left: 0; top: 0; width: var(--d); height: var(--d); margin: calc(var(--d) / -2) 0 0 calc(var(--d) / -2); filter: blur(30px); will-change: transform;
+  opacity: .85; transform: translate(var(--x), var(--y)) scale(var(--s, 1)); transition: transform 1.3s cubic-bezier(.22, .7, .2, 1), opacity .9s; }
+#aura b { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(closest-side, var(--c), transparent); animation: drift var(--t, 19s) ease-in-out infinite alternate; }
+@keyframes drift { from { transform: translate(-4%, 3%) scale(1); } to { transform: translate(5%, -4%) scale(1.1); } }
+#aura .a { --d: 500px; --x: calc(50vw - 390px); --y: 180px; --c: var(--glow-a); --t: 21s; }
+#aura .b { --d: 340px; --x: calc(50vw + 30px); --y: 70px; --c: var(--glow-c); --t: 17s; }
+#aura .c { --d: 440px; --x: calc(50vw + 430px); --y: 300px; --c: var(--glow-b); --t: 25s; }
+/* 整理的时候三团往中间靠拢，一起一伏 */
+#aura.busy .a { --x: calc(50vw - 300px); --y: 250px; }
+#aura.busy .b { --x: calc(50vw + 10px); --y: 110px; }
+#aura.busy .c { --x: calc(50vw + 330px); --y: 280px; }
+#aura.busy b { animation: breathe 3.6s ease-in-out infinite; }
+#aura.busy .b b { animation-delay: -1.2s; } #aura.busy .c b { animation-delay: -2.4s; }
+@keyframes breathe { 0%, 100% { transform: scale(.94); opacity: .7; } 50% { transform: scale(1.12); opacity: 1; } }
+#aura[data-focus] i { opacity: .45; }
+#aura[data-focus="agent"] .a, #aura[data-focus="app"] .b, #aura[data-focus="file"] .b, #aura[data-focus="go"] .c { --x: var(--fx); --y: var(--fy); --s: 1.25; opacity: 1; }
+#aura[data-view="welcome"] { height: 100vh; }
+#aura[data-view="welcome"] .a { --x: calc(50vw - 270px); --y: 36vh; }
+#aura[data-view="welcome"] .b { --x: calc(50vw + 20px); --y: 60vh; }
+#aura[data-view="welcome"] .c { --x: calc(50vw + 290px); --y: 30vh; }
+
+header { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: color-mix(in srgb, var(--paper) 80%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
 header .wrap { display: flex; align-items: center; gap: 28px; height: 60px; }
-.word { font-size: 16px; font-weight: 600; line-height: 1; letter-spacing: .02em; background: none; border: 0; padding: 0; }
+.word { font-size: 16px; font-weight: 600; line-height: 1; letter-spacing: .02em; background: none; border: 0; padding: 0; white-space: nowrap; flex: none; }
 .grow { flex: 1; }
-.ai { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--ink-2); background: none; border: 0; padding: 4px 0; }
-.ai:hover { color: var(--ink); }
-.ai { position: relative; }
+/* 账号和设置是一个入口：登录后是头像加昵称，没登录是一个人形图标；点开是同一个小面板 */
 .menu { position: relative; display: inline-flex; flex: none; }
-.pop { position: absolute; top: calc(100% + 12px); right: 0; z-index: 9; width: min(360px, calc(100vw - 40px)); padding: 8px 20px; box-shadow: 0 12px 32px rgba(0, 0, 0, .1); }
-.prow { display: flex; align-items: center; gap: 12px; padding: 14px 0; }
+.me { display: inline-flex; align-items: center; gap: 9px; max-width: 200px; height: 38px; padding: 0 13px 0 5px; border: 1px solid transparent; border-radius: 999px; background: none; font-size: 14px; color: var(--ink-2); transition: background .15s, border-color .15s; }
+.me.bare { padding: 0 5px; }
+.me:hover, .menu.open .me { background: var(--surface); border-color: var(--line); color: var(--ink); }
+.me > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.face { position: relative; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; overflow: hidden; flex: none; background: var(--wash); color: var(--ink-2); font-size: 12.5px; font-weight: 600; }
+.face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.face svg { width: 16px; height: 16px; }
+.pop { position: absolute; top: calc(100% + 8px); right: 0; z-index: 9; width: min(340px, calc(100vw - 40px)); padding: 6px 18px; box-shadow: var(--shadow); animation: drop .16s cubic-bezier(.2, .8, .2, 1); }
+@keyframes drop { from { opacity: 0; transform: translateY(-6px); } }
+.prow { display: flex; align-items: center; gap: 12px; padding: 13px 0; }
 .prow + .prow { border-top: 1px solid var(--line); }
 .prow > div { flex: 1; min-width: 0; display: grid; gap: 2px; }
-.prow b { font-size: 14.5px; font-weight: 600; }
+.prow b { font-size: 14.5px; font-weight: 500; }
 .prow.col { flex-direction: column; align-items: stretch; gap: 8px; }
+.prow .copy { margin-top: 0; }
 .prow .copy code { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.prow .dot { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--mute); flex: none; }
-.prow .dot.on { border-color: var(--live); background: var(--live); }
-.btn.sm { height: 32px; padding: 0 14px; font-size: 13px; flex: none; }
-.ai svg { width: 16px; height: 16px; }
-.ai.on::after { content: ""; position: absolute; left: 11px; top: 2px; width: 7px; height: 7px; border-radius: 50%; background: var(--live); box-shadow: 0 0 0 2px var(--paper); }
-/* 知乎账号：顶栏是头像加昵称，设置面板里是头像、昵称和退出 */
-.me { display: inline-flex; align-items: center; gap: 8px; max-width: 168px; font-size: 13px; color: var(--ink-2); background: none; border: 0; padding: 4px 0; flex: none; }
-.me:hover { color: var(--ink); }
-.me > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.face { position: relative; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; overflow: hidden; flex: none; background: var(--wash); color: var(--ink-2); font-size: 12px; font-weight: 600; }
-.face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .prow .face { width: 32px; height: 32px; font-size: 14px; }
-@media (max-width: 620px) { .me > span:last-child { display: none; } }
 
-main { flex: 1; padding-block: 36px 96px; }
+main { position: relative; z-index: 1; flex: 1; padding-block: 0 96px; }
 main.center { display: grid; align-content: center; padding-block: 24px 120px; }
+footer { position: relative; z-index: 1; }
 .in { animation: in .35s ease both; }
 @keyframes in { from { opacity: 0; transform: translateY(6px); } }
 @keyframes pulse { 50% { opacity: .25; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes flow { from { background-position: 100% 0; } to { background-position: 0 0; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 42px; padding: 0 22px; border-radius: 999px; border: 1px solid var(--btn); background: var(--btn); color: var(--on-btn); font-size: 14.5px; font-weight: 500; text-decoration: none; white-space: nowrap; transition: opacity .15s; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 42px; padding: 0 22px; border-radius: 999px; border: 1px solid var(--btn); background: var(--btn); color: var(--on-btn); font-size: 14.5px; font-weight: 500; text-decoration: none; white-space: nowrap; transition: opacity .15s, transform .1s; }
 .btn:hover { opacity: .86; }
+.btn:active { transform: scale(.97); }
 .btn:disabled { opacity: .3; cursor: not-allowed; }
 .btn.line { background: transparent; color: var(--ink); border-color: var(--line); }
 .btn.line:hover { border-color: var(--ink); opacity: 1; }
 .btn.lg { height: 50px; padding: 0 30px; font-size: 16px; }
+.btn.sm { height: 32px; padding: 0 14px; font-size: 13px; flex: none; }
 .quiet { background: none; border: 0; padding: 0; color: var(--mute); font-size: 13.5px; text-decoration: none; }
 .quiet:hover { color: var(--ink); }
 .row { display: flex; gap: 12px 18px; align-items: center; flex-wrap: wrap; }
@@ -87,22 +124,17 @@ main.center { display: grid; align-content: center; padding-block: 24px 120px; }
 .fold:hover { color: var(--ink); }
 .fold::after { content: ""; width: 6px; height: 6px; margin-left: 8px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(-2px) rotate(45deg); transition: transform .15s; }
 details[open] > .fold::after { transform: translateY(1px) rotate(-135deg); }
-.fold.flat { cursor: default; pointer-events: none; }
-.fold.flat::after { display: none; }
-.h { font-size: clamp(22px, 4vw, 28px); line-height: 1.4; }
-.bar + .col1 > .h { margin-top: 16px; }
+.spin { flex: none; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--ink); animation: spin .8s linear infinite; }
+.sk { border-radius: 14px; background: linear-gradient(100deg, var(--wash) 30%, color-mix(in srgb, var(--wash) 40%, var(--surface)) 50%, var(--wash) 70%) 0 0 / 300% 100%; animation: flow 1.6s linear infinite; }
+mark { background: linear-gradient(transparent 58%, var(--mark) 58%); color: inherit; padding: 0 1px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 
 /* 落地页 */
-.hero { position: relative; isolation: isolate; max-width: 680px; margin-inline: auto; padding-block: 24px; text-align: center; display: flex; flex-direction: column; align-items: center; }
-.hero::before { content: ""; position: absolute; z-index: -1; left: 50%; top: clamp(120px, 30%, 200px); width: min(900px, 96vw); height: min(560px, 60vh); transform: translate(-50%, -50%); pointer-events: none;
-  background: radial-gradient(closest-side at 42% 50%, var(--glow-a), transparent 72%), radial-gradient(closest-side at 64% 46%, var(--glow-b), transparent 70%); }
-.hero h1 { font-size: clamp(72px, 16vw, 124px); line-height: 1.05; letter-spacing: -.03em; font-weight: 700; font-optical-sizing: auto; }
+.hero { max-width: 680px; margin-inline: auto; padding-block: 24px; text-align: center; display: flex; flex-direction: column; align-items: center; }
+.hero h1 { font-size: clamp(72px, 16vw, 124px); line-height: 1.05; letter-spacing: -.03em; font-weight: 700; }
 .hero .sub { margin-top: 14px; font-size: clamp(19px, 3.4vw, 25px); line-height: 1.3; font-weight: 500; color: var(--ink-2); letter-spacing: -.01em; }
-.hero .lead { margin-top: 26px; max-width: 26em; font-size: clamp(16px, 2.2vw, 18.5px); line-height: 1.65; color: var(--mute); letter-spacing: 0; }
-.hero .btn { margin-top: 38px; height: 52px; padding: 0 32px; font-size: 16.5px; transition: opacity .15s, transform .1s; }
-.hero .btn:active { transform: scale(.97); opacity: 1; }
-.hero .btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
-.hero .flow { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 22px; margin: 60px 0 0; padding: 0; list-style: none; font-size: 13px; line-height: 1; color: var(--mute); letter-spacing: 0; }
+.hero .lead { margin-top: 26px; max-width: 26em; font-size: clamp(16px, 2.2vw, 18.5px); line-height: 1.65; color: var(--mute); }
+.hero .btn { margin-top: 38px; height: 52px; padding: 0 32px; font-size: 16.5px; }
+.hero .flow { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 22px; margin: 60px 0 0; padding: 0; list-style: none; font-size: 13px; line-height: 1; color: var(--mute); }
 .hero .flow li { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
 .hero .flow i { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 70%, transparent); }
 .hero .flow svg { width: 13px; height: 13px; }
@@ -112,120 +144,138 @@ details[open] > .fold::after { transform: translateY(1px) rotate(-135deg); }
 .hero > :nth-child(4) { animation-delay: 180ms; }
 .hero > :nth-child(5) { animation-delay: 240ms; }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
-mark { background: linear-gradient(transparent 58%, var(--mark) 58%); color: inherit; padding: 0 1px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 
-/* 框架：所有页面同一个宽度、同一条顶栏。登录后的三页（经验、题、写）都是左边一列用来选，右边看选中的那一项 */
+/* 首页上半：问候语，一行“三个来源 → 一条线 → 找问题” */
+.hub { padding-top: 52px; }
+.hi { font-size: clamp(30px, 5vw, 42px); line-height: 1.25; letter-spacing: -.01em; }
+.hi span { color: var(--mute); font-weight: 500; }
+.flowrow { display: flex; align-items: center; gap: 12px; margin-top: 34px; }
+.slot { position: relative; flex: none; display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 18px 0 14px; border-radius: 18px; border: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 74%, transparent); backdrop-filter: blur(18px) saturate(1.3); -webkit-backdrop-filter: blur(18px) saturate(1.3); box-shadow: var(--shadow); font-size: 15px; font-weight: 500; white-space: nowrap; transition: border-color .15s, transform .12s, background .15s; }
+.slot:hover { border-color: var(--ink-2); }
+.slot:active { transform: scale(.98); }
+.slot.open { border-color: var(--ink); background: var(--surface); box-shadow: inset 0 0 0 1px var(--ink), var(--shadow); }
+.slot .nm { max-width: 190px; overflow: hidden; text-overflow: ellipsis; }
+.slot .end { display: grid; place-items: center; width: 22px; height: 22px; margin-left: 2px; border-radius: 50%; color: var(--mute); }
+.slot .end svg { width: 14px; height: 14px; }
+.slot.on .end { background: var(--live); color: #fff; }
+.slot.on .end svg { width: 12px; height: 12px; }
+.icos { display: flex; }
+.ico { position: relative; flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--c, var(--wash)); color: #fff; box-shadow: var(--sh-ico); }
+.ico svg { width: 18px; height: 18px; }
+.ico.chat { background: var(--btn); color: var(--on-btn); }
+.ico.plain { background: var(--wash); color: var(--mute); }
+.icos .ico + .ico { margin-left: -10px; }
+.icos .ico:nth-child(1) { z-index: 4; } .icos .ico:nth-child(2) { z-index: 3; } .icos .ico:nth-child(3) { z-index: 2; }
+.icos .ico:not(:last-child) { box-shadow: var(--sh-ico), 2px 0 0 var(--surface); }
+.wire { flex: 1; min-width: 28px; height: 1px; position: relative; background: var(--line); }
+.wire::before, .wire::after { content: ""; position: absolute; top: -3px; width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
+.wire::before { left: -3px; } .wire::after { right: -3px; }
+.has .wire, .has .wire::before, .has .wire::after { background: var(--ink); }
+.busy .wire { background: linear-gradient(90deg, var(--line) 0 40%, var(--ink) 50%, var(--line) 60% 100%) 0 0 / 300% 100%; animation: flow 1.4s linear infinite; }
+.go { position: relative; flex: none; display: flex; align-items: center; gap: 10px; height: 64px; padding: 0 26px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-size: 16px; font-weight: 600; white-space: nowrap; text-decoration: none; transition: transform .12s, background .2s, color .2s, border-color .2s; }
+.go svg { width: 18px; height: 18px; }
+.go.off { color: var(--mute); background: transparent; border-style: dashed; font-weight: 500; }
+.go.off:hover { color: var(--ink); border-color: var(--ink-2); }
+.go.ready { background: var(--btn); color: var(--on-btn); border-color: var(--btn); box-shadow: var(--shadow); }
+.go.ready:active { transform: scale(.97); }
+.go.busy { color: var(--ink-2); cursor: default; background: color-mix(in srgb, var(--surface) 74%, transparent); }
+.go.done { height: 44px; padding: 0 18px; font-size: 14px; font-weight: 500; color: var(--ink-2); background: color-mix(in srgb, var(--surface) 74%, transparent); }
+.go.done:hover { border-color: var(--ink-2); color: var(--ink); }
+.go.done svg { width: 15px; height: 15px; }
+
+/* 来源面板：从点开的那个来源下面长出来，把列表往下推 */
+.panel { position: relative; margin-top: 14px; padding: 28px 32px; border-radius: 20px; border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow); animation: grow .22s cubic-bezier(.2, .8, .2, 1); }
+.panel::before { content: ""; position: absolute; top: -7px; left: var(--px, 60px); width: 12px; height: 12px; margin-left: -6px; transform: rotate(45deg); background: var(--surface); border-left: 1px solid var(--line); border-top: 1px solid var(--line); }
+@keyframes grow { from { opacity: 0; transform: translateY(-8px) scale(.99); } }
+.x { position: absolute; top: 14px; right: 14px; display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 50%; background: none; color: var(--mute); }
+.x:hover { background: var(--wash); color: var(--ink); }
+.x svg { width: 15px; height: 15px; }
+.picks { display: flex; gap: 10px; flex-wrap: wrap; margin-right: 36px; }
+.pick { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 16px 0 8px; border-radius: 14px; border: 1px solid var(--line); font-size: 14.5px; font-weight: 500; }
+.pick.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.pick.off, .app.off { color: var(--mute); border-style: dashed; }
+.pick.off .ico, .app.off .ico { opacity: .55; }
+.pick em, .app em { font-size: 12px; font-weight: 400; color: var(--mute); }
+.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 22px; }
+.step { display: grid; align-content: start; justify-items: start; gap: 10px; padding: 18px 20px 20px; border-radius: 14px; background: var(--wash); min-width: 0; transition: opacity .2s; }
+.step.later { opacity: .45; }
+.step > b { display: flex; align-items: center; gap: 9px; font-size: 14.5px; font-weight: 600; }
+.step .num { border: 0; background: var(--surface); box-shadow: var(--sh-ico); }
+.step.ok .num { background: var(--live); color: #fff; box-shadow: none; }
+.step .num svg { width: 12px; height: 12px; }
+.step p { font-size: 14px; line-height: 1.6; color: var(--ink-2); }
+.step .words { font-size: 15.5px; line-height: 1.55; font-weight: 500; color: var(--ink); }
+.step .copy { width: 100%; margin-top: 0; background: var(--surface); box-shadow: var(--sh-ico); }
+.step .copy code { overflow: hidden; text-overflow: ellipsis; }
+.step .btn { height: 38px; padding: 0 18px; }
+.conn { display: inline-flex; align-items: center; gap: 8px; flex: none; font-size: 13px; color: var(--mute); }
+.conn i { width: 7px; height: 7px; border-radius: 50%; background: var(--mute); animation: pulse 1.4s ease-in-out infinite; }
+.conn.ok { color: var(--live); } .conn.ok i { background: var(--live); animation: none; }
+.apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin-right: 36px; }
+.app { display: flex; align-items: center; gap: 12px; height: 62px; padding: 0 14px 0 12px; border-radius: 14px; border: 1px solid var(--line); font-size: 15px; font-weight: 500; }
+.app > span:nth-child(2) { flex: 1; }
+.panel > .meta { margin-top: 14px; }
+.dropz { display: grid; place-items: center; align-content: center; gap: 8px; width: 100%; min-height: 150px; margin-top: 22px; border-radius: 16px; border: 1.5px dashed var(--line); background: var(--wash); color: var(--ink-2); font-size: 15px; transition: border-color .15s, background .15s; }
+.dropz:hover, .dropz.over { border-color: var(--ink-2); }
+.dropz.over { background: color-mix(in srgb, var(--mark) 22%, var(--wash)); }
+.dropz svg { width: 26px; height: 26px; }
+.dropz small { font: 12.5px var(--mono); color: var(--mute); white-space: pre; }
+.files { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 2px; }
+.files li { display: flex; align-items: center; gap: 10px; padding: 8px 4px; font-size: 14.5px; }
+.files li + li { border-top: 1px solid var(--line); }
+.files svg { flex: none; width: 17px; height: 17px; color: var(--ink-2); }
+.files span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 列表区。标题：只有一种内容时是一行字；有经历来源以后是两段切换；整理时是一行进度 */
+.area { margin-top: 56px; transition: opacity .25s; }
+.area.pushed { margin-top: 36px; opacity: .45; }
+.area.solo { margin-top: 36px; }
+.lhead { display: flex; justify-content: center; align-items: center; gap: 16px; min-height: 44px; margin-bottom: 22px; }
+.lhead h2 { font-size: 18px; letter-spacing: .01em; }
+.seg { display: inline-flex; padding: 4px; border-radius: 999px; background: var(--wash); box-shadow: inset 0 0 0 1px var(--line); }
+.seg button { height: 36px; padding: 0 20px; border: 0; border-radius: 999px; background: none; font-size: 14.5px; font-weight: 500; color: var(--mute); display: inline-flex; align-items: center; gap: 7px; }
+.seg button.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .08), 0 4px 12px -6px rgba(0, 0, 0, .2); }
+.seg i { font-size: 12.5px; color: var(--mute); }
+.seg .spin { width: 12px; height: 12px; border-width: 1.5px; }
+.doing { display: inline-flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 500; }
+
+/* 猜你想答：双列，高低不齐 */
+.cols { columns: 2; column-gap: 20px; }
+.rec { position: relative; break-inside: avoid; margin-bottom: 20px; padding: 24px 28px 22px; border-radius: 18px; border: 1px solid var(--line); background: var(--surface); transition: transform .18s cubic-bezier(.2, .8, .2, 1), box-shadow .18s, border-color .18s; }
+.rec:not(.sk):hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--ink-2) 40%, var(--line)); box-shadow: var(--shadow); }
+.rec.sk { border: 0; }
+.why { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--mute); }
+.why svg { width: 14px; height: 14px; }
+.rec h3 { margin-top: 10px; font-size: 17.5px; line-height: 1.5; text-wrap: pretty; }
+.rec h3 a { text-decoration: none; }
+.rec h3 a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.rec p { margin-top: 8px; font-size: 14px; line-height: 1.65; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.rec .foot { position: absolute; z-index: 1; top: 18px; right: 20px; display: inline-flex; align-items: center; gap: 4px; padding: 3px 0; border: 0; background: none; font-size: 13px; font-weight: 500; color: var(--ink); text-decoration: none; opacity: 0; transform: translateX(-4px); transition: opacity .18s, transform .18s; }
+.rec .foot svg { width: 14px; height: 14px; }
+.rec:hover .foot, .rec .foot:focus-visible { opacity: 1; transform: none; }
+
+/* 我的经历、写：左边一列用来选，右边看选中的那一项 */
 .panes { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 20px var(--gap); align-items: start; }
-.side { position: sticky; top: calc(140px + env(safe-area-inset-top, 0px)); max-height: calc(100vh - 160px); overflow-y: auto; scrollbar-width: thin; display: grid; gap: 8px; padding: 1px; min-width: 0; }
+.side { position: sticky; top: calc(76px + env(safe-area-inset-top, 0px)); max-height: calc(100vh - 96px); overflow-y: auto; scrollbar-width: thin; display: grid; gap: 6px; padding: 1px; min-width: 0; }
+.side > .meta { padding: 0 18px 6px; }
 .main { display: grid; gap: 16px; min-width: 0; }
-.list { display: grid; gap: 8px; margin-top: 16px; }
 .under { display: grid; gap: 16px; margin: 4px 0 12px 8px; padding-left: 16px; border-left: 1.5px solid var(--ink); min-width: 0; }
+.after { padding-left: 4px; }
+.backrow { padding: 28px 0 18px; }
+.backrow .btn { width: 40px; height: 40px; padding: 0; background: var(--surface); }
+.backrow svg { width: 18px; height: 18px; }
+.side > .q + .ctx { margin-top: 8px; }
 
-/* 选 AI 和知识来源：单列 */
-.col1 { max-width: none; }
-.col1 > .setup { margin-top: 24px; }
-.col1 > .setup + .row { margin-top: 40px; }
-.bar { position: sticky; top: calc(60px + env(safe-area-inset-top, 0px)); z-index: 3; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; padding: 10px 0 10px; margin: 28px 0 10px; background: var(--paper); }
-.mid > .bar { margin-top: 0; }
-.bar > .btn { justify-self: start; width: 40px; height: 40px; padding: 0; background: var(--surface); }
-.word, .ai { white-space: nowrap; flex: none; }
-.stages { display: flex; align-items: center; justify-content: center; margin: 0; font-size: 13.5px; min-width: 0; }
-.stages button { display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; padding: 6px 0; color: var(--mute); white-space: nowrap; }
-.stages button + button::before { content: ""; width: 32px; height: 1px; margin: 0 4px 0 12px; background: var(--line); }
-.stages i { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); }
-.stages svg { width: 15px; height: 15px; }
-.stages .on { color: var(--ink); font-weight: 600; }
-.stages .on i { background: var(--ink); border-color: var(--ink); color: var(--paper); }
-.stages .done { color: var(--ink-2); }
-.stages .done i { border-color: var(--ink-2); }
-.stages button.done + button::before { background: var(--ink-2); }
-.stages button:disabled { cursor: default; }
-.stages button:disabled i { background: none; }
-.stages button:not(:disabled):not(.on):hover { color: var(--ink); }
-@media (max-width: 860px) { .stages { font-size: 13px; } .stages button { gap: 6px; } .stages button + button::before { width: 12px; margin: 0 2px 0 8px; } }
-@media (max-width: 620px) { .stages button:not(.on) span { display: none; } }
-.mid { min-height: calc(100svh - 260px); display: flex; flex-direction: column; justify-content: center; }
-.mid > * { flex: none; }
-.stack > * + * { margin-top: 16px; }
-.tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 40px; margin-top: 44px; }
-.tool { position: relative; min-height: 160px; padding: 22px 12px 18px; display: grid; align-content: center; justify-items: center; gap: 14px; font-size: 15px; font-weight: 500; min-width: 0; transition: border-color .15s; }
-.tool svg { width: 30px; height: 30px; }
-.tool:not(:disabled) { box-shadow: var(--shadow); }
-.tool.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink), var(--shadow); }
-.tool:disabled { cursor: default; color: var(--mute); background: transparent; border-style: dashed; }
-.tool .tag { position: absolute; top: 12px; right: 14px; font-size: 12px; font-weight: 400; color: var(--mute); }
-.tools + .row { margin-top: 28px; }
-.h + .meta { margin-top: 8px; }
-
-/* 知识来源：像系统设置里的分组列表。一行一个应用：小图标、名称和一句说明、右边圆形勾选 */
-:root { --shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 12px 32px -16px rgba(0, 0, 0, .16); --sh-ico: inset 0 0 0 .5px rgba(0, 0, 0, .1), 0 1px 1.5px rgba(0, 0, 0, .1); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 14px 36px -14px rgba(0, 0, 0, .7); --sh-ico: inset 0 0 0 .5px rgba(255, 255, 255, .16), 0 1px 1.5px rgba(0, 0, 0, .5); } }
-:root[data-theme="dark"] { --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 14px 36px -14px rgba(0, 0, 0, .7); --sh-ico: inset 0 0 0 .5px rgba(255, 255, 255, .16), 0 1px 1.5px rgba(0, 0, 0, .5); }
-.grp { padding: 14px 16px 4px; font-size: 12px; font-weight: 600; line-height: 1.4; letter-spacing: .06em; text-transform: uppercase; color: var(--mute); }
-.inset { max-width: 640px; margin-top: 32px; padding: 0 4px 4px; box-shadow: var(--shadow); view-transition-name: srcs; }
-.srow { position: relative; display: flex; align-items: center; gap: 14px; width: 100%; min-width: 0; min-height: 62px; padding: 10px 14px 10px 12px; border: 0; border-radius: 12px; background: none; text-align: left; transition: background .15s; }
-.srow + .srow::before { content: ""; position: absolute; left: 60px; right: 14px; top: -.5px; height: 1px; background: var(--line); }
-.srow:hover { background: var(--wash); }
-.srow:active { background: color-mix(in srgb, var(--wash) 70%, var(--line)); transition: none; }
-.srow:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
-.ico { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: var(--c, var(--wash)); color: #fff; box-shadow: var(--sh-ico); transition: transform .18s cubic-bezier(.2, .8, .2, 1); }
-.ico svg { width: 19px; height: 19px; }
-.ico.chat { background: var(--ink); color: var(--paper); }
-.srow:active .ico { transform: scale(.94); }
-.srow .tx { flex: 1; min-width: 0; display: grid; gap: 1px; line-height: 1.35; }
-.srow .tx b { font-size: 15px; font-weight: 500; }
-.srow .tx span { font-size: 13px; color: var(--mute); }
-.ck { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--line); color: var(--on-btn); transition: background .18s, border-color .18s, transform .18s; }
-.ck svg { width: 13px; height: 13px; stroke-width: 2.6; opacity: 0; transform: scale(.5); }
-.srow.on .ck { background: var(--btn); border-color: var(--btn); }
-.srow.on .ck svg { opacity: 1; transform: none; animation: pop .22s cubic-bezier(.2, .8, .2, 1); }
-.srow:active .ck { transform: scale(.9); }
-@keyframes pop { from { opacity: 0; transform: scale(.4); } 60% { transform: scale(1.12); } }
-.pickbar { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; max-width: 640px; margin-top: 24px; }
-.pickbar .btn { transition: opacity .15s, transform .1s; }
-.pickbar .btn:active { transform: scale(.97); opacity: 1; }
-
-/* 回顾对话：左边收成已选来源的摘要（轻微材质），右边是对 AI 说的卡片 */
-.srcsum { padding: 2px 14px 14px; border-radius: 16px; border: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 72%, transparent); backdrop-filter: blur(20px) saturate(1.4); -webkit-backdrop-filter: blur(20px) saturate(1.4); box-shadow: var(--shadow); view-transition-name: srcs; }
-@media (prefers-reduced-transparency: reduce) { .srcsum { background: var(--surface); backdrop-filter: none; -webkit-backdrop-filter: none; } }
-.srcsum .grp { padding: 14px 2px 8px; }
-.srcsum ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-.srcsum li { display: flex; align-items: center; gap: 12px; padding: 5px 2px; font-size: 14.5px; font-weight: 500; line-height: 1.4; }
-.srcsum .ico { width: 26px; height: 26px; border-radius: 7px; }
-.srcsum .ico svg { width: 14px; height: 14px; }
-.srcsum .quiet { display: inline-block; margin: 12px 2px 0; }
-.review .main .say { view-transition-name: say; }
-@media (max-width: 860px) {
-  .srcsum ul { display: flex; flex-wrap: wrap; gap: 4px 16px; }
-  .srcsum li { padding: 4px 0; font-size: 13.5px; }
-}
-/* 知识来源 ⇄ 回顾对话的转场：来源那块收窄到左边（内容不拉伸，裁掉），卡片稍晚从右边滑进来；窄窗口里改成向上收起、下方浮现 */
-::view-transition-group(root) { animation-duration: .3s; }
-::view-transition-group(srcs) { animation-duration: .5s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
-::view-transition-image-pair(srcs) { overflow: clip; border-radius: 16px; }
-::view-transition-old(srcs), ::view-transition-new(srcs) { width: 100%; height: 100%; object-fit: none; object-position: top left; animation-duration: .5s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
-::view-transition-new(say):only-child { animation: say-in .5s cubic-bezier(.2, .8, .2, 1) 70ms both; }
-::view-transition-old(say):only-child { animation: say-out .2s ease both; }
-@keyframes say-in { from { opacity: 0; transform: translateX(32px); } }
-@keyframes say-out { to { opacity: 0; transform: translateX(16px); } }
-@media (max-width: 860px) {
-  @keyframes say-in { from { opacity: 0; transform: translateY(24px); } }
-  @keyframes say-out { to { opacity: 0; transform: translateY(12px); } }
-}
-
-/* 左边一列里的一项 */
-.item { display: flex; align-items: baseline; gap: 12px; width: 100%; min-width: 0; padding: 14px 18px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); text-align: left; font-size: 15.5px; line-height: 1.5; transition: border-color .15s; }
-button.item:hover { border-color: var(--mute); }
-.item.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
-.item .t { flex: 1; min-width: 0; font-weight: 500; }
+/* 左边一列里的一项：没选中时没有边框，选中的浮起来 */
+.item { display: flex; align-items: baseline; gap: 12px; width: 100%; min-width: 0; padding: 14px 18px; border-radius: 14px; border: 1px solid transparent; background: none; text-align: left; font-size: 15.5px; line-height: 1.5; transition: background .15s; }
+button.item:hover { background: var(--wash); }
+.item.on, button.item.on:hover { background: var(--surface); border-color: var(--line); box-shadow: var(--shadow); }
+.item .t { flex: 1; min-width: 0; font-weight: 600; }
 .item .n { flex: none; font-size: 13px; color: var(--mute); }
-.item .ph, .item svg { align-self: center; }
-.item svg { flex: none; width: 18px; height: 18px; color: var(--ink-2); }
-.item.tall { flex-direction: column; align-items: stretch; gap: 3px; }
-.item.note { flex-direction: column; align-items: stretch; gap: 6px; padding: 16px 18px; }
+.item.note { flex-direction: column; align-items: stretch; gap: 5px; padding: 16px 18px; }
 .item.note .b { font-size: 14px; line-height: 1.6; color: var(--ink-2); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.item.note .n { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
-.item.off { border-style: dashed; background: transparent; color: var(--mute); }
+.item.note .n { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.item.off { border: 1px dashed var(--line); color: var(--mute); }
 .item.off .t { font-weight: 400; }
 .ph { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--ink); }
 .ph.done { background: var(--ink); }
@@ -241,15 +291,15 @@ button.item:hover { border-color: var(--mute); }
 .kv dt { color: var(--mute); white-space: nowrap; }
 .kv dd { margin: 0; color: var(--ink-2); }
 .ctx .kv { padding-top: 14px; border-top: 1px solid var(--line); }
-.q { padding: 28px 32px 26px; min-width: 0; }
-.q h3 { font-size: 19px; line-height: 1.5; margin-top: 4px; }
+.q { padding: 28px 32px 26px; min-width: 0; border-radius: 18px; }
+.q h3 { font-size: 19px; line-height: 1.5; margin-top: 4px; text-wrap: pretty; }
 .q h3 a { text-decoration: none; }
 .q h3 a:hover { text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; }
 .q .kv { padding: 12px 16px; border-radius: 10px; background: var(--wash); }
 .q .kv dd { color: var(--ink); }
-.q.duo { padding: 0; }
+.q.duo { padding: 0; overflow: hidden; }
 .q.duo .ask { padding: 28px 32px 24px; }
-.q.duo .mine { padding: 22px 32px 26px; border-top: 1.5px dashed color-mix(in srgb, var(--mute) 50%, transparent); }
+.q.duo .mine { padding: 22px 32px 26px; border-top: 1px dashed var(--line); background: color-mix(in srgb, var(--wash) 50%, var(--surface)); }
 .q.duo .more { margin: 0; padding: 14px 32px 18px; }
 .about { margin-top: 12px; font-size: 15px; line-height: 1.75; color: var(--ink-2); }
 .share { margin-top: 20px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 13.5px; color: var(--mute); }
@@ -258,11 +308,10 @@ button.item:hover { border-color: var(--mute); }
 .share u { display: block; height: 100%; border-radius: 2px; background: var(--ink); }
 .fit { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 18px; }
 .fit li { min-width: 0; }
-.fit mark { font-size: 15.5px; line-height: 1.7; font-weight: 500; }
+.fit mark { font-size: 15.5px; line-height: 1.7; font-weight: 600; }
 .fit p { margin: 4px 0 0; font-size: 14.5px; line-height: 1.7; color: var(--ink-2); }
 .mine .todo { margin: 18px 0 0; font-size: 13.5px; color: var(--mute); }
 .mine .row { margin-top: 22px; }
-@media (max-width: 860px) { .q.duo .ask { padding: 20px 22px 18px; } .q.duo .mine { padding: 18px 22px 20px; } .q.duo .more { padding: 12px 22px 16px; } }
 .ctx .more { margin-top: 14px; padding-top: 12px; } .ctx .more .kv { border-top: 0; padding-top: 0; margin-top: 10px; }
 .dots { display: flex; gap: 4px; flex-wrap: wrap; margin: 7px 0 5px; }
 .dots i { width: 7px; height: 7px; border-radius: 50%; border: 1px solid var(--mute); }
@@ -276,39 +325,23 @@ button.item:hover { border-color: var(--mute); }
 .status p { display: flex; align-items: center; gap: 9px; }
 .status.live p::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ink); animation: pulse 1.2s ease-in-out infinite; }
 
-/* 连接 ChatGPT、对它说一句 */
-.setup { padding: 28px 32px; }
-.setup ol { list-style: none; margin: 0; padding: 0; counter-reset: n; display: grid; gap: 18px; }
-.setup li { counter-increment: n; display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: start; }
-.setup li::before { content: counter(n); display: grid; place-items: center; width: 22px; height: 22px; margin-top: 2px; border-radius: 50%; border: 1px solid var(--line); color: var(--ink-2); font-size: 12px; font-weight: 600; line-height: 1; }
-.addr .setup { margin-top: 12px; }
+/* 对 AI 说的那句话；连接器地址 */
 .copy { display: flex; align-items: center; gap: 10px; background: var(--wash); border-radius: 10px; padding: 8px 8px 8px 14px; margin-top: 8px; min-width: 0; }
 .copy code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; }
 .copy button { flex: none; background: var(--surface); border: 1px solid var(--line); border-radius: 7px; padding: 3px 12px; font-size: 13px; }
 .copy button:hover { border-color: var(--ink); }
-.say { padding: 32px 32px 22px; }
+.say { padding: 32px 32px 22px; border-radius: 20px; }
+.say.solo { max-width: 640px; margin-inline: auto; box-shadow: var(--shadow); }
 .say .to { font-size: 13px; color: var(--mute); }
-.say .who { display: block; margin: 0; padding: 0; border: 0; color: var(--ink-2); }
+.say .who { display: block; color: var(--ink-2); }
 .say .who svg { display: block; width: 26px; height: 26px; margin-left: -3px; }
 .say blockquote { margin: 20px 0 32px; font-size: clamp(19px, 3.4vw, 24px); line-height: 1.5; font-weight: 600; text-wrap: balance; }
 .say .to + blockquote { margin-top: 12px; }
-.say .row { align-items: center; }
-.agent-chat { display: grid; gap: 16px; }
-.agent-message { padding: 12px 16px; margin: 0; background: var(--paper); border-radius: 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
-.agent-chat textarea { display: block; width: 100%; margin: 8px 0 12px; }
+.say .reply { margin: 10px 0 20px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink-2); }
+.say form .draft { border: 1px solid var(--line); border-radius: 12px; margin-bottom: 14px; min-height: 76px; padding: 12px 16px; }
+.say form .draft:focus { border-color: var(--ink); }
 .agent-status { min-height: 1.5em; margin: 0; }
-/* 对话页：左边知识来源，没有 .bar，所以贴顶位置比其他页低一些 */
-.agent-page .h { margin-top: 20px; }
-.agent-page .panes { margin-top: 24px; }
-.agent-page .side { top: calc(80px + env(safe-area-inset-top, 0px)); }
-.srcs { padding: 0 4px 4px; box-shadow: var(--shadow); }
-.srow .st { flex: none; font-size: 12px; color: var(--mute); }
-.srow:disabled { cursor: default; color: var(--mute); }
-.srow:disabled:hover { background: none; }
-.srow.on:disabled { color: var(--ink); }
-.srow.on .st { color: var(--live); }
 .wait { display: flex; align-items: center; gap: 9px; margin: 0 0 20px; font-size: 14px; color: var(--ink-2); }
-.wait.ok::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--live); }
 .wait.off::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; border: 1.5px solid var(--mute); }
 .wait.off { color: var(--ink); }
 .wait.live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ink); animation: pulse 1.2s ease-in-out infinite; }
@@ -337,32 +370,42 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
 .toast { position: fixed; left: 50%; bottom: calc(28px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 16px); background: var(--btn); color: var(--on-btn); padding: 7px 18px; border-radius: 999px; font-size: 13px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 20; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
-/* 窄窗口（AI 应用的侧栏、分屏）：不分左右，选中的那一项的细节排在它下面 */
+/* 窄窗口（AI 应用的侧栏、分屏）：来源换行，列表不分左右，选中的那一项的细节排在它下面 */
 @media (max-width: 860px) {
+  .flowrow { flex-wrap: wrap; }
+  .slot { flex: 1 1 150px; }
+  .wire { display: none; }
+  .go { flex: 1 1 100%; justify-content: center; }
+  .go.done { flex: 0 0 auto; }
+  .steps { grid-template-columns: 1fr; }
+  .cols { columns: 1; }
+  .panel { padding: 22px 20px; }
+  .panel::before { display: none; }
   .panes { grid-template-columns: minmax(0, 1fr); }
   .side { position: static; max-height: none; overflow: visible; }
+  .ctx { padding: 20px 22px; }
+  .q, .angle .top { padding: 20px 22px 18px; }
+  .q.duo .ask { padding: 20px 22px 18px; } .q.duo .mine { padding: 18px 22px 20px; } .q.duo .more { padding: 12px 22px 16px; }
+  .say { padding: 24px 22px 18px; }
 }
 @media (max-width: 640px) {
-  main { padding-block: 20px 72px; }
-  header .wrap { gap: 18px; }
-  .tools { gap: 10px; }
-  .tool { min-height: 120px; }
-  .ctx, .q, .setup { padding: 18px; }
-  .say { padding: 20px 18px 14px; }
-  .under { margin-left: 4px; padding-left: 12px; }
-  .angle .top { padding: 18px 18px 16px; }
+  main { padding-bottom: 72px; }
+  .hub { padding-top: 28px; }
+  .me > span:last-child:not(.face) { display: none; }
+  .me { padding: 0 5px; }
   .draft { padding: 14px 18px 16px; }
   .two { grid-auto-flow: row; }
   .two > div + div { border-left: 0; margin-left: 0; padding-left: 0; border-top: 1px solid var(--line); margin-top: 14px; padding-top: 14px; }
 }
-@media (max-width: 860px) { .ctx, .setup { padding: 20px 22px; } .q, .angle .top { padding: 20px 22px 18px; } .say { padding: 24px 22px 18px; } }
 </style>
 </head>
 <body>
 
+<div id="aura" aria-hidden="true"><i class="a"><b></b></i><i class="b"><b></b></i><i class="c"><b></b></i></div>
 <header><div class="wrap" id="head"></div></header>
 <main id="main"></main>
 <footer><div class="wrap"><span id="src"></span></div></footer>
+<input type="file" id="pickfile" accept=".md,.markdown,.txt,text/plain,text/markdown" multiple hidden>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -388,12 +431,29 @@ const ICON = {
   gdrive: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.01 1.485c-2.082 0-3.754.02-3.743.047.01.02 1.708 3.001 3.774 6.62l3.76 6.574h3.76c2.081 0 3.753-.02 3.742-.047-.005-.02-1.708-3.001-3.775-6.62l-3.76-6.574zm-4.76 1.73a789.828 789.861 0 0 0-3.63 6.319L0 15.868l1.89 3.298 1.885 3.297 3.62-6.335 3.618-6.33-1.88-3.287C8.1 4.704 7.255 3.22 7.25 3.214zm2.259 12.653-.203.348c-.114.198-.96 1.672-1.88 3.287a423.93 423.948 0 0 1-1.698 2.97c-.01.026 3.24.042 7.222.042h7.244l1.796-3.157c.992-1.734 1.85-3.23 1.906-3.323l.104-.167h-7.249z"/></svg>',
   github: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>',
 };
-/* 知识来源：id 和服务端 store.js 的 APPS 一致。网页不接这些应用，只把选择传给服务端，作者的 AI 用它自己已接入的连接器读。
+/* 常用应用：id 和服务端 store.js 的 APPS 一致。现在只有 Notion 能在网页上授权连接，其余先占位。
    后两项是图标底板色和图形色（品牌色只用在图标上） */
-const APPS = [["flomo", "flomo", "随手记下的想法", "#2fb36c"], ["notion", "Notion", "笔记、复盘与知识库", "#fff", "#111"], ["feishu", "飞书文档", "团队文档与协作", "#3370ff"], ["gdrive", "Google Drive", "云端的工作文件", "#4285f4"], ["github", "GitHub", "代码、Issue 与讨论", "#24292f"]];
-const appName = id => (APPS.find(a => a[0] === id) || [])[1] || id;
+const APPS = [["notion", "Notion", "", "#fff", "#111"], ["feishu", "飞书文档", "", "#3370ff"], ["flomo", "flomo", "", "#2fb36c"], ["gdrive", "Google Drive", "", "#4285f4"], ["github", "GitHub", "", "#24292f"]];
 const tile = ([id, , , bg, fg]) => `<i class="ico" style="--c:${bg}${fg ? `;color:${fg}` : ""}">${ICON[id]}</i>`;
-const picked = () => S.sources.length ? `已选 ${S.sources.length} 个，和最近的对话一起回顾` : "不选也行，只回顾最近的对话";
+/* 界面上的线条图标，自绘 */
+const svg = (d, w = 1.8) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const UI = {
+  up: svg('<path d="M12 16V5m0 0-4.5 4.5M12 5l4.5 4.5M5 19h14"/>'),
+  doc: svg('<path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v5h5M9 13h6m-6 4h4"/>'),
+  plus: svg('<path d="M12 5v14M5 12h14"/>', 2),
+  ok: svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>', 3),
+  x: svg('<path d="m6 6 12 12M18 6 6 18"/>'),
+  spark: svg('<path d="M12 3.5 13.9 9l5.6 1.9-5.6 1.9L12 18.5l-1.9-5.7-5.6-1.9L10.1 9 12 3.5ZM19 16.5v4m-2-2h4"/>', 2),
+  redo: svg('<path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4.5h-4.5"/>', 2),
+  star: svg('<path d="m12 4 2.4 5 5.5.8-4 3.9.9 5.5-4.8-2.6-4.8 2.6.9-5.5-4-3.9 5.5-.8L12 4Z"/>'),
+  pen: svg('<path d="m14.5 5.5 4 4M4 20l1-4.5L16 4.500a2.100 2.100 0 0 1 3 3L8 18.500 4 20Z"/>'),
+  fire: svg('<path d="M12 21a6 6 0 0 1-6-6c0-3 2-4.500 3-7 .500 2 1.500 3 2.500 3.500C11 8 12 5 14.500 3c0 3.500 3.500 6 3.500 11.500A6 6 0 0 1 12 21Z"/>'),
+  arrow: svg('<path d="M5 12h14m-5-5 5 5-5 5"/>', 2),
+  back: svg('<path d="M19 12H5m6-6-6 6 6 6"/>'),
+  user: svg('<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.6-3.600 3.400-5.500 7-5.500s6.400 1.900 7 5.500"/>'),
+  link: svg('<path d="M10 14l4-4M11.500 7l2-2a4 4 0 0 1 5.500 5.500l-2 2M12.500 17l-2 2A4 4 0 0 1 5 13.500l2-2"/>'),
+  find: svg('<circle cx="11" cy="11" r="6.500"/><path d="m16 16 4 4"/>'),
+};
 /* 只接 ChatGPT（Codex 和它是一家：同一个连接器地址，命令行里多一条添加命令）。
    app 是唤起桌面应用并填好那句话的链接（codex://new?prompt= 见 ChatGPT 桌面应用自己的链接校验），url 是网页版 */
 const TOOLS = {
@@ -490,19 +550,21 @@ const QUESTIONS = [
 const ASK = "用知新看看我最近的经验，能在知乎答什么题";
 
 /* ---------- 状态 ----------
-   只接 ChatGPT，数据存一份（jxt-4:chatgpt；面板里是 jxt-4:panel）。
-   view：welcome（落地页）、tools（选 AI）、sources（知识来源）、notes（经验和它对得上的题）、write（写）。sel 是经验页右边选中的那一项（"connect" 是“对 ChatGPT 说”）。
-   sources 是选中的知识来源 id，第一次取到快照时从服务端带回来，之后以网页上的选择为准 */
+   数据存一份（jxt-4:chatgpt；面板里是 jxt-4:panel）。
+   view：welcome（落地页）、home（首页：三个来源和列表）、write（写）。
+   panel：首页上点开的来源面板（agent、app、file）。tab：列表区看哪一种（mine 我的经历、guess 猜你想答），没点过时跟着“有没有经历来源”走。
+   sel：我的经历里右边选中的那一项（"connect" 是“对 ChatGPT 说”）。
+   auto：刚接上应用，等取到快照后自动请知新整理。runCard：请知新整理时网页上那张卡的时间，用来认出新卡 */
 function newToken() { return Array.from(crypto.getRandomValues(new Uint8Array(20)), b => "abcdefghijklmnopqrstuvwxyz0123456789"[b % 36]).join(""); }
-const fresh = () => ({ view: P ? "notes" : "welcome", tool: "chatgpt", token: P ? P.token : newToken(), demo: false, remote: null, keep: {}, sources: [],
-  sel: null, gone: [], pick: null, deep: {}, drafts: {}, waiting: false });
+const fresh = () => ({ view: P ? "home" : "welcome", tool: "chatgpt", token: P ? P.token : newToken(), demo: false, remote: null, keep: {},
+  panel: null, tab: null, auto: false, runCard: null, sel: null, gone: [], pick: null, deep: {}, drafts: {}, waiting: false });
 const slot = () => P ? "jxt-4:panel" : "jxt-4:chatgpt";
 function read(key) {
   try {
     const v = JSON.parse(localStorage.getItem(key) || "null");
     if (!v || !v.view || !v.token) return null;
-    const s = Object.assign(fresh(), v, { waiting: false, tool: "chatgpt" });
-    if (!["welcome", "tools", "sources", "agent", "notes", "write"].includes(s.view)) s.view = "notes"; /* 上一版存下的页面（首页、题页）已并进别处 */
+    const s = Object.assign(fresh(), v, { waiting: false, tool: "chatgpt", panel: null });
+    if (!["welcome", "home", "write"].includes(s.view)) s.view = "home"; /* 以前存下的页面（选 AI、知识来源、经验页）都并进了首页 */
     return s;
   } catch (e) { return null; }
 }
@@ -510,25 +572,22 @@ function boot() {
   const s = read(slot());
   return s && (!P || s.token === P.token) ? s : fresh();
 }
-/* 每次打开和点顶栏“知新”都落到这里，不停在上次离开的那一页：有经验看经验，连上了选知识来源，否则先连接 AI */
-const home = () => notes().length ? "notes" : S.view === "agent" || R().agent ? "agent" : linked() ? "sources" : "tools";
 let S = boot();
 let timer = null, shown = false, agentDraft = "", agentError = "", agentSending = false;
 function save() {
   const remote = S.remote && { ...S.remote, agent: undefined, v: undefined };
   try { localStorage.setItem(slot(), JSON.stringify({ ...S, remote })); } catch (e) {}
 }
-/* 右上角“设置”点开的小面板：连没连上、连接器地址、示例数据、重置 */
+/* 右上角点开的小面板：知乎账号、连接器地址、示例数据、重置 */
 let menu = false;
 function settings() {
-  const on = linked();
-  return `<div class="pop card" role="dialog" aria-label="设置">
+  const row = (label, act, text) => `<div class="prow"><div><b>${label}</b></div><button class="btn line sm" data-do="${act}">${text}</button></div>`;
+  return `<div class="pop card" role="dialog" aria-label="账号和设置">
     ${ME.user ? `<div class="prow">${face(ME.user)}<div><b>${esc(ME.user.name)}</b><span class="meta">知乎账号</span></div><button class="btn line sm" data-do="logout">退出</button></div>`
-      : ME.configured ? `<div class="prow"><div><b>知乎账号</b></div><button class="btn line sm" data-do="zhihu">登录</button></div>` : ""}
-    <div class="prow"><span class="dot ${on ? "on" : ""}"></span><div><b>ChatGPT · Codex</b><span class="meta">${S.demo ? "示例数据" : on ? "已连上" : "还没连上"}</span></div><button class="btn line sm" data-do="go" data-id="tools">${on ? "查看" : "去连接"}</button></div>
-    <div class="prow col"><span class="meta">连接器地址</span>${copyBox(connectorUrl())}</div>
-    <div class="prow"><div><b>示例数据</b></div><button class="btn line sm" data-do="${S.demo ? "reset" : "demo"}">${S.demo ? "退出示例" : "看示例"}</button></div>
-    <div class="prow"><div><b>清空经验和题</b></div><button class="btn line sm" data-do="reset">重置</button></div>
+      : ME.configured ? row("知乎账号", "zhihu", "登录") : ""}
+    ${P ? "" : `<div class="prow col"><span class="meta">连接器地址</span>${copyBox(connectorUrl())}</div>`}
+    ${row("示例数据", S.demo ? "reset" : "demo", S.demo ? "退出示例" : "看示例")}
+    ${row("清空经历和题", "reset", "重置")}
   </div>`;
 }
 /* 换页直接切换，不做动画 */
@@ -538,27 +597,21 @@ function morph() {
   save();
   if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(() => render(true)); else render(true);
 }
-/* 知识来源 ⇄ 回顾对话：来源那块收窄到左边，卡片从右边滑进来（样式里的 srcs、say 两个 view-transition-name）。不支持或要求减少动态时直接切换 */
-function glide(patch) {
-  if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(() => set(patch)); else set(patch);
-}
-/* 现在停在“对 AI 说”这一步 */
-const saying = () => S.view === "notes" && (!notes().length || S.sel === "connect");
 
-/* ChatGPT 发来的网页链接带着令牌：接过来，直接到经验页等它（链接是它发的，说明已经连上） */
+/* 带着令牌的链接：ChatGPT 发来的网页链接（说明它已经连上），或者从 Notion 授权页回来。接过令牌，到首页看“我的经历” */
 function adopt() {
   if (P) return false;
   const m = /[#&]s=([a-z0-9]{16,40})/.exec(location.hash);
   if (!m) return false;
   if (S.token !== m[1]) { save(); S = Object.assign(fresh(), { token: m[1] }); }
-  const notionResult = new URLSearchParams(location.hash.slice(1)).get("agent");
-  S.view = notionResult ? "agent" : "notes";
-  if (notionResult === "notion-error") agentError = "Notion 连接没有完成，请重试。";
+  const notion = new URLSearchParams(location.hash.slice(1)).get("agent");
+  Object.assign(S, { view: "home", tab: "mine", demo: false, panel: notion === "notion-error" ? "app" : null, auto: notion === "notion-ok" });
+  if (notion === "notion-error") setTimeout(() => toast("Notion 连接没有完成，请重试", 3200));
   save();
   try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
   return true;
 }
-window.addEventListener("hashchange", () => { if (adopt()) { render(); poll(); } });
+window.addEventListener("hashchange", () => { if (adopt()) { render(); poll(true); } });
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const R = () => S.remote || {};
@@ -571,9 +624,10 @@ narrowMq.addEventListener("change", () => render(true));
 
 /* 示例和真实数据用同一套界面：这里把连接器发来的数据换成界面用的样子 */
 function day(s) { const m = /^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?/.exec(s || ""); return m ? `${+m[2]} 月${m[3] ? ` ${+m[3]} 日` : ""}` : ""; }
-/* 出处里写了应用名（规则要求 agent 这么写）就标出应用，否则当作对话 */
+/* 出处里写了应用名、“知乎回答”或“文件：”（规则要求 agent 这么写）就标出来源，否则当作对话 */
 function when(sources) {
-  const apps = APPS.map(a => a[1]).filter(name => sources.some(s => (s.ref || "").toLowerCase().includes(name.toLowerCase())));
+  const apps = APPS.map(a => a[1]).concat("知乎回答").filter(name => sources.some(s => (s.ref || "").toLowerCase().includes(name.toLowerCase())));
+  if (sources.some(s => /^文件[：:]/.test(s.ref || ""))) apps.push("上传的文件");
   const days = [...new Set(sources.map(s => day(s.date)).filter(Boolean))].slice(0, 3).join("、");
   if (apps.length) return apps.join("、") + (days ? " · " + days : "");
   if (days) return days + "的对话";
@@ -612,7 +666,7 @@ const started = q => S.demo ? !!S.deep[q.id] : q.angles.length > 0;
 /* ---------- 和服务端同步 ---------- */
 function sig() {
   const r = R();
-  return [S.view, JSON.stringify(r.agent), r.notion_connected, !!r.connected, !!r.started, stalled(), detailing(), JSON.stringify(r.card || null), JSON.stringify(r.matches || null), JSON.stringify((r.details || {})[S.pick] || null)].join("|");
+  return [S.view, JSON.stringify(r.agent), r.notion_connected, JSON.stringify(r.files || null), !!r.connected, !!r.started, stalled(), detailing(), working(), JSON.stringify(r.card || null), JSON.stringify(r.matches || null), JSON.stringify((r.details || {})[S.pick] || null)].join("|");
 }
 /* AI 又开了新一轮（取规则比经验卡晚）：网页上那张卡是上一轮的，新的还在整理 */
 const stale = (r = R()) => !!(r.card && r.card_at && r.started > r.card_at);
@@ -620,32 +674,39 @@ const stale = (r = R()) => !!(r.card && r.card_at && r.started > r.card_at);
 let landed = !P;
 /* AI 搜到了候选题，却过了一阵还没把配好的题发来：多半是它只在对话里列了题。这时网页直接给出要对它说的话 */
 const stalled = () => !S.demo && R().card?.tool !== "知新" && !R().matches && R().candidates > 0 && Date.now() - (S.candAt || 0) > 40000;
-let wasStalled = false;
+let wasStalled = false, wasWorking = false;
 function apply(snap) {
   if (S.demo || (S.remote && S.remote.v === snap.v)) return;
   const before = sig();
   if ((snap.candidates || 0) !== (R().candidates || 0)) S.candAt = Date.now();
   const again = P && landed && snap.started && snap.started !== R().started && stale(snap); /* 面板开着的时候 AI 开了新一轮 */
   const renewed = !!R().card_at && !!snap.card_at && snap.card_at !== R().card_at; /* 换了一张新的经验卡：上一张上关掉的、划掉的都不算数 */
-  const had = !!R().card && !stale();
+  const had = !!R().card && !stale(), wasLinked = !!R().connected;
   if (renewed) Object.assign(S, { keep: {}, gone: [], pick: null, sel: S.sel === "connect" ? S.sel : null });
-  if (!S.remote && Array.isArray(snap.sources)) S.sources = snap.sources; /* 第一次取到快照：把上次选的知识来源带回来 */
   S.remote = snap;
-  if (again) Object.assign(S, { view: "notes", sel: "connect", keep: {}, gone: [], pick: null });
-  /* 经验一到，右边就从“对 ChatGPT 说”换成第一条经验；题由 AI 接着找，找到了出现在经验下面 */
-  if (snap.card && !stale(snap) && (!had || renewed) && (S.sel === "connect" || !S.sel)) { S.sel = (snap.card.experiences[0] || {}).id || null; S.waiting = false; }
+  if (again) Object.assign(S, { view: "home", tab: "mine", sel: "connect", keep: {}, gone: [], pick: null });
+  /* 经历一到，列表就换到“我的经历”，右边是第一条；题由 AI 接着找，找到了出现在经历旁边 */
+  if (snap.card && !stale(snap) && (!had || renewed)) {
+    S.tab = "mine";
+    if (S.sel === "connect" || !S.sel) { S.sel = (snap.card.experiences[0] || {}).id || null; S.waiting = false; }
+  }
+  /* 自己的 AI 刚连上：列表换到“我的经历”，那里是要对它说的那句话 */
+  if (!wasLinked && snap.connected && !snap.card) S.tab = "mine";
   if (S.view === "write" && snap.details && snap.details[S.pick]) S.waiting = false;
+  /* 刚从 Notion 授权回来：没接自己的 AI 就由知新直接读；接了的话等作者对它说那句话 */
+  if (S.auto) { S.auto = false; if (snap.notion_connected && !linked() && !agentRunning()) setTimeout(() => sendAgent(AGENT_ASK)); }
   save();
   if (!shown) render(); else if (sig() !== before) render(true);
 }
 let ticks = 3, wasBusy = false; /* 从 3 数起：打开网页那一次马上取，不用等 */
-async function poll() {
-  const now = busy(S.view === "write" ? "deepin" : "notesin");
-  if (P && wasBusy !== now) { wasBusy = now; render(true); } /* 发出去一阵没动静：把“发送”放回来 */
+async function poll(now) {
+  const waiting = busy(S.view === "write" ? "deepin" : "notesin");
+  if (P && wasBusy !== waiting) { wasBusy = waiting; render(true); } /* 发出去一阵没动静：把“发送”放回来 */
   if (S.demo || document.hidden || S.view === "welcome") return;
   if (stalled() !== wasStalled) { wasStalled = stalled(); render(true); } // 等够了：从“还在找题”换成提醒
-  /* 没在等什么的时候慢一点问：题都到了，或者 ChatGPT 还没连上来 */
-  if (S.view !== "agent" && !agentRunning() && !S.waiting && (R().matches || !R().connected) && ++ticks % 4) return;
+  if (working() !== wasWorking) { wasWorking = working(); render(true); }
+  /* 没在等什么的时候慢一点问：题都到了，或者 ChatGPT 还没连上来。开着“我的 AI”面板时是在等它连上，照常问 */
+  if (now !== true && S.panel !== "agent" && !S.auto && !agentSending && !agentRunning() && !S.waiting && (R().matches || !R().connected) && ++ticks % 4) return;
   const token = S.token;
   let snap = null;
   try { const r = await fetch(`${API}/api/s/${token}`, { cache: "no-store" }); if (r.ok) snap = await r.json(); } catch (e) {}
@@ -659,18 +720,22 @@ function send(action, body) { return fetch(`${API}/api/s/${S.token}/${action}`, 
 
 /* ---------- 知乎登录 ----------
    可选，不挡主流程。授权、换 Token 都在服务端（worker/zhihu-login.js），Token 不到网页；网页只问“现在是谁”，拿昵称和头像。
-   服务端没配好凭证时不显示登录，欢迎页的按钮照旧直接进首页。面板里和直接打开本文件时不登录（登录的 Cookie 只在本站有效） */
+   登录后“猜你想答”按这个账号在知乎上答过、收藏过的内容来取；没登录是知乎热榜。
+   服务端没配好凭证时不显示登录。面板里和直接打开本文件时不登录（登录的 Cookie 只在本站有效） */
 const ZH = !P && API === "";
-let ME = { configured: false, user: null }, meAsked = null;
+let ME = { configured: false, user: null }, meAsked = null, meKnown = false;
 function loadMe() {
   if (!ZH) return Promise.resolve(ME);
   return meAsked = fetch("/api/zhihu/me", { cache: "no-store" })
     .then(r => r.ok ? r.json() : null)
     .then(d => {
       if (!d) return ME;
-      const was = JSON.stringify(ME);
+      const was = JSON.stringify(ME), who = ME.user && ME.user.name;
       ME = { configured: !!d.configured, user: d.user || null };
-      if (ME.user && S.view === "welcome") set({ view: home() });
+      /* 换了人：猜你想答重新取。第一次问到是谁不算，那时已经在取了，服务端认的是同一个登录 */
+      if (meKnown && (ME.user && ME.user.name) !== who) G = { state: "idle", personal: false, list: [] };
+      meKnown = true;
+      if (ME.user && S.view === "welcome") set({ view: "home" });
       else if (JSON.stringify(ME) !== was) render(true);
       return ME;
     })
@@ -679,11 +744,12 @@ function loadMe() {
 async function loginZhihu() {
   await (meAsked || loadMe());
   if (ME.configured && !ME.user) { location.href = "/auth/zhihu/login?return_to=" + encodeURIComponent(location.pathname); return; }
-  set({ view: home() }); poll();
+  set({ view: "home" }); poll(true);
 }
 async function logoutZhihu() {
   try { await fetch("/auth/zhihu/logout", { method: "POST" }); } catch (e) {}
   ME = { configured: ME.configured, user: null };
+  G = { state: "idle", personal: false, list: [] };
   render(true);
   toast("已退出知乎账号");
 }
@@ -697,36 +763,68 @@ function zhihuReturn() {
   history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash);
   const say = { denied: "没有授权知乎登录，可以先继续用", failed: "知乎登录没成功，可以稍后再试", expired: "登录等得太久了，再点一次试试", off: "知乎登录还没开通" }[r];
   if (say) toast(say, 3200);
-  if (S.view === "welcome") set({ view: home() });
+  if (S.view === "welcome") set({ view: "home" });
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden) loadMe(); });
 
 /* ---------- 视图 ----------
-   顶栏在每一页都一样：左边“知新”，右边是设置（落地页上是“用知乎登录”）。
-   落地页、选 AI、知识来源是单列。
-   经验、写两页同一个版式：左边一列用来选，右边是选中那一项的细节。
-   经验：左边选经验，右边是它对得上的题；一条经验都没有时整页是“对 AI 说”。
-   写：左边是题和对应的经验，右边自己写。 */
+   顶栏每一页都一样：左边“知新”，右边一个入口，点开是账号和设置（落地页上是“用知乎登录”）。
+   首页：问候语；一行三个经历来源（我的 AI、常用应用、上传文件）和“用我的经历找问题”；点一个来源，下面长出它的面板，把列表往下推。
+   列表区跟着“有没有经历来源”走：一个都没接时是“猜你想答”；接了以后默认是“我的经历”（左边选经历，右边是它对得上的题），“猜你想答”退成第二个页签。
+   写：左边是题和对应的经历，右边自己写。 */
 function render(quiet) {
   clearTimeout(timer);
   const app = S.view !== "welcome";
+  const who = ME.user
+    ? `<button class="me" data-do="menu" aria-haspopup="dialog" aria-expanded="${menu}" title="账号和设置">${face(ME.user)}<span>${esc(ME.user.name)}</span></button>`
+    : `<button class="me bare" data-do="menu" aria-haspopup="dialog" aria-expanded="${menu}" aria-label="账号和设置" title="账号和设置"><span class="face">${UI.user}</span></button>`;
   document.getElementById("head").innerHTML = `
     <button class="word" data-do="${app ? "home" : ""}">知新</button><span class="grow"></span>
-    ${app ? `${ME.user ? `<button class="me" data-do="menu" aria-haspopup="dialog" aria-expanded="${menu}" title="知乎：${esc(ME.user.name)}">${face(ME.user)}<span>${esc(ME.user.name)}</span></button>` : ""}<span class="menu"><button class="ai ${linked() ? "on" : ""}" data-do="menu" aria-haspopup="dialog" aria-expanded="${menu}" title="${linked() ? "ChatGPT 已连上" : "ChatGPT 还没连上"}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>设置</button>${menu ? settings() : ""}</span>`
-      : ME.configured ? `<button class="quiet" data-do="zhihu">用知乎登录</button>` : ""}`;
-  document.getElementById("src").textContent = S.demo ? "示例数据：知乎上的问题、回答和评论是真实内容，作者与经验为虚构" : "知乎上的问题、回答和评论由知乎开放接口实时取得";
+    ${app ? `<span class="menu ${menu ? "open" : ""}">${who}${menu ? settings() : ""}</span>` : ME.configured ? `<button class="quiet" data-do="zhihu">用知乎登录</button>` : ""}`;
+  document.getElementById("src").textContent = S.demo ? "示例数据：知乎上的问题、回答和评论是真实内容，作者与经历为虚构" : "知乎上的问题、回答和评论由知乎开放接口实时取得";
   const main = document.getElementById("main");
   main.className = S.view === "welcome" ? "center" : "";
   shown = landed || !!S.remote;
   main.innerHTML = shown ? `<div class="wrap ${quiet ? "" : "in"}">${V[S.view]()}</div>` : "";
   document.querySelectorAll("textarea.draft").forEach(fit);
+  /* 面板上的小尖角对准点开的那个来源 */
+  const p = document.getElementById("panel"), s = document.querySelector(".slot.open");
+  if (p && s) p.style.setProperty("--px", (s.offsetLeft - p.offsetLeft + s.offsetWidth / 2) + "px");
+  if (S.view === "home" && !P && G.state === "idle") loadGuess();
+  aim();
 }
 
+/* ---------- 光晕 ----------
+   三团色块平时的位置写在样式里。这里只告诉样式“焦点在哪”：鼠标停在哪个来源或按钮上、点开了哪个面板；
+   都没有时，来源接好了、还没整理，焦点就在“用我的经历找问题”上。正在整理时不设焦点，三团一起往中间靠拢、起伏 */
+const aura = document.getElementById("aura");
+let hot = null;
+function aim() {
+  const on = S.view === "welcome" || (S.view === "home" && !P), home = on && S.view === "home";
+  aura.classList.toggle("on", on);
+  if (!on) return;
+  aura.dataset.view = S.view;
+  aura.classList.toggle("busy", home && working());
+  const key = !home ? null : hot || S.panel || (!working() && any() && !notes().length ? "go" : null);
+  const el = key && document.querySelector(`[data-aim="${key}"]`);
+  if (!el) { delete aura.dataset.focus; return; }
+  const r = el.getBoundingClientRect();
+  aura.style.setProperty("--fx", Math.round(r.left + r.width / 2) + "px");
+  aura.style.setProperty("--fy", Math.round(r.top + scrollY + r.height / 2 + 12) + "px");
+  aura.dataset.focus = key;
+}
+document.addEventListener("pointerover", ev => {
+  const el = ev.target.closest && ev.target.closest("[data-aim]"), key = el ? el.dataset.aim : null;
+  if (key !== hot) { hot = key; aim(); }
+});
+window.addEventListener("resize", aim);
+
 const copyBox = (text, shown) => `<div class="copy"><code>${esc(shown || text)}</code><button data-do="copy" data-text="${esc(text)}">复制</button></div>`;
+/* 知新自己的 agent（服务端）：只在本站的网页上用，面板里、示例数据里不用 */
 const agentAvailable = () => !P && !API0 && !S.demo;
 const agentRunning = () => ["queued", "running"].includes(R().agent?.status);
-const agentLink = () => agentAvailable() ? `<button class="btn line" data-do="go" data-id="agent">直接和知新对话</button>` : "";
-const agentStatus = () => agentError || (agentSending || agentRunning() ? "知新正在处理…" : R().agent?.status === "error" && S.view !== "agent" ? "处理失败，可以再试一次。" : "");
+const AGENT_ASK = "回顾我接入的资料，整理经历并找题";
+const agentStatus = () => agentError || (agentSending || agentRunning() ? "知新正在处理…" : R().agent?.status === "error" ? "处理失败，可以再试一次。" : "");
 const hint = (text, live, extra) => `<div class="status ${live ? "live" : ""}"><p>${text}</p>${extra || ""}</div>`;
 const nudge = () => `
   <section class="say card">
@@ -734,48 +832,142 @@ const nudge = () => `
     <blockquote>“把挑好的题发到知新网页”</blockquote>
     <div class="row"><button class="btn" data-do="copy" data-text="把挑好的题发到知新网页">复制</button></div>
   </section>`;
-/* AI 的经验到了、题还没到：它正在找 */
+/* 经历到了、题还没到：还在找 */
 const seeking = () => !S.demo && notes().length > 0 && !R().matches && (R().card?.tool !== "知新" || agentRunning());
-/* 经验列表顶上一行：这张卡读了对话和哪些应用；没接上的应用再提一句。示例数据按网页上选的显示 */
+/* 经历列表顶上一行：这张卡读了哪些地方 */
 function readLine() {
   const c = R().card;
-  if (!S.demo && !c) return "";
-  const read = S.demo ? S.sources.map(appName) : c.apps_read || [], miss = S.demo ? [] : c.apps_missing || [];
-  if (c?.tool === "知新" && !S.demo) return `<p class="meta">已读取：${["知新对话", ...read].map(esc).join(" · ")}</p>`;
-  return `<p class="meta">已读取：${["对话"].concat(read).map(esc).join(" · ")}</p>${miss.length ? `<p class="meta">${esc(miss.join("、"))} 还没接上。在 ChatGPT 里加上它的连接器就好。</p>` : ""}`;
-}
-/* 左右两栏。窄窗口里只有一列：细节排在选中的那一项下面 */
-/* 内容上方的一行：左边返回，正中五步。stages 写在后面，用到时才调用 */
-const bar = slim => `<div class="bar ${slim ? "col1" : ""}"><button class="btn line" data-do="back" aria-label="返回" title="返回"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>${stages()}<span></span></div>`;
-const panes = (side, main) => `${bar()}<div class="panes"><aside class="side">${side}</aside>${main && !narrow() ? `<section class="main">${main}</section>` : ""}</div>`;
-const under = (on, detail) => on && narrow() && detail ? `<div class="under">${detail}</div>` : "";
-/* 右边现在是哪一项。没选过时：宽窗口里默认第一条，窄窗口里等作者点；一条经验都没有时是“对 ChatGPT 说” */
-function curNote() {
-  const list = notes().filter(n => keepOn(n.id));
-  if (S.sel === "connect") return "connect";
-  return list.find(n => n.id === S.sel) || (!list.length ? "connect" : narrow() ? null : list[0]);
+  if (S.demo || !c) return "";
+  const read = c.apps_read || [], miss = c.apps_missing || [];
+  if (c.tool === "知新") return read.length ? `<p class="meta">已读取：${read.map(esc).join(" · ")}</p>` : "";
+  return `<p class="meta">已读取：${["对话"].concat(read).map(esc).join(" · ")}</p>${miss.length ? `<p class="meta">${esc(miss.join("、"))} 还没接上。</p>` : ""}`;
 }
 
-/* 内容上方的五步：连接 AI、知识来源、回顾对话、匹配选题、撰写回答。每步一个图标；当前一步是黑底，走过的换成勾，还到不了的点不了 */
-const line = d => `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-const STEP = [
-  ["连接 AI", line('<path d="M8.5 11.5l3-3M9.5 6.2l1.7-1.7a3 3 0 0 1 4.3 4.3l-1.7 1.7M10.5 13.8l-1.7 1.7a3 3 0 0 1-4.3-4.3l1.7-1.7"/>')],
-  ["知识来源", line('<path d="m10 3 7 4-7 4-7-4 7-4ZM3 10.5l7 4 7-4m-14 3.5 7 4 7-4"/>')],
-  ["回顾对话", line('<path d="M3.5 5.5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-3.5 3v-3a2 2 0 0 1-2-2z"/><path d="M7 7.2h6M7 10h3.5"/>')],
-  ["匹配选题", line('<circle cx="9" cy="9" r="5.5"/><path d="M13 13l3.5 3.5M6.8 9.1l1.6 1.6 2.9-3"/>')],
-  ["撰写回答", line('<path d="M4 16l.7-3.2L13 4.500a1.600 1.600 0 0 1 2.300 0l.2.2a1.600 1.600 0 0 1 0 2.300L7.200 15.300z"/><path d="M11.500 6l2.500 2.500"/>')],
-];
-const TICK = line('<path d="M5 10.5l3.300 3.300L15 7"/>');
-function stages() {
-  const has = notes().length > 0;
-  const cur = S.view === "tools" ? 1 : S.view === "sources" ? 2 : saying() ? 3 : S.view === "notes" ? 4 : S.view === "write" ? 5 : 0;
-  const far = cur || (qOf(S.pick) ? 5 : has ? 4 : linked() ? 3 : 0), can = [true, true, true, has, !!qOf(S.pick)];
-  return `<nav class="stages" aria-label="进度">${STEP.map(([t, icon], i) => {
-    const on = i + 1 === cur, done = !on && (i + 1 < far || (i < 3 && has));
-    return `<button data-do="stage" data-id="${i + 1}" class="${on ? "on" : done ? "done" : ""}" title="${t}" aria-label="${t}" ${on ? `aria-current="step"` : ""} ${can[i] ? "" : "disabled"}><i>${done ? TICK : icon}</i><span>${t}</span></button>`;
-  }).join("")}</nav>`;
-}
+/* 三个来源现在各是什么状态 */
+const files = () => S.demo ? [] : R().files || [];
+const hasApp = () => !S.demo && !!R().notion_connected;
+const any = () => linked() || hasApp() || files().length > 0;
+/* 正在整理：知新在跑，或者作者的 AI 取了规则、经验卡还没到 */
+const working = () => !S.demo && (agentSending || agentRunning() || (sorting("notesin") && recent(R().started)));
+/* 网页上这张卡是不是这一轮的：知新在跑的时候，要等它发来新卡才算 */
+const cardFresh = () => !!R().card && !stale() && (!(agentSending || agentRunning()) || R().card_at !== S.runCard);
+const showNotes = () => notes().length > 0 && S.sel !== "connect" && (S.demo || !working() || cardFresh());
+const tab = () => {
+  const t = S.tab || (any() || notes().length ? "mine" : "guess");
+  return t === "mine" && !any() && !notes().length && !working() ? "guess" : t;
+};
+const workText = () => agentSending || agentRunning()
+  ? `知新正在读${[hasApp() && "Notion", files().length && "文件"].filter(Boolean).join("和") || "你的资料"}`
+  : `${esc(tool().name)} 正在整理经历`;
 const AIS = [["chatgpt", "ChatGPT"], ["deepseek", "DeepSeek"], ["workbuddy", "WorkBuddy"]];
+
+function slots() {
+  const one = (id, on, icons, name) => `<button class="slot ${on ? "on" : ""} ${S.panel === id ? "open" : ""}" data-do="panel" data-id="${id}" data-aim="${id}" aria-expanded="${S.panel === id}"><span class="icos">${icons}</span><span class="nm">${name}</span><i class="end">${on ? UI.ok : UI.plus}</i></button>`;
+  const ai = linked(), app = hasApp(), f = files();
+  return one("agent", ai, `<i class="ico chat">${ICON.chatgpt}</i>${ai ? "" : `<i class="ico plain">${ICON.deepseek}</i><i class="ico plain">${ICON.workbuddy}</i>`}`, ai ? "ChatGPT · Codex" : "我的 AI")
+    + one("app", app, app ? tile(APPS[0]) : APPS.slice(0, 4).map(tile).join(""), app ? "Notion" : "常用应用")
+    + one("file", f.length > 0, `<i class="ico plain">${f.length ? UI.doc : UI.up}</i>`, f.length ? esc(f[0].name) + (f.length > 1 ? ` 等 ${f.length} 个` : "") : "上传文件");
+}
+/* 右边的按钮。一个来源都没有时是虚线，点了打开“我的 AI”；有来源是黑底；整理完缩成“重新整理”。
+   接了自己的 AI 时，它就是把那句话放进 ChatGPT 输入框的链接；只接了应用或文件时，请知新直接读 */
+function go() {
+  if (working()) return `<button class="go busy" data-aim="go" disabled><i class="spin"></i>正在整理</button>`;
+  const done = notes().length > 0, cls = `go ${done ? "done" : any() ? "ready" : "off"}`, label = done ? `${UI.redo}重新整理` : `${UI.spark}用我的经历找问题`;
+  if (linked() && !S.demo) return `<a class="${cls}" data-aim="go" href="${esc(tool().app(ASK))}" data-do="opened" data-then="notesin">${label}</a>`;
+  return `<button class="${cls}" data-aim="go" data-do="find">${label}</button>`;
+}
+function panel() {
+  if (!S.panel) return "";
+  const x = `<button class="x" data-do="panel" data-id="${S.panel}" aria-label="收起" title="收起">${UI.x}</button>`;
+  const ai = linked();
+  if (S.panel === "agent") {
+    const t = tool(), n = i => `<i class="num">${ai ? UI.ok : i}</i>`;
+    return `<section class="panel" id="panel">${x}
+      <div class="picks">${AIS.map(([k, name]) => k === "chatgpt" ? `<span class="pick on"><i class="ico chat">${ICON[k]}</i>${name} · ${t.cli}</span>` : `<span class="pick off"><i class="ico plain">${ICON[k]}</i>${name}<em>即将支持</em></span>`).join("")}</div>
+      <div class="steps">
+        <div class="step ${ai ? "ok" : ""}"><b>${n(1)}打开 Plugins 页</b><p>在 ChatGPT 桌面应用里添加自定义 MCP 服务器，名称填“知新”。</p></div>
+        <div class="step ${ai ? "ok" : ""}"><b>${n(2)}粘贴地址</b>${copyBox(connectorUrl())}<span class="conn ${ai ? "ok" : ""}"><i></i>${ai ? "已连上" : "加好后这里会自己变"}</span></div>
+        <div class="step ${ai ? "" : "later"}"><b><i class="num">3</i>对它说</b><p class="words">${ASK}</p>${ai && !S.demo ? `<a class="btn" href="${esc(t.app(ASK))}" data-do="opened" data-then="notesin">放入输入框</a>` : `<button class="btn" ${ai ? `data-do="find"` : "disabled"}>放入输入框</button>`}</div>
+      </div></section>`;
+  }
+  /* 交给谁读要说清：接了自己的 AI 就由它读（内容会到它的服务商那里），没接由知新读 */
+  const reader = `<p class="meta">${ai ? "接好后，你的 ChatGPT 通过知新读这里的内容。" : "接好后由知新读，只用来整理你的经历。"}</p>`;
+  if (S.panel === "app") return `<section class="panel" id="panel">${x}<div class="apps">${APPS.map(a => a[0] === "notion"
+      ? `<div class="app">${tile(a)}<span>${a[1]}</span>${hasApp() ? `<span class="conn ok"><i></i>已连接</span>` : `<button class="btn sm" data-do="notion">连接</button>`}</div>`
+      : `<div class="app off">${tile(a)}<span>${a[1]}</span><em>即将支持</em></div>`).join("")}</div>${reader}</section>`;
+  const f = files();
+  return `<section class="panel" id="panel">${x}
+    <button class="dropz" data-do="choose">${UI.up}<span>把文件拖到这里，或点一下选择</span><small>.md  .txt</small></button>
+    ${f.length ? `<ul class="files">${f.map(d => `<li>${UI.doc}<span>${esc(d.name)}</span><button class="quiet" data-do="unfile" data-id="${esc(d.id)}">移除</button></li>`).join("")}</ul>` : ""}${reader}</section>`;
+}
+
+/* 猜你想答：登录了知乎，按这个账号答过、收藏过的内容找相近的题，不够的用热榜补；没登录就是知乎热榜，标题也照实写。
+   取不到时（直接打开本文件、断网）用示例里的那几道题顶上，标明是示例 */
+let G = { state: "idle", personal: false, list: [] };
+async function loadGuess() {
+  G.state = "loading";
+  let next = { state: "fail", personal: false, list: [] };
+  try {
+    const r = await fetch(`${API}/api/guess`, { cache: "no-store" });
+    const d = r.ok ? await r.json() : null;
+    if (d && Array.isArray(d.questions) && d.questions.length) next = { state: "ok", personal: !!d.personal, list: d.questions };
+  } catch (e) {}
+  G = next;
+  if (S.view === "home") render(true);
+}
+const guessTitle = () => G.personal || G.state === "fail" || (G.state !== "ok" && ME.user) ? "猜你想答" : "知乎热榜";
+const WHY = { answered: ["pen", "你答过相近的题"], collected: ["star", "你收藏过相近的内容"], hot: ["fire", "知乎热榜"], sample: ["", "示例"] };
+function guess() {
+  if (G.state !== "ok" && G.state !== "fail") return `<div class="cols">${[104, 168, 132, 104, 168, 104].map(h => `<div class="rec sk" style="height:${h}px"></div>`).join("")}</div>`;
+  const list = G.state === "ok" ? G.list : QUESTIONS.map(q => ({ title: q.title, url: q.url, kind: "sample" }));
+  /* 有经历来源时，每道题多一个入口：拿这道题去对经历。接了自己的 AI 是放进它的输入框，否则请知新去对 */
+  const own = linked() && !P && !S.demo, mate = !own && agentAvailable() && (hasApp() || files().length > 0);
+  return `<div class="cols">${list.map(q => {
+    const [icon, why] = WHY[q.kind] || WHY.hot, ask = `用知新看看我有没有经历能回答知乎这道题：${q.title} ${q.url}`;
+    return `<article class="rec"><span class="why">${icon ? UI[icon] : ""}${why}</span><h3><a href="${esc(q.url)}" target="_blank" rel="noopener">${esc(q.title)}</a></h3>${q.summary ? `<p>${esc(q.summary)}</p>` : ""}
+      ${own ? `<a class="foot" href="${esc(tool().app(ask))}" data-do="opened" data-then="notesin">用我的经历答${UI.arrow}</a>` : mate ? `<button class="foot" data-do="askq" data-text="${esc(ask)}">用我的经历答${UI.arrow}</button>` : ""}</article>`;
+  }).join("")}</div>`;
+}
+
+/* 右边现在是哪一条经历。没选过时：宽窗口里默认第一条，窄窗口里等作者点 */
+function curNote() {
+  const list = notes().filter(n => keepOn(n.id));
+  return list.find(n => n.id === S.sel) || (narrow() ? null : list[0] || null);
+}
+const under = (on, detail) => on && narrow() && detail ? `<div class="under">${detail}</div>` : "";
+const skeleton = () => `<div class="panes"><div class="side">${[92, 92, 92].map(h => `<div class="sk" style="height:${h}px"></div>`).join("")}</div>${narrow() ? "" : `<div class="main"><div class="sk" style="height:300px;border-radius:18px"></div></div>`}</div>`;
+/* 只接了应用或文件、知新这一轮没整理出经历：把它的话放出来，可以补一句接着来；出错了就给一个再试的按钮 */
+function agentCard() {
+  const last = [...(R().agent?.messages || [])].reverse().find(m => m.role === "assistant");
+  const failed = agentError || (R().agent?.status === "error" ? "这一轮没有完成，可以再试一次。" : "");
+  if (last && !failed) return `
+    <section class="say card solo"><div class="to">知新</div><p class="reply">${esc(last.text)}</p>
+      <form data-agent-form><textarea class="draft" id="agent-message" rows="2" maxlength="2000" placeholder="补充一句，知新接着整理" required>${esc(agentDraft)}</textarea>
+      <div class="row"><button class="btn">发送</button></div></form>
+    </section>`;
+  return `<section class="say card solo"><blockquote>${esc(failed || "来源接好了，知新可以开始读")}</blockquote><div class="row"><button class="btn" data-do="find">${failed ? "再试一次" : "用我的经历找问题"}</button></div></section>`;
+}
+/* 我的经历。有经历：左边选一条，右边是它对得上的题。还没有：正在整理时是占位的灰块；
+   接了自己的 AI 是要对它说的那句话；只接了应用或文件是知新的回话 */
+function mine() {
+  if (showNotes()) {
+    const cur = curNote(), at = cur && cur.id;
+    const detail = cur ? forNote(cur) + `<p class="after"><button class="quiet" data-do="keep" data-id="${cur.id}">不用这条经历</button></p>` : "";
+    return `<div class="panes"><aside class="side">${readLine()}${notes().map(n => noteItem(n, at) + under(at === n.id, detail)).join("")}</aside>${detail && !narrow() ? `<section class="main">${detail}</section>` : ""}</div>`;
+  }
+  if (P) return say(ASK, "notesin");
+  if (working()) return skeleton();
+  return linked() ? say(ASK, "notesin") : agentCard();
+}
+function listHead() {
+  const t = tab(), busy = working() && !showNotes();
+  if (busy && t === "mine") return `<span class="doing"><i class="spin"></i>${workText()}</span>`;
+  if (!any() && !notes().length) return `<h2>${guessTitle()}</h2>${ME.configured && !ME.user ? `<button class="quiet" data-do="zhihu">登录知乎，换成猜你想答</button>` : ""}`;
+  const n = notes().length;
+  return `<div class="seg" role="tablist"><button role="tab" aria-selected="${t === "mine"}" class="${t === "mine" ? "on" : ""}" data-do="tab" data-id="mine">我的经历${busy ? `<i class="spin"></i>` : n ? `<i>${n}</i>` : ""}</button><button role="tab" aria-selected="${t === "guess"}" class="${t === "guess" ? "on" : ""}" data-do="tab" data-id="guess">${guessTitle()}</button></div>`;
+}
+const backRow = () => `<div class="backrow"><button class="btn line" data-do="back" aria-label="返回" title="返回">${UI.back}</button></div>`;
+const FLOW = [["接入经历", UI.link], ["匹配选题", UI.find], ["撰写回答", UI.pen]];
 
 const V = {
   welcome: () => `
@@ -783,79 +975,26 @@ const V = {
       <h1>知新</h1>
       <p class="sub">知识而常新</p>
       <p class="lead">你最近做过的事，知乎上正有人在问。</p>
-      <button class="btn lg" data-do="login">连接你的 AI，开始探索</button>
-      ${agentLink()}
-      <ol class="flow" aria-label="流程">${STEP.map(([t, icon]) => `<li><i>${icon}</i>${t}</li>`).join("")}</ol>
+      <button class="btn lg" data-do="login">开始探索</button>
+      <ol class="flow" aria-label="流程">${FLOW.map(([t, icon]) => `<li><i>${icon}</i>${t}</li>`).join("")}</ol>
     </section>`,
 
-  /* 现在只接了 ChatGPT，另外两个先占位 */
-  tools: () => `
-    ${bar(true)}
-    <section class="col1">
-      <h1 class="h">你平时和哪个 AI 一起工作？</h1>
-      <div class="tools">
-        ${AIS.map(([k, name]) => k === "chatgpt" ? `<button class="tool card on" aria-pressed="true">${ICON[k]}${name} · ${TOOLS.chatgpt.cli}</button>` : `<button class="tool card" disabled><span class="tag">即将支持</span>${ICON[k]}${name}</button>`).join("")}
-      </div>
-      ${P ? "" : setupCard()}
-      <div class="row"><button class="btn" data-do="go" data-id="sources">下一步</button>${agentLink()}</div>
-    </section>`,
-
-  /* 平时沉淀知识的应用，可多选。网页只记下选择，由作者的 AI 用它自己接的连接器去读 */
-  sources: () => `
-    ${bar(true)}
-    <section class="col1">
-      <h1 class="h">你的想法，平时记在哪里？</h1>
-      <p class="meta">先在 ChatGPT 里接上这些应用，回顾时知新会请它一起翻看。</p>
-      <div class="inset card">
-        <div class="grp">可多选</div>
-        ${APPS.map(a => { const on = S.sources.includes(a[0]); return `<button class="srow ${on ? "on" : ""}" aria-pressed="${on}" data-do="src" data-id="${a[0]}">${tile(a)}<span class="tx"><b>${esc(a[1])}</b><span>${esc(a[2])}</span></span><span class="ck">${TICK}</span></button>`; }).join("")}
-      </div>
-      <div class="pickbar"><span class="meta" id="picked">${picked()}</span><button class="btn" data-do="review">开始回顾</button></div>
-    </section>`,
-
-  /* 左边是知识来源，一行一个应用，现在只有 Notion 能连；右边对话。连上 Notion 后主按钮改成按 Notion 整理经验卡，输入可不填 */
-  agent: () => {
-    const linked = R().notion_connected;
-    const srow = (a, cls, state, act) => `<button class="srow ${cls}" ${act ? `data-do="${act}"` : "disabled"}>${tile(a)}<span class="tx"><b>${esc(a[1])}</b><span>${esc(a[2])}</span></span><span class="st">${state}</span></button>`;
+  home: () => {
+    /* 面板里（对话旁边）没有来源那一行：AI 就在旁边，只放“我的经历” */
+    if (P) return `<section class="area solo">${mine()}</section>`;
+    const h = new Date().getHours(), hi = h < 5 ? "夜深了" : h < 11 ? "早上好" : h < 13 ? "中午好" : h < 18 ? "下午好" : "晚上好";
     return `
-    <section class="agent-page">
-      <div class="row"><button class="quiet" data-do="go" data-id="tools">‹ 连接你的 AI</button></div>
-      <h1 class="h">和知新对话</h1>
-      <div class="panes">
-        <aside class="side">
-          <div class="card srcs">
-            <div class="grp">知识来源</div>
-            ${APPS.map(a => a[0] !== "notion" ? srow(a, "", "即将支持") : linked ? srow(a, "on", "已连接") : srow(a, "", "连接 ›", "notion")).join("")}
-          </div>
-        </aside>
-        <section class="main">
-          <div class="say card agent-chat">
-            <div class="agent-chat" role="log" aria-label="对话记录">${(R().agent?.messages || []).map(m => `<div><div class="meta">${m.role === "user" ? "你" : "知新"}</div><p class="agent-message">${esc(m.text)}</p></div>`).join("")}</div>
-            <form data-agent-form>
-              <label class="meta" for="agent-message">${linked ? "可以补充最近做过的事（可不填）。" : "最近做过什么？也可以先在左边连接 Notion，让知新回顾你的笔记。"}</label>
-              <textarea class="draft" id="agent-message" rows="3" maxlength="2000" ${linked ? "" : "required"}>${esc(agentDraft)}</textarea>
-              <div class="row"><button class="btn" ${agentSending || agentRunning() ? "disabled" : ""}>${linked ? "按 Notion 和我的输入整理经验卡" : "发送"}</button>
-              ${notes().length ? '<button type="button" class="btn line" data-do="go" data-id="notes">查看经验和选题</button>' : ""}</div>
-            </form>
-            <p class="meta agent-status" role="status">${esc(agentStatus())}</p>
-          </div>
-        </section>
-      </div>
-    </section>`;
-  },
-
-  notes: () => {
-    const cur = curNote(), at = cur && cur.id;
-    const detail = cur === "connect" ? connectPane() : cur ? forNote(cur) + `<p class="after"><button class="quiet" data-do="keep" data-id="${cur.id}">不用这条经验</button></p>` : "";
-    /* 左边只有经验。一条经验都没有时，左边是选好的知识来源，右边是“对 AI 说” */
-    if (!notes().length || cur === "connect") return `${bar()}<div class="panes review"><aside class="side">${srcSummary()}</aside><section class="main">${connectPane()}</section></div>`;
-    const side = `${readLine()}<div class="list">${notes().map(n => noteItem(n, at) + under(at === n.id, detail)).join("")}</div>`;
-    return panes(side, detail);
+    <section class="hub ${any() ? "has" : ""} ${working() ? "busy" : ""}">
+      <h1 class="hi">${hi}${ME.user ? "，" + esc(ME.user.name) : ""}<br><span>今天想答点什么？</span></h1>
+      <div class="flowrow">${slots()}<i class="wire"></i>${go()}</div>
+      ${panel()}
+    </section>
+    <section class="area ${S.panel ? "pushed" : ""}"><div class="lhead">${listHead()}</div>${tab() === "mine" ? mine() : guess()}</section>`;
   },
 
   write: () => {
     const q = qOf(S.pick);
-    if (!q) return panes(hint("还没有选题", false, `<button class="btn line" data-do="go" data-id="notes">去选一道题</button>`));
+    if (!q) return backRow() + hint("还没有选题", false, `<button class="btn line" data-do="back">去选一道题</button>`);
     const n = notes().find(x => x.id === q.note);
     const ready = S.demo ? S.deep[q.id] : q.angles.length;
     const body = !ready ? say(q.say, "deepin") : `
@@ -872,8 +1011,8 @@ const V = {
       </div>`).join("")}
       </div>
       <div class="dock"><span class="meta" id="count">${words(q)} 字</span><div class="row"><button class="btn line" data-do="copyall">复制全文</button><a class="btn" href="${esc(q.url)}" target="_blank" rel="noopener">去知乎回答 ↗</a></div></div>`;
-    /* 写的时候一直是两块都在：窄窗口里题和经验排在上面 */
-    return `${bar()}<div class="panes"><aside class="side">${qcard(q, true)}${n ? ctx(n, true) : ""}</aside><section class="main">${body}</section></div>`;
+    /* 写的时候一直是两块都在：窄窗口里题和经历排在上面 */
+    return `${backRow()}<div class="panes"><aside class="side">${qcard(q, true)}${n ? ctx(n, true) : ""}</aside><section class="main">${body}</section></div>`;
   },
 };
 
@@ -897,54 +1036,36 @@ const waitText = kind => sorting(kind) ? `${esc(tool().name)} 正在整理经验
   : S.demo ? `正在等 ${esc(tool().name)}` : late() ? `还没收到 ${esc(tool().name)} 的回应` : `在 ${esc(tool().name)} 里按下发送`;
 
 function say(text, done) {
-  const t = tool();
+  const t = tool(), solo = done === "notesin" ? "solo" : "";
   if (done === "deepin" && R().card?.tool === "知新" && agentAvailable()) return `
     <section class="say card"><div class="to">知新</div><blockquote>${esc(text)}</blockquote>
       <div class="row"><button class="btn" data-do="agent-writing" data-text="${esc(text)}" ${agentSending || agentRunning() ? "disabled" : ""}>整理写作角度</button></div>
       <p class="meta agent-status" role="status">${esc(agentStatus())}</p>
     </section>`;
   /* 面板里：话已经发出去，或者 AI 已经在干活，就只说在等什么，不再摆一个点不了的“发送” */
-  if (P && busy(done)) return `<div class="seek" style="padding:48px 0"><p>${sorting(done) ? `${esc(t.name)} 正在整理经验` : detailing() ? `${esc(t.name)} 正在找这道题的细节` : `正在等 ${esc(t.name)}`}</p>${done === "deepin" ? `<p style="margin-top:22px"><button class="quiet" data-do="deepin">不取细节，直接写</button></p>` : ""}</div>`;
-  const alt = done === "notesin" ? `<button class="quiet" data-do="demo">先看示例</button>`
-    : `<button class="quiet" data-do="deepin">${S.demo ? "跳过" : "不取细节，直接写"}</button>`;
+  if (P && busy(done)) return `<div class="seek" style="padding:48px 0"><p>${sorting(done) ? `${esc(t.name)} 正在整理经历` : detailing() ? `${esc(t.name)} 正在找这道题的细节` : `正在等 ${esc(t.name)}`}</p>${done === "deepin" ? `<p style="margin-top:22px"><button class="quiet" data-do="deepin">不取细节，直接写</button></p>` : ""}</div>`;
+  /* 已经有经历、点了“重新整理”：留一个回去的口 */
+  const first = notes().find(n => keepOn(n.id));
+  const alt = done !== "notesin" ? `<button class="quiet" data-do="deepin">${S.demo ? "跳过" : "不取细节，直接写"}</button>`
+    : first ? `<button class="quiet" data-do="select" data-id="${first.id}">返回</button>` : `<button class="quiet" data-do="demo">先看示例</button>`;
   /* AI 已经在干活就不摆按钮；放过一次还没动静，按钮退成“再放一次” */
   const working = (sorting(done) && recent(R().started)) || (done === "deepin" && detailing()), on = S.waiting || sorting(done) || working;
   const put = `class="btn ${on ? "line" : ""}" data-do="opened" data-then="${done}"`, label = on ? "再放一次" : "放入输入框";
   /* codex://new?prompt= 把话填进 ChatGPT 桌面应用的输入框：在应用右侧栏里打开本页时也一样（12-03 在 Work 和 Codex 里都试过）。
      示例数据不动真的输入框。普通浏览器里没装桌面应用的人走网页版 */
   return `
-  <section class="say card">
+  <section class="say card ${solo}">
     <span class="who" role="img" aria-label="对 ${esc(t.name)} 说">${ICON.chatgpt}</span>
     <blockquote>${esc(text)}</blockquote>
     ${on ? `<div class="wait ${S.waiting && !sorting(done) && !working && !S.demo && late() ? "off" : "live"}"><span>${waitText(done)}</span></div>` : ""}
     <div class="row">
       ${P ? `<button class="btn" data-do="tell" data-text="${esc(text)}" data-then="${done}">发送</button>`
       : working ? "" : S.demo ? `<button ${put}>${label}</button>` : `<a ${put} href="${esc(t.app(text))}">${label}</a>`}
-      ${!P && !working && on && late() && !linked() ? `<button class="quiet" data-do="go" data-id="tools">检查连接</button>`
+      ${!P && !working && on && late() && !linked() ? `<button class="quiet" data-do="panel" data-id="agent">检查连接</button>`
       : P || S.demo || working || beside() ? "" : `<a class="quiet" href="${esc(t.url(text))}" target="_blank" rel="noopener" data-do="opened" data-then="${done}">用网页版 ↗</a>`}
       <span class="grow"></span>${alt}
     </div>
   </section>`;
-}
-
-/* 连接步骤只在右上角进去的“选 AI”一页里；经验页只留对 AI 说的那句话 */
-function setupCard() {
-  const t = TOOLS.chatgpt;
-  return `
-    <div class="setup card">
-      <ol>
-        <li><div>在 ChatGPT 桌面应用打开 ${t.where}</div></li>
-        <li><div>名称填“知新”，地址粘贴${copyBox(connectorUrl())}</div></li>
-      </ol>
-    </div>`;
-}
-function connectPane() { return say(ASK, "notesin") + agentLink(); }
-/* 回顾对话时左边那一栏：这次会读什么。对话总在，后面是选中的应用 */
-function srcSummary() {
-  return `<div class="srcsum"><div class="grp">知识来源</div><ul>
-    <li><i class="ico chat">${STEP[2][1]}</i>最近的对话</li>
-    ${APPS.filter(a => S.sources.includes(a[0])).map(a => `<li>${tile(a)}${esc(a[1])}</li>`).join("")}
-  </ul><button class="quiet" data-do="go" data-id="sources">修改</button></div>`;
 }
 /* 左边的一条经验：标题、两行以内的经过、进展和对得上几道题。完整细节在右边 */
 function noteItem(n, at) {
@@ -1008,7 +1129,7 @@ function qcard(q, bare) {
 }
 
 function arrive(kind) {
-  if (kind === "notesin") set({ view: "notes", waiting: false, sel: S.sel === "connect" ? null : S.sel });
+  if (kind === "notesin") set({ view: "home", tab: "mine", panel: null, waiting: false, sel: S.sel === "connect" ? null : S.sel });
   else { S.deep[S.pick] = true; set({ waiting: false }); }
 }
 /* 示例里模拟 AI 两秒后回传；接了真实连接器时，等轮询取到它发来的数据 */
@@ -1111,17 +1232,20 @@ if (P) document.addEventListener("click", ev => {
   H.open(a.href);
 });
 
+/* 请知新（服务端的 agent）读接入的资料、整理经历并找题；kind 是 writing 时是给选中的题整理写作角度 */
 async function sendAgent(message, kind = "topics") {
   if (!message.trim() || agentSending || agentRunning()) return;
+  if (!agentAvailable()) { toast("这里用不了知新，请先接上自己的 AI"); return; }
   const token = S.token;
   agentError = "";
   agentSending = true;
+  if (kind === "topics") { Object.assign(S, { runCard: R().card_at || null, tab: "mine", panel: null, sel: S.sel === "connect" ? null : S.sel }); save(); }
   render(true);
   const r = await send("agent", { message, kind });
   if (r?.ok) {
     if (kind === "topics") agentDraft = "";
     // 拉到已经排队的快照后再开放发送，避免额外提交。
-    await poll();
+    await poll(true);
   } else {
     agentError = (await r?.json().catch(() => null))?.error || "没有连上知新，请重试。";
   }
@@ -1130,19 +1254,44 @@ async function sendAgent(message, kind = "topics") {
 }
 
 async function connectNotion(button) {
+  if (S.demo) { toast("示例里不连接应用"); return; }
   button.disabled = true;
   const r = await send("notion");
   const result = await r?.json().catch(() => null);
   if (r?.ok && result?.url) { location.assign(result.url); return; }
-  agentError = result?.error || "没有连上 Notion，请重试。";
-  render(true);
+  toast(result?.error || "没有连上 Notion，请重试。", 3200);
+  button.disabled = false;
 }
+
+/* 上传 .md、.txt：网页读出文字交给服务端，只存在这次配对里，24 小时后清掉。
+   没接自己的 AI 时传完就请知新读；接了的话由它经连接器读，等作者对它说那句话 */
+const FILE_CHARS = 30000;
+async function upload(list) {
+  if (S.demo) { toast("示例里不上传文件"); return; }
+  const picked = [...list].filter(f => /\.(md|markdown|txt)$/i.test(f.name)).slice(0, 5);
+  if (!picked.length) { toast("只支持 .md 和 .txt"); return; }
+  let ok = 0, error = "";
+  for (const f of picked) {
+    if (f.size > 2e6) { error = `${f.name} 太大了`; continue; }
+    const r = await send("files", { name: f.name, text: (await f.text()).slice(0, FILE_CHARS) });
+    if (r?.ok) ok++; else error = (await r?.json().catch(() => null))?.error || "没有传上去，请重试";
+  }
+  if (error) toast(error, 3200);
+  if (!ok) return;
+  Object.assign(S, { tab: "mine", panel: null });
+  save();
+  await poll(true);
+  if (linked()) render(true); else sendAgent(AGENT_ASK);
+}
+document.getElementById("pickfile").addEventListener("change", ev => { upload(ev.target.files); ev.target.value = ""; });
+document.addEventListener("dragover", ev => { const z = ev.target.closest && ev.target.closest(".dropz"); if (z) { ev.preventDefault(); z.classList.add("over"); } });
+document.addEventListener("dragleave", ev => { const z = ev.target.closest && ev.target.closest(".dropz"); if (z) z.classList.remove("over"); });
+document.addEventListener("drop", ev => { const z = ev.target.closest && ev.target.closest(".dropz"); if (z) { ev.preventDefault(); z.classList.remove("over"); upload(ev.dataTransfer.files); } });
 
 document.addEventListener("submit", ev => {
   if (!ev.target.matches("[data-agent-form]")) return;
   ev.preventDefault();
-  // 连上 Notion 后输入可空：空着就请知新直接回顾 Notion
-  sendAgent(agentDraft.trim() || (R().notion_connected ? "回顾我的 Notion，整理经验卡并找题" : ""));
+  sendAgent(agentDraft.trim());
 });
 
 document.addEventListener("click", async ev => {
@@ -1153,31 +1302,36 @@ document.addEventListener("click", async ev => {
   const id = el.dataset.id;
   switch (el.dataset.do) {
     case "menu": menu = !menu; render(true); break;
-    /* 重置只清数据，配对令牌留着：连接器地址已经加在作者的 ChatGPT 里，换掉它两边就对不上了 */
-    /* 知识来源和连接一样属于设置，服务端的 reset 也不清它 */
+    /* 重置只清经历和题。配对令牌留着：连接器地址已经加在作者的 ChatGPT 里，换掉它两边就对不上了；接好的应用和传的文件也留着 */
     case "reset": { const r = !S.demo && await send("reset");
       if (!S.demo && !r?.ok) { toast((await r?.json().catch(() => null))?.error || "清空失败，请重试。"); break; }
-      agentDraft = ""; agentError = ""; const { token, sources } = S; S = Object.assign(fresh(), { token, sources }); save(); render(); window.scrollTo(0, 0); break; }
+      agentDraft = ""; agentError = ""; const { token } = S; S = Object.assign(fresh(), { token, view: "home" }); save(); render(); window.scrollTo(0, 0); poll(true); break; }
     case "notion": connectNotion(el); break;
     case "agent-writing": sendAgent(el.dataset.text, "writing"); break;
-    case "login": set({ view: home() }); poll(); break;
-    case "home": set({ view: home() }); break;
+    case "login": case "home": set({ view: "home", panel: null }); poll(true); break;
     case "zhihu": loginZhihu(); break;
     case "logout": logoutZhihu(); break;
-    case "go": if (S.view === id) break; (id === "sources" && saying() ? glide : set)({ view: id }); break;
-    /* 只改这一行和底下的计数，不重画整页：勾选的小动画才会只在点的那一行出现 */
-    case "src": { const on = !S.sources.includes(id); S.sources = on ? S.sources.concat(id) : S.sources.filter(x => x !== id); save(); el.classList.toggle("on", on); el.setAttribute("aria-pressed", on); const p = document.getElementById("picked"); if (p) p.textContent = picked(); break; }
-    /* 开始回顾：把选的知识来源存到服务端（AI 下次取规则时会读到），再到“对 AI 说” */
-    case "review": if (!S.demo) send("sources", { sources: S.sources }); glide({ view: "notes", sel: "connect" }); poll(); break;
-    /* 返回上一步：选 AI 回落地页，知识来源回选 AI，对 AI 说回知识来源，经验回对 AI 说，写回经验 */
-    case "back": if (saying()) { glide({ view: "sources" }); break; } set(S.view === "write" ? { view: "notes", sel: (qOf(S.pick) || {}).note || null } : S.view === "notes" ? { view: "notes", sel: "connect" } : S.view === "sources" ? { view: "tools" } : { view: "welcome" }); break;
-    case "stage": if (id === "1") set({ view: "tools" }); else if (id === "2") (saying() ? glide : set)({ view: "sources" }); else if (id === "3") (S.view === "sources" ? glide : set)({ view: "notes", sel: "connect" }); else if (id === "4") set({ view: "notes", sel: null }); else set({ view: "write" }); break;
-    case "demo": S.demo = true; S.sel = null; arrive("notesin"); break;
+    /* 点一个来源：下面长出它的面板，再点一次收起 */
+    case "panel": set({ panel: S.panel === id ? null : id }, true); poll(true); break;
+    case "tab": set({ tab: id }, true); break;
+    case "choose": document.getElementById("pickfile").click(); break;
+    case "unfile": await send("files", { remove: id }); poll(true); break;
+    /* 用我的经历找问题：一个来源都没有就先去接；接了自己的 AI（示例、面板里）是对它说那句话；只接了应用或文件，请知新直接读 */
+    case "find":
+      if (!any()) { set({ panel: "agent" }, true); break; }
+      if (linked()) { Object.assign(S, { tab: "mine", panel: null, sel: "connect" }); awaitAI("notesin"); break; }
+      sendAgent(AGENT_ASK); break;
+    /* 猜你想答里的一道题，拿去对经历 */
+    case "askq": sendAgent(el.dataset.text); break;
+    /* 写回首页，停在这道题对应的那条经历上 */
+    case "back": set({ view: "home", tab: "mine", sel: (qOf(S.pick) || {}).note || null }); break;
+    case "demo": Object.assign(S, { demo: true, sel: null }); arrive("notesin"); break;
     case "copy": copy(el.dataset.text); if (el.dataset.then) awaitAI(el.dataset.then); break;
     case "tell": tell(el.dataset.text, el.dataset.then); break;
-    case "opened": awaitAI(el.dataset.then); break;
+    /* 点了“放入输入框”（是个链接，话由链接带进 ChatGPT）：列表换到“我的经历”，等它 */
+    case "opened": if (el.dataset.then === "notesin") Object.assign(S, { tab: "mine", panel: null, sel: "connect" }); awaitAI(el.dataset.then); break;
     case "deepin": arrive("deepin"); break;
-    case "select": S.sel = id; if (S.view === "notes") morph(); else set({ view: "notes" }); break;
+    case "select": S.sel = id; S.tab = "mine"; if (S.view === "home") morph(); else set({ view: "home" }); break;
     case "keep": S.keep[id] = !keepOn(id); if (S.sel === id) S.sel = null; morph(); break;
     case "gone": S.gone = S.gone.concat(id); morph(); break;
     case "undo": S.gone = S.gone.filter(x => x !== id); morph(); break;
@@ -1222,7 +1376,8 @@ async function siteTools() {
   /* 工具被调用，说明是 ChatGPT 桌面应用在用这一页：切到 ChatGPT 那一份数据，页面进入等经验的状态 */
   const attend = async () => {
     if (S.demo) { const { token } = S; S = Object.assign(fresh(), { token }); }
-    if (["welcome", "tools", "sources"].includes(S.view)) S.view = "notes";
+    if (S.view === "welcome") S.view = "home";
+    S.tab = "mine";
     save(); render();
     if (!greeted.has(S.token)) { greeted.add(S.token); await rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "ChatGPT 桌面应用" } }).catch(() => {}); }
   };
@@ -1251,8 +1406,8 @@ async function siteTools() {
   document.documentElement.dataset.siteTools = count;
 }
 
-/* 从 AI 的链接进来直接到经验页；否则每次打开都重新落位，落地页只在第一次出现 */
-if (!adopt() && !P && !["welcome", "agent"].includes(S.view)) S.view = home();
+/* 带令牌的链接进来直接看“我的经历”；否则每次打开都回首页，落地页只在第一次出现 */
+if (!adopt() && !P && S.view !== "welcome") S.view = "home";
 render();
 poll();
 zhihuReturn();

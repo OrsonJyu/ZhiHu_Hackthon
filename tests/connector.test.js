@@ -116,10 +116,10 @@ test('不认识的协议版本退回到我们支持的最新版；不认识的�
   assert.equal(getRes.status, 405);
 });
 
-test('工具列表：七个工具，都有输入格式', async () => {
+test('工具列表：九个工具，都有输入格式', async () => {
   const s = stack();
   const { body } = await s.rpc(MCP, 'tools/list', {});
-  assert.deepEqual(body.result.tools.map(t => t.name), ['start_topic_search', 'submit_experience_card', 'find_zhihu_questions', 'get_question_answers', 'submit_topic_matches', 'get_writing_task', 'submit_writing_details']);
+  assert.deepEqual(body.result.tools.map(t => t.name), ['start_topic_search', 'list_connected_sources', 'read_connected_source', 'submit_experience_card', 'find_zhihu_questions', 'get_question_answers', 'submit_topic_matches', 'get_writing_task', 'submit_writing_details']);
   for (const t of body.result.tools) assert.equal(t.inputSchema.type, 'object');
 });
 
@@ -390,7 +390,7 @@ test('插件地址：多一个对话旁面板，普通连接器地址不受影�
 
   // 普通地址：没有面板工具，也没有面板资源
   const plain = await s.rpc(MCP, 'tools/list', {});
-  assert.equal(plain.body.result.tools.length, 7);
+  assert.equal(plain.body.result.tools.length, 9);
   assert.deepEqual((await s.rpc(MCP, 'resources/list', {})).body.result.resources, []);
   assert.equal((await s.rpc(MCP, 'resources/read', { uri: 'ui://zhihu-topics/panel' })).body.error.code, -32601);
   assert.equal((await s.tool(MCP, 'get_panel_state')).isError, true);
@@ -400,7 +400,7 @@ test('插件地址：多一个对话旁面板，普通连接器地址不受影�
   assert.ok(init.body.result.capabilities.resources);
   assert.equal(init.res.headers.get('mcp-session-id'), TOKEN);
   const { tools } = (await s.rpc(PANEL, 'tools/list', {})).body.result;
-  assert.equal(tools.length, 9);
+  assert.equal(tools.length, 11);
   const open = tools.find(t => t.name === 'open_topic_panel');
   assert.equal(open._meta.ui.resourceUri, 'ui://zhihu-topics/panel');
   assert.deepEqual(open._meta['openai/ui'].entrypoints, [{ type: 'thread' }]);

@@ -1,18 +1,22 @@
-// Cloudflare 部署配置：orsonjyu 的个人部署，发布到 demo.orsonjyu.space，和队友的 zhihu.tanghao.space（zhihu-demo）互不影响。
+// Cloudflare 部署配置：参赛提交用的部署，发布到 zhihu.tanghao.space（部署名 zhihu-demo）。队友的 demo.orsonjyu.space（orsonjyu-demo）是另一份部署，在分支 orsonjyu/zhixin-to-codex 上，互不影响。
 // index.html 作为静态页面直接响应；/mcp（连接器）、/api（网页取数据）和 /auth/zhihu（知乎登录）由 worker/ 里的代码处理。
 // 在本文件夹运行 `npx wrangler deploy`（需先 `npx wrangler login`）；本地联调用 `npx wrangler dev`。
-// 知乎登录的 App ID 和 App Key 是 Secret，不写在这里：`npx wrangler secret put ZHIHU_OAUTH_APP_ID`、`npx wrangler secret put ZHIHU_OAUTH_APP_KEY`。没配时网页不显示登录。
+// Secret 都不写在这里，用 `npx wrangler secret put <名字>` 存到 Worker：
+//   ZHIHU_ACCESS_SECRET（知乎开放接口）、ZHIHU_OAUTH_APP_ID 和 ZHIHU_OAUTH_APP_KEY（知乎登录，没配时网页不显示登录）、
+//   MODEL_API_KEY（知新 agent 用的模型，没配时只接应用或文件的整理会提示“尚未配置模型服务”）、
+//   NOTION_CLIENT_ID 和 NOTION_CLIENT_SECRET（Notion 授权，没配时点“连接”会提示尚未配置）。
 {
-  "name": "orsonjyu-demo",
+  "name": "zhihu-demo",
   "main": "worker/index.js",
   "compatibility_date": "2025-06-01",
   "compatibility_flags": ["nodejs_compat"],
   "vars": {
     "MODEL_NAME": "gemini-3.5-flash-lite",
     "MODEL_BASE_URL": "https://generativelanguage.googleapis.com/v1beta/openai/",
-    "NOTION_REDIRECT_URI": "https://demo.orsonjyu.space/api/notion/callback",
-    // 回调地址必须和黑客松项目里登记的「知乎登录回调地址」逐字一致，域名也要和部署的域名一样。
-    // 现在登记的是 zhihu.tanghao.space；在 demo.orsonjyu.space 上要登录能用，得先定最终用哪个域名，再改这里或改登记。
+    // 两个回调地址都要和各自平台上登记的逐字一致，域名和部署的域名一样。
+    // Notion：在 Notion 的集成（integration）设置里把这个地址加进 Redirect URIs。
+    "NOTION_REDIRECT_URI": "https://zhihu.tanghao.space/api/notion/callback",
+    // 知乎：黑客松项目里登记的「知乎登录回调地址」。
     "ZHIHU_OAUTH_REDIRECT_URI": "https://zhihu.tanghao.space/auth/zhihu/callback"
   },
   "assets": { "directory": ".", "binding": "ASSETS" },
@@ -26,5 +30,5 @@
     { "tag": "v1", "new_sqlite_classes": ["Session"] },
     { "tag": "v2", "new_sqlite_classes": ["ZhihuLogin"] }
   ],
-  "routes": [{ "pattern": "demo.orsonjyu.space", "custom_domain": true }]
+  "routes": [{ "pattern": "zhihu.tanghao.space", "custom_domain": true }]
 }

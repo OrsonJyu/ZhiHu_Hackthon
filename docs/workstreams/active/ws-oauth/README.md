@@ -62,12 +62,12 @@ related: [hackathon-s3, ws-topic-selection]
 - [x] 在项目编辑页「知乎登录回调地址」填 `https://zhihu.tanghao.space/auth/zhihu/callback`。
 - [x] 用 `npx wrangler secret put` 配 `ZHIHU_OAUTH_APP_ID`、`ZHIHU_OAUTH_APP_KEY`，部署。
 - [x] 用真实账号登录一次（12-05 成功）。
-- [ ] 定最终提交的域名：合并后的代码部署在 demo.orsonjyu.space 时，回调地址要改登记成这个域名，或者改回部署到 zhihu.tanghao.space。
+- [x] 定最终提交的域名：zhihu.tanghao.space（12-05，D007），回调地址不用改。
 - [ ] 准备绑定手机、完成实名认证的 OAuth 测试账号（不用个人主号）。
 - [ ] 用公网回调实际授权一次，测登录、退出、拒绝授权、过期；记录拒绝授权时知乎实际回什么参数。
 - [ ] 确认 AI Works 的 Node 版本、启动命令和环境变量注入方式。
 - [x] 把登录接进主页面（Worker 版，12-05）。
-- [ ] 登录后读创作列表、收藏（要 `ZHIHU_ACCESS_SECRET`），并和配对令牌下的经验、题绑在一起。
+- [ ] 登录后读创作列表、收藏、关注：代码已接上（`/api/guess` 和调 agent 时绑定），只用假接口测过；部署后用真实登录看 `/api/guess` 返回的 `probe`。
 
 ## 开发日志
 
@@ -75,3 +75,4 @@ related: [hackathon-s3, ws-topic-selection]
 - 2026-12-05：领到 App ID / App Key。把登录移植进 Cloudflare Worker（`prototype/worker/zhihu-login.js`），Token 存 Durable Object，网页加欢迎页登录、顶栏头像昵称和设置面板退出；不登录也能用。16 个 Mock 测试通过，`wrangler dev` 本机模拟授权在浏览器里走通登录、退出、拒绝授权、暂不登录和没配凭证五种情况。待配 Secret、部署后用真实账号联调。
 - 2026-12-05：部署（版本 813646cf）并配好 Secret 后实测，跳到知乎授权页正常，但回调换 Token 失败：Workers 里把 `fetch` 当成对象的方法调用会报 `TypeError: Illegal invocation`，Node 测试里不报所以没发现。已修，测试里的假 fetch 也改成同样会报错；用本机 workerd 加假知乎（走真实 `fetch`）跑通登录、读用户和退出。另外知乎出错时常是 HTTP 200 加 `{"code": 20001, "data": "说明"}`，日志现在会记下错误码和说明。
 - 2026-12-05：修好后重新部署，用户用真实知乎账号登录成功，顶栏显示头像和昵称。还没测：拒绝授权时知乎回什么、Token 一小时后过期的表现。
+- 2026-12-05：登录凭证接到两处（分支 claude/project-thread-zzhzbd，未部署）：首页的“猜你想答”（`GET /api/guess`，读创作列表、收藏、关注后搜知乎，按账号缓存 6 小时，返回里带 `probe`）；网页调服务端 agent 时把凭证绑到会话。本机用假的知乎接口和模拟登录走通，真实凭证要部署后测。

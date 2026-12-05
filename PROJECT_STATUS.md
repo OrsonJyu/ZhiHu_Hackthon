@@ -1,7 +1,7 @@
 ---
 phase: 选题与报名
 updated: 2026-12-05
-next: 知乎登录（PR 11）已合到 PR 10 的代码上（分支 claude/project-thread-zzhzbd），测试通过，还没部署；定最终提交用哪个域名（现在知乎登录回调登记在 zhihu.tanghao.space，Notion 回调登记在 demo.orsonjyu.space），两个回调要登记到同一个域名；用户看首页新框架的样式稿（三个经历来源加列表，[prototype](prototype/README.md) 的“首页新框架”），定下来后在合并后的代码上做；把登录拿到的知乎凭证接给知新 agent（`saveZhihuAuthorization`）；准备给评委的实名测试账号；在自己的 ChatGPT 里接上 flomo 或 Notion 的连接器，实测 agent 是否按选择一起读；写产品说明计划书
+next: 新首页（三个经历来源加列表、猜你想答、上传文件、连接器读 Notion 和文件）已写进 prototype，在分支 claude/project-thread-zzhzbd，测试通过，还没部署；用户在自己的电脑上配齐 Secret、把 Notion 回调登记到 zhihu.tanghao.space 后部署；部署后用真实登录看 `/api/guess` 的 `probe`，确认知乎用户数据读得到；线上测 Notion 授权和服务端 agent；准备给评委的实名测试账号；写产品说明计划书
 ---
 
 # 项目现状
@@ -10,7 +10,7 @@ next: 知乎登录（PR 11）已合到 PR 10 的代码上（分支 claude/projec
 
 ## 阶段
 
-知乎登录已接进网页的 Cloudflare Worker，12-05 部署到 zhihu.tanghao.space，用真实知乎账号登录成功，见 [ws-oauth](docs/workstreams/active/ws-oauth/README.md)。
+知乎登录已接进网页的 Cloudflare Worker，12-05 部署到 zhihu.tanghao.space，用真实知乎账号登录成功，见 [ws-oauth](docs/workstreams/active/ws-oauth/README.md)。同日按用户的 Figma 草稿把首页改成“三个经历来源加列表”，队友的服务端 agent 和 Notion 接入并进这个框架，提交域名定为 zhihu.tanghao.space（D007）；代码在分支上，还没部署。
 
 仓库已经建好，赛事规则整理在 [HACKATHON](docs/HACKATHON.md)。选题在 [ws-topic-selection](docs/workstreams/active/ws-topic-selection/README.md) 里推进：有三个候选想法；竞品调研发现 S2 已有作品与 I1 重合，方向已定为面向创作者的 AI 创新（D002），具体功能、Demo 领域和赛道还没定。
 
@@ -43,11 +43,13 @@ next: 知乎登录（PR 11）已合到 PR 10 的代码上（分支 claude/projec
 - 12-04 按 D004 改版：落地页“知新 / 知识而常新 / 连接你的 AI，开始探索”；五步改为连接 AI → 知识来源 → 回顾对话 → 匹配选题 → 撰写回答；新增知识来源页（flomo、Notion、飞书文档、Google Drive、GitHub），选择存到服务端，agent 回顾时一起读并回报；去掉“自己写一句”和热榜。分工：后端、测试和图标 Codex，文案 Antigravity，前端 Claude（Fable）。
 
 - 12-05 网页接上可选的知乎登录：欢迎页“用知乎登录 / 暂不登录”，登录后顶栏显示头像和昵称，设置面板里退出；授权和 Token 都在服务端（Worker 加一个 Durable Object），浏览器只拿 HttpOnly Cookie。没配凭证时网页和以前一样。同日部署并用真实账号联调通过（中途修了 Workers 里调用 `fetch` 的写法）。见 [prototype](prototype/README.md) 的“知乎登录”一节。
+- 12-05 新首页写进 `prototype/index.html`：只剩首页和写两页；三个来源（我的 AI、常用应用、上传文件）；列表按状态在知乎热榜、猜你想答、我的经历之间换；光晕改成三团分开、跟着交互走。服务端加了上传文件、猜你想答（`/api/guess`）和连接器的两个读资料工具，登录凭证在调 agent 时绑到会话上。部署配置改到 zhihu.tanghao.space。见 [prototype](prototype/README.md) 的“首页”一节。
 
 ## 当前决定
 
 - 选题方向：面向创作者（答主、发帖者）的 AI 创新。
 - 接法：主路线是网页 + 远程 MCP 连接器（D003）；只用一个主 agent，外部知识来源由它自己的连接器读（D004）。插件面板和网页自带工具是可选的加强。
+- 首页和域名：首页是“三个经历来源加列表”；接了自己的 AI 就由它整理并读 Notion 和文件，没接才用服务端 agent；提交用 zhihu.tanghao.space（D007）。
 - 知新 agent：服务端自己跑 agent 做兜底，第二期打通作者的 AI；这一版只接 Notion（D005）；模型走 OpenAI 兼容接口，可用 Gemini 或开源模型（D006）。
 
 完整记录在 [DECISIONS](docs/DECISIONS.md)。
@@ -58,15 +60,15 @@ next: 知乎登录（PR 11）已合到 PR 10 的代码上（分支 claude/projec
 
 ## 限制
 
-知新对话第一期还需真实模型 Key、Notion 公开集成注册，以及知乎凭证和作者登录服务对接。
+新首页还没部署。zhihu.tanghao.space 上要配模型 Key 和 Notion 的两个 Secret，Notion 回调要登记到这个域名。用登录凭证读知乎用户数据、线上的 Notion 授权和服务端 agent 都还没在这个域名上测过。
 
 知新 agent 读不懂 Notion 里的图片，只看到图片说明和链接；第一期不做，见 [ws-zhixin-agent](docs/workstreams/active/ws-zhixin-agent/README.md) 的“限制”。
 
 ## 下一步
 
 - 建队并把队友拉进来（单人参赛也要建队），见 [ws-submission](docs/workstreams/active/ws-submission/README.md)。
-- 定最终提交的域名，把知乎登录回调和 Notion 回调登记到同一个域名，再部署合并后的代码。
-- 把登录拿到的知乎凭证接给知新 agent（`saveZhihuAuthorization`），实测创作列表、关注、收藏。
+- 在 zhihu.tanghao.space 配齐 Secret、登记 Notion 回调，部署新首页，步骤见 [prototype](prototype/README.md) 的“部署”。
+- 部署后用真实登录看 `/api/guess` 的 `probe`，实测创作列表、关注、收藏；线上测 Notion 授权、服务端 agent 和“用我的经历答”。
 - 准备给评委的知乎测试账号（绑手机号、实名），补测拒绝授权和 Token 过期，见 [ws-oauth](docs/workstreams/active/ws-oauth/README.md)。
 - 评审原型；给服务端配上知乎凭证，实测实时找题和接口参数；在 Claude 桌面应用里实测自定义连接器和预填对话链接；给 Claude Code / Codex 做读本机对话记录的技能。
 - 在创作者方向下选定功能、Demo 领域和赛道；然后写产品说明计划书。
