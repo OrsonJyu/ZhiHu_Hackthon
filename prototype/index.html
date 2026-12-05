@@ -11,7 +11,7 @@
    光晕是页面最底下的一朵云：四种颜色叠在一起混成一片渐变，慢慢流动；鼠标停在哪个来源或按钮上、点开了哪个面板，整朵云滑过去，对应的颜色涨大 */
 :root {
   --paper: #faf9f6; --surface: #ffffff; --ink: #1a1917; --ink-2: #55524c; --mute: #7f7b73;
-  --line: #e6e3dc; --wash: #f4f2ec; --mark: #ffe56b; --claim: linear-gradient(90deg, #e9730c, #e64f6a 50%, #5b6bff); --bubble: linear-gradient(100deg, #fff0d4, #ffe2e4 50%, #e3e9ff); --btn: #1a1917; --on-btn: #faf9f6; --live: #3fa66b;
+  --line: #e6e3dc; --wash: #f4f2ec; --mark: #ffe56b; --claim: linear-gradient(90deg, #e9730c, #e64f6a 50%, #5b6bff); --btn: #1a1917; --on-btn: #faf9f6; --live: #3fa66b;
   --g1: rgba(255, 208, 84, .62); --g2: rgba(255, 158, 140, .44); --g3: rgba(200, 162, 255, .46); --g4: rgba(120, 178, 255, .52);
   --shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 12px 32px -16px rgba(0, 0, 0, .16); --sh-ico: inset 0 0 0 .5px rgba(0, 0, 0, .1), 0 1px 1.5px rgba(0, 0, 0, .1);
   --glass: rgba(255, 255, 255, .62); --glass-hi: rgba(255, 255, 255, .8); --glass-edge: inset 0 0 0 1px rgba(255, 255, 255, .75), inset 0 1px 0 rgba(255, 255, 255, .9);
@@ -21,14 +21,14 @@
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --paper: #141413; --surface: #1c1c1a; --ink: #eceae4; --ink-2: #b5b1a8; --mute: #8b8880;
-  --line: #2f2e2b; --wash: #272725; --mark: rgba(255, 214, 64, .3); --claim: linear-gradient(90deg, #ffc94d, #ff8f80 50%, #8fb4ff); --bubble: linear-gradient(100deg, rgba(255, 201, 77, .2), rgba(255, 143, 128, .18) 50%, rgba(143, 180, 255, .2)); --btn: #eceae4; --on-btn: #141413; --live: #5cc98a;
+  --line: #2f2e2b; --wash: #272725; --mark: rgba(255, 214, 64, .3); --claim: linear-gradient(90deg, #ffc94d, #ff8f80 50%, #8fb4ff); --btn: #eceae4; --on-btn: #141413; --live: #5cc98a;
   --g1: rgba(255, 208, 84, .17); --g2: rgba(255, 158, 140, .14); --g3: rgba(200, 162, 255, .18); --g4: rgba(120, 178, 255, .22);
   --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 14px 36px -14px rgba(0, 0, 0, .7); --sh-ico: inset 0 0 0 .5px rgba(255, 255, 255, .16), 0 1px 1.5px rgba(0, 0, 0, .5); color-scheme: dark;
   --glass: rgba(40, 40, 38, .6); --glass-hi: rgba(48, 48, 46, .75); --glass-edge: inset 0 0 0 1px rgba(255, 255, 255, .07);
 } }
 :root[data-theme="dark"] {
   --paper: #141413; --surface: #1c1c1a; --ink: #eceae4; --ink-2: #b5b1a8; --mute: #8b8880;
-  --line: #2f2e2b; --wash: #272725; --mark: rgba(255, 214, 64, .3); --claim: linear-gradient(90deg, #ffc94d, #ff8f80 50%, #8fb4ff); --bubble: linear-gradient(100deg, rgba(255, 201, 77, .2), rgba(255, 143, 128, .18) 50%, rgba(143, 180, 255, .2)); --btn: #eceae4; --on-btn: #141413; --live: #5cc98a;
+  --line: #2f2e2b; --wash: #272725; --mark: rgba(255, 214, 64, .3); --claim: linear-gradient(90deg, #ffc94d, #ff8f80 50%, #8fb4ff); --btn: #eceae4; --on-btn: #141413; --live: #5cc98a;
   --g1: rgba(255, 208, 84, .17); --g2: rgba(255, 158, 140, .14); --g3: rgba(200, 162, 255, .18); --g4: rgba(120, 178, 255, .22);
   --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 14px 36px -14px rgba(0, 0, 0, .7); --sh-ico: inset 0 0 0 .5px rgba(255, 255, 255, .16), 0 1px 1.5px rgba(0, 0, 0, .5); color-scheme: dark;
   --glass: rgba(40, 40, 38, .6); --glass-hi: rgba(48, 48, 46, .75); --glass-edge: inset 0 0 0 1px rgba(255, 255, 255, .07);
@@ -241,7 +241,7 @@ mark { background: linear-gradient(transparent 58%, var(--mark) 58%); color: inh
    从入口正下方（--px）展开，不用小尖角。点面板外面任何地方、按 Esc 收起 */
 .panel { position: absolute; z-index: 20; top: calc(100% + 12px); left: var(--ml, 0px); width: var(--pw, auto); max-width: 100%; padding: 28px 32px; border-radius: 24px; border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); background: var(--surface); box-shadow: 0 2px 6px rgba(0, 0, 0, .04), 0 28px 60px -24px rgba(0, 0, 0, .28); transform-origin: var(--px, 60px) -12px; animation: grow .26s cubic-bezier(.2, .8, .2, 1); }
 @keyframes grow { from { opacity: 0; transform: translateY(-6px) scale(.96); } }
-.panel.of-agent { --pw: 920px; } .panel.of-app { --pw: 580px; } .panel.of-file { --pw: 540px; } .panel.tell { --pw: 440px; padding: 24px 28px 24px; }
+.panel.of-agent { --pw: 920px; } .panel.of-app { --pw: 580px; } .panel.of-file { --pw: 540px; } .panel.tell { --pw: 340px; padding: 24px 28px 24px; }
 /* “用我的经历找提问”下面的面板：要对自己的 AI 说的那句话。上面一排是谁来读：自己的 AI，和它经知新读到的应用、文件 */
 .panel.tell blockquote { margin: 16px 0 20px; font-size: 18px; line-height: 1.55; font-weight: 600; text-wrap: pretty; }
 .panel.tell .wait { margin: -6px 0 18px; }
@@ -406,7 +406,6 @@ button.item:hover { background: var(--wash); }
 .fit li { min-width: 0; }
 /* 我的那一句：不用黄色荧光笔，左边一道光晕颜色的细竖线，字是正文色、加粗 */
 .claim { width: fit-content; max-width: 100%; margin: 0; font-size: 15.5px; line-height: 1.7; font-weight: 600; color: var(--ink); background: var(--claim); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
-.bubble { width: fit-content; max-width: 100%; margin: 0; padding: 8px 12px; border-radius: 12px; corner-shape: superellipse(1.6); background: var(--bubble); font-size: 14.5px; line-height: 1.65; font-weight: 600; color: var(--ink); }
 .fit p:not(.claim) { margin: 4px 0 0; font-size: 14.5px; line-height: 1.7; color: var(--ink-2); }
 .mine .todo { margin: 18px 0 0; font-size: 13.5px; color: var(--mute); }
 .mine .row { margin-top: 22px; }
@@ -447,9 +446,8 @@ button.item:hover { background: var(--wash); }
 .exist .tags + p { margin-top: 10px; font-size: 14px; line-height: 1.65; color: var(--ink-2); }
 .tags { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .tags li { padding: 3px 12px; border-radius: 10px; background: var(--wash); font-size: 13.5px; color: var(--ink-2); }
-.voices { display: grid; gap: 14px; padding: 22px 32px 24px; }
-.voices blockquote { margin: 0; padding-left: 14px; border-left: 2px solid var(--line); font-size: 14.5px; line-height: 1.7; color: var(--ink-2); }
-.voices cite { display: block; margin-top: 2px; font-size: 12.5px; font-style: normal; color: var(--mute); }
+/* 你的不同：和上面一样一格一个短语，字用渐变色 */
+.tags.own li span { font-weight: 600; color: var(--ink); background: var(--claim); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
 /* 右边那张纸：上面是这段经历（没取细节前，经历卡上的要点连成一段放在这里当参考）；
    接着是“让 AI 补上细节”那一块：可选，说清楚做什么、怎么做，也可以跳过直接写；
    再往下用一道分割线隔开，是写的地方：不套输入框，直接在纸上写。细节取回来以后分成几个方面，每个方面是小标题、我的细节、写的地方，挨得近；方面和方面之间留开 */
@@ -471,8 +469,8 @@ button.item:hover { background: var(--wash); }
 .reopen { float: right; margin: -4px 0 0 12px; }
 .part { padding: 22px 32px 22px; }
 /* 卡片里的分割线不碰到卡片两边，左右各留出和内容一样的边距 */
-.q.duo .mine, .q.duo .more, .exist, .voices, .part { position: relative; }
-.q.duo .mine::before, .q.duo .more::before, .exist::before, .voices::before, .part::before { content: ""; position: absolute; top: 0; left: 32px; right: 32px; height: 1px; background: var(--line); }
+.q.duo .mine, .q.duo .more, .exist, .part { position: relative; }
+.q.duo .mine::before, .q.duo .more::before, .exist::before, .part::before { content: ""; position: absolute; top: 0; left: 32px; right: 32px; height: 1px; background: var(--line); }
 .part.lead { padding-top: 24px; padding-bottom: 28px; }
 .part h3 { display: flex; align-items: baseline; gap: 2px 12px; flex-wrap: wrap; font-size: 16.5px; line-height: 1.5; }
 .part h3 span { font-size: 13.5px; font-weight: 400; color: var(--mute); }
@@ -510,8 +508,8 @@ footer .wrap { display: flex; justify-content: center; gap: 16px; flex-wrap: wra
   .heads > div + div { display: none; }
   .side { position: static; max-height: none; overflow: visible; }
   .q { padding: 20px 22px 18px; }
-  .shead, .part, .voices, .exist { padding: 20px 22px; }
-  .q.duo .mine::before, .q.duo .more::before, .exist::before, .voices::before, .part::before { left: 22px; right: 22px; }
+  .shead, .part, .exist { padding: 20px 22px; }
+  .q.duo .mine::before, .q.duo .more::before, .exist::before, .part::before { left: 22px; right: 22px; }
   .q.duo .ask { padding: 20px 22px 18px; } .q.duo .mine { padding: 18px 22px 20px; } .q.duo .more { padding: 12px 22px 16px; }
   .say { padding: 24px 22px 18px; }
 }
@@ -783,8 +781,6 @@ function questions() {
   return (R().matches || []).map(m => {
     const got = (R().details || {})[m.id] || null, detail = got && got.angles || null;
     const short = m.title.length > 18 ? m.title.slice(0, 18) + "…" : m.title;
-    /* 读者的评论：配提问时服务端从搜到的评论里留下的。回答的开头不摆出来，已有回答讲了什么看下面的 exist */
-    const voices = (m.voices || []).filter(v => /评论/.test(v.from || ""));
     /* 已有回答讲了哪几个方面、不必再写什么、作者的不同：取细节时 AI 看得更全，以那一次的为准 */
     const pickOf = k => (got && got[k] && got[k].length ? got[k] : m[k]) || null;
     const exist = { covered: pickOf("covered") || [], avoid: pickOf("avoid") || "", angle: pickOf("angle") || "" };
@@ -795,7 +791,7 @@ function questions() {
       /* 帮作者判断值不值得答的几个数：回答总数（AI 查过这个提问的回答才有）、搜到的回答里最高的赞同数、最近一条回答的月份 */
       stats: { total: m.total || 0, votes: m.votes || 0, last: m.last || "" },
       related: m.related.map(r => [r.title, r.url]), say: `用知新继续回答知乎上“${short}”这个提问`,
-      voices: voices.slice(0, 3), exist, ai: !!detail, parts, hits: parts.filter(x => x.facts.length), todo: parts.filter(x => !x.facts.length).map(x => x.name) };
+      exist, ai: !!detail, parts, hits: parts.filter(x => x.facts.length), todo: parts.filter(x => !x.facts.length).map(x => x.name) };
   });
 }
 const noteOf = id => notes().find(n => n.id === id) || { ph: null, when: "", title: "" };
@@ -1357,25 +1353,26 @@ function qcard(q) {
 
 /* ---------- 回答 ----------
    页签以下换成回答，还是那两栏。左边只放和提问有关的：提问本身；这个提问下已有的回答讲了哪几个方面、作者不必再写什么、作者的经历不一样在哪
-   （AI 看过回答摘要后写的，没看过就没有）；读者的评论。
+   （AI 看过回答摘要后写的，没看过就没有）。读者的评论不摆出来：AI 取细节时读过，分方面时已经照顾到。
    右边只放我的：一张纸，最上面是这段经历。细节取回来之前只有一格，想到什么先写；取回来之后，AI 按这个提问和这段经历分出几个方面，
    每个方面先摆我自己的细节，再是写的地方；点一条细节，它就进到这一段里。 */
 function answer(q) {
   return `<div class="crumb"><button class="btn line sm" data-do="back">${UI.back}返回</button></div>
   <div class="panes"><aside class="side">${qside(q)}</aside><section class="main">${sheet(q)}</section></div>`;
 }
+/* 你的不同拆成几个短语：AI 按逗号隔开写；旧的一句话也按标点拆开 */
+const bits = a => (Array.isArray(a) ? a : String(a || "").split(/[，,；;。]/)).map(c => String(c).trim()).filter(Boolean);
 function qside(q) {
-  const v = q.voices || [], x = q.exist;
+  const x = q.exist;
   /* 已有回答讲过的几个方面，和由此不必再写的那句话，是一回事，放在一块里 */
   const exist = [
     x.covered.length || x.avoid ? `<div><div class="meta">已有回答讲过</div>${x.covered.length ? `<ul class="tags">${x.covered.map(c => `<li>${esc(c)}</li>`).join("")}</ul>` : x.avoid ? `<p>${esc(x.avoid)}</p>` : ""}</div>` : "",
-    x.angle ? `<div><div class="meta">你的不同</div><p class="bubble">${esc(x.angle)}</p></div>` : "",
+    x.angle ? `<div><div class="meta">你的不同</div><ul class="tags own">${bits(x.angle).map(c => `<li><span>${esc(c)}</span></li>`).join("")}</ul></div>` : "",
   ].join("");
   return `
   <article class="q card duo">
     <div class="ask">${qhead(q)}</div>
     ${exist ? `<div class="exist">${exist}</div>` : ""}
-    ${v.length ? `<div class="voices"><div class="meta">读者评论</div>${v.map(c => `<blockquote>${esc(c.text)}</blockquote>`).join("")}</div>` : ""}
     ${alsoAnswers(q)}
   </article>`;
 }
