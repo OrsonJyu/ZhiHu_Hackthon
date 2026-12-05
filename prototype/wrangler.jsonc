@@ -3,7 +3,7 @@
 // 在本文件夹运行 `npx wrangler deploy`（需先 `npx wrangler login`）；本地联调用 `npx wrangler dev`。
 // Secret 都不写在这里，用 `npx wrangler secret put <名字>` 存到 Worker：
 //   ZHIHU_ACCESS_SECRET（知乎开放接口）、ZHIHU_OAUTH_APP_ID 和 ZHIHU_OAUTH_APP_KEY（知乎登录，没配时网页不显示登录）、
-//   MODEL_API_KEY（知新 agent 用的模型，没配时只接应用或文件的整理会提示“尚未配置模型服务”）、
+//   MODEL_API_KEY（知新 agent 用的模型服务的 Key，现在是 OpenAI 的；没配时只接应用或文件的整理会提示“尚未配置模型服务”）、
 //   NOTION_CLIENT_ID 和 NOTION_CLIENT_SECRET（Notion 授权，没配时点“连接”会提示尚未配置）。
 {
   "name": "zhihu-demo",
@@ -11,8 +11,13 @@
   "compatibility_date": "2025-06-01",
   "compatibility_flags": ["nodejs_compat"],
   "vars": {
-    "MODEL_NAME": "gemini-3.5-flash-lite",
-    "MODEL_BASE_URL": "https://generativelanguage.googleapis.com/v1beta/openai/",
+    // 知新 agent 用的模型：OpenAI，走 Responses 接口。换便宜的把 MODEL_NAME 改成 gpt-6-luna。
+    // 换回 Gemini 等兼容 Chat Completions 的服务：改 MODEL_NAME 和 MODEL_BASE_URL，删掉 MODEL_API、MODEL_REASONING_EFFORT、MODEL_MAX_TOKENS 三行。
+    "MODEL_NAME": "gpt-6.2-sol",
+    "MODEL_BASE_URL": "https://api.openai.com/v1",
+    "MODEL_API": "responses",
+    "MODEL_REASONING_EFFORT": "low",
+    "MODEL_MAX_TOKENS": "6000",
     // 两个回调地址都要和各自平台上登记的逐字一致，域名和部署的域名一样。
     // Notion：在 Notion 的集成（integration）设置里把这个地址加进 Redirect URIs。
     "NOTION_REDIRECT_URI": "https://zhihu.tanghao.space/api/notion/callback",

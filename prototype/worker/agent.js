@@ -136,10 +136,14 @@ export function agentTools({ job, store, notion, notionToken, zhihu, zhihuToken,
 }
 
 export async function runAgent(env, context, doFetch = fetch) {
-  const [{ Agent, Runner, OpenAIChatCompletionsModel, tool, user, assistant }, { default: OpenAI }] = await Promise.all([
+  const [{ Agent, Runner, OpenAIChatCompletionsModel, OpenAIResponsesModel, tool, user, assistant }, { default: OpenAI }] = await Promise.all([
     import("@openai/agents"), import("openai"),
   ]);
   const client = new OpenAI({ apiKey: env.MODEL_API_KEY, baseURL: env.MODEL_BASE_URL, fetch: doFetch, maxRetries: 0, timeout: 60000 });
+  // 默认走各家都兼容的 Chat Completions；MODEL_API=responses 时走 OpenAI 的 Responses 接口（OpenAI 的新模型带工具调用时要用它）
+  const Model = env.MODEL_API === "responses" ? OpenAIResponsesModel : OpenAIChatCompletionsModel;
+  const modelSettings = { maxTokens: Number(env.MODEL_MAX_TOKENS) || 3000 };
+  if (env.MODEL_REASONING_EFFORT) modelSettings.reasoning = { effort: env.MODEL_REASONING_EFFORT };
   const writing = context.job.kind === "writing";
   const rules = writing ? "先调用 get_writing_task，根据匹配的经验和出处细化写作角度。\n" + WRITE_RULES : GUIDE.slice(GUIDE.indexOf("## 二、"));
   const uploaded = (await context.store.access()).files.length;
@@ -148,8 +152,8 @@ export async function runAgent(env, context, doFetch = fetch) {
   const agent = new Agent({
     name: "知新",
     instructions: MATERIAL_RULES + "\n" + status + "\n\n" + rules,
-    model: new OpenAIChatCompletionsModel(client, env.MODEL_NAME),
-    modelSettings: { maxTokens: 3000 },
+    model: new Model(client, env.MODEL_NAME),
+    modelSettings,
     tools: agentTools(context).map(options => tool(options)),
   });
   const messages = context.job.messages.map(m => m.role === "user" ? user(m.text) : assistant(m.text));

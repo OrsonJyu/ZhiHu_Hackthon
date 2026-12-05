@@ -3,7 +3,7 @@ id: ws-zhixin-agent
 type: workstream
 status: active
 aliases: [知新 agent, 兜底层, Agents SDK, agent sdk, 知新打通 Codex, orsonjyu/zhixin-to-codex, fallback agent]
-related: [D004, D005, D006, D007, ws-topic-selection, ws-oauth]
+related: [D004, D005, D006, D007, D008, ws-topic-selection, ws-oauth]
 ---
 
 # 知新 Agent：用 Agents SDK 做兜底，并和作者的 Codex 打通
@@ -104,3 +104,4 @@ related: [D004, D005, D006, D007, ws-topic-selection, ws-oauth]
 - 2026-12-05：线上第一次回顾 Notion 时，`gemini-3.5-flash-lite` 没调 Notion 工具，说“Notion 没有开启”，还编了一条出处为“知新对话 2026-03-29”的 AI 编程经验（作者只发了一句指令）。修复（9536e3a）：指令里写明本次已连接的来源；`submit_experience_card` 前在服务端核对，每条经验至少要有一个出处是本次实际读到的 Notion 页面、知乎回答，或作者 40 字以上的自述，否则退回给模型。重新部署后用户再测：读到 Notion 页面 Book Database，整理出“使用 Notion 建立个人书库与阅读管理系统”，出处“Notion · 12 月 4 日”，配上 3 道题，经验页顶上显示“已读取：知新对话 · Notion”。第一期兜底在线上跑通（知乎登录除外）。
 - 2026-12-05：Fable 按用户要求把对话页改成两栏（左边知识来源，Notion 可连接、其余标“即将支持”；右边对话，连上 Notion 后主按钮改为“按 Notion 和我的输入整理经验卡”，输入可不填），e95e48d。用户确认后部署（版本 7fa0ff41）。
 - 2026-12-05：Fable 按 D007 把 agent 和 Notion 接入并进新首页（分支 claude/project-thread-zzhzbd，未部署）：对话页去掉，Notion 授权回来或文件传完且没接自己的 AI 时网页自动发起；agent 多两个工具读上传的文件；连接器多 `list_connected_sources`、`read_connected_source`，作者自己的 AI 也能读 Notion 和文件；调 agent 时把知乎登录凭证绑到会话。`wrangler.jsonc` 改到 zhihu.tanghao.space，Notion 回调要在集成里改登记。`npm test` 76 项通过；本机没配模型 Key，agent 实跑和 Notion 授权没测。
+- 2026-12-05：新首页部署到 zhihu.tanghao.space（版本 be2cfca8，用户在 Mac mini 终端里跑的部署）。用户要用 OpenAI 的 API（D008）：`runAgent` 按 `MODEL_API` 选 Responses 或 Chat Completions，推理强度和输出上限也改成配置；运行失败时往日志写一行状态码和报错。用假的模型服务测过两种接法的请求格式，没用真实 OpenAI Key 跑过。

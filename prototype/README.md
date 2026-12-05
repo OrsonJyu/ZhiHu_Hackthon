@@ -223,13 +223,15 @@ npx wrangler deploy --dry-run --outdir /tmp/zhixin-worker-dry-run
 
 | 配置 | 用途 |
 | --- | --- |
-| `MODEL_NAME`、`MODEL_BASE_URL` | Wrangler vars，默认 `gemini-3.5-flash-lite` 和 `https://generativelanguage.googleapis.com/v1beta/openai/`。可换成支持 Chat Completions 函数工具的模型服务 |
+| `MODEL_NAME`、`MODEL_BASE_URL` | Wrangler vars。zhihu.tanghao.space 现在用 OpenAI：`gpt-6.2-sol` 和 `https://api.openai.com/v1`（要便宜可换 `gpt-6-luna`）。也可换成支持 Chat Completions 函数工具的模型服务，比如 Gemini 的 `https://generativelanguage.googleapis.com/v1beta/openai/` |
+| `MODEL_API` | Wrangler var，可不写。写 `responses` 时走 OpenAI 的 Responses 接口；不写走 Chat Completions。OpenAI 的新模型在 Chat Completions 里带工具调用有限制，所以用 OpenAI 时写上 |
+| `MODEL_REASONING_EFFORT`、`MODEL_MAX_TOKENS` | Wrangler vars，可不写。推理强度（现在 `low`）和每轮输出上限（默认 3000，现在 6000，推理用掉的也算在里面） |
 | `MODEL_API_KEY` | Wrangler secret，与所选模型服务对应 |
 | `NOTION_CLIENT_ID`、`NOTION_CLIENT_SECRET` | Notion 公开集成的 Wrangler secrets。为集成开启读取内容权限 |
 | `NOTION_REDIRECT_URI` | Wrangler var，须与 Notion 登记值一致，现在是 `https://zhihu.tanghao.space/api/notion/callback` |
 | `ZHIHU_ACCESS_SECRET` | 知乎搜索和用户数据接口的 Wrangler secret |
 
-知新通过 Agents SDK 的 Chat Completions 模型运行，SDK tracing 关闭。函数工具直接调用会话存储与接口客户端。Notion 令牌存入当前会话，快照只返回是否已连接。授权码只兑换一次。工具最多列出 8 个最近编辑的授权页面，每轮最多读取 5 页，每页最多 4,000 字符；上传的文件每轮最多读 5 个，每个最多 8,000 字符。Notion 页面素材可交给所配置的模型服务。
+知新通过 Agents SDK 运行，模型按 `MODEL_API` 用 Chat Completions 或 Responses 接口，SDK tracing 关闭。走 Responses 时，OpenAI 默认会把请求和回复保存 30 天。运行失败时网页只显示出错，`npx wrangler tail` 里有一行 `agent run failed` 加状态码和模型服务的报错（不含素材）。函数工具直接调用会话存储与接口客户端。Notion 令牌存入当前会话，快照只返回是否已连接。授权码只兑换一次。工具最多列出 8 个最近编辑的授权页面，每轮最多读取 5 页，每页最多 4,000 字符；上传的文件每轮最多读 5 个，每个最多 8,000 字符。Notion 页面素材可交给所配置的模型服务。
 
 知乎用户数据客户端按 `server/zhihu/user-data.js` 的契约读回答、收藏、关注，每类最多 8 条标题和摘要。作者登录了知乎时，网页调 agent 的那一刻，服务端把登录拿到的短期令牌通过 Session 内部 RPC `saveZhihuAuthorization(token, expiresAt)` 绑到这个会话上（12-05 接上，只用 Mock 测过）。收藏和关注仅用于配题。
 

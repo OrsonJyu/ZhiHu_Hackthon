@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { handle } from "../prototype/worker/app.js";
-import { agentTools } from "../prototype/worker/agent.js";
+import { agentTools, runAgent } from "../prototype/worker/agent.js";
 import { DAILY_AGENT_RUNS, enqueueAgent, reserveAgentRun, sessionAlarm } from "../prototype/worker/agent-session.js";
 import { notionClient } from "../prototype/worker/notion.js";
 import { Invalid, SessionStore, TTL_MS } from "../prototype/worker/store.js";
@@ -208,4 +208,46 @@ test("agent 失败和闹钟重试可继续发起，错误细节不进网页", as
   await s.put("agent", { ...(await s.get("agent")), status: "running" });
   await f.alarm(() => assert.fail("闹钟重试不得重放已开始的模型请求"));
   assert.equal((await f.snap()).agent.status, "error");
+});
+
+test("模型服务两种接法：默认 Chat Completions，MODEL_API=responses 走 OpenAI 的 Responses", async () => {
+  const run = async extra => {
+    const calls = [];
+    const env = { MODEL_API_KEY: "fake-model-key", MODEL_NAME: "fake-model", MODEL_BASE_URL: "https://model.test/v1", ...extra };
+    const context = {
+      job: { kind: "review", messages: [{ role: "user", text: "回顾我接入的资料" }] },
+      store: new SessionStore(storage()), notion: null, notionToken: null, zhihu: null, zhihuToken: null, signal: new AbortController().signal,
+    };
+    const text = await runAgent(env, context, async (url, options) => {
+      const path = new URL(url).pathname;
+      calls.push({ path, body: JSON.parse(options.body), auth: new Headers(options.headers).get("authorization") });
+      if (path.endsWith("/responses")) return Response.json({
+        id: "resp_1", object: "response", status: "completed", model: "fake-model",
+        output: [{ type: "message", id: "msg_1", role: "assistant", status: "completed", content: [{ type: "output_text", text: "好了", annotations: [] }] }],
+        usage: { input_tokens: 1, output_tokens: 1, total_tokens: 2 },
+      });
+      return Response.json({
+        id: "chat_1", object: "chat.completion", model: "fake-model",
+        choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content: "好了" } }],
+        usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
+      });
+    });
+    return { text, calls };
+  };
+
+  const chat = await run({});
+  assert.equal(chat.text, "好了");
+  assert.equal(chat.calls.length, 1);
+  assert.equal(chat.calls[0].path, "/v1/chat/completions");
+  assert.equal(chat.calls[0].body.max_tokens, 3000);
+  assert.equal(chat.calls[0].body.reasoning_effort, undefined);
+  assert.equal(chat.calls[0].auth, "Bearer fake-model-key");
+
+  const responses = await run({ MODEL_API: "responses", MODEL_REASONING_EFFORT: "low", MODEL_MAX_TOKENS: "6000" });
+  assert.equal(responses.text, "好了");
+  assert.equal(responses.calls[0].path, "/v1/responses");
+  assert.equal(responses.calls[0].body.model, "fake-model");
+  assert.equal(responses.calls[0].body.max_output_tokens, 6000);
+  assert.deepEqual(responses.calls[0].body.reasoning, { effort: "low" });
+  assert.ok(responses.calls[0].body.tools.some(t => t.name === "submit_experience_card"));
 });

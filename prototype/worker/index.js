@@ -36,6 +36,10 @@ export class Session extends DurableObject {
   async alarm() {
     await sessionAlarm(this.ctx.storage, context => runAgent(this.env, {
       ...context, notion: notionClient(this.env), zhihu: zhihuClient(this.env),
+    }).catch(e => {
+      // 网页只看到“出错了”。这里留一行给 `wrangler tail` 排查：只记状态码、错误类型和模型服务报错的前 200 字，不记素材
+      console.error("agent run failed", e?.status ?? "", e?.code ?? e?.name ?? "", String(e?.error?.message ?? e?.message ?? "").slice(0, 200));
+      throw e;
     }));
   }
 }
