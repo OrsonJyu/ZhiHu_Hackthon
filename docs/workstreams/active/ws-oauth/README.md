@@ -8,7 +8,7 @@ related: [hackathon-s3, ws-topic-selection]
 
 # 接入知乎 OAuth 登录
 
-更新：2026-11-28。
+更新：2026-12-05。
 
 ## 目标
 
@@ -16,9 +16,12 @@ related: [hackathon-s3, ws-topic-selection]
 
 ## 现状
 
-后端代码、配置模板和 Mock 测试已写好，还没有和真实知乎联调：缺 App ID / App Key（要先建队、建项目，可能 12-05 才能领）和 Demo 的公网 HTTPS 域名。
+12-05 已领到 App ID / App Key（项目只存了草稿、没发布就有）。登录接进了线上网页的 Cloudflare Worker：`prototype/worker/zhihu-login.js`，网页欢迎页、顶栏和设置面板都有入口，说明见 [prototype](../../../../prototype/README.md) 的“知乎登录”一节。回调地址定为 `https://zhihu.tanghao.space/auth/zhihu/callback`。Mock 和浏览器里点一遍都通过；还没部署，也还没和真实知乎联调。
 
-- 代码：`server/`（入口 `server/index.js`），页面 `public/index.html`，测试 `tests/`。
+`server/` 是最早写的 Node 版（为 AI Works 准备），协议和安全做法一样；网页改部署在 Cloudflare 后，线上用的是 Worker 版。
+
+- Worker 版：`prototype/worker/zhihu-login.js`，测试 `tests/zhihu-login.test.js`。
+- Node 版代码：`server/`（入口 `server/index.js`），页面 `public/index.html`，测试 `tests/`。
 - 配置模板：[.env.example](../../../../.env.example)。`.env` 不进 Git。
 - 本地试跑：`npm run dev:mock`，打开 `http://localhost:3000`，用内置的假知乎走完登录。数据全是虚构的。
 - 测试：`npm test`，覆盖授权、回调、会话、登出、过期、拒绝授权、重放、开放跳转和配置错误。
@@ -54,13 +57,16 @@ related: [hackathon-s3, ws-topic-selection]
 
 ## 待办
 
-- [ ] 建队、建项目，领 App ID / App Key（12-05 开放后马上做）。
-- [ ] 定公网 HTTPS 域名，登记回调地址，例如 `https://<域名>/auth/zhihu/callback`。
+- [x] 建队、建项目，领 App ID / App Key（12-05，草稿项目即可）。
+- [ ] 在项目编辑页「知乎登录回调地址」填 `https://zhihu.tanghao.space/auth/zhihu/callback`。
+- [ ] 用 `npx wrangler secret put` 配 `ZHIHU_OAUTH_APP_ID`、`ZHIHU_OAUTH_APP_KEY`，部署。
 - [ ] 准备绑定手机、完成实名认证的 OAuth 测试账号（不用个人主号）。
 - [ ] 用公网回调实际授权一次，测登录、退出、拒绝授权、过期；记录拒绝授权时知乎实际回什么参数。
 - [ ] 确认 AI Works 的 Node 版本、启动命令和环境变量注入方式。
-- [ ] 主功能定下来后，把登录接进主页面，示例页 `public/index.html` 换掉。
+- [x] 把登录接进主页面（Worker 版，12-05）。
+- [ ] 登录后读创作列表、收藏（要 `ZHIHU_ACCESS_SECRET`），并和配对令牌下的经验、题绑在一起。
 
 ## 开发日志
 
 - 2026-11-28：写好 OAuth 后端、假知乎和 26 个测试；本地 Mock 模式用浏览器走通登录、读创作列表、退出。还没有真实联调。
+- 2026-12-05：领到 App ID / App Key。把登录移植进 Cloudflare Worker（`prototype/worker/zhihu-login.js`），Token 存 Durable Object，网页加欢迎页登录、顶栏头像昵称和设置面板退出；不登录也能用。16 个 Mock 测试通过，`wrangler dev` 本机模拟授权在浏览器里走通登录、退出、拒绝授权、暂不登录和没配凭证五种情况。待配 Secret、部署后用真实账号联调。

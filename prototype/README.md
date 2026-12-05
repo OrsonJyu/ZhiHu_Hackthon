@@ -97,7 +97,7 @@
 - 服务端要配知乎凭证才能找题：在本文件夹运行 `npx wrangler secret put ZHIHU_ACCESS_SECRET`，粘贴 Access Secret。凭证只存在 Cloudflare 上，不进源码。没配时工具会直接告诉作者的 AI"服务端还没有配置知乎凭证"。本地联调把凭证写进 `.dev.vars`（已在 `.gitignore` 里）。
 - 额度：知乎搜索每天 5000 次；回答列表和问题推荐共用"问题发现"每天 100 次，所以一次找题最多 3 个主题、规则里让 AI 最多查 3 道题的回答，走完一遍流程大约用 7 次。被限流或额度用完时接口返回同一个错误码，服务端会查一次额度（不耗额度）再告诉 AI 是哪一种。官方手册建议对开放能力做缓存和去重来省额度，这里按要求没有做。
 - 作者的 AI 只能提交这次搜到过的题，或者同时给出知乎问题链接和题目原文。读者原话只能从接口返回的评论和回答里按编号选，AI 不能自己写，保证是知乎上的真实内容。
-- 没有登录，"用知乎登录"仍是示意；令牌就是凭证，知道地址的人都能读写这一次配对的数据。12-05 拿到知乎登录凭证后再换成正式授权。
+- 令牌就是凭证，知道地址的人都能读写这一次配对的数据。12-05 起网页可以用知乎登录（见下面“知乎登录”一节），但登录是可选的，经验和题仍按令牌存，还没和登录的账号绑在一起。
 - 用的是别的 AI（粘贴提示词）那条路还走示例数据。
 
 实测里 Codex 搜完题后只在对话里列了张表，没调用 `submit_topic_matches`，网页一直在等。所以工具返回里每一步都写明题必须发到网页；服务端的快照里带着"找到过几道候选题"，网页发现有候选却 40 秒没等到配好的题，就把"还在找题"换成一句让作者对 AI 说的话："把挑好的题发到知新网页"。
@@ -179,6 +179,31 @@ ChatGPT 桌面应用的内置浏览器支持 WebMCP（官方叫 site tools，说
 **已知的缺口**：插件的连接器地址里带着令牌，靠安装脚本在每台机器上生成。要进公开目录就不能这样做，得换成登录（OAuth）来认人。
 
 
+## 知乎登录（2026-12-05）
+
+可选，不挡主流程。登录后顶栏右边出现头像和昵称，设置面板第一行是知乎账号和“退出”；不登录一切照旧。
+
+- **网页**：欢迎页的“用知乎登录”走真实授权，旁边一个“暂不登录”。从知乎回来时，没授权、失败或等太久都只提示一句，照样进首页。服务端没配好凭证时网页和以前一样：不显示“暂不登录”和设置里的账号行，“用知乎登录”直接进首页。插件面板里和直接打开本文件时不显示登录。
+- **服务端**（`worker/zhihu-login.js`）：
+
+  | 路径 | 作用 |
+  |-|-|
+  | `GET /auth/zhihu/login?return_to=/` | 跳到知乎授权页 |
+  | `GET /auth/zhihu/callback` | 用授权码换 Token、读昵称头像、发会话 Cookie，回到原页面 |
+  | `POST /auth/zhihu/logout` | 退出，删掉服务端的 Token |
+  | `GET /api/zhihu/me` | 有没有开通登录、现在是谁（只给昵称、头像、一句话介绍） |
+
+  App Key 和 OAuth Token 只在服务端：Token 存在 `ZhihuLogin` 这个 Durable Object 里，到期由闹钟清掉；浏览器只拿一个随机会话号（`HttpOnly`、`Secure`、`SameSite=Lax` 的 Cookie，网页脚本读不到）。知乎回调不带 `state`，所以开始登录时另发一个 10 分钟有效、只能用一次的 Cookie，回调必须由同一个浏览器带着它回来；知乎以后回传了 `state` 也会校验。Token 约 1 小时过期，没有 refresh token，会话提前 30 秒结束，之后等作者自己再点登录。别的接口要用登录用户的身份时，调 `currentZhihuLogin(request, logins)` 在服务端取 Token。
+- **配置**：回调地址写在 `wrangler.jsonc` 的 `vars` 里（`https://zhihu.tanghao.space/auth/zhihu/callback`），必须和黑客松项目里登记的「知乎登录回调地址」逐字一致。App ID 和 App Key 用 Secret 配，不进源码：
+
+  ```sh
+  npx wrangler secret put ZHIHU_OAUTH_APP_ID
+  npx wrangler secret put ZHIHU_OAUTH_APP_KEY
+  ```
+
+- **本机试**：在本文件夹的 `.dev.vars`（不进 Git）里写 `ZHIHU_OAUTH_MOCK=1` 和 `ZHIHU_OAUTH_REDIRECT_URI=http://localhost:8787/auth/zhihu/callback`，运行 `npx wrangler dev --local-upstream localhost:8787`，打开 `http://localhost:8787`。授权页是本机模拟的（同意、拒绝两个链接），用户是虚构的“示例答主”。Mock 只在 localhost 生效。
+- **测试**：仓库根目录 `npm test`（`tests/zhihu-login.test.js`）覆盖授权地址、换 Token 的表单、回调用 `authorization_code` 或 `code`、成功体包在 `data` 里、没带登录 Cookie、重放、超时、`state` 不符、拒绝授权、换 Token 或读用户失败、Token 过期、退出、跨站退出、开放跳转、`uid` 无损解析，以及接口和日志里不出现 Token、App Key、邮箱和手机号。Mock 通过不代表线上联调通过。
+
 ## 部署
 
 部署到 Cloudflare（域名 tanghao.space 由 Cloudflare 管理）。在本文件夹运行：
@@ -188,4 +213,4 @@ npx wrangler login    # 第一次需要，在浏览器里授权
 npx wrangler deploy   # 发布到 https://zhihu.tanghao.space
 ```
 
-`wrangler.jsonc` 把 `index.html` 作为静态页面发布，`worker/` 处理 `/mcp` 和 `/api`，并绑定自定义域名；`.assetsignore` 排除配置、说明、服务端代码和本地凭证文件。本地联调用 `npx wrangler dev`，网页和连接器都在 `http://localhost:8787`。
+`wrangler.jsonc` 把 `index.html` 作为静态页面发布，`worker/` 处理 `/mcp`、`/api` 和 `/auth/zhihu`，并绑定自定义域名；`.assetsignore` 排除配置、说明、服务端代码和本地凭证文件。本地联调用 `npx wrangler dev`，网页和连接器都在 `http://localhost:8787`。

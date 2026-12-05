@@ -1,7 +1,7 @@
 ---
 phase: 选题与报名
-updated: 2026-12-02
-next: 用户看过重构后的网页流程和布局（第三版，首页单列加热榜，未部署），定下来后部署并核对热榜接口返回真实数据；主路线（D003）在 ChatGPT 的 Work 和 Codex 对话里都已实测通过（账号里加一次连接器，两边通用）；产品名统一叫「知新」；多跑几次看每次取到的经验稳不稳；在 Claude 桌面应用里实测连接器；建队并拉队友；12-05 领 OAuth 凭证联调
+updated: 2026-12-05
+next: 知乎登录：在项目编辑页登记回调地址 https://zhihu.tanghao.space/auth/zhihu/callback，用 wrangler secret put 配 App ID 和 App Key，部署后用实名测试号联调登录、退出、拒绝授权；用户看过重构后的网页流程和布局（第三版，首页单列加热榜，未部署），定下来后部署并核对热榜接口返回真实数据；主路线（D003）在 ChatGPT 的 Work 和 Codex 对话里都已实测通过（账号里加一次连接器，两边通用）；产品名统一叫「知新」；多跑几次看每次取到的经验稳不稳；在 Claude 桌面应用里实测连接器；建队并拉队友；12-05 领 OAuth 凭证联调
 ---
 
 # 项目现状
@@ -10,7 +10,7 @@ next: 用户看过重构后的网页流程和布局（第三版，首页单列�
 
 ## 阶段
 
-知乎 OAuth 登录的后端代码、配置模板和 Mock 测试已写好，等领到 App ID / App Key 和定下公网域名后联调，见 [ws-oauth](docs/workstreams/active/ws-oauth/README.md)。
+知乎登录已接进网页的 Cloudflare Worker，App ID / App Key 已领到，等配 Secret、部署后用真实账号联调，见 [ws-oauth](docs/workstreams/active/ws-oauth/README.md)。
 
 仓库已经建好，赛事规则整理在 [HACKATHON](docs/HACKATHON.md)。选题在 [ws-topic-selection](docs/workstreams/active/ws-topic-selection/README.md) 里推进：有三个候选想法；竞品调研发现 S2 已有作品与 I1 重合，方向已定为面向创作者的 AI 创新（D002），具体功能、Demo 领域和赛道还没定。
 
@@ -37,6 +37,8 @@ next: 用户看过重构后的网页流程和布局（第三版，首页单列�
 - 12-02 同一个账号连接器在 Codex 对话里也实测通过。试过让 AI 等作者在网页上选完经验再找题，实测后当天撤掉，仍是发完经验接着找题（原因见 [prototype](prototype/README.md)）。产品名统一叫「知新」。
 - 12-02 按用户的 Figma 草稿和反馈重新设计网页（第三版，视觉风格不变）：只接 ChatGPT；顶栏和页面宽度固定，经验、题、写三页都是“左边选、右边看细节”；选 AI、连接、对 AI 说并进经验页；新增“自己写一句”的兜底入口，网页直接搜知乎。还没部署。见 [prototype](prototype/README.md) 的“第三版流程和布局”。
 
+- 12-05 网页接上可选的知乎登录：欢迎页“用知乎登录 / 暂不登录”，登录后顶栏显示头像和昵称，设置面板里退出；授权和 Token 都在服务端（Worker 加一个 Durable Object），浏览器只拿 HttpOnly Cookie。没配凭证时网页和以前一样。见 [prototype](prototype/README.md) 的“知乎登录”一节。
+
 ## 当前决定
 
 - 选题方向：面向创作者（答主、发帖者）的 AI 创新。
@@ -56,6 +58,6 @@ next: 用户看过重构后的网页流程和布局（第三版，首页单列�
 
 - 建队并把队友拉进来（单人参赛也要建队），见 [ws-submission](docs/workstreams/active/ws-submission/README.md)。
 - 阅读官方技术指南，下载 `zhihu-cli` Skill。
-- 12-05 建项目后领 OAuth 凭证，用公网 HTTPS 回调实际联调，见 [ws-oauth](docs/workstreams/active/ws-oauth/README.md)。
+- 登记回调地址、配 Secret、部署，用实名测试号实际联调知乎登录，见 [ws-oauth](docs/workstreams/active/ws-oauth/README.md)。
 - 评审原型；给服务端配上知乎凭证，实测实时找题和接口参数；在 Claude 桌面应用里实测自定义连接器和预填对话链接；给 Claude Code / Codex 做读本机对话记录的技能。
 - 在创作者方向下选定功能、Demo 领域和赛道；然后写产品说明计划书。

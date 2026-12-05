@@ -1,13 +1,23 @@
 // Cloudflare 部署配置：发布到 zhihu.tanghao.space。
-// index.html 作为静态页面直接响应；/mcp（连接器）和 /api（网页取数据）由 worker/ 里的代码处理。
+// index.html 作为静态页面直接响应；/mcp（连接器）、/api（网页取数据）和 /auth/zhihu（知乎登录）由 worker/ 里的代码处理。
 // 在本文件夹运行 `npx wrangler deploy`（需先 `npx wrangler login`）；本地联调用 `npx wrangler dev`。
+// 知乎登录的 App ID 和 App Key 是 Secret，不写在这里：`npx wrangler secret put ZHIHU_OAUTH_APP_ID`、`npx wrangler secret put ZHIHU_OAUTH_APP_KEY`。
 {
   "name": "zhihu-demo",
   "main": "worker/index.js",
   "compatibility_date": "2025-06-01",
   "assets": { "directory": ".", "binding": "ASSETS" },
-  // 一个配对令牌对应一个 Session 对象，存经验卡、配好的题和写作角度，24 小时后清掉
-  "durable_objects": { "bindings": [{ "name": "SESSIONS", "class_name": "Session" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Session"] }],
+  // 回调地址必须和黑客松项目里登记的「知乎登录回调地址」逐字一致
+  "vars": { "ZHIHU_OAUTH_REDIRECT_URI": "https://zhihu.tanghao.space/auth/zhihu/callback" },
+  "durable_objects": { "bindings": [
+    // 一个配对令牌对应一个 Session 对象，存经验卡、配好的题和写作角度，24 小时后清掉
+    { "name": "SESSIONS", "class_name": "Session" },
+    // 一个知乎登录会话对应一个 ZhihuLogin 对象，存 OAuth Token 和昵称头像，Token 过期时清掉
+    { "name": "ZHIHU_LOGINS", "class_name": "ZhihuLogin" }
+  ] },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Session"] },
+    { "tag": "v2", "new_sqlite_classes": ["ZhihuLogin"] }
+  ],
   "routes": [{ "pattern": "zhihu.tanghao.space", "custom_domain": true }]
 }
