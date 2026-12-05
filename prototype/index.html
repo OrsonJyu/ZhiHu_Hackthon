@@ -11,7 +11,7 @@
    光晕是页面最底下的一朵云：四种颜色叠在一起混成一片渐变，慢慢流动；鼠标停在哪个来源或按钮上、点开了哪个面板，整朵云滑过去，对应的颜色涨大 */
 :root {
   --paper: #faf9f6; --surface: #ffffff; --ink: #1a1917; --ink-2: #55524c; --mute: #7f7b73;
-  --line: #e6e3dc; --wash: #f4f2ec; --mark: #ffe56b; --claim: linear-gradient(90deg, #a86a00, #c94b3c 50%, #3d63d0); --btn: #1a1917; --on-btn: #faf9f6; --live: #3fa66b;
+  --line: #e6e3dc; --wash: #f4f2ec; --mark: #ffe56b; --claim: linear-gradient(90deg, #e9730c, #e64f6a 50%, #5b6bff); --bubble: linear-gradient(100deg, #fff0d4, #ffe2e4 50%, #e3e9ff); --btn: #1a1917; --on-btn: #faf9f6; --live: #3fa66b;
   --g1: rgba(255, 208, 84, .62); --g2: rgba(255, 158, 140, .44); --g3: rgba(200, 162, 255, .46); --g4: rgba(120, 178, 255, .52);
   --shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 12px 32px -16px rgba(0, 0, 0, .16); --sh-ico: inset 0 0 0 .5px rgba(0, 0, 0, .1), 0 1px 1.5px rgba(0, 0, 0, .1);
   --glass: rgba(255, 255, 255, .62); --glass-hi: rgba(255, 255, 255, .8); --glass-edge: inset 0 0 0 1px rgba(255, 255, 255, .75), inset 0 1px 0 rgba(255, 255, 255, .9);
@@ -21,14 +21,14 @@
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --paper: #141413; --surface: #1c1c1a; --ink: #eceae4; --ink-2: #b5b1a8; --mute: #8b8880;
-  --line: #2f2e2b; --wash: #272725; --mark: rgba(255, 214, 64, .3); --claim: linear-gradient(90deg, #ffc94d, #ff8f80 50%, #8fb4ff); --btn: #eceae4; --on-btn: #141413; --live: #5cc98a;
+  --line: #2f2e2b; --wash: #272725; --mark: rgba(255, 214, 64, .3); --claim: linear-gradient(90deg, #ffc94d, #ff8f80 50%, #8fb4ff); --bubble: linear-gradient(100deg, rgba(255, 201, 77, .2), rgba(255, 143, 128, .18) 50%, rgba(143, 180, 255, .2)); --btn: #eceae4; --on-btn: #141413; --live: #5cc98a;
   --g1: rgba(255, 208, 84, .17); --g2: rgba(255, 158, 140, .14); --g3: rgba(200, 162, 255, .18); --g4: rgba(120, 178, 255, .22);
   --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 14px 36px -14px rgba(0, 0, 0, .7); --sh-ico: inset 0 0 0 .5px rgba(255, 255, 255, .16), 0 1px 1.5px rgba(0, 0, 0, .5); color-scheme: dark;
   --glass: rgba(40, 40, 38, .6); --glass-hi: rgba(48, 48, 46, .75); --glass-edge: inset 0 0 0 1px rgba(255, 255, 255, .07);
 } }
 :root[data-theme="dark"] {
   --paper: #141413; --surface: #1c1c1a; --ink: #eceae4; --ink-2: #b5b1a8; --mute: #8b8880;
-  --line: #2f2e2b; --wash: #272725; --mark: rgba(255, 214, 64, .3); --claim: linear-gradient(90deg, #ffc94d, #ff8f80 50%, #8fb4ff); --btn: #eceae4; --on-btn: #141413; --live: #5cc98a;
+  --line: #2f2e2b; --wash: #272725; --mark: rgba(255, 214, 64, .3); --claim: linear-gradient(90deg, #ffc94d, #ff8f80 50%, #8fb4ff); --bubble: linear-gradient(100deg, rgba(255, 201, 77, .2), rgba(255, 143, 128, .18) 50%, rgba(143, 180, 255, .2)); --btn: #eceae4; --on-btn: #141413; --live: #5cc98a;
   --g1: rgba(255, 208, 84, .17); --g2: rgba(255, 158, 140, .14); --g3: rgba(200, 162, 255, .18); --g4: rgba(120, 178, 255, .22);
   --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 14px 36px -14px rgba(0, 0, 0, .7); --sh-ico: inset 0 0 0 .5px rgba(255, 255, 255, .16), 0 1px 1.5px rgba(0, 0, 0, .5); color-scheme: dark;
   --glass: rgba(40, 40, 38, .6); --glass-hi: rgba(48, 48, 46, .75); --glass-edge: inset 0 0 0 1px rgba(255, 255, 255, .07);
@@ -97,7 +97,7 @@ header.docked .htabs { opacity: 1; transform: none; pointer-events: auto; }
 .htabs .seg button.on::after { bottom: 0; }
 .word { justify-self: start; display: inline-flex; align-items: center; gap: 9px; font-size: 16px; font-weight: 600; line-height: 1; letter-spacing: .04em; background: none; border: 0; padding: 0; white-space: nowrap; }
 /* 标志：光晕那四种颜色收成一颗小珠子 */
-.word i { width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #ffd054, transparent 60%), radial-gradient(circle at 75% 35%, #ff9e8c, transparent 58%), radial-gradient(circle at 40% 80%, #c8a2ff, transparent 60%), radial-gradient(circle at 80% 80%, #78b2ff, transparent 62%), #fff; box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .08), 0 1px 3px rgba(0, 0, 0, .12); }
+.word i, .orb { flex: none; width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #ffd054, transparent 60%), radial-gradient(circle at 75% 35%, #ff9e8c, transparent 58%), radial-gradient(circle at 40% 80%, #c8a2ff, transparent 60%), radial-gradient(circle at 80% 80%, #78b2ff, transparent 62%), #fff; box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .08), 0 1px 3px rgba(0, 0, 0, .12); }
 .grow { flex: 1; }
 /* 账号和设置是一个入口：登录后是头像加昵称，没登录是一个人形图标；点开是同一个小面板 */
 .menu { position: relative; display: inline-flex; flex: none; }
@@ -319,10 +319,13 @@ mark { background: linear-gradient(transparent 58%, var(--mark) 58%); color: inh
 .seg i { font-size: 13px; font-weight: 400; color: var(--mute); }
 .seg .spin { width: 12px; height: 12px; border-width: 1.5px; }
 .doing { display: inline-flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 500; }
-.doing em { font-style: normal; font-weight: 400; font-size: 13.5px; color: var(--mute); }
-.doing em::before { content: "·"; margin-right: 10px; }
+.doing { color: var(--ink); }
+.who { flex: none; display: inline-flex; animation: breathe 1.8s ease-in-out infinite; }
+.doing .who .ico { width: 24px; height: 24px; border-radius: 7px; }
+.doing .who .ico svg { width: 14px; height: 14px; }
+.status .doing { font-size: 15px; }
+@media (prefers-reduced-motion: reduce) { .who { animation: none; } }
 /* 进度：一行小字说做到哪一步、用了多久 */
-.steps-line { font-size: 13px; color: var(--mute); }
 
 /* 猜你想答：双列，高低不齐 */
 .cols { columns: 2; column-gap: 20px; }
@@ -403,6 +406,7 @@ button.item:hover { background: var(--wash); }
 .fit li { min-width: 0; }
 /* 我的那一句：不用黄色荧光笔，左边一道光晕颜色的细竖线，字是正文色、加粗 */
 .claim { width: fit-content; max-width: 100%; margin: 0; font-size: 15.5px; line-height: 1.7; font-weight: 600; color: var(--ink); background: var(--claim); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.bubble { width: fit-content; max-width: 100%; margin: 0; padding: 8px 12px; border-radius: 12px; corner-shape: superellipse(1.6); background: var(--bubble); font-size: 14.5px; line-height: 1.65; font-weight: 600; color: var(--ink); }
 .fit p:not(.claim) { margin: 4px 0 0; font-size: 14.5px; line-height: 1.7; color: var(--ink-2); }
 .mine .todo { margin: 18px 0 0; font-size: 13.5px; color: var(--mute); }
 .mine .row { margin-top: 22px; }
@@ -455,7 +459,7 @@ button.item:hover { background: var(--wash); }
 .shead h2 { margin-top: 4px; font-size: 19px; line-height: 1.5; }
 .shead > p { margin-top: 12px; font-size: 15px; line-height: 1.7; }
 .shead > p.claim { font-size: 15px; }
-.shead > .pts { margin-top: 8px; padding-left: 16px; font-size: 14px; line-height: 1.7; color: var(--mute); }
+.shead > .pts { margin-top: 8px; padding-left: 0; font-size: 14px; line-height: 1.7; color: var(--mute); }
 .assist { margin: 0 32px 26px; padding: 18px 20px 18px; border-radius: 18px; background: var(--wash); }
 .assist-h { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; }
 .assist-h .ico { width: 26px; height: 26px; border-radius: 8px; }
@@ -464,7 +468,6 @@ button.item:hover { background: var(--wash); }
 .assist blockquote { margin: 14px 0 0; padding: 10px 14px; border-radius: 12px; background: var(--surface); box-shadow: var(--sh-ico); font-size: 14.5px; line-height: 1.6; font-weight: 500; }
 .assist .row { margin-top: 14px; gap: 10px 16px; }
 .assist .doing { font-size: 14.5px; }
-.assist .steps-line { margin-top: 4px; padding-left: 26px; }
 .reopen { float: right; margin: -4px 0 0 12px; }
 .part { padding: 22px 32px 22px; }
 /* 卡片里的分割线不碰到卡片两边，左右各留出和内容一样的边距 */
@@ -475,9 +478,10 @@ button.item:hover { background: var(--wash); }
 .part h3 span { font-size: 13.5px; font-weight: 400; color: var(--mute); }
 /* 这个方面我自己的细节：连成一两行话，不分点；每一句点一下就放进下面写的地方 */
 .facts { margin: 6px 0 0; font-size: 15px; line-height: 1.75; color: var(--ink-2); }
-.fact { display: inline; padding: 0 1px; border: 0; border-radius: 4px; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; -webkit-box-decoration-break: clone; box-decoration-break: clone; transition: background .15s, color .15s; }
+.fact { display: inline; padding: 0 1px; border-radius: 4px; cursor: pointer; -webkit-box-decoration-break: clone; box-decoration-break: clone; transition: background .15s, color .15s; }
 .fact:hover { background: var(--wash); color: var(--ink); }
 .fact.used { color: var(--mute); }
+.fact:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
 /* 写的地方：不套框，左边距里一道竖线标出这是自己写的，正文和上面的字对齐；正在写时竖线变深 */
 .draft { display: block; width: 100%; margin: 12px 0 0; border: 0; border-left: 2px solid var(--line); border-radius: 0; background: transparent; color: var(--ink); font: 15.5px/1.8 var(--sans); padding: 0 0 0 14px; resize: none; min-height: 30px; overflow: hidden; transition: border-color .15s; }
 .draft:focus { outline: none; border-left-color: var(--ink); }
@@ -1167,7 +1171,7 @@ function mine() {
 function listHead() {
   const t = tab(), busy = working() && !showNotes();
   if (!hasMine()) return `<h2>${guessTitle()}</h2>`;
-  if (busy && t === "mine") { const p = progress("topics"); return `<span class="doing"><i class="spin"></i>${workText()}${p ? `<em>${p}</em>` : ""}</span>`; }
+  if (busy && t === "mine") return `<span class="doing">${whoIcon("topics")}${nowLine("topics")}</span>`;
   return segTabs();
 }
 function segTabs() {
@@ -1185,7 +1189,7 @@ function progress(kind) {
   const steps = [];
   if (kind === "writing") {
     const t = recent.find(x => x.s === "task");
-    if (t) steps.push(`读了这个提问下 ${(t.n && t.n.answers) || 0} 个回答${t.n && t.n.voices ? `、${t.n.voices} 条读者评论` : ""}`);
+    if (t) steps.push(`读了 ${(t.n && t.n.answers) || 0} 个回答${t.n && t.n.voices ? `和 ${t.n.voices} 条读者评论` : ""}`);
     if (count("read")) steps.push(`翻了 ${count("read")} 份资料`);
   } else {
     const notion = recent.filter(x => x.s === "read" && x.n && x.n.kind === "notion").length, file = recent.filter(x => x.s === "read" && x.n && x.n.kind === "file").length;
@@ -1197,7 +1201,27 @@ function progress(kind) {
     if (count("find")) steps.push(`搜了 ${count("find")} 次，见到 ${sum("find", "questions")} 个提问`);
     if (count("answers")) steps.push(`看了 ${count("answers")} 个提问的回答`);
   }
-  return steps.slice(-3).map(esc).join(" · ");
+  return steps;
+}
+/* 正在做的事说成一句话：谁，做到了哪一步，还在做什么。图标是正在干活的那一方（ChatGPT 或知新） */
+const byZhixin = kind => kind === "writing" ? R().card?.tool === "知新" : agentSorting();
+const whoIcon = kind => `<span class="who">${byZhixin(kind) ? `<i class="orb"></i>` : tile("chatgpt")}</span>`;
+function nowLine(kind) {
+  const who = byZhixin(kind) ? "知新" : tool().name, sp = /[A-Za-z]$/.test(who) ? " " : "";
+  let steps = progress(kind);
+  if (steps.length > 1) steps = steps.filter(x => x !== "开始回看对话");
+  steps = steps.slice(-2);
+  if (kind === "writing") {
+    const doing = who === "知新" ? "正在回看资料里的细节" : "正在回看当时的细节";
+    return esc(who + sp + (steps.length ? steps.join("，") + "，" : "") + doing);
+  }
+  if (kind === "seek") {
+    const last = steps[steps.length - 1];
+    return esc(who + sp + (last ? last + (/提问/.test(last) ? "，还在挑" : "，还在找提问") : "还在找提问"));
+  }
+  if (!steps.length) return workText();
+  if (steps[0] === "开始回看对话") return esc(`${who}${sp}正在回看对话，整理经历`);
+  return esc(who + sp + steps.join("，") + "，正在整理经历");
 }
 
 const V = {
@@ -1290,7 +1314,7 @@ function forNote(n) {
   list.sort((a, b) => f(a) - f(b));
   if (list.length) return list.map(q => qcard(q)).join("");
   if (stalled()) return nudge();
-  return seeking() ? hint(`${R().card?.tool === "知新" ? "知新" : esc(tool().name)} 还在找提问`, true, (p => p ? `<div class="steps-line">${p}</div>` : "")(progress("seek"))) : hint("这件事暂时没有对得上的提问");
+  return seeking() ? hint(`<span class="doing">${whoIcon("seek")}${nowLine("seek")}</span>`) : hint("这件事暂时没有对得上的提问");
 }
 /* 一个提问的开头：谁在问、标题、几句话说清它在问什么，下面一排数帮作者判断值不值得答：
    一共多少个回答（AI 查过这个提问的回答才有）；AI 读过的回答摘要里几个讲了亲身做法（少，说明讲道理的多、亲历的少，作者的经历有位置）；
@@ -1345,7 +1369,7 @@ function qside(q) {
   /* 已有回答讲过的几个方面，和由此不必再写的那句话，是一回事，放在一块里 */
   const exist = [
     x.covered.length || x.avoid ? `<div><div class="meta">已有回答讲过</div>${x.covered.length ? `<ul class="tags">${x.covered.map(c => `<li>${esc(c)}</li>`).join("")}</ul>` : x.avoid ? `<p>${esc(x.avoid)}</p>` : ""}</div>` : "",
-    x.angle ? `<div><div class="meta">你的不同</div><p class="claim">${esc(x.angle)}</p></div>` : "",
+    x.angle ? `<div><div class="meta">你的不同</div><p class="bubble">${esc(x.angle)}</p></div>` : "",
   ].join("");
   return `
   <article class="q card duo">
@@ -1361,7 +1385,7 @@ function part(k, name, facts, ask, lead) {
   return `
     <section class="part ${lead ? "lead" : ""}">
       ${lead || ""}${name ? `<h3>${esc(name)}</h3>` : ""}
-      ${facts.length ? `<p class="facts">${facts.map(f => `<button class="fact ${d.includes(f) ? "used" : ""}" data-do="use" data-k="${esc(k)}" data-text="${esc(f)}" title="放进这一段">${esc(dot(f))}</button>`).join("")}</p>` : ""}
+      ${facts.length ? `<p class="facts">${facts.map(f => `<span class="fact ${d.includes(f) ? "used" : ""}" role="button" tabindex="0" data-do="use" data-k="${esc(k)}" data-text="${esc(f)}" title="放进这一段">${esc(dot(f))}</span>`).join("")}</p>` : ""}
       <textarea class="draft" rows="1" data-draft="${esc(k)}" aria-label="${esc(name || "回答")}" placeholder="${esc(ask)}">${esc(d)}</textarea>
     </section>`;
 }
@@ -1401,25 +1425,25 @@ function recall(q) {
   if (q.ai) return "";
   const t = tool(), text = `data-text="${esc(q.say)}"`, skip = `<span class="grow"></span><button class="quiet" data-do="skip" data-id="${q.id}">直接写</button>`;
   const box = (who, title, body, rows) => `<section class="assist"><div class="assist-h">${who}<span>${title}</span></div>${body}${rows ? `<div class="row">${rows}</div>` : ""}</section>`;
-  const doing = (who, line) => `<section class="assist"><div class="assist-h"><span class="doing"><i class="spin"></i>${line}</span></div>${(p => p ? `<div class="steps-line">${p}</div>` : "")(progress("writing"))}</section>`;
+  const doing = () => `<section class="assist"><div class="assist-h"><span class="doing">${whoIcon("writing")}${nowLine("writing")}</span></div></section>`;
   if (R().card?.tool === "知新") {
     if (!agentAvailable()) return "";
-    if (agentWriting()) return doing("知新", "知新正在回看资料里的细节");
+    if (agentWriting()) return doing();
     const failed = agentError || (R().agent?.status === "error" && R().agent?.kind === "writing" ? "这一次没有取到细节，可以再试一次。" : "");
     return box(`<i class="ico plain">${UI.spark}</i>`, "让知新补上细节",
-      `<p>${esc(failed || "知新会回到你接入的资料里，找出这段经历更细的经过，按这个提问分好方面放到下面。也可以不等，直接写。")}</p>`,
+      `<p>${esc(failed || "知新回到你的资料里，把当时的细节补到下面。")}</p>`,
       `<button class="btn sm" data-do="agent-writing" ${text}>${failed ? "再试一次" : "请知新补细节"}</button>${skip}`);
   }
-  if (detailing() || (P && busy("deepin"))) return doing(t.name, `${esc(t.name)} 正在回看对话里的细节`);
+  if (detailing() || (P && busy("deepin"))) return doing();
   if (P) return box(tile("chatgpt"), `让 ${esc(t.name)} 补上细节`, `<blockquote>${esc(q.say)}</blockquote>`, `<button class="btn sm" data-do="tell" ${text} data-then="deepin">发送</button>${skip}`);
-  if (S.waiting) return box(`<i class="spin"></i>`, late() ? `还没收到 ${esc(t.name)} 的回应` : recallHow === "new" ? `在 ${esc(t.name)} 里按下发送` : "在原来的对话里粘贴、发送",
-    `<p>细节到了会出现在下面。不想等也可以直接写。</p>`, `<button class="quiet" data-do="recall" ${text}>再复制一次</button>${skip}`);
+  if (S.waiting) return box(whoIcon("writing"), late() ? `还没收到 ${esc(t.name)} 的回应` : recallHow === "new" ? `在 ${esc(t.name)} 里按下发送` : "在原来的对话里粘贴、发送",
+    `<p>细节到了会出现在下面。</p>`, `<button class="quiet" data-do="recall" ${text}>再复制一次</button>${skip}`);
   const thread = R().card?.thread;
   return box(tile("chatgpt"), `让 ${esc(t.name)} 补上细节`,
-    `<p>把下面这句话发回整理这段经历的那段对话，${esc(t.name)} 会回看当时的细节，按这个提问分好方面放到下面，帮你写得更具体。这一步可以跳过，直接写。</p><blockquote>${esc(q.say)}</blockquote>`,
+    `<p>把这句话发回原来那段对话，${esc(t.name)} 会把当时的细节补到下面。</p><blockquote>${esc(q.say)}</blockquote>`,
     `${thread
       ? `<a class="btn sm" href="codex://threads/${esc(thread)}" data-do="recall" ${text}>复制并回原对话</a>`
-      : `<button class="btn sm" data-do="recall" ${text}>复制，回原对话粘贴</button>`}<a class="quiet" href="${esc(t.app(q.say))}" data-do="opened" data-then="deepin">新开对话发送</a>${skip}`);
+      : `<button class="btn sm" data-do="recall" ${text}>复制，回原对话粘贴</button>`}${skip}`);
 }
 
 /* 话放进了作者的 AI（或者复制好了）：等轮询取到它发来的数据 */
@@ -1702,6 +1726,7 @@ document.addEventListener("click", async ev => {
 });
 /* 回答时按 Esc 退回列表（正在写字时不算） */
 document.addEventListener("keydown", ev => {
+  if ((ev.key === "Enter" || ev.key === " ") && ev.target.classList && ev.target.classList.contains("fact")) { ev.preventDefault(); ev.target.click(); return; }
   if (ev.key !== "Escape" || menu || /^(TEXTAREA|INPUT)$/.test(ev.target.tagName)) return;
   if (cutAsk) { cutAsk = ""; render(true); return; }
   if (S.panel) { set({ panel: null }, true); return; }
