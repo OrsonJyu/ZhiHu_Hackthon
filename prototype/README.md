@@ -227,7 +227,7 @@ npx wrangler deploy --dry-run --outdir /tmp/zhixin-worker-dry-run
 | `MODEL_API` | Wrangler var，可不写。写 `responses` 时走 OpenAI 的 Responses 接口；不写走 Chat Completions。OpenAI 的新模型在 Chat Completions 里带工具调用有限制，所以用 OpenAI 时写上 |
 | `MODEL_REASONING_EFFORT`、`MODEL_MAX_TOKENS` | Wrangler vars，可不写。推理强度（现在 `medium`，D023）和每轮输出上限（默认 3000，现在 16000，D024；推理用掉的也算在里面） |
 | `MODEL_API_KEY` | Wrangler secret，与所选模型服务对应 |
-| `MODEL2_*`、`MODEL3_*` | 知新 agent 的另两家模型服务，各有一组和 `MODEL_*` 同名的配置（`_API_KEY` 是 secret，其余是 vars）。按 `MODEL2`（Gemini，`gemini-3.5-flash-lite`）→ `MODEL3`（OpenAI-Eric）→ `MODEL`（OpenAI）的顺序试，前一家的模型服务报错才换下一家，这一轮从头跑；没配 Key 的跳过（D025）。猜你想答只用 `MODEL_*` |
+| `MODEL2_*`、`MODEL3_*` | 知新 agent 的另两家模型服务，各有一组和 `MODEL_*` 同名的配置（`_API_KEY` 是 secret，其余是 vars）。按 `MODEL2`（Gemini，`gemini-4-neon`，推理强度 medium，D027）→ `MODEL3`（OpenAI-Eric）→ `MODEL`（OpenAI）的顺序试，前一家的模型服务报错才换下一家，这一轮从头跑；没配 Key 的跳过（D025）。猜你想答只用 `MODEL_*` |
 | `NOTION_CLIENT_ID`、`NOTION_CLIENT_SECRET` | Notion 公开集成的 Wrangler secrets。为集成开启读取内容权限 |
 | `NOTION_REDIRECT_URI` | Wrangler var，须与 Notion 登记值一致，现在是 `https://zhihu.tanghao.space/api/notion/callback` |
 | `ZHIHU_ACCESS_SECRET` | 知乎搜索和用户数据接口的 Wrangler secret |
