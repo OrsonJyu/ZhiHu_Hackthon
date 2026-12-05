@@ -226,3 +226,16 @@ test('断开 Notion：删掉令牌和列过的页面，请 Notion 作废授权�
   assert.equal((await call({ disconnect: true })).status, 200, '再点一次不报错');
   assert.equal(revoked.length, 1);
 });
+
+// 线上的 Session 对象只放行名单里的方法，测试里的内存实现不看名单：这里对一遍，免得新加的方法本机通过、线上报错。
+test('服务端调用的存储方法都在线上放行名单里', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const read = name => readFile(new URL('../prototype/worker/' + name, import.meta.url), 'utf8');
+  const allowed = new Set((await read('index.js')).match(/const OPS = new Set\(\[([^\]]+)\]/)[1].match(/[A-Za-z]+/g));
+  const used = new Set();
+  for (const name of ['app.js', 'panel.js', 'agent.js'])
+    for (const m of (await read(name)).matchAll(/\bcall\("([A-Za-z]+)"/g)) used.add(m[1]);
+  assert.ok(used.has('dropNotion') && used.size > 15, '没读到调用');
+  assert.deepEqual([...used].filter(op => !allowed.has(op)), []);
+  for (const op of allowed) assert.equal(typeof SessionStore.prototype[op], 'function', op);
+});
