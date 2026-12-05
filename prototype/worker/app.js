@@ -394,8 +394,8 @@ export async function callTool(name, args, ctx) {
       case "get_question_answers": {
         const id = String(args.question_id || "").trim();
         if (!/^\d{5,25}$/.test(id)) throw new ToolError("question_id 不对：用 find_zhihu_questions 返回的 question_id。");
-        const { answers, total } = await ctx.zhihu.answers(id);
-        await call("noteAnswers", id, answers, total);
+        const { answers, total, last } = await ctx.zhihu.answers(id);
+        await call("noteAnswers", id, answers, total, last);
         return text(JSON.stringify({ question_id: id, ...(total ? { answers_total: total } : {}), answers_listed: answers.length, answers }, null, 1) + "\n\n最多列出前 20 条回答的摘要，answers_total 是这道题的回答总数。数一数列出的摘要里讲了自己亲历做法的有几条：提交这个提问时，answers_seen 填 answers_listed，answers_firsthand 填你数出来的数。\n\n看完之后记得调用 submit_topic_matches 把挑好的提问发到网页，不要只在对话里列出来。");
       }
 

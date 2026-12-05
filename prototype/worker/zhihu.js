@@ -17,13 +17,28 @@ export function traceOf(url) {
 }
 export const questionIdOf = url => (/zhihu\.com\/question\/(\d+)/.exec(String(url || "")) || [])[1] || null;
 
-// 问题编号里带着创建时间；老的短编号算不出来
-export function askedFromId(id) {
+// 问题和回答的编号里带着创建时间（毫秒）；老的短编号算不出来
+function stampOf(id) {
   let n;
   try { n = BigInt(id); } catch (e) { return null; }
   if (n < 10n ** 15n) return null;
-  const d = new Date((Number(n >> 22n) / 1000 + EPOCH) * 1000);
-  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+  return (Number(n >> 22n) / 1000 + EPOCH) * 1000;
+}
+const monthOf = ms => { const d = new Date(ms); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`; };
+export function askedFromId(id) {
+  const ms = stampOf(id);
+  return ms == null ? null : monthOf(ms);
+}
+// 一条回答是什么时候写的：接口给了 CreateTime 就用它（秒、毫秒或日期字符串都认），没有就从回答编号里算。算出来不像话的不要
+export function answeredAt(r) {
+  const raw = pick(r, "CreateTime", "create_time", "CreatedTime");
+  let ms = null;
+  if (raw != null && raw !== "") {
+    const n = Number(raw);
+    ms = Number.isFinite(n) ? (n < 1e11 ? n * 1000 : n) : Date.parse(String(raw));
+  }
+  if (!Number.isFinite(ms) || ms == null) ms = stampOf((/\/answer\/(\d+)/.exec(String(pick(r, "Url", "url") || "")) || [])[1] || pick(r, "ContentToken") || "");
+  return Number.isFinite(ms) && ms > Date.UTC(2011, 0, 1) && ms < Date.now() + 864e5 ? ms : null;
 }
 
 const clean = (s, max) => {
@@ -35,7 +50,8 @@ const items = data => Array.isArray(data) ? data : (pick(data, "Items", "items",
 const title = s => clean(s, 140).replace(/\s*-\s*知乎$/, "").slice(0, 120); // 搜索结果的标题带着“ - 知乎”的尾巴
 const junk = c => c.length < 8 || /(私信|加我|VX|微信|公众号|http)/i.test(c);
 
-// 搜索结果是一条条回答和文章：按问题归并，文章不是题，丢掉
+// 搜索结果是一条条回答和文章：按问题归并，文章不是题，丢掉。
+// top_votes、last_answer 只按这次搜到的回答算（搜索排在前面的多是高赞回答，所以最高赞同大体可信；最近回答可能还有更新的没搜到）
 export function groupByQuestion(results) {
   const map = new Map();
   for (const r of results) {
@@ -45,6 +61,9 @@ export function groupByQuestion(results) {
     if (!q) map.set(id, q = { question_id: id, title: title(pick(r, "Title", "title")), url: urlOf(id, traceOf(pick(r, "Url", "url"))), asked: askedFromId(id), answers_seen: 0, answer_excerpts: [], reader_comments: [] });
     if (!/\/answer\//.test(pick(r, "Url", "url"))) continue;
     q.answers_seen++;
+    const votes = Number(pick(r, "VoteUpCount", "voteup_count")), at = answeredAt(r);
+    if (Number.isFinite(votes) && votes > (q.top_votes || 0)) q.top_votes = Math.floor(votes);
+    if (at && at > (q.last || 0)) q.last = at;
     const text = clean(pick(r, "ContentText", "Summary", "content_text"), 140);
     if (text && q.answer_excerpts.length < 3) q.answer_excerpts.push(text);
     for (const c of pick(r, "CommentInfoList", "Comments") || []) {
@@ -52,7 +71,12 @@ export function groupByQuestion(results) {
       if (!junk(t) && !q.reader_comments.includes(t) && q.reader_comments.length < 3) q.reader_comments.push(t);
     }
   }
-  return [...map.values()].filter(q => q.title).map(q => { if (!q.asked) delete q.asked; return q; });
+  return [...map.values()].filter(q => q.title).map(q => {
+    if (!q.asked) delete q.asked;
+    if (q.last) q.last_answer = monthOf(q.last);
+    delete q.last;
+    return q;
+  });
 }
 
 /**
@@ -141,7 +165,8 @@ export function zhihuClient(env, { fetch: doFetch = fetch, gapMs = 1100 } = {}) 
     async answers(questionId, limit = 20) {
       const data = await call("/content/question_answers", { QuestionUrl: urlOf(questionId), Limit: limit });
       const total = Number(pick(data.Paging || {}, "Totals", "Total"));
-      return { answers: items(data).map(a => clean(pick(a, "Summary", "ContentText", "summary"), 160)).filter(Boolean), total: Number.isFinite(total) && total > 0 ? total : null };
+      const last = Math.max(0, ...items(data).map(a => answeredAt(a) || 0));
+      return { answers: items(data).map(a => clean(pick(a, "Summary", "ContentText", "summary"), 160)).filter(Boolean), total: Number.isFinite(total) && total > 0 ? total : null, ...(last ? { last: monthOf(last) } : {}) };
     },
   };
 }

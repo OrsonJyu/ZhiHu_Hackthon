@@ -44,7 +44,7 @@ export function cleanCard(input) {
       .map(s => ({ ref: str(s && s.ref, 80), date: str(s && s.date, 20) })).filter(s => s.ref || s.date);
     return {
       id: "x" + (i + 1), title, phase,
-      // 列表里给作者看的：这件事为什么值得讲，别人能拿走什么。下面几项是经过，配提问和取细节时用
+      // 列表里给作者看的：1 到 3 个要点（为什么值得讲、别人能拿走什么）。worth 是上一版的写法，旧卡里还有。下面几项是经过，配提问和取细节时用
       worth: str(e.worth, 90), points: lines(e.points, 3, 50),
       situation: str(e.situation, 400), change: str(e.change, 400), practice: str(e.practice, 400),
       rejected: str(e.rejected, 400), outcome: str(e.outcome, 400), sources,
@@ -101,6 +101,8 @@ export function cleanMatches(input, card, seen) {
       why, gap: str(m.gap, 80),
       ...(about ? { about } : {}), ...(fit ? { fit } : {}), ...(voices.length ? { voices } : {}), ...existing(m),
       ...(cached && cached.answers_total ? { total: cached.answers_total } : {}),
+      // 帮作者判断值不值得答：搜到的回答里最高的赞同数、最近一条回答是哪个月写的
+      ...(cached && cached.top_votes ? { votes: cached.top_votes } : {}), ...(cached && cached.last_answer ? { last: cached.last_answer } : {}),
       ...(total && first != null && first <= total ? { dots: { n: total, k: first } } : {}),
       related: (Array.isArray(m.related_question_ids) ? m.related_question_ids : []).slice(0, 3)
         .map(r => seen[str(r, 30)]).filter(Boolean).filter(r => r.question_id !== qid).map(r => ({ title: r.title, url: r.url || urlOf(r.question_id) })),
@@ -303,7 +305,12 @@ export class SessionStore {
   // 记下这次实时找到的提问，配的时候据此核对题目和链接；只留最近的 80 个
   async noteSeen(questions) {
     const seen = (await this.s.get("seen")) || {};
-    for (const q of questions) seen[q.question_id] = { ...(seen[q.question_id] || {}), ...q };
+    for (const q of questions) {
+      const old = seen[q.question_id] || {};
+      // 同一个提问被搜到几次：最高赞同、最近回答取几次里最大的
+      const top = Math.max(old.top_votes || 0, q.top_votes || 0), last = [old.last_answer, q.last_answer].filter(Boolean).sort().pop();
+      seen[q.question_id] = { ...old, ...q, ...(top ? { top_votes: top } : {}), ...(last ? { last_answer: last } : {}) };
+    }
     const ids = Object.keys(seen);
     for (const id of ids.slice(0, Math.max(0, ids.length - 80))) delete seen[id];
     await this.s.put("seen", seen);
@@ -311,10 +318,11 @@ export class SessionStore {
   }
 
   // 某道题现有回答的摘要（实时取得），只补到这次找到过的题上
-  async noteAnswers(questionId, answers, total) {
+  async noteAnswers(questionId, answers, total, last) {
     const seen = (await this.s.get("seen")) || {};
     if (!seen[questionId]) return;
-    seen[questionId] = { ...seen[questionId], answer_excerpts: answers.slice(0, 8), answers_listed: answers.length, ...(total ? { answers_total: total } : {}) };
+    const latest = [seen[questionId].last_answer, last].filter(Boolean).sort().pop();
+    seen[questionId] = { ...seen[questionId], answer_excerpts: answers.slice(0, 8), answers_listed: answers.length, ...(total ? { answers_total: total } : {}), ...(latest ? { last_answer: latest } : {}) };
     await this.s.put("seen", seen);
   }
 

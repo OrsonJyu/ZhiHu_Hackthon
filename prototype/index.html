@@ -73,9 +73,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 #aura[data-view="welcome"] { height: 100vh; }
 #aura[data-view="welcome"] .cloud { --x: 50vw; --y: 42vh; --s: 1.12; }
 
-/* 进入回答和退回来是整页平移（脚本里的 slide）：.ghost 是旧的那一页留下的影子，盖在视口上往一边滑走 */
-.ghost { position: fixed; inset: 0; z-index: 8; overflow: hidden; pointer-events: none; }
-.ghost > div { position: absolute; left: 0; display: flex; flex-direction: column; }
+/* 进入回答和退回来：只有页签以下的部分平移（脚本里的 slide）。.ghost 是旧内容留下的影子，放在列表区里，和新内容一左一右一起走 */
+.ghost { position: absolute; left: 0; right: 0; pointer-events: none; }
 /* 同一页里换内容时的过渡（morph）：每张提问卡、每条经历都有自己的名字（view-transition-name），换一条经历时卡片滑到新位置。卡里的字不拉伸，只做淡入淡出 */
 ::view-transition-group(*) { animation-duration: .46s; animation-timing-function: cubic-bezier(.3, .7, .2, 1); overflow: clip; border-radius: 18px; }
 ::view-transition-group(root) { overflow: visible; border-radius: 0; }
@@ -165,6 +164,8 @@ mark { background: linear-gradient(transparent 58%, var(--mark) 58%); color: inh
 .slot { position: relative; flex: none; display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 18px 0 14px; border-radius: 18px; border: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 74%, transparent); backdrop-filter: blur(18px) saturate(1.3); -webkit-backdrop-filter: blur(18px) saturate(1.3); box-shadow: var(--shadow); font-size: 15px; font-weight: 500; white-space: nowrap; transition: border-color .15s, transform .12s, background .15s; }
 .slot:hover { border-color: var(--ink-2); }
 .slot:active { transform: scale(.98); }
+.slot.open, .go.open { border-color: var(--ink); }
+.go.ready.open { box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 16%, transparent), var(--shadow); }
 .slot.open { border-color: var(--ink); background: var(--surface); box-shadow: inset 0 0 0 1px var(--ink), var(--shadow); }
 .slot .nm { max-width: 190px; overflow: hidden; text-overflow: ellipsis; }
 .slot .end { display: grid; place-items: center; width: 22px; height: 22px; margin-left: 2px; border-radius: 50%; color: var(--mute); }
@@ -200,10 +201,14 @@ mark { background: linear-gradient(transparent 58%, var(--mark) 58%); color: inh
 .go.done:hover { border-color: var(--ink-2); color: var(--ink); }
 .go.done svg { width: 15px; height: 15px; }
 
-/* 来源面板：从点开的那个来源下面长出来，把列表往下推 */
-.panel { position: relative; margin-top: 14px; padding: 28px 32px; border-radius: 20px; border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow); animation: grow .22s cubic-bezier(.2, .8, .2, 1); }
+/* 面板：从点开的那个入口下面长出来，把列表往下推。宽度跟着内容走，不占满一行；左边对齐入口（--ml 和小尖角的 --px 由脚本算） */
+.panel { width: var(--pw, auto); max-width: 100%; margin-left: var(--ml, 0px); position: relative; margin-top: 14px; padding: 28px 32px; border-radius: 20px; border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow); animation: grow .22s cubic-bezier(.2, .8, .2, 1); }
 .panel::before { content: ""; position: absolute; top: -7px; left: var(--px, 60px); width: 12px; height: 12px; margin-left: -6px; transform: rotate(45deg); background: var(--surface); border-left: 1px solid var(--line); border-top: 1px solid var(--line); }
 @keyframes grow { from { opacity: 0; transform: translateY(-8px) scale(.99); } }
+.panel.of-agent { --pw: 700px; } .panel.of-app { --pw: 580px; } .panel.of-file { --pw: 460px; } .panel.tell { --pw: 430px; padding: 24px 28px 24px; }
+/* “用我的经历找提问”下面的面板：要对自己的 AI 说的那句话 */
+.panel.tell blockquote { margin: 16px 28px 20px 0; font-size: 18px; line-height: 1.55; font-weight: 600; text-wrap: balance; }
+.panel.tell .wait { margin: -6px 0 18px; }
 .x { position: absolute; top: 14px; right: 14px; display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 50%; background: none; color: var(--mute); }
 .x:hover { background: var(--wash); color: var(--ink); }
 .x svg { width: 15px; height: 15px; }
@@ -213,7 +218,7 @@ mark { background: linear-gradient(transparent 58%, var(--mark) 58%); color: inh
 .pick.off, .app.off { color: var(--mute); border-style: dashed; }
 .pick.off .ico, .app.off .ico { opacity: .55; }
 .pick em, .app em { font-size: 12px; font-weight: 400; color: var(--mute); }
-.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 22px; }
+.steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 22px; }
 .step { display: grid; align-content: start; justify-items: start; gap: 10px; padding: 18px 20px 20px; border-radius: 14px; background: var(--wash); min-width: 0; transition: opacity .2s; }
 .step.later { opacity: .45; }
 .step > b { display: flex; align-items: center; gap: 9px; font-size: 14.5px; font-weight: 600; }
@@ -248,11 +253,9 @@ mark { background: linear-gradient(transparent 58%, var(--mark) 58%); color: inh
 .files span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* 列表区。标题：只有一种内容时是一行字；有经历来源以后是两段切换；整理时是一行进度 */
-.area { margin-top: 56px; transition: opacity .25s; }
+.area { position: relative; margin-top: 56px; min-height: calc(100vh - 60px); transition: opacity .25s; }
 .area.pushed { margin-top: 36px; opacity: .45; }
-.area.solo { margin-top: 36px; }
-/* 回答那一页没有来源那一行，内容直接从顶栏下面开始 */
-.area.ans { margin-top: 20px; }
+.area.solo { margin-top: 36px; min-height: 0; }
 .lhead { display: flex; justify-content: center; align-items: center; gap: 16px; min-height: 44px; margin-bottom: 22px; }
 .lhead h2 { font-size: 18px; letter-spacing: .01em; }
 .seg { display: inline-flex; padding: 4px; border-radius: 999px; background: var(--wash); box-shadow: inset 0 0 0 1px var(--line); }
@@ -278,7 +281,13 @@ mark { background: linear-gradient(transparent 58%, var(--mark) 58%); color: inh
 .rec:hover .foot, .rec .foot:focus-visible { opacity: 1; transform: none; }
 
 /* 我的经历：左边一列选经历，右边是它对得上的提问。回答时还是这两栏：左边换成那个提问，右边是这段经历 */
-.readline { display: flex; gap: 2px 16px; flex-wrap: wrap; padding: 0 19px 10px; }
+/* 两栏各自的名字：和下面两栏用同一套列宽，字小、不抢内容 */
+.heads { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 0 var(--gap); align-items: baseline; margin-bottom: 12px; }
+.heads > div { display: flex; align-items: baseline; gap: 14px; min-width: 0; padding: 0 19px; }
+.heads > div + div { padding: 0 4px; }
+.heads h3 { flex: none; font-size: 13.5px; font-weight: 600; letter-spacing: .08em; color: var(--ink-2); }
+.heads h3 i { margin-left: 8px; font-style: normal; font-weight: 400; letter-spacing: 0; color: var(--mute); }
+.heads .meta { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .panes { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 20px var(--gap); align-items: start; }
 .side { position: sticky; top: calc(20px + env(safe-area-inset-top, 0px)); max-height: calc(100vh - 40px); overflow-y: auto; scrollbar-width: thin; display: grid; gap: 6px; padding: 1px; min-width: 0; }
 .main { display: grid; gap: 16px; min-width: 0; padding-top: 1px; }
@@ -295,10 +304,9 @@ button.item:hover { background: var(--wash); }
 .item .t { flex: 1; min-width: 0; font-weight: 600; }
 .item .n { flex: none; font-size: 13px; color: var(--mute); }
 .item.note { flex-direction: column; align-items: stretch; gap: 5px; padding: 16px 18px; }
-.item.note .b { font-size: 14px; line-height: 1.6; color: var(--ink-2); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .item.note .n { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
-.item.note.on .b { -webkit-line-clamp: 4; color: var(--ink); }
-.item.note .pts { display: grid; gap: 4px; margin-top: 4px; font-size: 14px; line-height: 1.6; color: var(--ink-2); }
+.item.note.on .pts { color: var(--ink); }
+.item.note .pts { display: grid; gap: 4px; margin-top: 2px; font-size: 14px; line-height: 1.6; color: var(--ink-2); }
 .item.note .pts span { position: relative; padding-left: 14px; }
 .item.note .pts span::before { content: ""; position: absolute; left: 1px; top: .72em; width: 5px; height: 5px; border-radius: 50%; background: var(--ink); }
 .item.off { border: 1px dashed var(--line); color: var(--mute); }
@@ -317,6 +325,12 @@ button.item:hover { background: var(--wash); }
 .q.duo .mine { padding: 22px 32px 26px; border-top: 1px dashed var(--line); background: color-mix(in srgb, var(--wash) 50%, var(--surface)); }
 .q.duo .more { margin: 0; padding: 14px 32px 18px; }
 .about { margin-top: 12px; font-size: 15px; line-height: 1.75; color: var(--ink-2); }
+/* 一个提问值不值得答，看这几个数：一共多少回答、读过的里面几个讲了亲身做法、最高赞同、最近一条回答是什么时候 */
+.sig { display: flex; flex-wrap: wrap; gap: 14px 34px; margin-top: 22px; }
+.sig div { display: grid; gap: 6px; align-content: start; }
+.sig b { font-size: 20px; line-height: 1; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sig b small { font-size: 13px; font-weight: 400; color: var(--mute); }
+.sig span { max-width: 7.2em; font-size: 12.5px; line-height: 1.4; color: var(--mute); text-wrap: balance; }
 .share { margin-top: 20px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 13.5px; color: var(--mute); }
 .share b { font-size: 22px; line-height: 1; font-weight: 600; color: var(--ink); }
 .share i { flex: 1 1 100%; height: 4px; margin-top: 8px; border-radius: 2px; background: var(--line); overflow: hidden; }
@@ -409,9 +423,10 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
   .go.done { flex: 0 0 auto; }
   .steps { grid-template-columns: 1fr; }
   .cols { columns: 1; }
-  .panel { padding: 22px 20px; }
+  .panel, .panel.tell { width: auto; margin-left: 0; padding: 22px 20px; }
   .panel::before { display: none; }
-  .panes { grid-template-columns: minmax(0, 1fr); }
+  .panes, .heads { grid-template-columns: minmax(0, 1fr); }
+  .heads > div + div { display: none; }
   .side { position: static; max-height: none; overflow: visible; }
   .q { padding: 20px 22px 18px; }
   .shead, .part, .voices, .exist { padding: 20px 22px; }
@@ -501,9 +516,9 @@ const ASK = "用知新看看我最近的经历，能回答知乎上的哪些提�
 
 /* ---------- 状态 ----------
    数据存一份（jxt-4:chatgpt；面板里是 jxt-4:panel）。
-   view：welcome（落地页）、home（首页：三个来源和列表）。ans：正在回答 pick 那个提问（还在首页的列表区里，不换页）。
-   panel：首页上点开的来源面板（agent、app、file）。tab：列表区看哪一种（mine 我的经历、guess 猜你想答），没点过时跟着“有没有经历来源”走。
-   sel：我的经历里右边选中的那一项（"connect" 是“对 ChatGPT 说”）。
+   view：welcome（落地页）、home（首页：三个来源和列表）。ans：正在回答 pick 那个提问（还在首页，页签以下换成回答）。
+   panel：首页上点开的面板（三个来源 agent、app、file，和“用我的经历找提问”下面的 go）。tab：列表区看哪一种（mine 我的经历、guess 猜你想答）。
+   sel：我的经历里选中的那一条（"connect" 只在对话旁的面板里用：那里是“对 ChatGPT 说”）。
    auto：刚接上应用，等取到快照后自动请知新整理。runCard：请知新整理时网页上那张卡的时间，用来认出新卡 */
 function newToken() { return Array.from(crypto.getRandomValues(new Uint8Array(20)), b => "abcdefghijklmnopqrstuvwxyz0123456789"[b % 36]).join(""); }
 const fresh = () => ({ view: P ? "home" : "welcome", tool: "chatgpt", token: P ? P.token : newToken(), remote: null, keep: {},
@@ -516,6 +531,7 @@ function read(key) {
     const s = Object.assign(fresh(), v, { waiting: false, tool: "chatgpt", panel: null });
     delete s.demo; delete s.deep; /* 以前的示例数据已经去掉 */
     if (s.view === "write") s.ans = true; /* 以前“写”是单独一页，现在在首页里 */
+    if (!P && s.sel === "connect") s.sel = null; /* 以前“对 ChatGPT 说”占着列表区，现在在“用我的经历找提问”的面板里 */
     /* 以前回答固定分五个部分，草稿一个部分一格；现在不固定了，旧草稿并到开头那一格里 */
     for (const k of Object.keys(s.drafts || {})) {
       const m = /^(.+)-(situation|practice|rejected|outcome|open)$/.exec(k);
@@ -555,33 +571,51 @@ function morph(after) {
   const go = () => { render(true); if (after) after(); };
   if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(go); else go();
 }
-/* 进入回答、从回答退回：整页平移。旧的一页原样留一份影子（顶栏、内容、页脚，停在原来的滚动位置）往一边滑出去，
-   新的一页从另一边跟着滑进来，两页挨着一起走，中间不跳。dir 是 1（进去，往左走）或 -1（回来，往右走）；y 是新的一页滚到哪。
-   光晕不跟着走：它是背景。前后滚动位置差得多时让它重新淡入，免得突然冒出来 */
-let ghost = null;
-function slide(dir, change, y = 0) {
-  if (ghost) { ghost.remove(); ghost = null; }
-  const parts = [...document.querySelectorAll("body > header, body > main, body > footer")];
-  const y0 = scrollY, w = document.documentElement.clientWidth;
-  const still = matchMedia("(prefers-reduced-motion: reduce)").matches || !parts[0].animate;
+/* 进入回答、从回答退回：只平移页签以下的部分（#below）。问候语、来源那一行和页签留在原地。
+   旧内容留一份影子（放在列表区里，跟着页面滚），往一边滑出去，新内容从另一边跟着进来，两份一直挨着。dir 是 1（进去，往左走）或 -1（回来，往右走）。
+   y 是新内容出来以后页面滚到哪：进去时不动（页签已经滚出视口才把它带回顶上），回来时回到进去之前的位置。
+   要滚的时候，不动的那几块（顶栏、来源、页签）顺着滚动的方向滑过去，两份内容只横着走，不上下跳。
+   平移的这半秒里不重画（轮询取到新数据也等一等），免得影子被换掉 */
+let sliding = false, slides = 0;
+function slide(dir, change, y) {
+  const old = document.getElementById("below"), y0 = scrollY, mine = ++slides;
+  const still = !old || !old.animate || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let ghost = null, r0 = null;
   if (!still) {
-    ghost = document.createElement("div");
+    r0 = old.getBoundingClientRect();
+    ghost = old.cloneNode(true);
     ghost.className = "ghost"; ghost.inert = true; ghost.setAttribute("aria-hidden", "true");
-    const inner = document.createElement("div");
-    inner.style.cssText = `top:${-y0}px;width:${w}px;min-height:${document.documentElement.scrollHeight}px`;
-    for (const el of parts) inner.appendChild(el.cloneNode(true));
-    inner.querySelectorAll("[style*='view-transition-name']").forEach(n => { n.style.viewTransitionName = "none"; });
-    ghost.appendChild(inner);
-    document.body.appendChild(ghost);
+    /* 正在写的格子：克隆出来的是上次重画时的字，换成现在的 */
+    const to = ghost.querySelectorAll("textarea");
+    old.querySelectorAll("textarea").forEach((ta, i) => { to[i].textContent = ta.value; });
+    ghost.removeAttribute("id"); ghost.querySelectorAll("[id]").forEach(n => n.removeAttribute("id"));
+    ghost.querySelectorAll("[style*='view-transition-name']").forEach(n => { n.style.viewTransitionName = "none"; });
   }
+  sliding = false;
   change(); save(); render(true);
-  window.scrollTo(0, y);
-  if (still) return;
-  if (Math.abs(y0 - y) > 40) { aura.style.transition = "none"; aura.style.opacity = 0; aura.offsetWidth; aura.style.transition = ""; aura.style.opacity = ""; }
-  const opt = { duration: 460, easing: "cubic-bezier(.32, .72, 0, 1)" }, mine = ghost;
-  for (const el of parts) el.animate([{ transform: `translateX(${dir * w}px)` }, { transform: "translateX(0)" }], opt);
-  mine.animate([{ transform: "translateX(0)" }, { transform: `translateX(${-dir * w}px)` }], { ...opt, fill: "forwards" }).finished
-    .catch(() => {}).then(() => { mine.remove(); if (ghost === mine) ghost = null; });
+  const area = document.getElementById("area"), now = document.getElementById("below"), head = document.querySelector(".lhead");
+  const top = el => el.getBoundingClientRect().top + scrollY;
+  if (still || !area || !now) { if (y != null) window.scrollTo(0, y); return; }
+  /* 列表区先撑到放得下影子，免得页面变短把滚动位置顶回去 */
+  const h = area.offsetHeight;
+  area.style.minHeight = Math.max(h, r0.top + y0 - top(area) + r0.height) + "px";
+  window.scrollTo(0, y != null ? y : Math.min(y0, head ? top(head) - 16 : y0));
+  const d = scrollY - y0, w = document.documentElement.clientWidth, at = r0.top + scrollY - top(area);
+  area.style.minHeight = Math.max(h, at + r0.height) + "px";
+  ghost.style.top = at + "px";
+  area.appendChild(ghost);
+  sliding = true;
+  const opt = { duration: 460, easing: "cubic-bezier(.32, .72, 0, 1)" };
+  if (d) for (const el of document.querySelectorAll("body > header, body > main, body > footer")) el.animate([{ transform: `translateY(${d}px)` }, { transform: "translateY(0)" }], opt);
+  now.animate([{ transform: `translate(${dir * w}px, ${-d}px)` }, { transform: "translate(0, 0)" }], opt);
+  ghost.animate([{ transform: `translate(0, ${-d}px)` }, { transform: `translate(${-dir * w}px, 0)` }], { ...opt, fill: "forwards" }).finished
+    .catch(() => {}).then(() => {
+      ghost.remove();
+      if (mine !== slides) return;
+      area.style.minHeight = "";
+      sliding = false;
+      if (redraw && !composing) { redraw = false; render(true); }
+    });
 }
 /* 进回答前首页滚到了哪：退回来时回到那里 */
 let homeY = 0;
@@ -625,8 +659,10 @@ function when(sources) {
 const dot = s => /[。！？.!?…]$/.test(s) ? s : s + "。";
 const shape = e => {
   const body = [e.practice, e.outcome].filter(Boolean).map(dot).join("");
-  /* worth、points 是新写法（为什么值得讲、别人能拿走什么）；旧的卡没有，退回去用做法和结果那两句 */
-  return { id: e.id, ph: e.phase || null, title: e.title, body: e.worth || body || e.situation || "", points: e.points || [], when: e.when || when(e.sources || []) };
+  /* 要点 1 到 3 条：为什么值得讲、别人能拿走什么。上一版的卡把“为什么值得讲”单独放在 worth 里，排到最前面；
+     更早的卡两样都没有，用做法和结果那两句顶一条 */
+  const points = [e.worth, ...(e.points || [])].filter(Boolean).slice(0, 3);
+  return { id: e.id, ph: e.phase || null, title: e.title, points: points.length ? points : [body || e.situation].filter(Boolean), when: e.when || when(e.sources || []) };
 };
 const cards = () => (R().card || {}).experiences || [];
 function notes() { return cards().map(shape); }
@@ -651,6 +687,8 @@ function questions() {
     /* ai：细节取回来了。hits、todo 给列表里那张卡用：哪几个方面有细节，哪几个还要作者补 */
     return { id: m.id, note: m.experience, reader: m.reader, date: asked(m.asked), fit: m.fit || "",
       title: m.title, url: m.url, about: m.about || "", gap: m.gap || m.dots ? Object.assign({ text: m.gap }, m.dots) : null, mine: m.why,
+      /* 帮作者判断值不值得答的几个数：回答总数（AI 查过这个提问的回答才有）、搜到的回答里最高的赞同数、最近一条回答的月份 */
+      stats: { total: m.total || 0, votes: m.votes || 0, last: m.last || "" },
       related: m.related.map(r => [r.title, r.url]), say: `用知新继续回答知乎上“${short}”这个提问`,
       voices: voices.slice(0, 3), exist, ai: !!detail, parts, hits: parts.filter(x => x.facts.length), todo: parts.filter(x => !x.facts.length).map(x => x.name) };
   });
@@ -684,17 +722,20 @@ function apply(snap) {
   if ((snap.candidates || 0) !== (R().candidates || 0)) S.candAt = Date.now();
   const again = P && landed && snap.started && snap.started !== R().started && stale(snap); /* 面板开着的时候 AI 开了新一轮 */
   const renewed = !!R().card_at && !!snap.card_at && snap.card_at !== R().card_at; /* 换了一张新的经验卡：上一张上关掉的、划掉的都不算数 */
-  const had = !!R().card && !stale(), wasLinked = !!R().connected;
+  const had = !!R().card && !stale(), wasLinked = !!R().connected, begun = R().started || null;
   if (renewed) Object.assign(S, { keep: {}, gone: [], pick: null, ans: false, sel: S.sel === "connect" ? S.sel : null });
   S.remote = snap;
   if (again) Object.assign(S, { view: "home", tab: "mine", sel: "connect", keep: {}, gone: [], pick: null, ans: false });
+  /* AI 动手整理了：“用我的经历找提问”的面板收起，列表换到“我的经历”等它 */
+  if (!P && snap.started && snap.started !== begun) { S.tab = "mine"; if (S.panel === "go") { S.panel = null; S.waiting = false; } }
   /* 经历一到，列表就换到“我的经历”，右边是第一条；提问由 AI 接着找，找到了出现在经历旁边 */
   if (snap.card && !stale(snap) && (!had || renewed)) {
-    S.tab = "mine";
+    S.tab = "mine"; if (S.panel === "go") S.panel = null;
     if (S.sel === "connect" || !S.sel) { S.sel = (snap.card.experiences[0] || {}).id || null; S.waiting = false; }
   }
-  /* 自己的 AI 刚连上：列表换到“我的经历”，那里是要对它说的那句话 */
-  if (!wasLinked && snap.connected && !snap.card) S.tab = "mine";
+  /* 自己的 AI 刚连上：正开着“我的 AI”面板的话，换成“用我的经历找提问”的面板，里面是要对它说的那句话。连接断了，那个面板也收起 */
+  if (!P && !wasLinked && snap.connected && !snap.card && S.panel === "agent") S.panel = "go";
+  if (S.panel === "go" && !linked()) S.panel = null;
   if (S.ans && snap.details && snap.details[S.pick]) S.waiting = false;
   /* 刚从 Notion 授权回来：没接自己的 AI 就由知新直接读；接了的话等作者对它说那句话 */
   if (S.auto) { S.auto = false; if (snap.notion_connected && !linked() && !agentRunning()) setTimeout(() => sendAgent(AGENT_ASK)); }
@@ -776,15 +817,15 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) load
 
 /* ---------- 视图 ----------
    顶栏：左边“知新”，右边是头像，点开是账号面板。欢迎页上只有“知新”，登录按钮在页面正中。
-   首页：问候语；一行三个经历来源（我的 AI、常用应用、上传文件）和“用我的经历找提问”；点一个来源，下面长出它的面板，把列表往下推。
-   列表区跟着“有没有经历来源”走：一个都没接时是“猜你想答”；接了以后默认是“我的经历”（左边选经历，右边是它对得上的提问），“猜你想答”退成第二个页签。
-   回答：还在列表区。左边是那个提问，右边是这段经历拆成的五个部分，每个部分下面自己写；左上角随时退回。 */
+   首页：问候语；一行三个经历来源（我的 AI、常用应用、上传文件）和“用我的经历找提问”；点一个，它下面长出自己的面板，把列表往下推。
+   列表区：还没有经历时只有“猜你想答”；有了经历（或者正在整理）多出“我的经历”页签（左边选经历，右边是它对得上的提问）。
+   回答：页签以下换成回答（平移进来）。左边是那个提问，右边是这段经历和写的地方；左上角随时退回。 */
 /* 正在用输入法拼字时不重画（重画会把拼到一半的字打断），等这个字上屏再画 */
 let composing = false, redraw = false;
 document.addEventListener("compositionstart", () => { composing = true; });
 document.addEventListener("compositionend", () => { composing = false; if (redraw) { redraw = false; render(true); } });
 function render(quiet) {
-  if (composing) { redraw = true; return; }
+  if (composing || sliding) { redraw = true; return; }
   clearTimeout(timer);
   /* 正在写的那一格：重画以后把光标放回原处 */
   const at = document.activeElement, key = at && at.dataset && at.dataset.draft, caret = key ? [at.selectionStart, at.selectionEnd] : null;
@@ -803,11 +844,18 @@ function render(quiet) {
   document.querySelectorAll("textarea.draft").forEach(fit);
   const back = key && main.querySelector(`[data-draft="${key}"]`);
   if (back) { back.focus({ preventScroll: true }); back.setSelectionRange(caret[0], caret[1]); }
-  /* 面板上的小尖角对准点开的那个来源 */
-  const p = document.getElementById("panel"), s = document.querySelector(".slot.open");
-  if (p && s) p.style.setProperty("--px", (s.offsetLeft - p.offsetLeft + s.offsetWidth / 2) + "px");
+  place();
   if (S.view === "home" && !P && G.state === "idle") loadGuess();
   aim();
+}
+/* 面板不占满一行：左边对齐点开的那个入口（“用我的经历找提问”的面板右边对齐按钮），放不下就往回收；小尖角对准入口正中 */
+function place() {
+  const p = document.getElementById("panel"), s = p && document.querySelector(`.flowrow [data-aim="${S.panel}"]`);
+  if (!p || !s) return;
+  const row = s.parentElement.getBoundingClientRect(), r = s.getBoundingClientRect(), w = p.offsetWidth;
+  const x = r.left - row.left, left = Math.max(0, Math.min(S.panel === "go" ? x + r.width - w : x, row.width - w));
+  p.style.setProperty("--ml", left + "px");
+  p.style.setProperty("--px", (x + r.width / 2 - left) + "px");
 }
 
 /* ---------- 光晕 ----------
@@ -833,7 +881,7 @@ document.addEventListener("pointerover", ev => {
   const el = ev.target.closest && ev.target.closest("[data-aim]"), key = el ? el.dataset.aim : null;
   if (key !== hot) { hot = key; aim(); }
 });
-window.addEventListener("resize", aim);
+window.addEventListener("resize", () => { place(); aim(); });
 
 const copyBox = (text, shown) => `<div class="copy"><code>${esc(shown || text)}</code><button data-do="copy" data-text="${esc(text)}">复制</button></div>`;
 /* 知新自己的 agent（服务端）：只在本站的网页上用，面板里、示例数据里不用 */
@@ -853,14 +901,13 @@ const nudge = () => `
   </section>`;
 /* 经历到了、提问还没到：还在找 */
 const seeking = () => notes().length > 0 && !R().matches && (R().card?.tool !== "知新" || agentSorting());
-/* 两栏上面的一行：这张卡读了哪些地方。放在两栏外面，左右两栏的第一块才能顶端对齐 */
+/* 这张卡读了哪些地方：写在“我的经历”那个栏名旁边 */
 function readLine() {
   const c = R().card;
   if (!c) return "";
-  const read = c.apps_read || [], miss = c.apps_missing || [];
-  const line = c.tool === "知新" ? (read.length ? `<p class="meta">已读取：${read.map(esc).join(" · ")}</p>` : "")
-    : `<p class="meta">已读取：${["对话"].concat(read).map(esc).join(" · ")}</p>${miss.length ? `<p class="meta">${esc(miss.join("、"))} 还没接上。</p>` : ""}`;
-  return line ? `<div class="readline">${line}</div>` : "";
+  const read = c.tool === "知新" ? (c.apps_read || []) : ["对话"].concat(c.apps_read || []), miss = c.tool === "知新" ? [] : (c.apps_missing || []);
+  const line = [read.length ? "已读取：" + read.join(" · ") : "", miss.length ? miss.join("、") + " 还没接上" : ""].filter(Boolean).join("　");
+  return line ? `<span class="meta" title="${esc(line)}">${esc(line)}</span>` : "";
 }
 
 /* 三个来源现在各是什么状态 */
@@ -872,14 +919,14 @@ const working = () => (agentSorting() || (sorting("notesin") && recent(R().start
 /* 网页上这张卡是不是这一轮的：知新在跑的时候，要等它发来新卡才算 */
 const cardFresh = () => !!R().card && !stale() && (!agentSorting() || R().card_at !== S.runCard);
 const showNotes = () => notes().length > 0 && S.sel !== "connect" && (!working() || cardFresh());
-const tab = () => {
-  const t = S.tab || (any() || notes().length ? "mine" : "guess");
-  return t === "mine" && !any() && !notes().length && !working() ? "guess" : t;
-};
+/* “我的经历”这个页签什么时候有：有经历、正在整理，或者知新这一轮有话要说（没整理出来、出错了）。都没有时列表区只有“猜你想答” */
+const hasMine = () => notes().length > 0 || working() || (!linked() && (!!agentError || !!(R().agent && (R().agent.messages || []).length)));
+const tab = () => P || hasMine() ? (S.tab || "mine") : "guess";
 const workText = () => agentSorting()
   ? `知新正在读${[hasApp() && "Notion", files().length && "文件"].filter(Boolean).join("和") || "你的资料"}`
   : `${esc(tool().name)} 正在整理经历`;
-const AIS = [["chatgpt", "ChatGPT"], ["deepseek", "DeepSeek"], ["workbuddy", "WorkBuddy"]];
+/* 还没支持、先占位的两家 */
+const SOON = [["deepseek", "DeepSeek"], ["workbuddy", "WorkBuddy"]];
 
 function slots() {
   const one = (id, on, icons, name) => `<button class="slot ${on ? "on" : ""} ${S.panel === id ? "open" : ""}" data-do="panel" data-id="${id}" data-aim="${id}" aria-expanded="${S.panel === id}"><span class="icos">${icons}</span><span class="nm">${name}</span><i class="end">${on ? UI.ok : UI.plus}</i></button>`;
@@ -889,40 +936,49 @@ function slots() {
     + one("file", f.length > 0, `<i class="ico plain">${f.length ? UI.doc : UI.up}</i>`, f.length ? esc(f[0].name) + (f.length > 1 ? ` 等 ${f.length} 个` : "") : "上传文件");
 }
 /* 右边的按钮。一个来源都没有时是虚线，点了打开“我的 AI”；有来源是黑底；整理完缩成“重新整理”。
-   接了自己的 AI 时，它就是把那句话放进 ChatGPT 输入框的链接；只接了应用或文件时，请知新直接读 */
+   接了自己的 AI 时，点它在下面展开一个面板：要对 AI 说的那句话和“放入输入框”；只接了应用或文件时，点了就请知新直接读，不用面板 */
 function go() {
   if (working()) return `<button class="go busy" data-aim="go" disabled><i class="spin"></i>正在整理</button>`;
-  const done = notes().length > 0, cls = `go ${done ? "done" : any() ? "ready" : "off"}`, label = done ? `${UI.redo}重新整理` : `${UI.spark}用我的经历找提问`;
-  if (linked()) return `<a class="${cls}" data-aim="go" href="${esc(tool().app(ASK))}" data-do="opened" data-then="notesin">${label}</a>`;
-  return `<button class="${cls}" data-aim="go" data-do="find">${label}</button>`;
+  const done = notes().length > 0, open = S.panel === "go";
+  return `<button class="go ${done ? "done" : any() ? "ready" : "off"} ${open ? "open" : ""}" data-aim="go" data-do="find"${linked() ? ` aria-expanded="${open}"` : ""}>${done ? `${UI.redo}重新整理` : `${UI.spark}用我的经历找提问`}</button>`;
+}
+/* “用我的经历找提问”下面的面板：对自己的 AI 说的那句话，和把它放进输入框的按钮。放进去以后在这里说在等什么；AI 一动手，面板自己收起。
+   codex://new?prompt= 把话填进 ChatGPT 桌面应用的输入框：在应用右侧栏里打开本页时也一样（12-03 在 Work 和 Codex 里都试过）。没装桌面应用的人走网页版 */
+function tellBody(text) {
+  const t = tool(), on = S.waiting, slow = on && late();
+  return `<span class="icos" role="img" aria-label="对 ${esc(t.name)} 说">${tile("chatgpt")}${tile("codex")}</span>
+    <blockquote>${esc(text)}</blockquote>
+    ${on ? `<div class="wait ${slow ? "off" : "live"}"><span>${slow ? `还没收到 ${esc(t.name)} 的回应` : `在 ${esc(t.name)} 里按下发送`}</span></div>` : ""}
+    <div class="row"><a class="btn ${on ? "line" : ""}" href="${esc(t.app(text))}" data-do="opened" data-then="notesin">${on ? "再放一次" : "放入输入框"}</a>
+      ${beside() ? "" : `<a class="quiet" href="${esc(t.url(text))}" target="_blank" rel="noopener" data-do="opened" data-then="notesin">用网页版 ↗</a>`}
+      ${slow ? `<span class="grow"></span><button class="quiet" data-do="panel" data-id="agent">检查连接</button>` : ""}</div>`;
 }
 function panel() {
   if (!S.panel) return "";
   const x = `<button class="x" data-do="panel" data-id="${S.panel}" aria-label="收起" title="收起">${UI.x}</button>`;
   const ai = linked();
+  if (S.panel === "go") return ai ? `<section class="panel tell" id="panel">${x}${tellBody(ASK)}</section>` : "";
   if (S.panel === "agent") {
     /* 断开在这里：接上了（经连接器）就在“ChatGPT · Codex”旁边给“断开”。断开以后地址还在作者的 ChatGPT 里，但经它读不到也写不进，
        第二步变成“已断开”和“重新连接” */
     const t = tool(), n = i => `<i class="num">${ai ? UI.ok : i}</i>`, cut = !ai && !!R().cut;
-    return `<section class="panel" id="panel">${x}
-      <div class="picks">${AIS.map(([k, name]) => k === "chatgpt"
-        ? `<span class="pick on"><span class="icos">${tile("chatgpt")}${tile("codex")}</span>${name} · ${t.cli}${R().connected ? `<button class="quiet" data-do="unagent">断开</button>` : ""}</span>`
-        : `<span class="pick off">${tile(k)}${name}<em>即将支持</em></span>`).join("")}</div>
+    return `<section class="panel of-agent" id="panel">${x}
+      <div class="picks"><span class="pick on"><span class="icos">${tile("chatgpt")}${tile("codex")}</span>${t.name} · ${t.cli}${R().connected ? `<button class="quiet" data-do="unagent">断开</button>` : ""}</span>
+        <span class="pick off"><span class="icos">${SOON.map(a => tile(a[0])).join("")}</span>${SOON.map(a => a[1]).join(" · ")}<em>即将支持</em></span></div>
       <div class="steps">
         <div class="step ${ai ? "ok" : ""}"><b>${n(1)}打开 Plugins 页</b><p>在 ChatGPT 桌面应用里添加自定义 MCP 服务器，名称填“知新”。</p></div>
         <div class="step ${ai ? "ok" : ""}"><b>${n(2)}粘贴地址</b>${copyBox(connectorUrl())}${cut
           ? `<div class="row"><span class="conn off"><i></i>已断开</span><button class="btn sm" data-do="reagent">重新连接</button></div>`
           : `<span class="conn ${ai ? "ok" : ""}"><i></i>${ai ? "已连上" : "加好后这里会自己变"}</span>`}</div>
-        <div class="step ${ai ? "" : "later"}"><b><i class="num">3</i>对它说</b><p class="words">${ASK}</p>${ai ? `<a class="btn" href="${esc(t.app(ASK))}" data-do="opened" data-then="notesin">放入输入框</a>` : `<button class="btn" disabled>放入输入框</button>`}</div>
       </div></section>`;
   }
   /* 交给谁读要说清：接了自己的 AI 就由它读（内容会到它的服务商那里），没接由知新读 */
   const reader = `<p class="meta">${ai ? "接好后，你的 ChatGPT 通过知新读这里的内容。" : "接好后由知新读，只用来整理你的经历。"}</p>`;
-  if (S.panel === "app") return `<section class="panel" id="panel">${x}<div class="apps">${APPS.map(a => a[0] === "notion"
+  if (S.panel === "app") return `<section class="panel of-app" id="panel">${x}<div class="apps">${APPS.map(a => a[0] === "notion"
       ? `<div class="app">${tile(a[0])}<span>${a[1]}</span>${hasApp() ? `<span class="conn ok"><i></i>已连接</span><button class="quiet" data-do="unnotion">断开</button>` : `<button class="btn sm" data-do="notion">连接</button>`}</div>`
       : `<div class="app off">${tile(a[0])}<span>${a[1]}</span><em>即将支持</em></div>`).join("")}</div>${reader}</section>`;
   const f = files();
-  return `<section class="panel" id="panel">${x}
+  return `<section class="panel of-file" id="panel">${x}
     <button class="dropz" data-do="choose">${UI.up}<span>把文件拖到这里，或点一下选择</span><small>.md  .txt</small></button>
     ${f.length ? `<ul class="files">${f.map(d => `<li>${UI.doc}<span>${esc(d.name)}</span><button class="quiet" data-do="unfile" data-id="${esc(d.id)}">移除</button></li>`).join("")}</ul>` : ""}${reader}</section>`;
 }
@@ -974,24 +1030,25 @@ function agentCard() {
     </section>`;
   return `<section class="say card solo"><blockquote>${esc(failed || "来源接好了，知新可以开始读")}</blockquote><div class="row"><button class="btn" data-do="find">${failed ? "再试一次" : "用我的经历找提问"}</button></div></section>`;
 }
-/* 我的经历。正在回答：左边那个提问，右边这段经历。有经历：左边选一条，右边是它对得上的提问。
-   还没有：正在整理时是占位的灰块；接了自己的 AI 是要对它说的那句话；只接了应用或文件是知新的回话 */
+/* 我的经历。正在回答：左边那个提问，右边这段经历。有经历：左边选一条，右边是它对得上的提问，两栏上面各有一个名字。
+   还没有：正在整理时是占位的灰块；只接了应用或文件是知新的回话。对话旁的面板里没有上面那一行入口，这里直接是要对 AI 说的那句话 */
 function mine() {
   const q = answering();
   if (q) return answer(q);
   if (showNotes()) {
-    const cur = curNote(), at = cur && cur.id;
+    const cur = curNote(), at = cur && cur.id, n = cur ? questionsOf(cur.id).filter(q => !S.gone.includes(q.id)).length : 0;
     const detail = cur ? forNote(cur) + `<p class="after"><button class="quiet" data-do="keep" data-id="${cur.id}">不用这条经历</button></p>` : "";
-    return `${readLine()}<div class="panes"><aside class="side">${notes().map(n => noteItem(n, at) + under(at === n.id, detail)).join("")}</aside>${detail && !narrow() ? `<section class="main">${detail}</section>` : ""}</div>`;
+    return `<div class="heads"><div><h3>我的经历</h3>${readLine()}</div><div><h3>相关提问${n ? `<i>${n}</i>` : ""}</h3></div></div>
+      <div class="panes"><aside class="side">${notes().map(n => noteItem(n, at) + under(at === n.id, detail)).join("")}</aside>${detail && !narrow() ? `<section class="main">${detail}</section>` : ""}</div>`;
   }
   if (P) return say(ASK);
   if (working()) return skeleton();
-  return linked() ? say(ASK) : agentCard();
+  return linked() ? "" : agentCard();
 }
 function listHead() {
   const t = tab(), busy = working() && !showNotes();
+  if (!hasMine()) return `<h2>${guessTitle()}</h2>`;
   if (busy && t === "mine") return `<span class="doing"><i class="spin"></i>${workText()}</span>`;
-  if (!any() && !notes().length) return `<h2>${guessTitle()}</h2>`;
   const n = notes().length;
   return `<div class="seg" role="tablist"><button role="tab" aria-selected="${t === "mine"}" class="${t === "mine" ? "on" : ""}" data-do="tab" data-id="mine">我的经历${busy ? `<i class="spin"></i>` : n ? `<i>${n}</i>` : ""}</button><button role="tab" aria-selected="${t === "guess"}" class="${t === "guess" ? "on" : ""}" data-do="tab" data-id="guess">${guessTitle()}</button></div>`;
 }
@@ -1009,17 +1066,16 @@ const V = {
 
   home: () => {
     /* 面板里（对话旁边）没有来源那一行：AI 就在旁边，只放“我的经历” */
-    if (P) return `<section class="area solo" id="area">${mine()}</section>`;
-    /* 正在回答：这一页只有那个提问和这段经历，来源那一行不在。进来和回去都是整页平移 */
-    if (answering()) return `<section class="area ans" id="area">${mine()}</section>`;
-    const h = new Date().getHours(), hi = h < 5 ? "夜深了" : h < 11 ? "早上好" : h < 13 ? "中午好" : h < 18 ? "下午好" : "晚上好";
+    if (P) return `<section class="area solo" id="area"><div id="below">${mine()}</div></section>`;
+    /* 页签以下（#below）是会平移的那一块：列表和回答在这里换 */
+    const h = new Date().getHours(), hi = h < 5 ? "夜深了" : h < 11 ? "早上好" : h < 13 ? "中午好" : h < 18 ? "下午好" : "晚上好", pn = panel();
     return `
     <section class="hub ${any() ? "has" : ""} ${working() ? "busy" : ""}">
       <h1 class="hi">${hi}${ME.user ? "，" + esc(ME.user.name) : ""}<br><span>今天想答点什么？</span></h1>
       <div class="flowrow">${slots()}<i class="wire"></i>${go()}</div>
-      ${panel()}
+      ${pn}
     </section>
-    <section class="area ${S.panel ? "pushed" : ""}" id="area"><div class="lhead">${listHead()}</div>${tab() === "mine" ? mine() : guess()}</section>`;
+    <section class="area ${pn ? "pushed" : ""}" id="area"><div class="lhead">${listHead()}</div><div id="below">${tab() === "mine" ? mine() : guess()}</div></section>`;
   },
 
 };
@@ -1069,12 +1125,12 @@ function say(text) {
     </div>
   </section>`;
 }
-/* 左边的一条经历：这件事是什么，一句“为什么值得讲”。选中的那一条展开，多出两三条“别人能拿走什么” */
+/* 左边的一条经历：这件事是什么，下面 1 到 3 个要点（为什么值得讲、别人能拿走什么） */
 function noteItem(n, at) {
   if (!keepOn(n.id)) return `<div class="item off"><span class="t">${esc(n.title)}</span><button class="quiet" data-do="keep" data-id="${n.id}">恢复</button></div>`;
   const count = questionsOf(n.id).filter(q => !S.gone.includes(q.id)).length, on = at === n.id;
   const meta = [n.ph ? PHASE[n.ph] : "", count ? `${count} 个提问` : ""].filter(Boolean).join(" · ");
-  return `<button class="item note ${on ? "on" : ""}" style="view-transition-name:${vt("n", n.id)}" aria-pressed="${on}" data-do="select" data-id="${n.id}"><span class="t">${esc(n.title)}</span>${n.body ? `<span class="b">${esc(n.body)}</span>` : ""}${on && n.points.length ? `<span class="pts">${n.points.map(x => `<span>${esc(x)}</span>`).join("")}</span>` : ""}<span class="n">${n.ph ? `<span class="ph ${n.ph}"></span>` : ""}${meta}</span></button>`;
+  return `<button class="item note ${on ? "on" : ""}" style="view-transition-name:${vt("n", n.id)}" aria-pressed="${on}" data-do="select" data-id="${n.id}"><span class="t">${esc(n.title)}</span>${n.points.length ? `<span class="pts">${n.points.map(x => `<span>${esc(x)}</span>`).join("")}</span>` : ""}<span class="n">${n.ph ? `<span class="ph ${n.ph}"></span>` : ""}${meta}</span></button>`;
 }
 /* 选中的这条经历对得上的提问：能直接回答的排在只能回答一部分的前面。提问还没到时，说清在等什么 */
 function forNote(n) {
@@ -1085,11 +1141,25 @@ function forNote(n) {
   if (stalled()) return nudge();
   return seeking() ? hint("ChatGPT 还在找提问", true) : hint("这件事暂时没有对得上的提问");
 }
-/* 一个提问的开头：谁在问、标题、几句话说清它在问什么、现有回答里有多少讲了自己的做法 */
+/* 一个提问的开头：谁在问、标题、几句话说清它在问什么，下面一排数帮作者判断值不值得答：
+   一共多少个回答（AI 查过这个提问的回答才有）；AI 读过的回答摘要里几个讲了亲身做法（少，说明讲道理的多、亲历的少，作者的经历有位置）；
+   搜到的回答里最高的赞同数（高，说明有人看，也说明前排已经有强回答）；最近一条回答是哪个月（近，说明这个提问还有人在答、在看）。
+   没有这些数时，退回 AI 写的那句“现有回答缺什么” */
+const big = n => n >= 10000 ? (n / 10000).toFixed(n >= 100000 ? 0 : 1).replace(/\.0$/, "") + " 万" : String(n);
+const month = s => { const m = /^(\d{4})-(\d{1,2})/.exec(s || ""); return m ? (+m[1] === new Date().getFullYear() ? `${+m[2]} 月` : `${m[1]} 年 ${+m[2]} 月`) : ""; };
+function signals(q) {
+  const g = q.gap, s = q.stats, cell = (v, label, tip) => `<div${tip ? ` title="${esc(tip)}"` : ""}><b>${v}</b><span>${label}</span></div>`;
+  const cells = [
+    s.total ? cell(big(s.total), "个回答") : "",
+    g && g.n ? cell(`${g.k}<small> / ${g.n}</small>`, "读过的回答里讲了亲身做法", `AI 读了 ${g.n} 个回答的摘要，其中 ${g.k} 个讲的是作者自己做过的事`) : "",
+    s.votes ? cell(big(s.votes), "最高赞同", "搜到的回答里赞同最多的一个") : "",
+    s.last ? cell(month(s.last), "最近回答", "搜到的回答里最新的一个") : "",
+  ].join("");
+  return (cells ? `<div class="sig">${cells}</div>` : "") + (!(g && g.n) && g && g.text ? `<div class="share"><span>${esc(g.text)}</span></div>` : "");
+}
 function qhead(q, extra) {
   const meta = [q.reader ? READER[q.reader] + "在问" : "", q.date, extra].filter(Boolean).join(" · ");
-  const g = q.gap, share = g && g.n ? `<div class="share"><b>${g.k}</b><span>/ ${g.n} 个回答讲了自己的做法</span><i><u style="width:${Math.max(g.k / g.n * 100, g.k ? 3 : 0)}%"></u></i></div>` : g && g.text ? `<div class="share"><span>${esc(g.text)}</span></div>` : "";
-  return `${meta ? `<div class="meta">${meta}</div>` : ""}<h3><a href="${esc(q.url)}" target="_blank" rel="noopener">${esc(q.title)}</a></h3>${q.about ? `<p class="about">${esc(q.about)}</p>` : ""}${share}`;
+  return `${meta ? `<div class="meta">${meta}</div>` : ""}<h3><a href="${esc(q.url)}" target="_blank" rel="noopener">${esc(q.title)}</a></h3>${q.about ? `<p class="about">${esc(q.about)}</p>` : ""}${signals(q)}`;
 }
 const alsoAnswers = q => q.related.length ? `<details class="more"><summary class="fold">写一篇，还能回答 ${q.related.length} 个相近的提问</summary>${q.related.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join("")}</details>` : "";
 /* 列表里的一个提问。上半张是提问；下半张是我：对得上多少，和一句“为什么是你”（细节取回来以后，换成每个方面的小标题和一条细节） */
@@ -1111,7 +1181,7 @@ function qcard(q) {
 }
 
 /* ---------- 回答 ----------
-   单独的一页，还是那两栏。左边只放和提问有关的：提问本身；这个提问下已有的回答讲了哪几个方面、作者不必再写什么、作者的经历不一样在哪
+   页签以下换成回答，还是那两栏。左边只放和提问有关的：提问本身；这个提问下已有的回答讲了哪几个方面、作者不必再写什么、作者的经历不一样在哪
    （AI 看过回答摘要后写的，没看过就没有）；读者的评论。
    右边只放我的：一张纸，最上面是这段经历。细节取回来之前只有一格，想到什么先写；取回来之后，AI 按这个提问和这段经历分出几个方面，
    每个方面先摆我自己的细节，再是写的地方；点一条细节，它就进到这一段里。 */
@@ -1376,7 +1446,8 @@ document.addEventListener("click", async ev => {
     case "logout": logoutZhihu(); break;
     /* 点一个来源：下面长出它的面板，再点一次收起 */
     case "panel": set({ panel: S.panel === id ? null : id }, true); poll(true); break;
-    case "tab": set({ tab: id, ans: false }, true); break;
+    /* 正在回答时点页签：点“我的经历”是退回列表（平移回去），点另一个直接换 */
+    case "tab": if (answering() && id === "mine") { leave(); break; } set({ tab: id, ans: false }, true); break;
     case "choose": document.getElementById("pickfile").click(); break;
     case "unfile": await send("files", { remove: id }); await poll(true); break;
     /* 断开 Notion：服务端删掉授权，并请 Notion 作废它 */
@@ -1391,10 +1462,10 @@ document.addEventListener("click", async ev => {
       if (r?.ok) await poll(true); else toast("没有连上，请重试。");
       break; }
     case "reguess": loadGuess(); render(true); break;
-    /* 用我的经历找提问：一个来源都没有就先去接；接了自己的 AI（示例、面板里）是对它说那句话；只接了应用或文件，请知新直接读 */
+    /* 用我的经历找提问：一个来源都没有就先去接；接了自己的 AI，在按钮下面展开（再点收起）要对它说的那句话；只接了应用或文件，请知新直接读 */
     case "find":
-      if (!any()) { set({ panel: "agent" }, true); break; }
-      if (linked()) { Object.assign(S, { tab: "mine", panel: null, sel: "connect", ans: false }); awaitAI("notesin"); break; }
+      if (!any()) { set({ panel: "agent" }, true); poll(true); break; }
+      if (linked() && !P) { set({ panel: S.panel === "go" ? null : "go" }, true); break; }
       S.ans = false; sendAgent(AGENT_ASK); break;
     /* 猜你想答里的一个提问，拿去对经历 */
     case "askq": sendAgent(el.dataset.text); break;
@@ -1402,8 +1473,12 @@ document.addEventListener("click", async ev => {
     case "back": leave(); break;
     case "copy": copy(el.dataset.text); if (el.dataset.then) awaitAI(el.dataset.then); break;
     case "tell": tell(el.dataset.text, el.dataset.then); break;
-    /* 点了“放入输入框”（是个链接，话由链接带进 ChatGPT）：列表换到“我的经历”，等它 */
-    case "opened": if (el.dataset.then === "notesin") Object.assign(S, { tab: "mine", panel: null, sel: "connect", ans: false }); else recallHow = "new"; awaitAI(el.dataset.then); break;
+    /* 点了“放入输入框”（是个链接，话由链接带进 ChatGPT）：面板留着，说在等什么；AI 一动手它自己收起。
+       从别处放进去的（猜你想答里的“用我的经历答”）没有面板，冒一句提示 */
+    case "opened":
+      if (el.dataset.then !== "notesin") recallHow = "new";
+      else if (!el.closest("#panel")) toast(`已放进 ${tool().name} 的输入框，按下发送`, 2600);
+      awaitAI(el.dataset.then); break;
     /* 回原对话取细节：复制那句话（按钮是链接时，它同时把原对话打开），然后等 AI 把细节发来 */
     case "recall": recallHow = "paste"; copy(el.dataset.text, el.tagName === "A" ? "已复制，在原对话里粘贴" : "已复制，回到整理经历的那段对话里粘贴"); awaitAI("deepin"); break;
     case "select": Object.assign(S, { sel: id, tab: "mine", ans: false }); morph(); break;
@@ -1417,7 +1492,7 @@ document.addEventListener("click", async ev => {
       const told = send("pick", { question_id: id });
       const zx = R().card?.tool === "知新";
       if (zx && !(await told)?.ok) { toast("没有记下选的是哪个提问，请重试。"); break; }
-      /* 整页平移到回答那一页；记下首页滚到了哪，回来时还在那里 */
+      /* 页签以下平移成回答；记下列表滚到了哪，回来时还在那里 */
       homeY = scrollY;
       slide(1, () => Object.assign(S, { pick: id, ans: true, sel: q.note, tab: "mine", waiting: false, panel: null }));
       /* 细节还没取过：经历是知新整理的，就请知新去取；面板里 AI 就在旁边那段对话里，直接请它取。都要先等服务器记下选了哪个 */

@@ -534,6 +534,14 @@ test('知乎客户端：带凭证实时调搜索接口，结果按问题归并',
   assert.equal(qs[0].asked, '2026-09');
   assert.deepEqual(qs[0].reader_comments, ['会批 diff 不代表你会审，人还得盯住该不该合。'], '广告评论不要');
   assert.equal(qs[1].asked, undefined, '旧编号算不出时间');
+  assert.deepEqual([qs[0].top_votes, qs[0].last_answer], [12, '2026-09'], '搜到的回答里最高的赞同数；最近一条回答的月份从回答编号里算');
+  assert.deepEqual([qs[1].top_votes, qs[1].last_answer], [undefined, undefined], '没有赞同数、编号又算不出时间就不带');
+  const dated = groupByQuestion([
+    { Title: '题', Url: `https://www.zhihu.com/question/${REVIEW}/answer/1`, VoteUpCount: 3, CreateTime: 1764547200 },
+    { Title: '题', Url: `https://www.zhihu.com/question/${REVIEW}/answer/2`, VoteUpCount: '15000', CreateTime: '2026-03-02T08:00:00Z' },
+    { Title: '题', Url: `https://www.zhihu.com/question/${REVIEW}/answer/3`, CreateTime: 4102444800 },
+  ])[0];
+  assert.deepEqual([dated.top_votes, dated.last_answer], [15000, '2026-03'], '接口给了发布时间就用它，秒和日期字符串都认；还没到的时间不算');
   assert.equal(askedFromId('355728035'), null);
   assert.equal(groupByQuestion([]).length, 0);
   assert.equal(groupByQuestion([{ Title: '为什么代码审查变慢了? - 知乎', Url: `https://www.zhihu.com/question/${REVIEW}/answer/1` }])[0].title, '为什么代码审查变慢了?', '去掉标题里“ - 知乎”的尾巴');

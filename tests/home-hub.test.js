@@ -262,6 +262,27 @@ test('经历卡带上“为什么值得讲、能拿走什么”；配提问时�
   assert.deepEqual([m.covered, m.avoid, m.angle], [['推荐工具', '定流程规范'], '不用再列工具。', '你有前后的排队时间。']);
 });
 
+test('经历的要点 1 到 3 条是必填的，不再单独要“为什么值得讲”', async () => {
+  const s = stack();
+  const tools = (await (await s.post(MCP, { jsonrpc: '2.0', id: 1, method: 'tools/list' })).json()).result.tools;
+  const exp = tools.find(x => x.name === 'submit_experience_card').inputSchema.properties.experiences.items;
+  assert.deepEqual(exp.required, ['title', 'points', 'situation', 'confidence']);
+  assert.deepEqual([exp.properties.points.minItems, exp.properties.points.maxItems, 'worth' in exp.properties], [1, 3, false]);
+  await s.tool('submit_experience_card', { experiences: [{ title: '按天气倒排行程', points: ['先定不能改的那一天'], situation: '五天的行程。', confidence: '有结果' }] });
+  assert.deepEqual((await s.get(API)).card.experiences[0].points, ['先定不能改的那一天']);
+});
+
+test('提问带上最高赞同和最近回答：同一个提问搜到几次取最大的，查过回答列表再更新', async () => {
+  const store = new SessionStore(memoryStorage());
+  const q = { question_id: '2081315796362474610', title: '审查为什么变慢了？', url: 'https://www.zhihu.com/question/2081315796362474610', answers_seen: 2, answer_excerpts: [], reader_comments: [] };
+  await store.noteSeen([{ ...q, top_votes: 320, last_answer: '2026-09' }]);
+  await store.noteSeen([{ ...q, top_votes: 12, last_answer: '2026-11' }]);
+  await store.noteAnswers(q.question_id, ['一条摘要'], 86, '2026-10');
+  await store.putCard({ experiences: [{ title: '代码审查改成只看测试和接口', points: ['人只审测试和接口'], situation: '提交量翻倍。', confidence: '有结果' }] });
+  const [m] = await store.putMatches({ matches: [{ experience_id: 'x1', question_id: q.question_id, why_you: '你改过审查的分工。', answers_seen: 15, answers_firsthand: 2 }] });
+  assert.deepEqual([m.total, m.votes, m.last, m.dots], [86, 320, '2026-11', { n: 15, k: 2 }]);
+});
+
 // 线上的 Session 对象只放行名单里的方法，测试里的内存实现不看名单：这里对一遍，免得新加的方法本机通过、线上报错。
 test('服务端调用的存储方法都在线上放行名单里', async () => {
   const { readFile } = await import('node:fs/promises');
