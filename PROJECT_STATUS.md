@@ -1,7 +1,7 @@
 ---
 phase: 选题与报名
 updated: 2026-12-06
-next: 上传文件上限 5 → 10（12-06）也在这个分支，随下次部署一起上线；Figma 前三轮评论（D015、D018）和猜你想答改用模型匹配（D016、D017）已在 12-05 22:25 上线；第四、五轮（D019、D020）合进分支 claude/project-thread-zzhzbd 后要用户再部署一次；部署后在 ChatGPT 桌面应用内置浏览器里看磨砂、平滑圆角和渐变文字、真实整理时进度那一行；用有回答的账号看 /api/guess 的 how 和 probe.themes、首次算要多久；部署后在真实 ChatGPT 里重新整理一次，看新规则写出来的要点够不够通俗、9–10 月的旅行规划能不能出来、提问卡上的最高赞同和最近回答有没有数；用有回答和收藏的真实账号看猜你想答、“老回答”筛选和取细节的 recent_changes；Notion 要有一个回调在 zhihu.tanghao.space 的公开集成并配两个 Secret；准备给评委的实名测试账号；写产品说明计划书
+next: 仓库所有者在 GitHub 仓库的 Settings → Secrets 配好 CLOUDFLARE_API_TOKEN 和 CLOUDFLARE_ACCOUNT_ID 后，跑第一次自动部署（D021），把上传文件上限 10 个和 Figma 第四、五轮（D019、D020）一起发到 zhihu.tanghao.space，部署后在线上看一眼；以后改动都从 main 开分支、开 PR，合进 main 自动上线，不再在 Mac mini 上部署；部署后在 ChatGPT 桌面应用内置浏览器里看磨砂、平滑圆角和渐变文字、真实整理时进度那一行；用有回答的账号看 /api/guess 的 how 和 probe.themes、首次算要多久；在真实 ChatGPT 里重新整理一次，看新规则写出来的要点够不够通俗、9–10 月的旅行规划能不能出来、提问卡上的最高赞同有没有数；用有回答和收藏的真实账号看猜你想答、“老回答”筛选和取细节的 recent_changes；Notion 要有一个回调在 zhihu.tanghao.space 的公开集成并配两个 Secret；准备给评委的实名测试账号；写产品说明计划书
 ---
 
 # 项目现状
@@ -18,7 +18,10 @@ next: 上传文件上限 5 → 10（12-06）也在这个分支，随下次部署
 
 ## 最近改动
 
+- 12-06 代码以 main 为准（D021）：线上用的 PR 12 合进 main，队友的 zhixin 分支（PR 21）也一起并入；新增 `.github/workflows/deploy.yml`，main 上 `prototype/` 有改动就由 GitHub Actions 发布到 zhihu.tanghao.space，PR 只打包检查。Worker 里的密钥不动。见 [prototype](prototype/README.md) 的“部署”一节。
 - 12-06 上传文件最多 10 个（原来 5 个）：网页一次最多选 10 个，服务端最多存 10 个；知新 agent 每轮最多读 10 个文件，作者自己的 AI 读接入资料的提示改成最多 10 项。
+- 12-06 把 claude/project-thread-zzhzbd 的新首页（f0b38b5，含上传文件最多 10 个）部署到 demo.orsonjyu.space（orsonjyu-demo，版本 79c2d75e）。用的是临时配置：域名和 Notion 回调用本站的，模型沿用 Gemini（gemini-3.5-flash-lite），没配知乎登录，首页不用登录就能进。之前的两栏对话版是版本 7fa0ff41。
+- 12-05 把线上 zhihu.tanghao.space 还原成 Figma 可编辑图层：[知新 · 线上版还原 12-05](https://www.figma.com/design/ucx5pIlAuXDLJvMHDlf1EC)，9 屏按主线和分支排版，数据全部虚构。字体用 Inter 和 Noto Sans SC，Figma 里没有苹方和 SF Pro。
 - 12-05 夜 Figma 第五轮 7 条评论（D020）：回答页细节一条一点、每段能折起和忽略、能自己加一段、小标题就是文章小标题；提问卡去掉“最近回答”；“你的不同”改成渐变边框。润色先不做。
 - 12-05 夜 Figma 第四轮 4 条评论（D019）：找提问的面板变窄；“你的不同”拆成几个渐变色文字的格子；回答页不再列读者评论。
 - 12-05 夜 Figma 第三轮 8 条评论（D018）：进度改成图标加一句话、渐变文字调亮、“你的不同”用渐变底气泡、取细节说明精简、每个方面要 3 到 6 条细节。
@@ -65,6 +68,7 @@ next: 上传文件上限 5 → 10（12-06）也在这个分支，随下次部署
 - 接法：主路线是网页 + 远程 MCP 连接器（D003）；只用一个主 agent，外部知识来源由它自己的连接器读（D004）。插件面板和网页自带工具是可选的加强。
 - 首页和域名：首页是“三个经历来源加列表”；接了自己的 AI 就由它整理并读 Notion 和文件，没接才用服务端 agent；提交用 zhihu.tanghao.space（D007）。
 - 知新 agent：服务端自己跑 agent 做兜底，第二期打通作者的 AI；这一版只接 Notion（D005）；模型走 OpenAI 兼容接口，可用 Gemini 或开源模型（D006）；zhihu.tanghao.space 上用 OpenAI 的模型，走 Responses 接口（D008）。
+- 代码和部署：main 就是线上版本，合进 main 自动部署到 zhihu.tanghao.space（D021）。
 
 完整记录在 [DECISIONS](docs/DECISIONS.md)。
 

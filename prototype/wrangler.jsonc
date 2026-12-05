@@ -1,6 +1,6 @@
 // Cloudflare 部署配置：参赛提交用的部署，发布到 zhihu.tanghao.space（部署名 zhihu-demo）。队友的 demo.orsonjyu.space（orsonjyu-demo）是另一份部署，在分支 orsonjyu/zhixin-to-codex 上，互不影响。
 // index.html 作为静态页面直接响应；/mcp（连接器）、/api（网页取数据）和 /auth/zhihu（知乎登录）由 worker/ 里的代码处理。
-// 在本文件夹运行 `npx wrangler deploy`（需先 `npx wrangler login`）；本地联调用 `npx wrangler dev`。
+// 合进 main 后由 GitHub Actions 自动发布（.github/workflows/deploy.yml）；手动发布在本文件夹运行 `npx wrangler deploy`（需先 `npx wrangler login`）；本地联调用 `npx wrangler dev`。
 // Secret 都不写在这里，用 `npx wrangler secret put <名字>` 存到 Worker：
 //   ZHIHU_ACCESS_SECRET（知乎开放接口）、ZHIHU_OAUTH_APP_ID 和 ZHIHU_OAUTH_APP_KEY（知乎登录，没配时网页不显示登录）、
 //   MODEL_API_KEY（知新 agent 和猜你想答用的模型服务的 Key，现在是 OpenAI 的；没配时只接应用或文件的整理会提示“尚未配置模型服务”，猜你想答退回拿标题直接搜）、
