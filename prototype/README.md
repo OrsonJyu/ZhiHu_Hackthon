@@ -595,11 +595,11 @@ Worker 用的 Secret 用 `npx wrangler secret put <名字>` 配，不进 Git，�
 - **额度**：Drive MCP 在免费的 Standard Tier 每个项目每天 5,000 次，不需要付费账号，超了只会被拦下、不收费。
 - **Drive 的内容会交给所配的模型服务**（Gemini、OpenAI）整理，和 Notion 页面一样。
 
-**Google Cloud 里配好的**（项目 `zhixin-516818`，Google 账号 ohsingjyu@gmail.com，没绑付费账号）：启用 Google Drive API、Drive MCP API（`drivemcp.googleapis.com`）；授权页“知新”，外部用户；数据访问里有 `drive.readonly`（受限）和 `drive.file`；OAuth 客户端“知新 agent（Drive MCP）”，Web 应用，勾了“将此客户端用于 AI 赋能的智能体”（Google 要求调 Workspace MCP 的客户端勾这一项），重定向 URI 登记了正式站、测试站和 `http://localhost:8787` 的 `/api/google/callback`。客户端 ID 和密钥存成 `GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET`，正式站和测试站都配了。D028 用过的“知新网页”客户端和 API Key 还在 Google Cloud 里，已不用。
+**Google Cloud 里配好的**（项目 `zhixin-516818`，Google 账号 ohsingjyu@gmail.com，没绑付费账号）：启用 Google Drive API、Drive MCP API（`drivemcp.googleapis.com`）；授权页“知新”，外部用户；数据访问里有 `drive.readonly`（受限）和 `drive.file`；OAuth 客户端“知新 agent（Drive MCP）”，Web 应用，勾了“将此客户端用于 AI 赋能的智能体”（Google 要求调 Workspace MCP 的客户端勾这一项），重定向 URI 登记了正式站、测试站和 `http://localhost:8787` 的 `/api/google/callback`。客户端 ID 和密钥存成 `GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET`，正式站和测试站都配了。D028 用过的“知新网页”客户端、API Key 和 Worker 上的 `GOOGLE_API_KEY`、`GOOGLE_APP_ID` 已在 12-06 删掉。
 
 **本机试**：`.dev.vars` 里写 `GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET` 和 `GOOGLE_REDIRECT_URI=http://localhost:8787/api/google/callback`，运行 `npx wrangler dev --port 8787 --local-upstream localhost:8787`（不加 `--local-upstream` 时请求地址会变成正式域名，回调对不上，点“连接”提示尚未配置）。
 
-**验证到哪一步**：`npm test` 有一项用假的 Google 和 Drive MCP 测授权、只存刷新令牌、三个工具、读取上限、断开作废、没勾读云盘算没连上。本机 `wrangler dev` 里用测试用户走完了真实授权，再用存下的刷新令牌直接调 Drive MCP：换访问令牌、`list_recent_files`（8 个）、`search_files`、语法错误回报错、`read_file_content` 读 HTML（3.8 万字）和 Word（6.6 万字）都成功。还没在线上让知新 agent 真的用这几个工具整理一次。
+**验证到哪一步**：`npm test` 有一项用假的 Google 和 Drive MCP 测授权、只存刷新令牌、三个工具、读取上限、断开作废、没勾读云盘算没连上。本机 `wrangler dev` 里用测试用户走完了真实授权，再用存下的刷新令牌直接调 Drive MCP：换访问令牌、`list_recent_files`（8 个）、`search_files`、语法错误回报错、`read_file_content` 读 HTML（3.8 万字）和 Word（6.6 万字）都成功。12-06 在正式站用测试用户连上 Google Drive，知新读到了 Drive 里的文件。
 
 **待办（D029 之后要不要做，用户 12-07 和 Sam 讨论）**：申请 Google 的受限权限审核和安全评估，见 [PROJECT_STATUS](../PROJECT_STATUS.md) 的“下一步”。
 
