@@ -17,7 +17,7 @@
     "MODEL_BASE_URL": "https://api.openai.com/v1",
     "MODEL_API": "responses",
     "MODEL_REASONING_EFFORT": "medium",
-    "MODEL_MAX_TOKENS": "6000",
+    "MODEL_MAX_TOKENS": "16000",
     // 猜你想答用的模型：和上面共用 Key 和地址，只调两次、要固定格式的结果（不是多轮 agent），见 worker/guess-model.js。
     // 没配 MODEL_API_KEY 时猜你想答退回拿标题直接搜。
     "GUESS_MODEL_NAME": "gpt-6-luna",
@@ -57,7 +57,7 @@
         "MODEL_BASE_URL": "https://api.openai.com/v1",
         "MODEL_API": "responses",
         "MODEL_REASONING_EFFORT": "medium",
-        "MODEL_MAX_TOKENS": "6000",
+        "MODEL_MAX_TOKENS": "16000",
         "GUESS_MODEL_NAME": "gpt-6-luna",
         "GUESS_REASONING_EFFORT": "medium",
         "NOTION_REDIRECT_URI": "https://test.zhihu.tanghao.space/api/notion/callback",

@@ -5,7 +5,7 @@ import { agentTools, runAgent } from "../prototype/worker/agent.js";
 import { DAILY_AGENT_RUNS, enqueueAgent, reserveAgentRun, sessionAlarm } from "../prototype/worker/agent-session.js";
 import { notionClient } from "../prototype/worker/notion.js";
 import { Invalid, SessionStore, TTL_MS } from "../prototype/worker/store.js";
-import { zhihuClient } from "../prototype/worker/zhihu.js";
+import { ZhihuError, zhihuClient } from "../prototype/worker/zhihu.js";
 
 const ORIGIN = "https://demo.test";
 const TOKEN = "zhixinexample000001";
@@ -254,4 +254,26 @@ test("模型服务两种接法：默认 Chat Completions，MODEL_API=responses �
   assert.equal(responses.calls[0].body.max_output_tokens, 6000);
   assert.deepEqual(responses.calls[0].body.reasoning, { effort: "low" });
   assert.ok(responses.calls[0].body.tools.some(t => t.name === "submit_experience_card"));
+});
+
+test("知新 agent：找提问每次可传 8 句和 3 个主题词，工具出错时告诉模型怎么办", async () => {
+  const searched = [], recommended = [];
+  const tools = new Map(agentTools({
+    job: { kind: "review", messages: [{ role: "user", text: "回顾" }] },
+    store: new SessionStore(storage()), notionToken: "fake-notion-token", zhihuToken: "fake-author-token", signal: new AbortController().signal,
+    notion: { recent: async () => [{ id: PAGE_ID, title: "审查周记" }], read: async () => { throw new Error("Notion 请求失败 500"); } },
+    zhihu: {
+      search: async q => { searched.push(q); return { questions: [] }; },
+      recommend: async t => { recommended.push(t); return []; },
+      userData: async () => { throw new ZhihuError("知乎用户数据不可用。"); },
+    },
+  }).map(t => [t.name, t.execute]));
+  await tools.get("find_zhihu_questions")({ queries: Array.from({ length: 10 }, (_, i) => "问法" + i), topics: ["甲", "乙", "丙", "丁"] });
+  assert.equal(searched.length, 8);
+  assert.equal(recommended.length, 3);
+  assert.equal(await tools.get("zhihu_user_data")({ kind: "contents" }), "知乎用户数据不可用。", "知乎的报错原样给模型");
+  await tools.get("notion_recent_pages")();
+  const failed = await tools.get("notion_read_page")({ page_id: PAGE_ID });
+  assert.match(failed, /notion_read_page 这次没成功/);
+  assert.ok(!failed.includes("500"), "其他报错的原文不给模型");
 });

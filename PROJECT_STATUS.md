@@ -1,7 +1,7 @@
 ---
 phase: 选题与报名
 updated: 2026-12-06
-next: 在线上看一眼 12-06 自动部署的版本（上传文件最多 10 个、Figma 第四五轮 D019、D020）；以后改动都从 main 开分支、开 PR，合进 main 自动上线，不再在 Mac mini 上部署正式站；给测试站配 ZHIHU_ACCESS_SECRET、MODEL_API_KEY、ZHIHU_OAUTH_APP_ID、ZHIHU_OAUTH_APP_KEY（要测 Notion 再配 Notion 两个并在集成里加测试站回调），Mac mini 上的克隆切到 main；部署后在 ChatGPT 桌面应用内置浏览器里看磨砂、平滑圆角和渐变文字、真实整理时进度那一行；用有回答的账号看 /api/guess 的 how 和 probe.themes、首次算要多久；在真实 ChatGPT 里重新整理一次，看新规则写出来的要点够不够通俗、9–10 月的旅行规划能不能出来、提问卡上的最高赞同有没有数；用有回答和收藏的真实账号看猜你想答、“老回答”筛选和取细节的 recent_changes；Notion 要有一个回调在 zhihu.tanghao.space 的公开集成并配两个 Secret；准备给评委的实名测试账号；写产品说明计划书
+next: D024 合进 main 后自动上了正式站：拿同一份材料分别让正式站的知新和 Codex 经连接器整理，比经历和配的提问；不够好就看 Worker 日志里有没有 MaxTurnsExceededError；在线上看一眼 12-06 自动部署的版本（上传文件最多 10 个、Figma 第四五轮 D019、D020）；以后改动都从 main 开分支、开 PR，合进 main 自动上线，不再在 Mac mini 上部署正式站；给测试站配 ZHIHU_ACCESS_SECRET、MODEL_API_KEY、ZHIHU_OAUTH_APP_ID、ZHIHU_OAUTH_APP_KEY（要测 Notion 再配 Notion 两个并在集成里加测试站回调），Mac mini 上的克隆切到 main；部署后在 ChatGPT 桌面应用内置浏览器里看磨砂、平滑圆角和渐变文字、真实整理时进度那一行；用有回答的账号看 /api/guess 的 how 和 probe.themes、首次算要多久；在真实 ChatGPT 里重新整理一次，看新规则写出来的要点够不够通俗、9–10 月的旅行规划能不能出来、提问卡上的最高赞同有没有数；用有回答和收藏的真实账号看猜你想答、“老回答”筛选和取细节的 recent_changes；Notion 要有一个回调在 zhihu.tanghao.space 的公开集成并配两个 Secret；准备给评委的实名测试账号；写产品说明计划书
 ---
 
 # 项目现状
@@ -18,6 +18,7 @@ next: 在线上看一眼 12-06 自动部署的版本（上传文件最多 10 个
 
 ## 最近改动
 
+- 12-06 按 D024 调服务端 agent 的 harness（PR 25，用户要直接上正式站）：输出上限 16000（推理强度 medium 见 D023）、最多 25 轮、一轮 8 分钟、每次搜 8 句 3 个主题词、单写“先盘点再挑”的规则、工具报错告诉模型怎么办、模型请求重试 2 次。见 [ws-zhixin-agent](docs/workstreams/active/ws-zhixin-agent/README.md) 开发日志。
 - 12-06 知新服务端 agent 的推理强度从 low 改成 medium，正式站和测试站一样（D023）；猜你想答不变。同晚测试站配好知乎和模型的 Secret，用真实知乎账号在测试站登录成功（借正式站回调转交）。
 - 12-06 第一次从 GitHub Actions 部署：main（e164f66）发到 zhihu.tanghao.space（版本 50aa7707），线上已是上传文件最多 10 个的新版，知乎登录正常；测试站也发了一次（zhihu-demo-test，版本 8a6251d9），HTTPS 正常，还没配 Secret。仓库的两个 Cloudflare Secret 由队友在 12-06 配好（Token 90 天，到 2027-03-06）。
 - 12-06 加测试站 test.zhihu.tanghao.space（D022）：没合进 main 的分支用本机 `wrangler deploy --env test` 或 Actions 手动运行发过去，和正式站分开。知乎只能登记一个回调，测试站的登录借正式站的回调转过来。见 [prototype](prototype/README.md) 的“测试站”。
