@@ -85,7 +85,7 @@ async function hot(request, zhihu, url) {
 // probe 是各个用户数据接口这次取到几条（或者报了什么错），给联调时核对用，只有登录的人自己看得到。
 const ZHIHU_RELINK_MS = 10 * 60e3;
 const GUESS_TTL = 6 * 3600;
-const DEFAULT_FAVLIST = /^(默认收藏夹|我的收藏|默认|收藏)$/;
+const DEFAULT_FAVLIST = /^(默认收藏夹|默认收藏|我的收藏|默认|收藏|收藏夹)$/;
 const guessMemo = new Map();
 async function guess(request, zhihu, url, login) {
   if (request.method !== "GET") return json({ error: "method not allowed" }, 405);
@@ -99,7 +99,8 @@ async function guess(request, zhihu, url, login) {
   const id = [...new Uint8Array(digest)].slice(0, 16).map(b => b.toString(16).padStart(2, "0")).join("");
   const memo = guessMemo.get(id);
   if (memo && Date.now() - memo.at < GUESS_TTL * 1000) return json(memo.body);
-  const edge = edgeCache(), key = new Request(url.origin + "/api/guess/" + id);
+  // 键里带版本：算法改了就换一个，免得边缘缓存里留着旧结果
+  const edge = edgeCache(), key = new Request(url.origin + "/api/guess/v2/" + id);
   const hit = edge && await edge.match(key);
   if (hit) return json(await hit.json());
 
@@ -116,7 +117,11 @@ async function guess(request, zhihu, url, login) {
   if (data.top[0]) add("answered", data.top[0].title, "和你最受欢迎的回答相近");
   if (data.contents[0]) add("answered", data.contents[0].title, "你回答过相近的提问");
   if (data.collections[0]) add("collected", data.collections[0].title, "你收藏过相近的内容");
-  for (const f of data.favlists.slice(0, 2)) add("collected", (f.recent && f.recent[0]) || f.title, DEFAULT_FAVLIST.test(f.title) ? "你收藏过相近的内容" : `和你的收藏夹「${f.title}」相近`);
+  // 收藏夹里没内容时：自己起名的用名字去搜；默认收藏夹的名字（“我的收藏”这类）说明不了什么，跳过（线上空账号实测会搜出“收藏夹在哪”）
+  for (const f of data.favlists.slice(0, 2)) {
+    const plain = DEFAULT_FAVLIST.test(f.title);
+    add("collected", (f.recent && f.recent[0]) || (plain ? "" : f.title), plain ? "你收藏过相近的内容" : `和你的收藏夹「${f.title}」相近`);
+  }
   for (const [kind, seed, why] of seeds.slice(0, 5)) {
     const found = await soft(() => zhihu.search(seed.slice(0, 40)));
     if (found instanceof ZhihuError) { probe.search = found.message.slice(0, 120); continue; }
