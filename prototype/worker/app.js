@@ -394,7 +394,7 @@ export async function callTool(name, args, ctx) {
         }
         await mark("list");
         if (!out.files.length && !out.notion_pages && !out.notion_error && !out.zhihu) return text("用户没有在知新网页接入 Notion、上传文件或登录知乎。只用对话和记忆整理。");
-        return text(JSON.stringify(out, null, 1) + "\n\n用 read_connected_source 读最相关的几项（最多 5 项）。出处写“Notion：页面标题”或“文件：文件名”。" + (out.zhihu ? "\n\n" + ZHIHU_NOTE : ""));
+        return text(JSON.stringify(out, null, 1) + "\n\n用 read_connected_source 读最相关的几项（最多 10 项）。出处写“Notion：页面标题”或“文件：文件名”。" + (out.zhihu ? "\n\n" + ZHIHU_NOTE : ""));
       }
 
       case "read_connected_source": {

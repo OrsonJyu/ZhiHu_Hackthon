@@ -1643,7 +1643,7 @@ async function connectNotion(button) {
    没接自己的 AI 时传完就请知新读；接了的话由它经连接器读，等作者对它说那句话 */
 const FILE_CHARS = 30000;
 async function upload(list) {
-  const picked = [...list].filter(f => /\.(md|markdown|txt)$/i.test(f.name)).slice(0, 5);
+  const picked = [...list].filter(f => /\.(md|markdown|txt)$/i.test(f.name)).slice(0, 10);
   if (!picked.length) { toast("只支持 .md 和 .txt"); return; }
   let ok = 0, error = "";
   for (const f of picked) {

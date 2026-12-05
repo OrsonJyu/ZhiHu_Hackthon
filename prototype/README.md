@@ -231,7 +231,7 @@ npx wrangler deploy --dry-run --outdir /tmp/zhixin-worker-dry-run
 | `NOTION_REDIRECT_URI` | Wrangler var，须与 Notion 登记值一致，现在是 `https://zhihu.tanghao.space/api/notion/callback` |
 | `ZHIHU_ACCESS_SECRET` | 知乎搜索和用户数据接口的 Wrangler secret |
 
-知新通过 Agents SDK 运行，模型按 `MODEL_API` 用 Chat Completions 或 Responses 接口，SDK tracing 关闭。走 Responses 时，OpenAI 默认会把请求和回复保存 30 天。运行失败时网页只显示出错，`npx wrangler tail` 里有一行 `agent run failed` 加状态码和模型服务的报错（不含素材）。函数工具直接调用会话存储与接口客户端。Notion 令牌存入当前会话，快照只返回是否已连接。授权码只兑换一次。工具最多列出 8 个最近编辑的授权页面，每轮最多读取 5 页，每页最多 4,000 字符；上传的文件每轮最多读 5 个，每个最多 8,000 字符。Notion 页面素材可交给所配置的模型服务。
+知新通过 Agents SDK 运行，模型按 `MODEL_API` 用 Chat Completions 或 Responses 接口，SDK tracing 关闭。走 Responses 时，OpenAI 默认会把请求和回复保存 30 天。运行失败时网页只显示出错，`npx wrangler tail` 里有一行 `agent run failed` 加状态码和模型服务的报错（不含素材）。函数工具直接调用会话存储与接口客户端。Notion 令牌存入当前会话，快照只返回是否已连接。授权码只兑换一次。工具最多列出 8 个最近编辑的授权页面，每轮最多读取 5 页，每页最多 4,000 字符；上传的文件每轮最多读 10 个，每个最多 8,000 字符。Notion 页面素材可交给所配置的模型服务。
 
 知乎用户数据客户端读最近的回答、点赞最多的回答（这两类带点赞、评论、收藏数和月份）、最近收藏、公开的收藏夹（名字和里面最近收的，几个收藏夹加起来最多 10 条）和关注，每类最多 10 条。作者登录了知乎时，网页取会话快照或调 agent 时，服务端把登录拿到的短期令牌通过 Session 内部 RPC `saveZhihuAuthorization(token, expiresAt)` 绑到这个会话上（快照时十分钟续一次），作者自己的 AI 经 `list_connected_sources` 也读得到这些数据。收藏、收藏夹和关注仅用于配题。只用 Mock 测过。
 
@@ -308,7 +308,7 @@ Secret 用 `npx wrangler secret put <名字>` 配，不进 Git：
 |-|-|-|
 | 我的 AI | 三步：把连接器地址加进 ChatGPT 的 Plugins 页；等它连上；对它说一句（“放入输入框”） | 现在只有 ChatGPT · Codex |
 | 常用应用 | Notion 走授权；飞书文档、flomo、Google Drive、GitHub 标“即将支持” | 授权和读取都在服务端 |
-| 上传文件 | 点选或拖进来 | `.md`、`.txt`，每个 2MB 以内，最多 5 个，每个只留前 3 万字 |
+| 上传文件 | 点选或拖进来 | `.md`、`.txt`，每个 2MB 以内，最多 10 个，每个只留前 3 万字 |
 
 **谁来整理**：接了自己的 AI 就由它整理，Notion 和文件通过连接器的 `list_connected_sources`、`read_connected_source` 交给它，网页不调服务端 agent。没接自己的 AI 时才用服务端的知新 agent（D005）：Notion 授权回来或文件传完，网页自动发起，作者不用再点。
 

@@ -6,7 +6,7 @@ import { NOTION_STATE_MS } from "./notion.js";
 export const TTL_MS = 24 * 60 * 60 * 1000;
 export const APPS = { flomo: "flomo", notion: "Notion", feishu: "飞书文档", gdrive: "Google Drive", github: "GitHub" };
 // 上传的文件：只收 .md 和 .txt，一份最多留这么多字，一次配对最多几份。正文一份一个键，免得超过单个键的大小上限
-export const FILE_CHARS = 30000, MAX_FILES = 5;
+export const FILE_CHARS = 30000, MAX_FILES = 10;
 const FILE_NAME = /\.(md|markdown|txt)$/i;
 // 重置时留下的：接好的来源和登录，和经历、题无关
 // 绑在这次配对上的知乎登录（OAuth Token）：没过期才算数

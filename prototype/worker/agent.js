@@ -1,6 +1,6 @@
 import { callTool } from "./app.js";
 import { GUIDE, TOOLS, WRITE_RULES } from "./guide.js";
-import { Invalid } from "./store.js";
+import { Invalid, MAX_FILES } from "./store.js";
 import { USER_KINDS } from "./zhihu.js";
 
 export const MAX_AGENT_TURNS = 10;
@@ -111,7 +111,7 @@ export function agentTools({ job, store, notion, notionToken, zhihu, zhihuToken,
         return files.length ? JSON.stringify(files.map(f => ({ file_id: f.id, name: f.name, chars: f.chars }))) : "作者没有上传文件。";
       }
       if (name === "read_uploaded_file") {
-        if (++fileReads > 5) return "本轮最多读 5 个文件。";
+        if (++fileReads > MAX_FILES) return `本轮最多读 ${MAX_FILES} 个文件。`;
         const file = await store.readFile(String(args.file_id || ""), 8000);
         if (file.text.trim()) {
           appsRead.add("上传文件");
