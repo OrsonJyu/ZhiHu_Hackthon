@@ -57,7 +57,14 @@ export const GUIDE = `# 知新：整理经验的规则
 
 ## 四、每条经验的字段
 
-- title：一句话说清这件事
+前三项是用户在网页上扫一眼就要看懂的。写成他跟同行聊天时会说的话，不是工作汇报：
+- title：这件事是什么。一句大白话，20 个字以内，例如“代码审查改成只看测试和接口”。不要写成“关于……的优化实践”。
+- worth：为什么值得讲给别人听。一句话，40 个字以内：别人常卡在哪，用户这里有什么不一样的发现。例如“都说 AI 写得快，其实慢在审查，这里试出了一个省一半时间的分工”。不要交代经过。
+- points：别人能直接拿走什么。2 到 3 条，每条 25 个字以内，一条一个点：一个做法、一个数字，或者一个坑。例如“人只审测试和接口，实现交给 AI 互审”“排队从一周降到两天”。
+
+写这三项的要求：用短句和常见的词；内部叫法、缩写、英文术语换成谁都听得懂的说法；不写“通过……实现……”“基于……进行……”这类句子；不按时间顺序复述过程。写完自己念一遍，一个没参与这件事的同行要能马上听懂。
+
+下面几项是经过，网页不直接摆出来，配提问和取细节时用，每项一两句：
 - situation：遇到的事，什么场景、什么条件
 - change：什么变了，以前怎么做、现在怎么做（没有就空着）
 - practice：用户的做法和理由
@@ -94,22 +101,20 @@ export const PICK_RULES = `挑提问的原则。先过门槛，再排序。
 5. 经验的分量：有结果和数字的在前，做到一半的其次，还在摸索的最后。
 
 每条经验最多 2 个提问，一共 3 到 6 个。宁可少，不要凑数。
-每个提问都要填：about（一两句话，用提问者的处境说清他想知道什么，不要复述标题）、fit（直接回答 或 回答一部分）、why_you、gap。
+每个提问都要填：about（一两句话，用提问者的处境说清他想知道什么，不要复述标题）、fit（直接回答 或 回答一部分）、why_you（一句大白话，30 个字以内）、gap。
+看过这个提问的回答摘要的（answer_excerpts 或 get_question_answers），再填三项，都用大白话：covered 是已有回答主要讲了哪几个方面，2 到 4 个短语，例如“推荐工具”“定流程规范”；avoid 是用户不必再写什么，一句话，指很多人写过、查得到的内容；angle 是用户的经历和这些回答不一样在哪，一句话，以“你”开头。没看到回答摘要就不填，不要猜。
 下一步：挑好之后必须调用 submit_topic_matches 把提问发到网页，不要用对话里的表格代替，用户是在网页上选的。提交完再用一两句话告诉他去网页看。没有对得上的提问就直接告诉用户，不用硬凑。`;
 
-export const WRITE_RULES = `接下来：把这段经历拆成回答的五个部分，帮用户把细节想起来。正文由用户自己写。
-1. 先看提问。读者具体想知道什么：看 question.about 和 reader_voices 里的追问。后面取细节时，优先取能回应这些的。
-2. 回到上面 sources 里列出的对话和文件取细节；同一个项目里、前后两周内相关的对话也可以看。只取用户自己说过、做过的。
-3. 按固定的五个部分整理，每个部分一个角度，part 填它的名字：
-   - 当时的情况：团队多大、什么阶段、用什么工具、麻烦具体是什么。读者靠它判断“和我像不像”。
-   - 我的做法：具体改了什么，按先后顺序；以前怎么做、现在怎么做。
-   - 试过又放弃的：考虑过或试过又否掉的办法和原因，包括用户纠正你的地方。
-   - 结果：前后对比、数字、花了多久、踩过的坑。
-   - 还没解决的：现在还卡在哪、拿不准的地方。
-   每个角度：heading 是针对这个提问的小标题，像用户自己会起的；details 是 2 到 5 条用户自己的细节，一条一个事实，用他的原话或贴近原话，带上数字和时间，不要你的发挥；找不到细节的部分 details 留空，用 ask 写一句请用户补的问题，要问得出数字或例子。五个部分都要给，没有细节的至少有 ask。
-4. reader_voices 里有读者的原话。哪个部分正好回应了某一条，就把那条的 index 填进 reader_voice。
-5. 文件只取和这个提问有关的几句摘要，代码一律不发，公司名、客户、同事照旧去掉。整理好就直接调用 submit_writing_details，不用等用户确认，他在网页上看。
-6. 不要写回答正文，也不要把 details 连成段落。正文由用户自己在网页上写。`;
+export const WRITE_RULES = `接下来：看看这个提问下别人已经写了什么，再帮用户把写回答用得上的细节想起来。正文由用户自己写。
+1. 先看提问。读者具体想知道什么：看 question.about 和 reader_voices 里的追问。
+2. 看已有的回答。existing_answers 是它们的摘要，据此填三项，都用大白话：covered 是已有回答主要讲了哪几个方面，2 到 4 个短语，例如“推荐工具”“定流程规范”；avoid 是用户不必再写什么，一句话，指很多人写过、查得到的内容；angle 是用户这段经历和它们不一样在哪，一句话，以“你”开头。existing_answers 是空的就三项都不填，不要猜。
+3. 回到上面 sources 里列出的对话和文件取细节；同一个项目里、前后两周内相关的对话也可以看。只取用户自己说过、做过的。
+4. 分成哪几个方面由你按这个提问和这段经历来定，不要套固定的框架：读者最想知道的放前面；别人已经讲透的不单列；用户有独到之处的单列。一般 2 到 4 个，最多 5 个。
+   每个方面：heading 是小标题，12 个字以内，像用户自己会起的，例如“为什么只审测试”；details 是 2 到 4 条用户自己的细节，一条一个事实，一句短话（40 个字以内），带上数字和时间，用他的原话或贴近原话，不要你的发挥，也不要连成一段经过。内部叫法、缩写换成谁都听得懂的说法。
+   读者明显想知道、但找不到细节的方面：details 留空，用 ask 写一句请用户补的问题，要问得出数字或例子。
+5. reader_voices 里有读者的原话。哪个方面正好回应了某一条，就把那条的 index 填进 reader_voice。
+6. 文件只取和这个提问有关的几句摘要，代码一律不发，公司名、客户、同事照旧去掉。整理好就直接调用 submit_writing_details，不用等用户确认，他在网页上看。
+7. 不要写回答正文，也不要把 details 连成段落。正文由用户自己在网页上写。`;
 
 const obj = (properties, required = []) => ({ type: "object", properties, required, additionalProperties: false });
 const s = description => ({ type: "string", description });
@@ -144,7 +149,9 @@ export const TOOLS = [
       experiences: {
         type: "array", minItems: 1, maxItems: 12, description: "3 到 8 条经验",
         items: obj({
-          title: s("一句话说清这件事"),
+          title: s("这件事是什么。一句大白话，20 个字以内"),
+          worth: s("为什么值得讲给别人听。一句话，40 个字以内，不交代经过"),
+          points: { type: "array", maxItems: 3, items: s("别人能直接拿走的一个点：一个做法、一个数字或一个坑，25 个字以内"), description: "2 到 3 条" },
           situation: s("遇到的事：什么场景、什么条件"),
           change: s("什么变了：以前怎么做，现在怎么做。没有就空着"),
           practice: s("用户的做法和理由"),
@@ -152,7 +159,7 @@ export const TOOLS = [
           outcome: s("结果、数字、踩过的坑。没有就空着"),
           sources: { type: "array", description: "出处", items: obj({ ref: s("对话标题或编号"), date: s("日期，如 2026-11-18") }) },
           confidence: { type: "string", enum: ["有结果", "做到一半", "还在摸索"] },
-        }, ["title", "situation", "confidence"]),
+        }, ["title", "worth", "situation", "confidence"]),
       },
       thread_id: s("可选。你现在这段对话的 thread id（Codex 本机对话是一串 UUID）。网页用它带用户回到这段对话。确定知道才填，不要猜"),
       author: obj({ domain: s("用户自己说的领域"), role: s("身份和年限") }),
@@ -194,7 +201,10 @@ export const TOOLS = [
           reader: { type: "string", enum: ["同行", "服务对象", "新人"], description: "谁在问" },
           about: s("一两句话，用提问者的处境说清他想知道什么。不要复述标题"),
           fit: { type: "string", enum: ["直接回答", "回答一部分"], description: "用户的经验能回答这个提问的核心，还是只能回答其中一块" },
-          why_you: s("一句话，以“你”开头，写用户的哪段做法回答了这个提问想知道的事。只用用户自己的做法"),
+          why_you: s("一句大白话，30 个字以内，以“你”开头，写用户的哪段做法回答了这个提问想知道的事。只用用户自己的做法"),
+          covered: { type: "array", maxItems: 4, items: s("一个短语，如“推荐工具”"), description: "已有回答主要讲了哪几个方面。看过回答摘要才填" },
+          avoid: s("用户不必再写什么，一句话：很多人写过、查得到的内容。看过回答摘要才填"),
+          angle: s("用户的经历和已有回答不一样在哪，一句话，以“你”开头。看过回答摘要才填"),
           gap: s("现有回答缺什么，一句短话，如“26 个回答，3 个讲了自己怎么做”"),
           answers_seen: { type: "integer", description: "看到的回答数。查过 get_question_answers 就填它的 answers_listed，否则不填" },
           answers_firsthand: { type: "integer", description: "其中讲了自己亲历做法的回答数。只按你看到的摘要数，看不出就不填" },
@@ -207,26 +217,28 @@ export const TOOLS = [
   {
     name: "get_writing_task",
     title: "取写作任务",
-    description: "用户在「知新」网页上选了一个提问、说要继续回答（继续写）时调用。返回选中的提问、对得上的经验和出处、读者的原话，以及要回到原来的对话里补哪些细节。",
+    description: "用户在「知新」网页上选了一个提问、说要继续回答（继续写）时调用。返回选中的提问、对得上的经验和出处、读者的原话、已有回答的摘要，以及要回到原来的对话里补哪些细节。",
     inputSchema: obj({}),
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
   {
     name: "submit_writing_details",
     title: "发送回答的细节",
-    description: "把这段经历按回答的五个部分拆好的细节发到「知新」网页。整理好就调用，不用等用户确认。只发用户自己的细节，必须已经脱敏，不发代码，不写回答正文。",
+    description: "把写这篇回答用得上的细节，和这个提问下已有回答讲了什么，发到「知新」网页。分成哪几个方面由你按提问和经历定。整理好就调用，不用等用户确认。只发用户自己的细节，必须已经脱敏，不发代码，不写回答正文。",
     inputSchema: obj({
       angles: {
-        type: "array", minItems: 2, maxItems: 6,
+        type: "array", minItems: 2, maxItems: 5, description: "2 到 5 个方面，读者最想知道的放前面",
         items: obj({
-          part: { type: "string", enum: ["当时的情况", "我的做法", "试过又放弃的", "结果", "还没解决的"], description: "这是回答的哪个部分。五个部分各给一个" },
-          heading: s("针对这个提问的小标题"),
-          details: { type: "array", maxItems: 5, items: s("用户自己的一条细节：一个事实，原话或贴近原话，带数字和时间"), description: "2 到 5 条。找不到就留空，改填 ask" },
+          heading: s("这个方面的小标题，12 个字以内，像用户自己会起的"),
+          details: { type: "array", maxItems: 5, items: s("用户自己的一条细节：一个事实，一句短话，原话或贴近原话，带数字和时间"), description: "2 到 4 条。找不到就留空，改填 ask" },
           yours: s("旧写法：把细节写成一段。有 details 就不用填"),
           ask: s("缺细节时，请用户补的一句问题，要问得出数字或例子"),
-          reader_voice: { type: "integer", description: "这个部分回应的读者原话，填 get_writing_task 返回的 reader_voices 里的 index" },
+          reader_voice: { type: "integer", description: "这个方面回应的读者原话，填 get_writing_task 返回的 reader_voices 里的 index" },
         }, ["heading"]),
       },
+      covered: { type: "array", maxItems: 4, items: s("一个短语，如“推荐工具”"), description: "已有回答主要讲了哪几个方面。existing_answers 为空就不填" },
+      avoid: s("用户不必再写什么，一句话：很多人写过、查得到的内容"),
+      angle: s("用户这段经历和已有回答不一样在哪，一句话，以“你”开头"),
     }, ["angles"]),
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },

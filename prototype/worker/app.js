@@ -46,7 +46,7 @@ export async function handle(request, sessions, zhihu, page, notion, login) {
   if (path === NOTION_CALLBACK) return notionCallback(request, sessions, url, notion);
   if (path === "/api/hot") return hot(request, zhihu, url);
   if (path === "/api/guess") return guess(request, zhihu, url, login);
-  if ((m = /^\/api\/s\/([^/]+)(?:\/(pick|reset|find|sources|agent|notion|files))?$/.exec(path))) return api(request, sessions, m[1], m[2], zhihu, url, notion, login);
+  if ((m = /^\/api\/s\/([^/]+)(?:\/(pick|reset|find|sources|agent|notion|files|link))?$/.exec(path))) return api(request, sessions, m[1], m[2], zhihu, url, notion, login);
   return json({ error: "not found" }, 404);
 }
 
@@ -159,6 +159,15 @@ async function api(request, sessions, token, action, zhihu, url, notion, login) 
     if (me) await session.saveZhihuAuthorization(me.token, me.expiresAt);
     const result = await session.startAgent({ message, kind });
     return result.error ? json({ error: result.error }, result.status) : json({ status: "queued" }, 202);
+  }
+  // 断开或重新连接自己的 AI。只认知新网页自己发来的请求
+  if (action === "link") {
+    if (request.headers.get("Origin") !== url.origin) return json({ error: "请在知新网页上操作。" }, 403);
+    const v = (await readJson(request)).value || {};
+    if (v.disconnect === true) await session.call("dropAgent");
+    else if (v.connect === true) await session.call("allowAgent");
+    else return json({ error: "bad request" }, 400);
+    return json({ ok: true });
   }
   if (action === "notion") {
     if (request.headers.get("Origin") !== url.origin) return json({ error: "请在知新网页上连接 Notion。" }, 403);
@@ -273,7 +282,12 @@ async function rpc(method, params, ctx) {
     case "notifications/initialized": case "notifications/cancelled": return null;
     case "ping": return {};
     case "tools/list": await ctx.session.call("hello", ""); return { tools: ctx.panel ? withPanel(TOOLS) : TOOLS };
-    case "tools/call": await ctx.session.call("hello", ""); return callTool(params.name, params.arguments || {}, ctx);
+    case "tools/call": {
+      // 作者在网页上断开了自己的 AI：工具一律不执行，读不到资料，也写不进网页
+      const seen = await ctx.session.call("hello", "");
+      if (seen && seen.cut) return text("用户已经在「知新」网页上断开了这个连接，现在读不到也发不过去。请他回到知新网页，在“我的 AI”里点“重新连接”。", true);
+      return callTool(params.name, params.arguments || {}, ctx);
+    }
     case "resources/list": return { resources: ctx.panel ? [panelResource(ctx.origin)] : [] };
     case "resources/read": {
       if (!ctx.panel || params.uri !== PANEL_URI) return undefined;
@@ -400,15 +414,17 @@ export async function callTool(name, args, ctx) {
         await call("setVoices", m.id, voices);
         const out = {
           question: { title: m.title, url: m.url, asked: m.asked || undefined, reader: readerName[m.reader], about: m.about || undefined, gap: m.gap || undefined },
-          experience: { title: e.title, situation: e.situation, change: e.change, practice: e.practice, rejected: e.rejected, outcome: e.outcome, confidence: phaseName[e.phase], sources: e.sources },
+          experience: { title: e.title, worth: e.worth || undefined, points: e.points && e.points.length ? e.points : undefined, situation: e.situation, change: e.change, practice: e.practice, rejected: e.rejected, outcome: e.outcome, confidence: phaseName[e.phase], sources: e.sources },
           reader_voices: voices,
+          // 这个提问下已有回答的摘要（知乎开放接口给的就是摘要）：用来看别人已经讲了什么
+          existing_answers: (answers || (task.seen && task.seen.answer_excerpts) || []).slice(0, 10).map(a => String(a).replace(/\s+/g, " ").slice(0, 160)),
         };
         return text(JSON.stringify(out, null, 1) + "\n\n" + WRITE_RULES);
       }
 
       case "submit_writing_details": {
         const r = await call("putDetails", args);
-        return text(`已把 ${r.angles.length} 个部分的细节放到网页上，对应的提问是：${r.question.title}\n\n网页：${ctx.link}\n\n告诉用户：细节已经在网页上了，可以回去接着写。正文由他自己写，不要替他写。`);
+        return text(`已把 ${r.angles.length} 个方面的细节放到网页上，对应的提问是：${r.question.title}\n\n网页：${ctx.link}\n\n告诉用户：细节已经在网页上了，可以回去接着写。正文由他自己写，不要替他写。`);
       }
 
       default:

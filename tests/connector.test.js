@@ -274,23 +274,30 @@ test('完整流程：取规则、发经验卡、找题、发配对、选题、�
   const working = (await s.get(`/api/s/${TOKEN}`)).task;
   assert.equal(working.id, review.question_id);
   assert.ok(working.at > 0);
-  const details = await s.tool(MCP, 'submit_writing_details', { angles: [
-    { part: '我的做法', heading: '我们改了什么', yours: '人只审测试和接口改动。', reader_voice: 999 },
-    { part: '当时的情况', heading: '为什么我们组的审查会变慢', details: ['6 人小组，10 月起都用上 AI 编程助手', '提交量翻倍，排队一周', '', 3, 4, 5, 6], reader_voice: voice.index },
-    { part: '我的做法', heading: '写重了的部分', yours: '放进下一个空着的部分。' },
-    { heading: '还没解决的', ask: '现在还卡在哪？' },
-  ] });
+  assert.deepEqual(taskData.existing_answers.length, 2, '已有回答的摘要一起给 AI，用来看别人讲了什么');
+  const details = await s.tool(MCP, 'submit_writing_details', {
+    angles: [
+      { heading: '我们改了什么', yours: '人只审测试和接口改动。', reader_voice: 999 },
+      { part: '当时的情况', heading: '为什么审查会变慢', details: ['6 人小组，10 月起都用上 AI 编程助手', '提交量翻倍，排队一周', '', 3, 4, 5, 6], reader_voice: voice.index },
+      { heading: '我们改了什么', yours: '同名的方面只留第一个。' },
+      { heading: '还没解决的', ask: '现在还卡在哪？' },
+    ],
+    covered: ['推荐工具', '定流程规范', '推荐工具', ''], avoid: '不用再列工具清单，已经有很多回答列过。', angle: '你有改之前和改之后的排队时间。',
+  });
   assert.equal(details.isError, false);
   snap = await s.get(`/api/s/${TOKEN}`);
-  const angles = snap.details[review.question_id].angles;
-  assert.deepEqual(angles.map(a => a.part), ['situation', 'practice', 'rejected', 'outcome'], '按回答的五个部分排，每个部分一个；写重了或没写的放进空着的部分');
-  assert.deepEqual(angles[0].details.slice(0, 2), ['6 人小组，10 月起都用上 AI 编程助手', '提交量翻倍，排队一周']);
-  assert.equal(angles[0].details.length, 5, '每个部分最多 5 条细节');
-  assert.match(angles[0].yours, /^6 人小组/, '旧的一段话写法由细节拼出来');
-  assert.equal(angles[0].voice, voice.text, '读者原话由服务端按编号填，不能由 AI 编');
-  assert.equal(angles[1].voice, undefined, '编号对不上的读者原话不收');
-  assert.equal(angles[2].heading, '写重了的部分');
-  assert.equal(angles[3].ask, '现在还卡在哪？');
+  const got = snap.details[review.question_id], angles = got.angles;
+  assert.deepEqual(angles.map(a => a.heading), ['我们改了什么', '为什么审查会变慢', '还没解决的'], '分成哪几个方面、什么顺序都照 AI 给的，不套固定的框架');
+  assert.ok(angles.every(a => !('part' in a)), '旧的 part 不再用');
+  assert.deepEqual(angles[1].details.slice(0, 2), ['6 人小组，10 月起都用上 AI 编程助手', '提交量翻倍，排队一周']);
+  assert.equal(angles[1].details.length, 5, '每个方面最多 5 条细节');
+  assert.match(angles[1].yours, /^6 人小组/, '旧的一段话写法由细节拼出来');
+  assert.equal(angles[1].voice, voice.text, '读者原话由服务端按编号填，不能由 AI 编');
+  assert.equal(angles[0].voice, undefined, '编号对不上的读者原话不收');
+  assert.equal(angles[2].ask, '现在还卡在哪？');
+  assert.deepEqual([got.covered, got.avoid, got.angle], [['推荐工具', '定流程规范'], '不用再列工具清单，已经有很多回答列过。', '你有改之前和改之后的排队时间。'], '已有回答讲了什么、不必再写什么、作者的不同，跟着细节一起到网页');
+  const one = await s.tool(MCP, 'submit_writing_details', { angles: [{ heading: '同一个', yours: '甲' }, { heading: '同一个', yours: '乙' }] });
+  assert.equal(one.isError, true, '去掉同名的以后不足两个方面，不收');
 });
 
 test('输入不对时返回能看懂的错误，不改动已有数据', async () => {

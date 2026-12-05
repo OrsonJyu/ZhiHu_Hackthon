@@ -19,9 +19,13 @@ const str = (v, max) => {
   const s = String(v).replace(/\s+/g, " ").trim();
   return s.length > max ? s.slice(0, max - 1) + "…" : s;
 };
-// 一篇亲历回答的五个部分，顺序固定：读者先判断“和我像不像”，再看“怎么做的”“为什么没用别的办法”“有没有用”“还剩什么”
-export const PARTS = { situation: "当时的情况", practice: "我的做法", rejected: "试过又放弃的", outcome: "结果", open: "还没解决的" };
-const PART_OF = Object.fromEntries(Object.entries(PARTS).flatMap(([k, name]) => [[k, k], [name, k]]));
+// 几句短话组成的列表：去掉空的和重复的
+const lines = (v, max, len) => [...new Set((Array.isArray(v) ? v : []).map(x => str(x, len)).filter(Boolean))].slice(0, max);
+// 这个提问下已有的回答：讲了哪几个方面、作者不必再写什么、作者的经历不一样在哪。都是 AI 看过回答摘要后写的短话
+const existing = m => {
+  const covered = lines(m && m.covered, 4, 30), avoid = str(m && m.avoid, 90), angle = str(m && m.angle, 90);
+  return { ...(covered.length ? { covered } : {}), ...(avoid ? { avoid } : {}), ...(angle ? { angle } : {}) };
+};
 const FITS = { "直接回答": "full", "回答一部分": "part", full: "full", part: "part" };
 const THREAD = /^[0-9a-f]{8}(?:-?[0-9a-f]{4}){3}-?[0-9a-f]{12}$/i;
 const int = (v, max) => { const n = Math.floor(Number(v)); return Number.isFinite(n) && n >= 0 ? Math.min(n, max) : null; };
@@ -40,6 +44,8 @@ export function cleanCard(input) {
       .map(s => ({ ref: str(s && s.ref, 80), date: str(s && s.date, 20) })).filter(s => s.ref || s.date);
     return {
       id: "x" + (i + 1), title, phase,
+      // 列表里给作者看的：这件事为什么值得讲，别人能拿走什么。下面几项是经过，配提问和取细节时用
+      worth: str(e.worth, 90), points: lines(e.points, 3, 50),
       situation: str(e.situation, 400), change: str(e.change, 400), practice: str(e.practice, 400),
       rejected: str(e.rejected, 400), outcome: str(e.outcome, 400), sources,
     };
@@ -93,7 +99,7 @@ export function cleanMatches(input, card, seen) {
       asked: (cached && cached.asked) || askedFromId(qid),
       reader: READERS[str(m.reader, 10)] || "peer",
       why, gap: str(m.gap, 80),
-      ...(about ? { about } : {}), ...(fit ? { fit } : {}), ...(voices.length ? { voices } : {}),
+      ...(about ? { about } : {}), ...(fit ? { fit } : {}), ...(voices.length ? { voices } : {}), ...existing(m),
       ...(cached && cached.answers_total ? { total: cached.answers_total } : {}),
       ...(total && first != null && first <= total ? { dots: { n: total, k: first } } : {}),
       related: (Array.isArray(m.related_question_ids) ? m.related_question_ids : []).slice(0, 3)
@@ -106,23 +112,22 @@ export function cleanMatches(input, card, seen) {
 export function cleanDetails(input, task) {
   const list = input && Array.isArray(input.angles) ? input.angles : null;
   if (!list || list.length < 2) throw new Invalid("angles 至少要有 2 个写作角度。");
-  const order = Object.keys(PARTS), used = new Set();
+  // 分成哪几个方面由 AI 按这个提问和这段经历定，顺序照它给的；同名的只留第一个
+  const used = new Set();
   const out = [];
-  for (const [i, a] of list.slice(0, 6).entries()) {
-    const heading = str(a && a.heading, 40);
-    if (!heading) throw new Invalid(`第 ${i + 1} 个角度缺少 heading。`);
+  for (const [i, a] of list.slice(0, 5).entries()) {
+    const heading = str(a && a.heading, 24);
+    if (!heading) throw new Invalid(`第 ${i + 1} 个方面缺少 heading。`);
+    if (used.has(heading)) continue;
+    used.add(heading);
     const details = (Array.isArray(a.details) ? a.details : []).map(d => str(d, 160)).filter(Boolean).slice(0, 5);
     const yours = str(a.yours, 300) || details.join(" "), ask = str(a.ask, 80);
-    if (!yours && !ask) throw new Invalid(`第 ${i + 1} 个角度要么给 details（用户自己的细节），要么给 ask（请用户补的一句话）。`);
-    // 每个部分只留一个角度；没写 part 或写重了的，按顺序放进还空着的部分
-    let part = PART_OF[str(a.part, 12)];
-    if (!part || used.has(part)) part = order.find(k => !used.has(k));
-    if (!part) continue;
-    used.add(part);
+    if (!yours && !ask) throw new Invalid(`第 ${i + 1} 个方面要么给 details（用户自己的细节），要么给 ask（请用户补的一句话）。`);
     const v = (task.voices || []).find(x => x.index === Number(a.reader_voice));
-    out.push({ part, heading, yours, ...(details.length ? { details } : {}), ask, ...(v ? { voice: v.text, cite: v.from } : {}) });
+    out.push({ heading, yours, ...(details.length ? { details } : {}), ask, ...(v ? { voice: v.text, cite: v.from } : {}) });
   }
-  return out.sort((a, b) => order.indexOf(a.part) - order.indexOf(b.part));
+  if (out.length < 2) throw new Invalid("angles 至少要有 2 个不同的方面。");
+  return out;
 }
 
 export class SessionStore {
@@ -138,11 +143,17 @@ export class SessionStore {
   }
 
   // 客户端握手或列工具时调用：网页据此显示“已连上”
+  // 作者在网页上断开了自己的 AI（cut）之后不再记“已连上”，并把这一点告诉调用方，好让它拒绝工具调用
   async hello(client) {
     const m = await this.meta();
+    if (m.cut) return { cut: true };
     if (m.connected && (!client || m.client === client)) return;
     await this.bump({ connected: true, client: client || m.client });
   }
+
+  // 断开自己的 AI：连接器地址还在作者的 ChatGPT 里（我们删不掉），但从这一刻起经它读不到也写不进任何东西，直到作者在网页上重新连接
+  async dropAgent() { await this.bump({ connected: false, client: "", cut: true }); }
+  async allowAgent() { if ((await this.meta()).cut) await this.bump({ cut: false }); }
 
   // AI 取规则时调用：记下开始时间，并把网页上现在真有什么告诉它，免得它凭上一轮的记忆以为已经提交过
   async start() {
@@ -158,7 +169,7 @@ export class SessionStore {
     // candidates：这次找到过几道候选题。有候选却迟迟没有 matches，说明 AI 找完了没发过来，网页据此提醒
     // started：AI 取过规则的时间。取了规则却没有经验卡，多半是它整理完在等作者确认
     // card_at：经验卡发来的时间。比 started 早，说明 AI 又开了新一轮，这张卡是上一轮的
-    return { v: (m && m.v) || 0, started: (m && m.started) || null, card_at: (m && card && m.cardAt) || null, task: m && m.taskAt ? { id: m.taskFor, at: m.taskAt } : null, candidates: Object.keys(seen || {}).length, connected: !!(m && m.connected), client: (m && m.client) || "", card: card ? { apps_read: [], apps_missing: [], ...card } : null, matches: matches || null, pick: pick || null, details: details || {}, sources: sources || [], notion_connected: !!notion, files: files || [], agent: agent ? { status: agent.status, kind: agent.kind, messages: agent.messages } : null };
+    return { v: (m && m.v) || 0, started: (m && m.started) || null, card_at: (m && card && m.cardAt) || null, task: m && m.taskAt ? { id: m.taskFor, at: m.taskAt } : null, candidates: Object.keys(seen || {}).length, connected: !!(m && m.connected), cut: !!(m && m.cut), client: (m && m.client) || "", card: card ? { apps_read: [], apps_missing: [], ...card } : null, matches: matches || null, pick: pick || null, details: details || {}, sources: sources || [], notion_connected: !!notion, files: files || [], agent: agent ? { status: agent.status, kind: agent.kind, messages: agent.messages } : null };
   }
 
   async beginNotion(state) {
@@ -321,7 +332,7 @@ export class SessionStore {
     if (questionId && task.match.id !== questionId) throw new Invalid("选中的提问变了，请在网页重新选择。");
     const angles = cleanDetails(input, task);
     const details = (await this.s.get("details")) || {};
-    details[task.match.id] = { angles, at: Date.now() };
+    details[task.match.id] = { angles, ...existing(input), at: Date.now() };
     await this.s.put("details", details);
     await this.bump();
     return { question: task.match, angles };
@@ -338,6 +349,6 @@ export class SessionStore {
     for (const [i, k] of KEEP.entries()) if (kept[i] != null) await this.s.put(k, kept[i]);
     for (const [i, f] of files.entries()) if (texts[i] != null) await this.s.put("file:" + f.id, texts[i]);
     const personal = kept.some((v, i) => v != null && KEEP[i] !== "sources");
-    if (m.connected || kept.some(v => v != null)) await this.bump({ created: personal ? m.created : Date.now(), v: m.v, connected: m.connected, client: m.client });
+    if (m.connected || m.cut || kept.some(v => v != null)) await this.bump({ created: personal ? m.created : Date.now(), v: m.v, connected: m.connected, client: m.client, ...(m.cut ? { cut: true } : {}) });
   }
 }

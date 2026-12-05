@@ -227,6 +227,41 @@ test('断开 Notion：删掉令牌和列过的页面，请 Notion 作废授权�
   assert.equal(revoked.length, 1);
 });
 
+test('断开自己的 AI：之后工具一律不执行，网页显示没连上；重新连接后恢复；只认本站网页发来的', async () => {
+  const s = stack();
+  const link = (body, origin = BASE) => handle(new Request(BASE + API + '/link', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: origin }, body: JSON.stringify(body) }), s.sessions, {}, null, null, null);
+  await s.tool('start_topic_search');
+  await s.storage(TOKEN).put('files', [{ id: 'f1', name: '周记.md', chars: 4 }]);
+  assert.equal((await s.get(API)).connected, true);
+  assert.equal((await link({ disconnect: true }, 'https://elsewhere.test')).status, 403);
+  assert.equal((await link({})).status, 400);
+  assert.equal((await link({ disconnect: true })).status, 200);
+  let snap = await s.get(API);
+  assert.deepEqual([snap.connected, snap.cut], [false, true]);
+  const blocked = await s.tool('list_connected_sources');
+  assert.equal(blocked.isError, true);
+  assert.match(blocked.content[0].text, /断开了这个连接/);
+  assert.equal((await s.tool('submit_experience_card', { experiences: [{ title: '不该写进去', situation: '断开以后', confidence: '有结果' }] })).isError, true);
+  snap = await s.get(API);
+  assert.deepEqual([snap.connected, snap.card], [false, null], '断开以后经它读不到也写不进');
+  assert.equal((await s.post(API + '/reset', {})).status, 200);
+  assert.equal((await s.get(API)).cut, true, '清空经历不会把断开的连接悄悄接回去');
+  assert.equal((await link({ connect: true })).status, 200);
+  assert.equal((await s.tool('list_connected_sources')).isError, false);
+  snap = await s.get(API);
+  assert.deepEqual([snap.connected, snap.cut], [true, false]);
+});
+
+test('经历卡带上“为什么值得讲、能拿走什么”；配提问时带上已有回答讲了什么', async () => {
+  const s = stack();
+  await s.tool('submit_experience_card', { experiences: [{ title: '代码审查改成只看测试和接口', worth: '都说 AI 写得快，其实慢在审查。', points: ['人只审测试和接口', '排队从一周降到两天', '排队从一周降到两天', '第四条不要', ''], situation: '提交量翻倍。', confidence: '有结果' }] });
+  const e = (await s.get(API)).card.experiences[0];
+  assert.deepEqual([e.worth, e.points], ['都说 AI 写得快，其实慢在审查。', ['人只审测试和接口', '排队从一周降到两天', '第四条不要']]);
+  await s.tool('submit_topic_matches', { matches: [{ experience_id: 'x1', url: 'https://www.zhihu.com/question/123456', title: '审查为什么变慢了？', why_you: '你改过审查的分工。', covered: ['推荐工具', '定流程规范'], avoid: '不用再列工具。', angle: '你有前后的排队时间。' }] });
+  const m = (await s.get(API)).matches[0];
+  assert.deepEqual([m.covered, m.avoid, m.angle], [['推荐工具', '定流程规范'], '不用再列工具。', '你有前后的排队时间。']);
+});
+
 // 线上的 Session 对象只放行名单里的方法，测试里的内存实现不看名单：这里对一遍，免得新加的方法本机通过、线上报错。
 test('服务端调用的存储方法都在线上放行名单里', async () => {
   const { readFile } = await import('node:fs/promises');
