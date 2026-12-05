@@ -106,7 +106,7 @@
 - 服务端要配知乎凭证才能找题：在本文件夹运行 `npx wrangler secret put ZHIHU_ACCESS_SECRET`，粘贴 Access Secret。凭证只存在 Cloudflare 上，不进源码。没配时工具会直接告诉作者的 AI"服务端还没有配置知乎凭证"。本地联调把凭证写进 `.dev.vars`（已在 `.gitignore` 里）。
 - 额度：知乎搜索每天 5000 次；回答列表和问题推荐共用"问题发现"每天 100 次，所以一次找题最多 3 个主题、规则里让 AI 最多查 3 道题的回答，走完一遍流程大约用 7 次。被限流或额度用完时接口返回同一个错误码，服务端会查一次额度（不耗额度）再告诉 AI 是哪一种。官方手册建议对开放能力做缓存和去重来省额度，这里按要求没有做。
 - 作者的 AI 只能提交这次搜到过的题，或者同时给出知乎问题链接和题目原文。读者原话只能从接口返回的评论和回答里按编号选，AI 不能自己写，保证是知乎上的真实内容。
-- 没有登录，"用知乎登录"仍是示意；令牌就是凭证，知道地址的人都能读写这一次配对的数据。12-05 拿到知乎登录凭证后再换成正式授权。
+- 令牌就是凭证，知道地址的人都能读写这一次配对的数据。12-05 起网页可以用知乎登录（见下面“知乎登录”一节），但登录是可选的，经验和题仍按令牌存，还没和登录的账号绑在一起。
 - 用的是别的 AI（粘贴提示词）那条路还走示例数据。
 
 实测里 Codex 搜完题后只在对话里列了张表，没调用 `submit_topic_matches`，网页一直在等。所以工具返回里每一步都写明题必须发到网页；服务端的快照里带着"找到过几道候选题"，网页发现有候选却 40 秒没等到配好的题，就把"还在找题"换成一句让作者对 AI 说的话："把挑好的题发到知新网页"。
@@ -253,6 +253,33 @@ npx wrangler deploy --dry-run --outdir /tmp/zhixin-worker-dry-run
 | Zod 4.1.12 | [colinhacks/zod](https://github.com/colinhacks/zod)，MIT |
 | Wrangler 4.170.0（本地开发工具） | [cloudflare/workers-sdk](https://github.com/cloudflare/workers-sdk)，MIT 或 Apache-2.0 |
 
+## 知乎登录（2026-12-05）
+
+可选，不挡主流程。12-05 已上线，用真实知乎账号联调通过。登录后顶栏右边出现头像和昵称，设置面板第一行是知乎账号和“退出”；不登录一切照旧。
+
+- **网页**：欢迎页的“用知乎登录”走真实授权，旁边一个“暂不登录”。从知乎回来时，没授权、失败或等太久都只提示一句，照样进首页。服务端没配好凭证时网页和以前一样：不显示“暂不登录”和设置里的账号行，“用知乎登录”直接进首页。插件面板里和直接打开本文件时不显示登录。
+- **服务端**（`worker/zhihu-login.js`）：
+
+  | 路径 | 作用 |
+  |-|-|
+  | `GET /auth/zhihu/login?return_to=/` | 跳到知乎授权页 |
+  | `GET /auth/zhihu/callback` | 用授权码换 Token、读昵称头像、发会话 Cookie，回到原页面 |
+  | `POST /auth/zhihu/logout` | 退出，删掉服务端的 Token |
+  | `GET /api/zhihu/me` | 有没有开通登录、现在是谁（只给昵称、头像、一句话介绍） |
+
+  App Key 和 OAuth Token 只在服务端：Token 存在 `ZhihuLogin` 这个 Durable Object 里，到期由闹钟清掉；浏览器只拿一个随机会话号（`HttpOnly`、`Secure`、`SameSite=Lax` 的 Cookie，网页脚本读不到）。知乎回调不带 `state`，所以开始登录时另发一个 10 分钟有效、只能用一次的 Cookie，回调必须由同一个浏览器带着它回来；知乎以后回传了 `state` 也会校验。Token 约 1 小时过期，没有 refresh token，会话提前 30 秒结束，之后等作者自己再点登录。别的接口要用登录用户的身份时，调 `currentZhihuLogin(request, logins)` 在服务端取 Token。
+- **配置**：回调地址写在 `wrangler.jsonc` 的 `vars` 里（`https://zhihu.tanghao.space/auth/zhihu/callback`），必须和黑客松项目里登记的「知乎登录回调地址」逐字一致。App ID 和 App Key 用 Secret 配，不进源码：
+
+  ```sh
+  npx wrangler secret put ZHIHU_OAUTH_APP_ID
+  npx wrangler secret put ZHIHU_OAUTH_APP_KEY
+  ```
+
+- **本机试**：在本文件夹的 `.dev.vars`（不进 Git）里写 `ZHIHU_OAUTH_MOCK=1` 和 `ZHIHU_OAUTH_REDIRECT_URI=http://localhost:8787/auth/zhihu/callback`，运行 `npx wrangler dev --local-upstream localhost:8787`，打开 `http://localhost:8787`。授权页是本机模拟的（同意、拒绝两个链接），用户是虚构的“示例答主”。Mock 只在 localhost 生效。
+- **测试**：仓库根目录 `npm test`（`tests/zhihu-login.test.js`）覆盖授权地址、换 Token 的表单、回调用 `authorization_code` 或 `code`、成功体包在 `data` 里、没带登录 Cookie、重放、超时、`state` 不符、拒绝授权、换 Token 或读用户失败、Token 过期、退出、跨站退出、开放跳转、`uid` 无损解析，以及接口和日志里不出现 Token、App Key、邮箱和手机号。Mock 通过不代表线上联调通过。
+
+**合到队友的代码上之后（12-05）**：欢迎页用的是队友那一版，主按钮是“连接你的 AI，开始探索”，“用知乎登录”在顶栏右上角，所以没有“暂不登录”；登录后直接进应用，顶栏设置左边是头像和昵称。没配凭证时右上角不显示登录。`wrangler.jsonc` 的部署目标是 demo.orsonjyu.space，回调地址还是登记过的 zhihu.tanghao.space，定下最终域名后要改成一致，登录才能在新域名上用。
+
 ## 部署
 
 部署到 Cloudflare（域名 tanghao.space 由 Cloudflare 管理）。在本文件夹运行：
@@ -262,4 +289,19 @@ npx wrangler login    # 第一次需要，在浏览器里授权
 npx wrangler deploy   # 发布到 https://zhihu.tanghao.space
 ```
 
-`wrangler.jsonc` 把 `index.html` 作为静态页面发布，`worker/` 处理 `/mcp` 和 `/api`，并绑定自定义域名；`.assetsignore` 排除配置、说明、服务端代码和本地凭证文件。本地联调用 `npx wrangler dev`，网页和连接器都在 `http://localhost:8787`。
+`wrangler.jsonc` 把 `index.html` 作为静态页面发布，`worker/` 处理 `/mcp`、`/api` 和 `/auth/zhihu`，并绑定自定义域名；`.assetsignore` 排除配置、说明、服务端代码和本地凭证文件。本地联调用 `npx wrangler dev`，网页和连接器都在 `http://localhost:8787`。
+
+## 首页新框架（2026-12-05，样式稿，还没定）
+
+用户在 Figma 里画了新的首页草稿：登录后只有一个首页，上面一行是三个经历来源（自己的 AI、常用应用、上传文件）和右边的“用我的经历找问题”，下面是双列的问题卡“猜你想答”。可点的样式稿在 [outcomes/home-redesign-1205/home-mock.html](../outcomes/home-redesign-1205/home-mock.html)（单文件，示例数据，底部可切五种状态），还没写进 `index.html`。
+
+样式稿里提的做法，等用户确认：
+
+- 列表跟着“有没有经历来源”走。什么都没接时是“猜你想答”；接了应用或传了文件，服务端的知新 agent 自动开始整理，列表换成“我的经历”（左边经历、右边对得上的题，沿用现在的版式）；接好自己的 AI 还没整理时，“我的经历”里只有要对 AI 说的那句话和“放入输入框”；整理完“猜你想答”变成第二个页签，右边按钮缩成“重新整理”。
+- 原来的四步步骤条去掉，只剩首页和写两页。账号和设置合成顶栏右边一个入口。
+- 光晕沿用欢迎页的黄、蓝两团，加一团淡粉，放在问候语后面，整理时慢慢动。
+
+边界：
+
+- 网页不能凭空让作者自己的 AI 开始一轮对话，连接器只在作者发消息时被调用。OpenAI 的 [MCP Events](https://developers.openai.com/plugins/build/mcp-events.md) 可以让服务器推事件、ChatGPT 在已订阅的对话里接着处理，但要作者先在对话里订阅一次，文档只写了 Work 对话，没实测，这一版不做。
+- “猜你想答”能用的知乎数据：登录用户的创作列表（标题和摘要）、关注、近期收藏，没有点赞和浏览（见 `server/zhihu/user-data.js`）。问题推荐接口只给题目和链接，每天 100 次，和回答列表共用，要按人缓存。空账号退回热榜，那时不叫“猜你想答”。

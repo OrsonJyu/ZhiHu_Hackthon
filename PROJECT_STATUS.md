@@ -1,7 +1,7 @@
 ---
 phase: 选题与报名
 updated: 2026-12-05
-next: ws-zhixin-agent 第一期：已部署到 demo.orsonjyu.space，线上 Notion 回顾和找题已跑通；对话页改成左栏知识来源、右栏对话，待部署后线上看一眼；12-05 10:00（美西 12-04 18:00）领 App ID / App Key 后接作者的知乎登录；接入知乎登录会话与凭证；参赛想法已于 12-04 发布，确认链接已填回报名页；在自己的 ChatGPT 里接上 flomo 或 Notion 的连接器，实测 agent 是否按选择一起读并回报 apps_read / apps_missing；请 Sam 合并 orsonjyu/demo-deploy；12-05 领知乎登录凭证联调；写产品说明计划书
+next: 知乎登录（PR 11）已合到 PR 10 的代码上（分支 claude/project-thread-zzhzbd），测试通过，还没部署；定最终提交用哪个域名（现在知乎登录回调登记在 zhihu.tanghao.space，Notion 回调登记在 demo.orsonjyu.space），两个回调要登记到同一个域名；用户看首页新框架的样式稿（三个经历来源加列表，[prototype](prototype/README.md) 的“首页新框架”），定下来后在合并后的代码上做；把登录拿到的知乎凭证接给知新 agent（`saveZhihuAuthorization`）；准备给评委的实名测试账号；在自己的 ChatGPT 里接上 flomo 或 Notion 的连接器，实测 agent 是否按选择一起读；写产品说明计划书
 ---
 
 # 项目现状
@@ -10,7 +10,7 @@ next: ws-zhixin-agent 第一期：已部署到 demo.orsonjyu.space，线上 Noti
 
 ## 阶段
 
-知乎 OAuth 登录的后端代码、配置模板和 Mock 测试已写好，等领到 App ID / App Key 和定下公网域名后联调，见 [ws-oauth](docs/workstreams/active/ws-oauth/README.md)。
+知乎登录已接进网页的 Cloudflare Worker，12-05 部署到 zhihu.tanghao.space，用真实知乎账号登录成功，见 [ws-oauth](docs/workstreams/active/ws-oauth/README.md)。
 
 仓库已经建好，赛事规则整理在 [HACKATHON](docs/HACKATHON.md)。选题在 [ws-topic-selection](docs/workstreams/active/ws-topic-selection/README.md) 里推进：有三个候选想法；竞品调研发现 S2 已有作品与 I1 重合，方向已定为面向创作者的 AI 创新（D002），具体功能、Demo 领域和赛道还没定。
 
@@ -42,6 +42,8 @@ next: ws-zhixin-agent 第一期：已部署到 demo.orsonjyu.space，线上 Noti
 - 12-05 按 D005 和 D006 实现知新网页对话入口和服务端。模型经 OpenAI 兼容的 Chat Completions 调用，工具在 Worker 内执行。Notion OAuth、知乎用户数据读取、会话队列和限额通过 Mock 验证。浏览器已用假模型跑通提交、状态更新和返回结果。见 [ws-zhixin-agent](docs/workstreams/active/ws-zhixin-agent/README.md)。
 - 12-04 按 D004 改版：落地页“知新 / 知识而常新 / 连接你的 AI，开始探索”；五步改为连接 AI → 知识来源 → 回顾对话 → 匹配选题 → 撰写回答；新增知识来源页（flomo、Notion、飞书文档、Google Drive、GitHub），选择存到服务端，agent 回顾时一起读并回报；去掉“自己写一句”和热榜。分工：后端、测试和图标 Codex，文案 Antigravity，前端 Claude（Fable）。
 
+- 12-05 网页接上可选的知乎登录：欢迎页“用知乎登录 / 暂不登录”，登录后顶栏显示头像和昵称，设置面板里退出；授权和 Token 都在服务端（Worker 加一个 Durable Object），浏览器只拿 HttpOnly Cookie。没配凭证时网页和以前一样。同日部署并用真实账号联调通过（中途修了 Workers 里调用 `fetch` 的写法）。见 [prototype](prototype/README.md) 的“知乎登录”一节。
+
 ## 当前决定
 
 - 选题方向：面向创作者（答主、发帖者）的 AI 创新。
@@ -63,7 +65,8 @@ next: ws-zhixin-agent 第一期：已部署到 demo.orsonjyu.space，线上 Noti
 ## 下一步
 
 - 建队并把队友拉进来（单人参赛也要建队），见 [ws-submission](docs/workstreams/active/ws-submission/README.md)。
-- 线上 Worker 配 `ZHIHU_ACCESS_SECRET`（本机已配，找题跑通），按 zhihu skill 的 `references/hackathon-oauth.md` 接作者的知乎登录。
-- 12-05 建项目后领 OAuth 凭证，用公网 HTTPS 回调实际联调，见 [ws-oauth](docs/workstreams/active/ws-oauth/README.md)。
+- 定最终提交的域名，把知乎登录回调和 Notion 回调登记到同一个域名，再部署合并后的代码。
+- 把登录拿到的知乎凭证接给知新 agent（`saveZhihuAuthorization`），实测创作列表、关注、收藏。
+- 准备给评委的知乎测试账号（绑手机号、实名），补测拒绝授权和 Token 过期，见 [ws-oauth](docs/workstreams/active/ws-oauth/README.md)。
 - 评审原型；给服务端配上知乎凭证，实测实时找题和接口参数；在 Claude 桌面应用里实测自定义连接器和预填对话链接；给 Claude Code / Codex 做读本机对话记录的技能。
 - 在创作者方向下选定功能、Demo 领域和赛道；然后写产品说明计划书。

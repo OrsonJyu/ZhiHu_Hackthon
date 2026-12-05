@@ -1,0 +1,398 @@
+<title>知新首页样式稿</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* 布局：一条顶栏；问候语后面是光晕；一行「来源 → 找问题」；下面一块列表区，按有没有经历来源换内容 */
+:root {
+  --paper: #faf9f6; --surface: #ffffff; --ink: #1a1917; --ink-2: #55524c; --mute: #7f7b73;
+  --line: #e6e3dc; --wash: #f4f2ec; --mark: #ffe56b; --btn: #1a1917; --on-btn: #faf9f6; --live: #3fa66b;
+  --glow-a: rgba(255, 208, 64, .34); --glow-b: rgba(120, 162, 255, .24); --glow-c: rgba(255, 150, 170, .16);
+  --shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 12px 32px -16px rgba(0, 0, 0, .16);
+  --sh-ico: inset 0 0 0 .5px rgba(0, 0, 0, .1), 0 1px 1.5px rgba(0, 0, 0, .1);
+  --w: 1040px;
+  --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: #141413; --surface: #1c1c1a; --ink: #eceae4; --ink-2: #b5b1a8; --mute: #8b8880;
+  --line: #2f2e2b; --wash: #272725; --mark: rgba(255, 214, 64, .3); --btn: #eceae4; --on-btn: #141413; --live: #5cc98a;
+  --glow-a: rgba(255, 208, 64, .12); --glow-b: rgba(120, 162, 255, .16); --glow-c: rgba(255, 150, 170, .08);
+  --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 14px 36px -14px rgba(0, 0, 0, .7);
+  --sh-ico: inset 0 0 0 .5px rgba(255, 255, 255, .16), 0 1px 1.5px rgba(0, 0, 0, .5); color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --paper: #141413; --surface: #1c1c1a; --ink: #eceae4; --ink-2: #b5b1a8; --mute: #8b8880;
+  --line: #2f2e2b; --wash: #272725; --mark: rgba(255, 214, 64, .3); --btn: #eceae4; --on-btn: #141413; --live: #5cc98a;
+  --glow-a: rgba(255, 208, 64, .12); --glow-b: rgba(120, 162, 255, .16); --glow-c: rgba(255, 150, 170, .08);
+  --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 14px 36px -14px rgba(0, 0, 0, .7);
+  --sh-ico: inset 0 0 0 .5px rgba(255, 255, 255, .16), 0 1px 1.5px rgba(0, 0, 0, .5); color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { overflow-x: clip; }
+body { margin: 0; min-height: 100vh; background: var(--paper); color: var(--ink); font: 15px/1.7 var(--sans); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { font-weight: 600; text-wrap: balance; }
+button { font: inherit; color: inherit; cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+code { font: 13px/1.6 var(--mono); }
+svg { display: block; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.wrap { width: 100%; max-width: calc(var(--w) + 40px); margin: 0 auto; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--paper); }
+
+/* 顶栏：左边知新，右边账号（头像点开是账号和设置） */
+header { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 6; background: color-mix(in srgb, var(--paper) 86%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+header .wrap { height: 60px; display: flex; align-items: center; justify-content: space-between; }
+.word { font-size: 16px; font-weight: 700; letter-spacing: .02em; }
+.me { position: relative; }
+.me > button { display: flex; align-items: center; gap: 9px; height: 38px; padding: 0 12px 0 5px; border: 1px solid transparent; border-radius: 999px; background: none; font-size: 14px; color: var(--ink-2); transition: background .15s, border-color .15s; }
+.me > button:hover, .me.open > button { background: var(--surface); border-color: var(--line); }
+.av, .num, .end { font-style: normal; }
+.av { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: linear-gradient(135deg, #ffd66b, #8fb2ff); color: #1a1917; font-size: 12.5px; font-weight: 700; }
+.pop { position: absolute; right: 0; top: 46px; width: 320px; padding: 6px 18px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow); animation: drop .16s cubic-bezier(.2, .8, .2, 1); }
+.prow { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 54px; font-size: 14.5px; }
+.prow + .prow { border-top: 1px solid var(--line); }
+.prow .who { display: flex; align-items: center; gap: 10px; font-weight: 500; }
+.sm { height: 30px; padding: 0 13px; border-radius: 999px; border: 1px solid var(--line); background: none; font-size: 13px; color: var(--ink-2); }
+.sm:hover { border-color: var(--ink-2); color: var(--ink); }
+@keyframes drop { from { opacity: 0; transform: translateY(-6px); } }
+
+/* 问候语和光晕。光晕平时不动；AI 在整理的时候慢慢呼吸 */
+.top { position: relative; isolation: isolate; padding-block: 56px 0; }
+.aura { position: absolute; z-index: -1; left: -40px; right: -40px; top: -40px; height: 420px; pointer-events: none;
+  background: radial-gradient(closest-side at 24% 46%, var(--glow-a), transparent 74%), radial-gradient(closest-side at 52% 40%, var(--glow-c), transparent 70%), radial-gradient(closest-side at 76% 52%, var(--glow-b), transparent 72%);
+  transition: opacity .5s; }
+.busy .aura { animation: breathe 5s ease-in-out infinite; }
+@keyframes breathe { 0%, 100% { transform: none; opacity: .8; } 50% { transform: translateX(3%) scale(1.06, 1.18); opacity: 1; } }
+.hi { font-size: clamp(30px, 5vw, 42px); line-height: 1.25; letter-spacing: -.01em; }
+.hi span { color: var(--mute); font-weight: 500; }
+
+/* 一行：左边三个来源，中间一条线，右边找问题 */
+.flowrow { display: flex; align-items: center; gap: 12px; margin-top: 34px; }
+.slot { position: relative; flex: none; white-space: nowrap; display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 18px 0 14px; border-radius: 18px; border: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 78%, transparent); backdrop-filter: blur(16px) saturate(1.3); -webkit-backdrop-filter: blur(16px) saturate(1.3); box-shadow: var(--shadow); font-size: 15px; font-weight: 500; transition: border-color .15s, transform .12s, background .15s; }
+.slot:hover { border-color: var(--ink-2); }
+.slot:active { transform: scale(.98); }
+.slot.open { border-color: var(--ink); background: var(--surface); box-shadow: inset 0 0 0 1px var(--ink), var(--shadow); }
+.slot .end { display: grid; place-items: center; width: 22px; height: 22px; margin-left: 4px; border-radius: 50%; color: var(--mute); }
+.slot .end svg { width: 14px; height: 14px; }
+.slot.on .end { background: var(--live); color: #fff; }
+.slot.on .end svg { width: 12px; height: 12px; stroke-width: 3; }
+.icos { display: flex; }
+.ico { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--c, var(--wash)); color: var(--f, #fff); box-shadow: var(--sh-ico); }
+.ico svg { width: 18px; height: 18px; }
+.ico.chat { background: var(--btn); color: var(--on-btn); }
+.ico.plain { background: var(--wash); color: var(--ink-2); }
+.icos .ico { position: relative; }
+.icos .ico + .ico { margin-left: -10px; }
+.icos .ico:nth-child(1) { z-index: 3; } .icos .ico:nth-child(2) { z-index: 2; } .icos .ico:nth-child(3) { z-index: 1; }
+.icos .ico:not(:last-child) { box-shadow: var(--sh-ico), 2px 0 0 var(--surface); }
+.icos .ico.dim { color: var(--mute); }
+.wire { flex: 1; min-width: 28px; height: 1px; position: relative; background: var(--line); }
+.wire::before, .wire::after { content: ""; position: absolute; top: -3px; width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
+.wire::before { left: -3px; } .wire::after { right: -3px; }
+.has .wire, .has .wire::before, .has .wire::after { background: var(--ink); }
+.busy .wire { background: linear-gradient(90deg, var(--line) 0 40%, var(--ink) 50%, var(--line) 60% 100%) 0 0 / 300% 100%; animation: flow 1.4s linear infinite; }
+@keyframes flow { from { background-position: 100% 0; } to { background-position: 0 0; } }
+.go { position: relative; flex: none; display: flex; align-items: center; gap: 10px; height: 64px; padding: 0 26px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-size: 16px; font-weight: 600; white-space: nowrap; transition: transform .12s, background .2s, color .2s, border-color .2s; }
+.go svg { width: 18px; height: 18px; }
+.go.off { color: var(--mute); background: transparent; border-style: dashed; font-weight: 500; }
+.go.ready { background: var(--btn); color: var(--on-btn); border-color: var(--btn); }
+.go.ready::before { content: ""; position: absolute; z-index: -1; inset: 6px -6px -14px; border-radius: inherit; background: linear-gradient(90deg, #ffcf40, #ff96aa 50%, #78a2ff); filter: blur(18px); opacity: .55; animation: halo 3s ease-in-out infinite; }
+@keyframes halo { 50% { opacity: .85; } }
+.go.ready:active { transform: scale(.97); }
+.go.busy { color: var(--ink-2); cursor: default; }
+.go.done { height: 44px; padding: 0 18px; font-size: 14px; font-weight: 500; color: var(--ink-2); background: none; }
+.go.done:hover { border-color: var(--ink-2); color: var(--ink); }
+.spin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--ink); animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* 配置面板：从点开的那个来源下面长出来，把列表往下推 */
+.panel { position: relative; margin-top: 14px; padding: 28px 32px; border-radius: 20px; border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow); animation: grow .22s cubic-bezier(.2, .8, .2, 1); }
+.panel::before { content: ""; position: absolute; top: -7px; left: var(--x, 60px); width: 12px; height: 12px; margin-left: -6px; transform: rotate(45deg); background: var(--surface); border-left: 1px solid var(--line); border-top: 1px solid var(--line); }
+@keyframes grow { from { opacity: 0; transform: translateY(-8px) scale(.99); } }
+.x { position: absolute; top: 16px; right: 16px; display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 50%; background: none; color: var(--mute); }
+.x:hover { background: var(--wash); color: var(--ink); }
+.x svg { width: 15px; height: 15px; }
+.picks { display: flex; gap: 10px; flex-wrap: wrap; }
+.pick { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 16px 0 8px; border-radius: 14px; border: 1px solid var(--line); background: none; font-size: 14.5px; font-weight: 500; }
+.pick.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.pick:disabled { cursor: default; color: var(--mute); border-style: dashed; }
+.pick:disabled .ico { opacity: .55; }
+.pick em { font-style: normal; font-size: 12px; font-weight: 400; color: var(--mute); }
+.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 22px; }
+.step { display: grid; align-content: start; gap: 10px; padding: 18px 20px 20px; border-radius: 14px; background: var(--wash); min-width: 0; transition: opacity .2s; }
+.step.wait { opacity: .45; }
+.step b { display: flex; align-items: center; gap: 9px; font-size: 14.5px; font-weight: 600; }
+.num { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--surface); box-shadow: var(--sh-ico); font-size: 12px; font-weight: 600; }
+.step.ok .num { background: var(--live); color: #fff; box-shadow: none; }
+.step.ok .num svg { width: 12px; height: 12px; stroke-width: 3; }
+.step p { font-size: 14px; line-height: 1.6; color: var(--ink-2); }
+.addr { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; border-radius: 10px; background: var(--surface); box-shadow: var(--sh-ico); min-width: 0; }
+.addr code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); }
+.say { font-size: 15.5px; line-height: 1.55; font-weight: 500; color: var(--ink); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 20px; border-radius: 999px; border: 1px solid var(--btn); background: var(--btn); color: var(--on-btn); font-size: 14.5px; font-weight: 500; white-space: nowrap; justify-self: start; }
+.btn:active { transform: scale(.97); }
+.btn:disabled { opacity: .4; cursor: default; }
+.live { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--mute); }
+.live i { width: 7px; height: 7px; border-radius: 50%; background: var(--mute); animation: pulse 1.4s ease-in-out infinite; }
+.live.ok { color: var(--live); } .live.ok i { background: var(--live); animation: none; }
+@keyframes pulse { 50% { opacity: .25; } }
+.apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.app { display: flex; align-items: center; gap: 12px; height: 62px; padding: 0 14px 0 12px; border-radius: 14px; border: 1px solid var(--line); background: none; text-align: left; font-size: 15px; font-weight: 500; }
+.app span { flex: 1; }
+.app:disabled { cursor: default; color: var(--mute); border-style: dashed; }
+.app:disabled .ico { opacity: .55; }
+.app em { font-style: normal; font-size: 12px; font-weight: 400; color: var(--mute); }
+.app .btn { height: 32px; padding: 0 15px; font-size: 13px; }
+.dropz { display: grid; place-items: center; gap: 10px; width: 100%; min-height: 150px; border-radius: 16px; border: 1.5px dashed var(--line); background: var(--wash); color: var(--ink-2); font-size: 15px; }
+.dropz:hover { border-color: var(--ink-2); }
+.dropz svg { width: 26px; height: 26px; }
+.dropz small { font-size: 12.5px; color: var(--mute); font-family: var(--mono); }
+
+/* 列表区的标题：只有一种内容时是一行字；有经历以后是两段切换 */
+.area { margin-top: 56px; padding-bottom: 140px; transition: opacity .25s; }
+.area.pushed { margin-top: 36px; opacity: .4; pointer-events: none; }
+.head { display: flex; justify-content: center; align-items: center; min-height: 44px; margin-bottom: 22px; }
+.head h2 { font-size: 18px; letter-spacing: .01em; }
+.seg { display: inline-flex; padding: 4px; border-radius: 999px; background: var(--wash); box-shadow: inset 0 0 0 1px var(--line); }
+.seg button { height: 36px; padding: 0 20px; border: 0; border-radius: 999px; background: none; font-size: 14.5px; font-weight: 500; color: var(--mute); display: inline-flex; align-items: center; gap: 7px; }
+.seg button.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .08), 0 4px 12px -6px rgba(0, 0, 0, .2); }
+.seg i { font-style: normal; font-size: 12.5px; color: var(--mute); }
+
+/* 猜你想答：双列，高低不齐 */
+.cols { columns: 2; column-gap: 20px; }
+.rec { position: relative; display: block; width: 100%; break-inside: avoid; margin-bottom: 20px; padding: 24px 28px 22px; border-radius: 18px; border: 1px solid var(--line); background: var(--surface); text-align: left; transition: transform .18s cubic-bezier(.2, .8, .2, 1), box-shadow .18s, border-color .18s; }
+.rec:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--ink-2) 40%, var(--line)); box-shadow: var(--shadow); }
+.why { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--mute); }
+.why svg { width: 14px; height: 14px; }
+.rec h3 { margin-top: 10px; font-size: 17.5px; line-height: 1.5; text-wrap: pretty; }
+.rec p { margin-top: 8px; font-size: 14px; line-height: 1.65; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.rec .foot { position: absolute; top: 20px; right: 22px; display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 500; color: var(--ink); opacity: 0; transform: translateX(-4px); transition: opacity .18s, transform .18s; }
+.rec:hover .foot, .rec:focus-visible .foot { opacity: 1; transform: none; }
+
+/* 我的经历：左边选一件事，右边是它对得上的题（沿用现在的版式） */
+.panes { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 20px 40px; align-items: start; }
+.side { display: grid; gap: 8px; position: sticky; top: calc(76px + env(safe-area-inset-top, 0px)); }
+.note { display: grid; gap: 4px; padding: 16px 18px; border-radius: 14px; border: 1px solid transparent; background: none; text-align: left; transition: background .15s; }
+.note:hover { background: var(--wash); }
+.note.on { background: var(--surface); border-color: var(--line); box-shadow: var(--shadow); }
+.note b { font-size: 15.5px; font-weight: 600; line-height: 1.5; }
+.note span { font-size: 14px; line-height: 1.6; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.note small { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 13px; color: var(--mute); }
+.from { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 5px; background: var(--c, var(--btn)); color: var(--f, var(--on-btn)); box-shadow: var(--sh-ico); }
+.from svg { width: 11px; height: 11px; }
+.main { display: grid; gap: 16px; min-width: 0; }
+.q { border-radius: 18px; border: 1px solid var(--line); background: var(--surface); overflow: hidden; }
+.q .up { padding: 26px 32px 24px; }
+.q h3 { margin-top: 6px; font-size: 19px; line-height: 1.5; text-wrap: pretty; }
+.q .about { margin-top: 10px; color: var(--ink-2); }
+.gap { margin-top: 18px; font-size: 14px; color: var(--ink-2); }
+.gap b { font-size: 19px; color: var(--ink); margin-right: 4px; }
+.meter { height: 4px; margin-top: 10px; border-radius: 2px; background: var(--wash); }
+.meter u { display: block; height: 100%; border-radius: 2px; background: var(--ink); }
+.q .mine { padding: 22px 32px 26px; border-top: 1px dashed var(--line); background: color-mix(in srgb, var(--wash) 50%, var(--surface)); }
+.q .mine > small { font-size: 13px; color: var(--mute); }
+.pt { margin-top: 14px; }
+mark { background: linear-gradient(transparent 58%, var(--mark) 58%); color: inherit; padding: 0 1px; font-size: 15.5px; font-weight: 600; }
+.pt p { margin-top: 3px; font-size: 14.5px; color: var(--ink-2); }
+.q .acts { display: flex; align-items: center; gap: 18px; margin-top: 22px; }
+.ghost { border: 0; background: none; padding: 0; font-size: 13.5px; color: var(--mute); }
+.ghost:hover { color: var(--ink); }
+
+/* 已连上自己的 AI、还没整理：这一格就是那句话 */
+.ask { max-width: 620px; margin: 0 auto; padding: 30px 34px 32px; border-radius: 20px; border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow); display: grid; gap: 18px; justify-items: start; }
+.ask .say { font-size: clamp(19px, 3vw, 23px); line-height: 1.45; font-weight: 600; }
+
+/* 整理中 */
+.status { display: inline-flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 500; }
+.sk { border-radius: 14px; background: linear-gradient(100deg, var(--wash) 30%, color-mix(in srgb, var(--wash) 40%, var(--surface)) 50%, var(--wash) 70%) 0 0 / 300% 100%; animation: flow 1.6s linear infinite; }
+
+/* 样式稿自己的切换条，不属于产品 */
+.review { position: fixed; z-index: 20; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: flex; align-items: center; gap: 2px; max-width: calc(100vw - 24px); padding: 5px; border-radius: 999px; background: #1a1917; color: #eceae4; box-shadow: 0 10px 40px -10px rgba(0, 0, 0, .5); font-size: 13px; overflow-x: auto; scrollbar-width: none; }
+.review span { flex: none; padding: 0 10px 0 12px; color: #8b8880; white-space: nowrap; }
+.review button { flex: none; height: 32px; padding: 0 13px; border: 0; border-radius: 999px; background: none; color: #b5b1a8; white-space: nowrap; }
+.review button.on { background: #eceae4; color: #141413; font-weight: 600; }
+#toast { position: fixed; z-index: 30; left: 50%; top: calc(74px + env(safe-area-inset-top, 0px)); transform: translate(-50%, -10px); padding: 9px 18px; border-radius: 999px; background: var(--btn); color: var(--on-btn); font-size: 13.5px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
+#toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+@media (max-width: 860px) {
+  .flowrow { flex-wrap: wrap; }
+  .slot { flex: 1 1 150px; }
+  .wire { display: none; }
+  .go { flex: 1 1 100%; justify-content: center; }
+  .go.done { flex: 0 0 auto; }
+  .steps { grid-template-columns: 1fr; }
+  .cols { columns: 1; }
+  .panes { grid-template-columns: 1fr; }
+  .side { position: static; }
+  .panel { padding: 22px 20px; }
+  .panel::before { display: none; }
+  .q .up, .q .mine { padding-inline: 22px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+
+<header><div class="wrap">
+  <span class="word">知新</span>
+  <div class="me" id="me"></div>
+</div></header>
+<main class="wrap" id="app"></main>
+<div class="review" id="review"></div>
+<div id="toast" role="status"></div>
+
+<script>
+/* 示例内容：知乎问题是 2026-11-29 和 12-04 经知乎开放接口取得的真实题目；作者、经历、推荐理由是虚构的 */
+const svg = (d, w = 2) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const I = {
+  chat: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><circle cx="16" cy="16" r="10"/><circle cx="16" cy="16" r="3.6"/></svg>`,
+  wave: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 13c4-4 7-4 11 0s7 4 11 0M5 21c4-4 7-4 11 0s7 4 11 0"/></svg>`,
+  twin: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="14" height="14" rx="4"/><rect x="12" y="12" width="14" height="14" rx="4"/></svg>`,
+  notion: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 23V9l12 14V9"/></svg>`,
+  feishu: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 19c6-1 10-5 13-12 1 4 0 7-1 9 3-1 6-3 8-6-1 8-7 14-15 14"/></svg>`,
+  flomo: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 21 1.3-4.6L22 7.6a2.3 2.3 0 0 1 3.3 3.3L16.6 19.7 12 21ZM8 26h16"/></svg>`,
+  gdrive: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 6h8l8 14-4 6H8l-4-6 8-14Zm0 0 8 14m8 0H12M8 26l4-6"/></svg>`,
+  github: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m13 11-5 5 5 5m6-10 5 5-5 5"/></svg>`,
+  up: svg('<path d="M12 16V5m0 0-4.5 4.5M12 5l4.5 4.5M5 19h14"/>'),
+  doc: svg('<path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v5h5M9 13h6m-6 4h4"/>'),
+  plus: svg('<path d="M12 5v14M5 12h14"/>'),
+  ok: svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>', 3),
+  x: svg('<path d="m6 6 12 12M18 6 6 18"/>'),
+  spark: svg('<path d="M12 3.5 13.9 9l5.6 1.9-5.6 1.9L12 18.5l-1.9-5.7L4.500 10.900 10.100 9 12 3.500ZM19 16.500v4m-2-2h4"/>'),
+  redo: svg('<path d="M20 12a8 8 0 1 1-2.6-5.900M20 4v4.500h-4.500"/>'),
+  star: svg('<path d="m12 4 2.4 5 5.500.800-4 3.900.900 5.500L12 16.600 7.200 19.200l.900-5.500-4-3.900 5.500-.800L12 4Z"/>'),
+  eye: svg('<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12Z"/><circle cx="12" cy="12" r="2.800"/>'),
+  pen: svg('<path d="m14.500 5.500 4 4M4 20l1-4.500L16 4.500a2.100 2.100 0 0 1 3 3L8 18.500 4 20Z"/>'),
+  fire: svg('<path d="M12 21a6 6 0 0 1-6-6c0-3 2-4.500 3-7 .500 2 1.500 3 2.500 3.500C11 8 12 5 14.500 3c0 3.500 3.500 6 3.500 11.500A6 6 0 0 1 12 21Z"/>'),
+  arrow: svg('<path d="M5 12h14m-5-5 5 5-5 5"/>'),
+};
+const APPS = [["notion", "Notion", "#fff", "#111", true], ["feishu", "飞书文档", "#3370ff"], ["flomo", "flomo", "#2fb36c"], ["gdrive", "Google Drive", "#4285f4"], ["github", "GitHub", "#24292f"]];
+const tile = ([id, , bg, fg], cls = "") => `<i class="ico ${cls}" style="--c:${bg}${fg ? `;--f:${fg}` : ""}">${I[id]}</i>`;
+const ASK = "用知新看看我最近的经验，能在知乎答什么题";
+const RECS = [
+  { why: ["star", "你收藏过相近的回答"], t: "AI正在拿走初级程序员的“练级场”，新人还怎么熬成高手？" },
+  { why: ["fire", "知乎热榜"], t: "怎样看待腾讯向员工致歉，取消对外部模型额度比例限制，承认前期调研不充分？", p: "IT之家 12 月 4 日消息，据新浪科技报道，今日，腾讯在乐问发帖表示，取消此前 Token 额度试点的通知，宣布从 12 月 7 日起取消对外部模型额度比例的限制。" },
+  { why: ["pen", "你答过相近的题"], t: "AI写代码，你还在自己review吗，如何保证正确性？" },
+  { why: ["eye", "你关注的话题 · 技术选型"], t: "为什么很多程序员在工作中越来越倾向于“保守技术选型”？" },
+  { why: ["fire", "知乎热榜"], t: "DeepSeek 明确高危领域达标模型无充足安全缓冲证据将停止开源，落地难点有哪些？", p: "省流：开源 AI 领头羊 DeepSeek 首次公开划出“不再开源”的硬门槛，明确未来模型只要在任一高危领域追平或超过全球领先闭源模型，就不再开放权重。" },
+  { why: ["eye", "你关注的话题 · AI 编程"], t: "用 Claude Code 写代码，总是改出新bug、测试也出问题，怎么办？" },
+  { why: ["star", "你收藏过相近的回答"], t: "如果从入行第一天起就有 AI 帮忙写代码，程序员该怎么成长？" },
+];
+const NOTES = [
+  { id: "e1", from: "chat", title: "AI 写代码后，代码审查排队一周", body: "改成人只审测试和接口，“禁止跨层调用”写成 lint 规则。排队从一周降到两天。", meta: "有结果 · 2 道题" },
+  { id: "e2", from: "notion", title: "新服务选型，没用 AI 推荐的新框架", body: "选了团队和 AI 都熟的老框架，生成的代码一次跑通的多。刚上线两周。", meta: "做到一半 · 1 道题" },
+  { id: "e3", from: "chat", title: "用 AI 重构老模块，第一次回滚了", body: "第二次先补测试，再一次只让 AI 改一个文件。没再出事，多花了三天。", meta: "有结果 · 1 道题" },
+  { id: "e4", from: "notion", title: "组里新人的代码全靠 AI 写，怎么带", body: "正在试：提交前先口头讲一遍思路，讲不清就先不提。还没有结论。", meta: "还在摸索 · 1 道题" },
+];
+const QS = {
+  e1: [{ who: "同行在问 · 2026 年 9 月", t: "为什么团队引入 AI 编程助手后，代码审查反而变慢了？", about: "团队用上 AI 编程助手之后，代码写得更快了，审查却排起了队，整体反而变慢。提问的人想知道慢在哪，别的团队是怎么处理的。", gap: [3, 26], src: "11 月 12 日、18 日的对话",
+      pts: [["慢在排队，不在读代码", "6 人小组，提交量翻倍，单个 PR 从两百行涨到五六百行，排队一周。"], ["排队从一周降到两天", "人只审测试和接口改动；“禁止跨层调用”写成 lint 规则。"], ["没有全交给 AI 审", "出了事说不清是谁批的。"]] },
+    { who: "同行在问", t: "AI 写代码太快，Review 不过来，要不要违背祖训放弃 Review？", about: "AI 写得太快，人审不过来。提问的人在犹豫：还要不要坚持每个改动都审。", src: "11 月 12 日、18 日的对话",
+      pts: [["先砍掉逐行审", "11 月起人只审测试和接口改动。"], ["没有放弃审查", "全交给 AI 审，出了事说不清是谁批的。"]] }],
+  e2: [{ who: "同行在问 · 2026 年 1 月", t: "为什么很多程序员在工作中越来越倾向于“保守技术选型”？", about: "有了新技术，很多人做选型反而更保守。提问的人想知道这背后是什么考虑。", gap: [1, 16], src: "Notion · 选型记录",
+      pts: [["选型多看一条：AI 对它熟不熟", "以前看性能和社区，这次多看了“AI 对它熟不熟”。"], ["没用 AI 推荐的新框架", "AI 生成的代码常混进旧版本写法，排查比写还慢。"]] }],
+  e3: [{ who: "同行在问 · 2026 年 1 月", t: "用 Claude Code 写代码，总是改出新bug、测试也出问题，怎么办？", about: "让 AI 改代码，常常改出新 bug，测试也跟着出问题。提问的人想要能照着做的办法。", src: "11 月 8 日、15 日的对话",
+      pts: [["一次让 AI 改整个模块，回滚了", "测试没覆盖到的分支出了问题。"], ["先补测试，一次只改一个文件", "每改一次跑一遍测试。多花了三天。"]] }],
+  e4: [{ who: "新人在问 · 2026 年 10 月", t: "如果从入行第一天起就有 AI 帮忙写代码，程序员该怎么成长？", about: "新人从第一天起就让 AI 写代码，少了自己动手练的过程。提问的人担心这样长不出判断力。", gap: [0, 3], src: "Notion · 带新人周记",
+      pts: [["新人说不清自己的代码为什么出问题", "两个应届生，代码基本都让 AI 写。"], ["提交前先口头讲一遍思路", "讲不清就先不提。还没有结论。"]] }],
+};
+
+/* 状态。src：三个来源各自接没接；linked：自己的 AI 已加好连接器；run：idle / running / done */
+const fresh = () => ({ src: { agent: false, app: false, file: false }, linked: false, panel: null, run: "idle", tab: "guess", sel: "e1", pop: false, stage: 0, sent: false });
+let S = fresh(), timers = [];
+const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+const stop = () => { timers.forEach(clearTimeout); timers = []; };
+const set = p => { Object.assign(S, p); render(); };
+const any = () => S.linked || S.src.app || S.src.file;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function toast(m) { const t = document.getElementById("toast"); t.textContent = m; t.classList.add("show"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("show"), 1800); }
+
+const STAGES = () => [S.src.app ? "正在读 Notion · 选型记录" : S.src.file ? "正在读 选型记录.md" : "ChatGPT 在回顾最近的对话", "整理出 4 件事", "在知乎找对得上的题"];
+function run() {
+  stop(); set({ run: "running", tab: "mine", panel: null, stage: 0, sent: false });
+  later(() => set({ stage: 1 }), 1500); later(() => set({ stage: 2 }), 2700);
+  later(() => set({ run: "done", src: { ...S.src, agent: S.linked } }), 4200);
+}
+
+function slots() {
+  const one = (id, on, icons, name) => `<button class="slot ${on ? "on" : ""} ${S.panel === id ? "open" : ""}" data-do="panel" data-id="${id}"><span class="icos">${icons}</span>${name}<i class="end">${on ? I.ok : I.plus}</i></button>`;
+  return one("agent", S.linked, `<i class="ico chat">${I.chat}</i>${S.linked ? "" : `<i class="ico plain dim">${I.wave}</i><i class="ico plain dim">${I.twin}</i>`}`, S.linked ? "ChatGPT · Codex" : "我的 AI")
+    + one("app", S.src.app, S.src.app ? tile(APPS[0]) : APPS.slice(0, 4).map(a => tile(a)).join(""), S.src.app ? "Notion" : "常用应用")
+    + one("file", S.src.file, `<i class="ico plain">${S.src.file ? I.doc : I.up}</i>`, S.src.file ? "选型记录.md" : "上传文件");
+}
+function go() {
+  if (S.run === "running") return `<button class="go busy" disabled><i class="spin"></i>正在整理</button>`;
+  if (S.run === "done") return `<button class="go done" data-do="go">${I.redo}重新整理</button>`;
+  return `<button class="go ${any() ? "ready" : "off"}" data-do="go">${I.spark}用我的经历找问题</button>`;
+}
+function panel() {
+  const x = `<button class="x" data-do="close" aria-label="收起">${I.x}</button>`;
+  if (S.panel === "agent") return `<section class="panel" id="panel">${x}
+    <div class="picks"><button class="pick on"><i class="ico chat">${I.chat}</i>ChatGPT · Codex</button><button class="pick" disabled><i class="ico plain">${I.wave}</i>DeepSeek <em>即将支持</em></button><button class="pick" disabled><i class="ico plain">${I.twin}</i>WorkBuddy <em>即将支持</em></button></div>
+    <div class="steps">
+      <div class="step ${S.linked ? "ok" : ""}"><b><i class="num">${S.linked ? I.ok : 1}</i>打开 Plugins 页</b><p>在 ChatGPT 桌面应用里，添加自定义 MCP 服务器，名称填“知新”。</p></div>
+      <div class="step ${S.linked ? "ok" : ""}"><b><i class="num">${S.linked ? I.ok : 2}</i>粘贴地址</b><div class="addr"><code>https://zhihu.tanghao.space/mcp/fz788ocovt79cn34waxb</code><button class="sm" data-do="copy">复制</button></div><span class="live ${S.linked ? "ok" : ""}"><i></i>${S.linked ? "已连上" : "等你加好，这里会自己变"}</span></div>
+      <div class="step ${S.linked ? "" : "wait"}"><b><i class="num">3</i>对它说</b><p class="say">${ASK}</p><button class="btn" data-do="say" ${S.linked ? "" : "disabled"}>${S.sent ? "再放一次" : "放入输入框"}</button></div>
+    </div></section>`;
+  if (S.panel === "app") return `<section class="panel" id="panel">${x}<div class="apps" style="margin-right:36px">${APPS.map(a => a[4]
+    ? `<div class="app">${tile(a)}<span>${a[1]}</span>${S.src.app ? `<span class="live ok" style="flex:none"><i></i>已连接</span>` : `<button class="btn" data-do="notion">连接</button>`}</div>`
+    : `<button class="app" disabled>${tile(a)}<span>${a[1]}</span><em>即将支持</em></button>`).join("")}</div></section>`;
+  if (S.panel === "file") return `<section class="panel" id="panel">${x}<button class="dropz" data-do="drop" style="margin-top:20px">${I.up}<span>把文件拖到这里，或点一下选择</span><small>.md  .txt</small></button></section>`;
+  return "";
+}
+function guess() { return `<div class="cols">${RECS.map(r => `<button class="rec" data-do="write"><span class="why">${I[r.why[0]]}${r.why[1]}</span><h3>${esc(r.t)}</h3>${r.p ? `<p>${esc(r.p)}</p>` : ""}<span class="foot">写这道 ${I.arrow.replace("<svg", '<svg width="14" height="14"')}</span></button>`).join("")}</div>`; }
+const fromBadge = f => f === "notion" ? `<i class="from" style="--c:#fff;--f:#111">${I.notion}</i>` : `<i class="from">${I.chat}</i>`;
+function mine() {
+  if (S.run === "running") return `<div class="panes"><div class="side">${[92, 92, 92].map(h => `<div class="sk" style="height:${h}px"></div>`).join("")}</div><div class="main"><div class="sk" style="height:300px;border-radius:18px"></div></div></div>`;
+  if (S.run !== "done") return `<section class="ask"><i class="ico chat">${I.chat}</i><p class="say">${ASK}</p><button class="btn" data-do="say">${S.sent ? "再放一次" : "放入输入框"}</button></section>`;
+  const qs = QS[S.sel] || [];
+  return `<div class="panes"><aside class="side">${NOTES.map(n => `<button class="note ${n.id === S.sel ? "on" : ""}" data-do="sel" data-id="${n.id}"><b>${n.title}</b><span>${n.body}</span><small>${fromBadge(n.from)}${n.meta}</small></button>`).join("")}</aside>
+    <section class="main">${qs.map(q => `<article class="q"><div class="up"><span class="why">${q.who}</span><h3>${esc(q.t)}</h3><p class="about">${q.about}</p>${q.gap ? `<p class="gap"><b>${q.gap[0]}</b>/ ${q.gap[1]} 个回答讲了自己的做法</p><div class="meter"><u style="width:${Math.max(2, q.gap[0] / q.gap[1] * 100)}%"></u></div>` : ""}</div>
+      <div class="mine"><small>我的经历 · ${q.src}</small>${q.pts.map(p => `<div class="pt"><mark>${p[0]}</mark><p>${p[1]}</p></div>`).join("")}<div class="acts"><button class="btn" data-do="write">写这道</button><button class="ghost">不是我的经历</button></div></div></article>`).join("")}</section></div>`;
+}
+function head() {
+  if (S.run === "running") return `<span class="status"><i class="spin"></i>${STAGES()[S.stage]}</span>`;
+  if (!any() && S.run !== "done") return `<h2>猜你想答</h2>`;
+  return `<div class="seg"><button class="${S.tab === "mine" ? "on" : ""}" data-do="tab" data-id="mine">我的经历${S.run === "done" ? `<i>${NOTES.length}</i>` : ""}</button><button class="${S.tab === "guess" ? "on" : ""}" data-do="tab" data-id="guess">猜你想答</button></div>`;
+}
+function render() {
+  const busy = S.run === "running";
+  document.getElementById("app").innerHTML = `<div class="top ${busy ? "busy" : ""} ${any() ? "has" : ""}"><div class="aura"></div>
+    <h1 class="hi">下午好，林深<br><span>今天想答点什么？</span></h1>
+    <div class="flowrow">${slots()}<i class="wire"></i>${go()}</div>${panel()}</div>
+    <div class="area ${S.panel ? "pushed" : ""}"><div class="head">${head()}</div>${S.tab === "mine" || busy ? mine() : guess()}</div>`;
+  document.getElementById("me").className = "me" + (S.pop ? " open" : "");
+  document.getElementById("me").innerHTML = `<button data-do="pop"><i class="av">林</i>林深</button>${S.pop ? `<div class="pop"><div class="prow"><span class="who"><i class="av">林</i>知乎账号 · 林深</span><button class="sm">退出</button></div><div class="prow">连接器地址<button class="sm" data-do="copy">复制</button></div><div class="prow">示例数据<button class="sm" data-do="preset" data-id="4">看示例</button></div><div class="prow">清空经历和题<button class="sm" data-do="preset" data-id="0">重置</button></div></div>` : ""}`;
+  const p = document.getElementById("panel"), s = document.querySelector(".slot.open");
+  if (p && s) p.style.setProperty("--x", (s.offsetLeft - p.offsetLeft + s.offsetWidth / 2) + "px");
+  const now = S.run === "running" ? 3 : S.run === "done" ? 4 : S.panel === "agent" ? 1 : any() ? 2 : 0;
+  document.getElementById("review").innerHTML = `<span>样式稿</span>` + ["还没接入", "接 AI 的面板", "接好了，还没整理", "整理中", "我的经历"].map((n, i) => `<button class="${i === now ? "on" : ""}" data-do="preset" data-id="${i}">${n}</button>`).join("");
+}
+function preset(i) {
+  stop(); const s = fresh();
+  if (i === 1) s.panel = "agent";
+  if (i === 2) Object.assign(s, { linked: true, tab: "mine" });
+  if (i === 3) { S = Object.assign(s, { src: { agent: false, app: true, file: false }, linked: true }); return run(); }
+  if (i === 4) Object.assign(s, { src: { agent: true, app: true, file: false }, linked: true, run: "done", tab: "mine" });
+  S = s; render(); window.scrollTo(0, 0);
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-do]"); if (!b) { if (S.pop) set({ pop: false }); return; }
+  const id = b.dataset.id, act = b.dataset.do;
+  if (act === "pop") return set({ pop: !S.pop });
+  if (act === "panel") return set({ panel: S.panel === id ? null : id, pop: false });
+  if (act === "close") return set({ panel: null });
+  if (act === "tab") return set({ tab: id });
+  if (act === "sel") return set({ sel: id });
+  if (act === "preset") return preset(+id);
+  if (act === "write") return toast("写的那一页不变，这份样式稿里没放");
+  if (act === "copy") { toast("已复制"); if (S.panel === "agent" && !S.linked) later(() => { set({ linked: true }); toast("连上了"); }, 1600); return; }
+  if (act === "say") { set({ sent: true }); toast("已放进 ChatGPT 的输入框，按发送"); return later(run, 1800); }
+  if (act === "notion") { toast("Notion 授权完成"); return later(() => { S.src.app = true; run(); }, 700); }
+  if (act === "drop") { S.src.file = true; return run(); }
+  if (act === "go") {
+    if (!any()) return set({ panel: "agent" });
+    if (S.src.app || S.src.file) return run();
+    set({ tab: "mine", sent: true }); toast("已放进 ChatGPT 的输入框，按发送"); return later(run, 1800);
+  }
+});
+render();
+</script>

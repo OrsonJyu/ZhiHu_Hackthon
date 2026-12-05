@@ -1,6 +1,7 @@
 // Cloudflare 部署配置：orsonjyu 的个人部署，发布到 demo.orsonjyu.space，和队友的 zhihu.tanghao.space（zhihu-demo）互不影响。
-// index.html 作为静态页面直接响应；/mcp（连接器）和 /api（网页取数据）由 worker/ 里的代码处理。
+// index.html 作为静态页面直接响应；/mcp（连接器）、/api（网页取数据）和 /auth/zhihu（知乎登录）由 worker/ 里的代码处理。
 // 在本文件夹运行 `npx wrangler deploy`（需先 `npx wrangler login`）；本地联调用 `npx wrangler dev`。
+// 知乎登录的 App ID 和 App Key 是 Secret，不写在这里：`npx wrangler secret put ZHIHU_OAUTH_APP_ID`、`npx wrangler secret put ZHIHU_OAUTH_APP_KEY`。没配时网页不显示登录。
 {
   "name": "orsonjyu-demo",
   "main": "worker/index.js",
@@ -9,11 +10,21 @@
   "vars": {
     "MODEL_NAME": "gemini-3.5-flash-lite",
     "MODEL_BASE_URL": "https://generativelanguage.googleapis.com/v1beta/openai/",
-    "NOTION_REDIRECT_URI": "https://demo.orsonjyu.space/api/notion/callback"
+    "NOTION_REDIRECT_URI": "https://demo.orsonjyu.space/api/notion/callback",
+    // 回调地址必须和黑客松项目里登记的「知乎登录回调地址」逐字一致，域名也要和部署的域名一样。
+    // 现在登记的是 zhihu.tanghao.space；在 demo.orsonjyu.space 上要登录能用，得先定最终用哪个域名，再改这里或改登记。
+    "ZHIHU_OAUTH_REDIRECT_URI": "https://zhihu.tanghao.space/auth/zhihu/callback"
   },
   "assets": { "directory": ".", "binding": "ASSETS" },
-  // 一个配对令牌对应一个 Session 对象，存经验卡、配好的题和写作角度，24 小时后清掉
-  "durable_objects": { "bindings": [{ "name": "SESSIONS", "class_name": "Session" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Session"] }],
+  "durable_objects": { "bindings": [
+    // 一个配对令牌对应一个 Session 对象，存经验卡、配好的题和写作角度，24 小时后清掉
+    { "name": "SESSIONS", "class_name": "Session" },
+    // 一个知乎登录会话对应一个 ZhihuLogin 对象，存 OAuth Token 和昵称头像，Token 过期时清掉
+    { "name": "ZHIHU_LOGINS", "class_name": "ZhihuLogin" }
+  ] },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Session"] },
+    { "tag": "v2", "new_sqlite_classes": ["ZhihuLogin"] }
+  ],
   "routes": [{ "pattern": "demo.orsonjyu.space", "custom_domain": true }]
 }

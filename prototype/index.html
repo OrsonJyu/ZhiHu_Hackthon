@@ -54,6 +54,14 @@ header .wrap { display: flex; align-items: center; gap: 28px; height: 60px; }
 .btn.sm { height: 32px; padding: 0 14px; font-size: 13px; flex: none; }
 .ai svg { width: 16px; height: 16px; }
 .ai.on::after { content: ""; position: absolute; left: 11px; top: 2px; width: 7px; height: 7px; border-radius: 50%; background: var(--live); box-shadow: 0 0 0 2px var(--paper); }
+/* 知乎账号：顶栏是头像加昵称，设置面板里是头像、昵称和退出 */
+.me { display: inline-flex; align-items: center; gap: 8px; max-width: 168px; font-size: 13px; color: var(--ink-2); background: none; border: 0; padding: 4px 0; flex: none; }
+.me:hover { color: var(--ink); }
+.me > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.face { position: relative; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; overflow: hidden; flex: none; background: var(--wash); color: var(--ink-2); font-size: 12px; font-weight: 600; }
+.face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.prow .face { width: 32px; height: 32px; font-size: 14px; }
+@media (max-width: 620px) { .me > span:last-child { display: none; } }
 
 main { flex: 1; padding-block: 36px 96px; }
 main.center { display: grid; align-content: center; padding-block: 24px 120px; }
@@ -515,6 +523,8 @@ let menu = false;
 function settings() {
   const on = linked();
   return `<div class="pop card" role="dialog" aria-label="设置">
+    ${ME.user ? `<div class="prow">${face(ME.user)}<div><b>${esc(ME.user.name)}</b><span class="meta">知乎账号</span></div><button class="btn line sm" data-do="logout">退出</button></div>`
+      : ME.configured ? `<div class="prow"><div><b>知乎账号</b></div><button class="btn line sm" data-do="zhihu">登录</button></div>` : ""}
     <div class="prow"><span class="dot ${on ? "on" : ""}"></span><div><b>ChatGPT · Codex</b><span class="meta">${S.demo ? "示例数据" : on ? "已连上" : "还没连上"}</span></div><button class="btn line sm" data-do="go" data-id="tools">${on ? "查看" : "去连接"}</button></div>
     <div class="prow col"><span class="meta">连接器地址</span>${copyBox(connectorUrl())}</div>
     <div class="prow"><div><b>示例数据</b></div><button class="btn line sm" data-do="${S.demo ? "reset" : "demo"}">${S.demo ? "退出示例" : "看示例"}</button></div>
@@ -647,6 +657,50 @@ setInterval(poll, 2000);
 document.addEventListener("visibilitychange", poll);
 function send(action, body) { return fetch(`${API}/api/s/${S.token}/${action}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) }).catch(() => {}); }
 
+/* ---------- 知乎登录 ----------
+   可选，不挡主流程。授权、换 Token 都在服务端（worker/zhihu-login.js），Token 不到网页；网页只问“现在是谁”，拿昵称和头像。
+   服务端没配好凭证时不显示登录，欢迎页的按钮照旧直接进首页。面板里和直接打开本文件时不登录（登录的 Cookie 只在本站有效） */
+const ZH = !P && API === "";
+let ME = { configured: false, user: null }, meAsked = null;
+function loadMe() {
+  if (!ZH) return Promise.resolve(ME);
+  return meAsked = fetch("/api/zhihu/me", { cache: "no-store" })
+    .then(r => r.ok ? r.json() : null)
+    .then(d => {
+      if (!d) return ME;
+      const was = JSON.stringify(ME);
+      ME = { configured: !!d.configured, user: d.user || null };
+      if (ME.user && S.view === "welcome") set({ view: home() });
+      else if (JSON.stringify(ME) !== was) render(true);
+      return ME;
+    })
+    .catch(() => ME);
+}
+async function loginZhihu() {
+  await (meAsked || loadMe());
+  if (ME.configured && !ME.user) { location.href = "/auth/zhihu/login?return_to=" + encodeURIComponent(location.pathname); return; }
+  set({ view: home() }); poll();
+}
+async function logoutZhihu() {
+  try { await fetch("/auth/zhihu/logout", { method: "POST" }); } catch (e) {}
+  ME = { configured: ME.configured, user: null };
+  render(true);
+  toast("已退出知乎账号");
+}
+/* 头像取不到时显示昵称的第一个字 */
+const face = u => `<span class="face" aria-hidden="true">${esc(Array.from(u.name)[0] || "知")}${u.avatar ? `<img src="${esc(u.avatar)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</span>`;
+/* 从知乎授权页回来：没成功也不挡路，说一句就进首页 */
+function zhihuReturn() {
+  const q = new URLSearchParams(location.search), r = q.get("zhihu");
+  if (!r) return;
+  q.delete("zhihu");
+  history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash);
+  const say = { denied: "没有授权知乎登录，可以先继续用", failed: "知乎登录没成功，可以稍后再试", expired: "登录等得太久了，再点一次试试", off: "知乎登录还没开通" }[r];
+  if (say) toast(say, 3200);
+  if (S.view === "welcome") set({ view: home() });
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) loadMe(); });
+
 /* ---------- 视图 ----------
    顶栏在每一页都一样：左边“知新”，右边是设置（落地页上是“用知乎登录”）。
    落地页、选 AI、知识来源是单列。
@@ -658,8 +712,8 @@ function render(quiet) {
   const app = S.view !== "welcome";
   document.getElementById("head").innerHTML = `
     <button class="word" data-do="${app ? "home" : ""}">知新</button><span class="grow"></span>
-    ${app ? `<span class="menu"><button class="ai ${linked() ? "on" : ""}" data-do="menu" aria-haspopup="dialog" aria-expanded="${menu}" title="${linked() ? "ChatGPT 已连上" : "ChatGPT 还没连上"}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>设置</button>${menu ? settings() : ""}</span>`
-      : `<button class="quiet" data-do="zhihu">用知乎登录</button>`}`;
+    ${app ? `${ME.user ? `<button class="me" data-do="menu" aria-haspopup="dialog" aria-expanded="${menu}" title="知乎：${esc(ME.user.name)}">${face(ME.user)}<span>${esc(ME.user.name)}</span></button>` : ""}<span class="menu"><button class="ai ${linked() ? "on" : ""}" data-do="menu" aria-haspopup="dialog" aria-expanded="${menu}" title="${linked() ? "ChatGPT 已连上" : "ChatGPT 还没连上"}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>设置</button>${menu ? settings() : ""}</span>`
+      : ME.configured ? `<button class="quiet" data-do="zhihu">用知乎登录</button>` : ""}`;
   document.getElementById("src").textContent = S.demo ? "示例数据：知乎上的问题、回答和评论是真实内容，作者与经验为虚构" : "知乎上的问题、回答和评论由知乎开放接口实时取得";
   const main = document.getElementById("main");
   main.className = S.view === "welcome" ? "center" : "";
@@ -967,7 +1021,7 @@ function awaitAI(kind) {
 let nag = null;
 function fit(el) { el.style.height = "auto"; el.style.height = Math.max(92, el.scrollHeight) + "px"; }
 function words(q) { return q.angles.reduce((a, _, i) => a + (S.drafts[q.id + "-" + i] || "").replace(/\s/g, "").length, 0); }
-function toast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("show"), 1500); }
+function toast(msg, ms) { const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("show"), ms || 1500); }
 function copy(text, done = "已复制") {
   const fallback = () => { const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); toast(done); } catch (e) { toast("请手动复制"); } ta.remove(); };
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => toast(done), fallback); else fallback();
@@ -1108,7 +1162,8 @@ document.addEventListener("click", async ev => {
     case "agent-writing": sendAgent(el.dataset.text, "writing"); break;
     case "login": set({ view: home() }); poll(); break;
     case "home": set({ view: home() }); break;
-    case "zhihu": toast("知乎登录 12 月 5 日上线。现在就可以开始。"); break;
+    case "zhihu": loginZhihu(); break;
+    case "logout": logoutZhihu(); break;
     case "go": if (S.view === id) break; (id === "sources" && saying() ? glide : set)({ view: id }); break;
     /* 只改这一行和底下的计数，不重画整页：勾选的小动画才会只在点的那一行出现 */
     case "src": { const on = !S.sources.includes(id); S.sources = on ? S.sources.concat(id) : S.sources.filter(x => x !== id); save(); el.classList.toggle("on", on); el.setAttribute("aria-pressed", on); const p = document.getElementById("picked"); if (p) p.textContent = picked(); break; }
@@ -1200,6 +1255,8 @@ async function siteTools() {
 if (!adopt() && !P && !["welcome", "agent"].includes(S.view)) S.view = home();
 render();
 poll();
+zhihuReturn();
+loadMe();
 siteTools();
 if (P) H.init().catch(e => { document.documentElement.dataset.host = "没连上：" + e.message; });
 </script>
