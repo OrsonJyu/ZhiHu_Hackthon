@@ -3,6 +3,7 @@
 // zhihu 是知乎接口的客户端（search、answers），线上实时调用，测试里换成假的。
 // page() 取网页（index.html）的内容：插件的对话旁面板里放的就是这份网页。
 // notion 是 Notion 接口的客户端；login() 取这个浏览器当前登录的知乎账号（没登录是 null），只有线上的入口会传。
+// google 是 Google Drive 文件选择器用的 { clientId, apiKey, appId }，没配齐是 null。
 import { INSTRUCTIONS, GUIDE, PICK_RULES, WRITE_RULES, TOOLS, sourcesNote, connectedNote } from "./guide.js";
 import { APPS, buildVoices } from "./store.js";
 import { NOTION_CALLBACK, NOTION_COOKIE, NOTION_STATE_MS } from "./notion.js";
@@ -36,7 +37,7 @@ async function readJson(request) {
   try { return { value: JSON.parse(text) }; } catch (e) { return { error: "parse" }; }
 }
 
-export async function handle(request, sessions, zhihu, page, notion, login, brain = null) {
+export async function handle(request, sessions, zhihu, page, notion, login, brain = null, google = null) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, "") || "/";
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
@@ -48,6 +49,8 @@ export async function handle(request, sessions, zhihu, page, notion, login, brai
   if (path === NOTION_CALLBACK) return notionCallback(request, sessions, url, notion);
   if (path === "/api/hot") return hot(request, zhihu, url);
   if (path === "/api/guess") return guess(request, zhihu, url, login, brain);
+  // 这三个值本来就要交给浏览器去开文件选择器，不算机密；API Key 在 Google 那边只放行本站和 docs.google.com
+  if (path === "/api/google") return google ? json(google) : json({ error: "这一地址尚未配置 Google Drive。" }, 503);
   if ((m = /^\/api\/s\/([^/]+)(?:\/(pick|reset|find|sources|agent|notion|files|link))?$/.exec(path))) return api(request, sessions, m[1], m[2], zhihu, url, notion, login);
   return json({ error: "not found" }, 404);
 }

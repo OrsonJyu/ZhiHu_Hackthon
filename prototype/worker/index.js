@@ -74,7 +74,8 @@ export default {
       return r.text();
     };
     const logins = name => env.ZHIHU_LOGINS.get(env.ZHIHU_LOGINS.idFromName(name));
-    try { return (await handleZhihuLogin(request, env, logins)) || await handle(request, sessions, zhihuClient(env), page, notionClient(env), () => currentZhihuLogin(request, logins), guessModel(env)); }
+    const google = env.GOOGLE_CLIENT_ID && env.GOOGLE_API_KEY && env.GOOGLE_APP_ID ? { clientId: env.GOOGLE_CLIENT_ID, apiKey: env.GOOGLE_API_KEY, appId: env.GOOGLE_APP_ID } : null;
+    try { return (await handleZhihuLogin(request, env, logins)) || await handle(request, sessions, zhihuClient(env), page, notionClient(env), () => currentZhihuLogin(request, logins), guessModel(env), google); }
     catch (e) { return new Response(JSON.stringify({ error: "internal error" }), { status: 500, headers: { "Content-Type": "application/json" } }); }
   },
 };

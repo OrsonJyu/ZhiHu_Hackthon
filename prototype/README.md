@@ -315,6 +315,7 @@ npx wrangler deploy   # 发布到 https://zhihu.tanghao.space
 | `ZHIHU_ACCESS_SECRET` | 要，不然取不到知乎数据；和正式站共用每日额度 |
 | `MODEL_API_KEY` | 要，不然整理和猜你想答用不了模型；费用算在同一个 Key 上 |
 | `NOTION_CLIENT_ID`、`NOTION_CLIENT_SECRET` | 要测 Notion 时配，并在 Notion 集成的 Redirect URIs 里加 `https://test.zhihu.tanghao.space/api/notion/callback` |
+| `GOOGLE_CLIENT_ID`、`GOOGLE_API_KEY`、`GOOGLE_APP_ID` | 要测 Google Drive 时配，和正式站一样的值；Google 那边的 OAuth 客户端和 API Key 要放行测试站域名，见最后一节 |
 | `ZHIHU_OAUTH_APP_ID`、`ZHIHU_OAUTH_APP_KEY` | 要，和正式站一样的值。配了之后测试站和正式站一样要先登录知乎；不配时首页不用登录就能进 |
 
 **测试站的知乎登录**：知乎只能登记一个回调地址，登记的是正式站的，所以测试站的 `ZHIHU_OAUTH_REDIRECT_URI` 也写正式站的回调。测试站开始登录时在 `zhihu.tanghao.space` 域名上种一个 10 分钟的转交 Cookie（`zx_zhihu_relay`，只是个标记），知乎跳回正式站后，正式站看到它就把回调原样转给 `ZHIHU_OAUTH_RELAY_TO`（测试站），由测试站自己换 Token、建会话。正式站只转给自己的子域名；测试站仍要求它自己开始登录时发的 Cookie，别人塞来的回调换不了 Token；正式站自己开始登录时会清掉转交 Cookie。测试见 `tests/zhihu-login-relay.test.js`。正式站要先部署过带这段的代码，测试站才登得上。
@@ -330,8 +331,9 @@ Worker 用的 Secret 用 `npx wrangler secret put <名字>` 配，不进 Git，�
 | `MODEL_API_KEY` | 服务端 agent 报“知新尚未配置模型服务” |
 | `MODEL2_API_KEY`、`MODEL3_API_KEY` | 知新跳过 Gemini 和 OpenAI-Eric，只用 `MODEL_API_KEY` |
 | `NOTION_CLIENT_ID`、`NOTION_CLIENT_SECRET` | Notion 连不上 |
+| `GOOGLE_CLIENT_ID`、`GOOGLE_API_KEY`、`GOOGLE_APP_ID` | 点 Google Drive 的“选择文件”提示尚未配置 |
 
-`MODEL2_API_KEY` 和 `MODEL3_API_KEY` 还可以存成 GitHub 仓库 Secret（Settings → Secrets and variables → Actions，或本机 `gh secret set MODEL3_API_KEY`），不用登录 Cloudflare：Deploy 每次发布时把配了的这两个随代码一起存进 Worker，正式站和测试站都一样（D026）。只改了 Key 时，要在 Actions → Deploy 点 Run workflow 重新发布才会生效。
+`MODEL2_API_KEY`、`MODEL3_API_KEY` 和三个 `GOOGLE_*` 还可以存成 GitHub 仓库 Secret（Settings → Secrets and variables → Actions，或本机 `gh secret set MODEL3_API_KEY`），不用登录 Cloudflare：Deploy 每次发布时把配了的这两个随代码一起存进 Worker，正式站和测试站都一样（D026）。只改了 Key 时，要在 Actions → Deploy 点 Run workflow 重新发布才会生效。
 
 两个回调地址要和登记的逐字一致：知乎项目里的 `https://zhihu.tanghao.space/auth/zhihu/callback`，Notion 集成里的 `https://zhihu.tanghao.space/api/notion/callback`。
 
@@ -346,7 +348,7 @@ Worker 用的 Secret 用 `npx wrangler secret put <名字>` 配，不进 Git，�
 | 来源 | 怎么接 | 说明 |
 |-|-|-|
 | 我的 AI | 三步：把连接器地址加进 ChatGPT 的 Plugins 页；等它连上；对它说一句（“放入输入框”） | 现在只有 ChatGPT · Codex |
-| 常用应用 | Notion 走授权；飞书文档、flomo、Google Drive、GitHub 标“即将支持” | 授权和读取都在服务端 |
+| 常用应用 | Notion 走授权；Google Drive 用 Google 的文件选择器挑文件；飞书文档、GitHub 标“即将支持” | Notion 的授权和读取在服务端；Google Drive 由网页读出文字，和上传文件存在一起，见最后一节 |
 | 上传文件 | 点选或拖进来 | `.md`、`.txt`，每个 2MB 以内，最多 10 个，每个只留前 3 万字 |
 
 **谁来整理**：接了自己的 AI 就由它整理，Notion 和文件通过连接器的 `list_connected_sources`、`read_connected_source` 交给它，网页不调服务端 agent。没接自己的 AI 时才用服务端的知新 agent（D005）：Notion 授权回来或文件传完，网页自动发起，作者不用再点。
@@ -570,3 +572,26 @@ Worker 用的 Secret 用 `npx wrangler secret put <名字>` 配，不进 Git，�
 - 用户提了“也许可以有一个润色”。给了三个做法（知新在页面里润色、交给自己的 AI、先不做），用户选了**先不做**：正文全由作者自己写。
 
 **验证到哪一步**：`npm test` 89 项通过（新增：进度记进快照、新一轮从头记、只留 24 条）。本机用 worker 自己的 `handle()`、内存存储和假的知乎数据把 25 个状态（多了“鼠标移到已连接”“确认断开”）各截了一张图走过一遍。**没测**：ChatGPT 桌面应用内置浏览器里的磨砂和平滑圆角（`corner-shape` 只有较新的 Chromium 支持）；真实 ChatGPT 下进度那一行的节奏。
+
+## Google Drive（2026-12-06，D028）
+
+“常用应用”里的 Google Drive 用 Google 的文件选择器（Picker）：点“选择文件”，第一次弹 Google 的授权窗口，再弹选择器，作者挑 Google 文档或 `.md`、`.txt`（一次最多 10 份）。网页拿短期访问令牌从 Drive 读出文字：Google 文档导出成 Markdown，`.md`、`.txt` 直接下载，没有后缀的补上；然后交给上传文件那一段，和上传的文件存在一起，上限也一样（最多 10 个，每个只留前 3 万字，24 小时后清掉）。没接自己的 AI 时传完就请知新读，接了的话由它经连接器读。
+
+- **权限只要 `drive.file`**：只读得到作者在选择器里挑的那几份。读整个云盘的 `drive.readonly` 是 Google 的受限权限，正式上线要过安全审核，所以不用。
+- **令牌不出浏览器**：访问令牌只在页面内存里，一小时内再选不用再授权；服务端不存 Google 的令牌，只存读出来的文字。
+- **先载入脚本**：打开“常用应用”面板时网页就取配置、载入 Google 的两个脚本，点“选择文件”时才能立刻弹出授权窗口，不被浏览器当弹窗拦掉。
+- **服务端**只多一个 `GET /api/google`，返回文件选择器要的 `{clientId, apiKey, appId}`，没配齐回 503。这三个值本来就要交给浏览器，不算机密；存成 Secret 是为了不进 Git，也和别的配置一样管。
+- **第三方服务**：运行时从 Google 载入 Google Identity Services（`https://accounts.google.com/gsi/client`）和 Google API 客户端（`https://apis.google.com/js/api.js`，用其中的 Picker），按 Google API 服务条款使用，不打包进仓库。
+- **国内打不开** Google 的授权页，这一版面向海外用户，不处理。
+
+**Google Cloud 里要配的**（在 https://console.cloud.google.com ，用一个项目）：
+
+1. API 和服务 → 库：启用 **Google Drive API** 和 **Google Picker API**。
+2. OAuth 同意屏幕（Google Auth Platform）：用户类型选 External，应用名写“知新”；数据访问里只加 `https://www.googleapis.com/auth/drive.file`。测试状态下只有加进测试用户的账号能用；`drive.file` 是非敏感权限，发布成正式版不用过权限审核。
+3. 客户端 → 创建 OAuth 客户端 ID，类型选 Web 应用；“已获授权的 JavaScript 来源”填 `https://zhihu.tanghao.space`、`https://test.zhihu.tanghao.space`，本机试再加 `http://localhost:8787`。不用填重定向 URI。得到的客户端 ID 就是 `GOOGLE_CLIENT_ID`。
+4. 凭据 → 创建 API 密钥：应用限制选“网站”，填 `https://zhihu.tanghao.space/*`、`https://test.zhihu.tanghao.space/*` 和 `https://docs.google.com/*`（选择器在 docs.google.com 的 iframe 里，少了它会报 `API developer key is invalid`）；API 限制只选 Google Picker API 和 Google Drive API。得到的就是 `GOOGLE_API_KEY`。
+5. 项目设置里的“项目编号”（一串数字，不是项目 ID）就是 `GOOGLE_APP_ID`。
+
+三个值存成 GitHub 仓库 Secret（`gh secret set GOOGLE_CLIENT_ID` 等），在 Actions → Deploy 点 Run workflow 重新发布，正式站和测试站各发一次；能登录部署账户的也可以直接 `npx wrangler secret put <名字>`（测试站加 `--env test`）。
+
+**验证到哪一步**：`npm test` 有一项测 `/api/google`。本机 `wrangler dev` 里点过：没配时“选择文件”提示尚未配置；配假的值时，两个 Google 脚本都载入了，授权窗口弹出来（Google 回 `invalid_client`），关掉窗口网页不报错、按钮恢复。还没用真的 Google 凭证走过选择器和读文件。

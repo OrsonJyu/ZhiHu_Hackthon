@@ -241,7 +241,7 @@ mark { background: linear-gradient(transparent 58%, var(--mark) 58%); color: inh
    从入口正下方（--px）展开，不用小尖角。点面板外面任何地方、按 Esc 收起 */
 .panel { position: absolute; z-index: 20; top: calc(100% + 12px); left: var(--ml, 0px); width: var(--pw, auto); max-width: 100%; padding: 28px 32px; border-radius: 24px; border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); background: var(--surface); box-shadow: 0 2px 6px rgba(0, 0, 0, .04), 0 28px 60px -24px rgba(0, 0, 0, .28); transform-origin: var(--px, 60px) -12px; animation: grow .26s cubic-bezier(.2, .8, .2, 1); }
 @keyframes grow { from { opacity: 0; transform: translateY(-6px) scale(.96); } }
-.panel.of-agent { --pw: 920px; } .panel.of-app { --pw: 580px; } .panel.of-file { --pw: 540px; } .panel.tell { --pw: 340px; padding: 24px 28px 24px; }
+.panel.of-agent { --pw: 920px; } .panel.of-app { --pw: 620px; } .panel.of-file { --pw: 540px; } .panel.tell { --pw: 340px; padding: 24px 28px 24px; }
 /* “用我的经历找提问”下面的面板：要对自己的 AI 说的那句话。上面一排是谁来读：自己的 AI，和它经知新读到的应用、文件 */
 .panel.tell blockquote { margin: 16px 0 20px; font-size: 18px; line-height: 1.55; font-weight: 600; text-wrap: pretty; }
 .panel.tell .wait { margin: -6px 0 18px; }
@@ -1135,6 +1135,8 @@ function panel() {
   }
   if (S.panel === "app") return `<section class="panel of-app" id="panel"><div class="apps">${APPS.map(a => a[0] === "notion"
       ? `<div class="app">${tile(a[0])}<span>${a[1]}</span>${hasApp() ? cutter("notion", "unnotion") : `<button class="btn sm" data-do="notion">连接</button>`}</div>`
+      : a[0] === "gdrive"
+      ? `<div class="app">${tile(a[0])}<span>${a[1]}</span><button class="btn sm" data-do="gdrive">选择文件</button></div>`
       : `<div class="app off">${tile(a[0])}<span>${a[1]}</span><em>即将支持</em></div>`).join("")}</div></section>`;
   /* 上传文件：没传时是一整块拖放区；传了以后排成格子，第一格继续添加 */
   const f = files(), chars = n => n >= 10000 ? (n / 10000).toFixed(1).replace(/\.0$/, "") + " 万字" : n + " 字";
@@ -1639,6 +1641,63 @@ async function connectNotion(button) {
   button.disabled = false;
 }
 
+/* Google Drive：用 Google 的文件选择器挑 Google 文档或 .md、.txt，网页读出文字，和上传文件走同一条路。
+   权限只要 drive.file，只读得到作者在选择器里挑的那几份；访问令牌只在这个页面的内存里，不发给服务端。
+   打开“常用应用”面板时就先取配置、载入 Google 的脚本：点“选择文件”时要立刻弹授权窗口，等下载会被浏览器当成弹窗拦掉 */
+const GDOC = "application/vnd.google-apps.document";
+let gReady = null, gToken = null;
+const gScript = src => new Promise((ok, no) => document.head.append(Object.assign(document.createElement("script"), { src, onload: ok, onerror: no })));
+function googleReady() {
+  return gReady = gReady || (async () => {
+    const r = await fetch(`${API}/api/google`, { cache: "no-store" });
+    const cfg = await r.json().catch(() => null);
+    if (!r.ok || !cfg) return { error: cfg?.error || "没有连上 Google Drive，请重试。" };
+    await Promise.all([gScript("https://accounts.google.com/gsi/client"), gScript("https://apis.google.com/js/api.js")]);
+    await new Promise(ok => gapi.load("picker", ok));
+    return cfg;
+  })().catch(() => ({ error: "没有连上 Google Drive，请重试。" })).then(c => { if (c.error) gReady = null; return c; });
+}
+/* 一小时内再选不用再授权 */
+function googleToken(cfg) {
+  if (gToken && gToken.until > Date.now()) return Promise.resolve(gToken.value);
+  return new Promise((ok, no) => google.accounts.oauth2.initTokenClient({
+    client_id: cfg.clientId, scope: "https://www.googleapis.com/auth/drive.file", error_callback: no,
+    callback: r => r.access_token ? ok((gToken = { value: r.access_token, until: Date.now() + (r.expires_in - 60) * 1000 }).value) : no(r),
+  }).requestAccessToken());
+}
+function googlePick(cfg, token) {
+  return new Promise(ok => new google.picker.PickerBuilder()
+    .addView(new google.picker.DocsView().setMimeTypes(`${GDOC},text/plain,text/markdown`))
+    .enableFeature(google.picker.Feature.MULTISELECT_ENABLED).setMaxItems(10).setLocale("zh-CN")
+    .setOAuthToken(token).setDeveloperKey(cfg.apiKey).setAppId(cfg.appId)
+    .setCallback(d => { if (d.action === google.picker.Action.PICKED) ok(d.docs); else if (d.action === google.picker.Action.CANCEL) ok([]); })
+    .build().setVisible(true));
+}
+/* 读一份：Google 文档导出成 Markdown，.md、.txt 直接下载；没有后缀的补上，上传那一段只认这两种 */
+async function driveFile(d, token) {
+  const doc = d.mimeType === GDOC;
+  const r = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(d.id)}${doc ? "/export?mimeType=text/markdown" : "?alt=media"}`, { headers: { Authorization: `Bearer ${token}` } });
+  if (!r.ok) throw new Error(`Drive ${r.status}`);
+  return new File([await r.text()], /\.(md|markdown|txt)$/i.test(d.name) ? d.name : d.name + (doc ? ".md" : ".txt"), { type: "text/plain" });
+}
+async function pickDrive(button) {
+  button.disabled = true;
+  try {
+    const cfg = await googleReady();
+    if (cfg.error) toast(cfg.error, 3200);
+    else {
+      const token = await googleToken(cfg), docs = await googlePick(cfg, token);
+      const got = (await Promise.allSettled(docs.map(d => driveFile(d, token)))).filter(x => x.status === "fulfilled").map(x => x.value);
+      if (got.length < docs.length) toast(`有 ${docs.length - got.length} 份没读出来`, 3200);
+      if (got.length) await upload(got);
+    }
+  } catch (e) {
+    /* 作者自己关了授权窗口，不用提示 */
+    if (e?.type !== "popup_closed") toast("没有连上 Google Drive，请重试。", 3200);
+  }
+  button.disabled = false;
+}
+
 /* 上传 .md、.txt：网页读出文字交给服务端，只存在这次配对里，24 小时后清掉。
    没接自己的 AI 时传完就请知新读；接了的话由它经连接器读，等作者对它说那句话 */
 const FILE_CHARS = 30000;
@@ -1688,12 +1747,13 @@ document.addEventListener("click", async ev => {
       if (!r?.ok) { toast((await r?.json().catch(() => null))?.error || "清空失败，请重试。"); break; }
       agentDraft = ""; agentError = ""; const { token } = S; S = Object.assign(fresh(), { token, view: "home" }); save(); render(); window.scrollTo(0, 0); poll(true); break; }
     case "notion": connectNotion(el); break;
+    case "gdrive": pickDrive(el); break;
     case "agent-writing": sendAgent(el.dataset.text, "writing"); break;
     case "login": case "home": if (gated()) break; if (answering()) { leave(); break; } set({ view: "home", panel: null, ans: false }); poll(true); break;
     case "zhihu": loginZhihu(); break;
     case "logout": logoutZhihu(); break;
     /* 点一个来源：下面长出它的面板，再点一次收起 */
-    case "panel": set({ panel: S.panel === id ? null : id }, true); poll(true); break;
+    case "panel": if (id === "app") googleReady(); set({ panel: S.panel === id ? null : id }, true); poll(true); break;
     /* 正在回答时点页签：点“我的经历”是退回列表（平移回去），点另一个直接换 */
     case "tab": {
       if (answering() && id === "mine") { leave(); break; }
