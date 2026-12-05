@@ -230,9 +230,11 @@ npx wrangler deploy --dry-run --outdir /tmp/zhixin-worker-dry-run
 | `MODEL2_*`、`MODEL3_*` | 知新 agent 的另两家模型服务，各有一组和 `MODEL_*` 同名的配置（`_API_KEY` 是 secret，其余是 vars）。按 `MODEL2`（Gemini，`gemini-4-neon`，推理强度 medium，D027）→ `MODEL3`（OpenAI-Eric）→ `MODEL`（OpenAI）的顺序试，前一家的模型服务报错才换下一家，这一轮从头跑；没配 Key 的跳过（D025）。猜你想答只用 `MODEL_*` |
 | `NOTION_CLIENT_ID`、`NOTION_CLIENT_SECRET` | Notion 公开集成的 Wrangler secrets。为集成开启读取内容权限 |
 | `NOTION_REDIRECT_URI` | Wrangler var，须与 Notion 登记值一致，现在是 `https://zhihu.tanghao.space/api/notion/callback` |
+| `GITHUB_CLIENT_ID`、`GITHUB_CLIENT_SECRET` | GitHub App 的 Wrangler secrets（D029），见最后一节 |
+| `GITHUB_REDIRECT_URI`、`GITHUB_APP_SLUG` | Wrangler vars。回调地址须在 GitHub App 里登记，现在是 `https://zhihu.tanghao.space/api/github/callback`；短名是 `github.com/apps/<短名>` 那一段，建好 App 后填 |
 | `ZHIHU_ACCESS_SECRET` | 知乎搜索和用户数据接口的 Wrangler secret |
 
-知新通过 Agents SDK 运行，模型按 `MODEL_API` 用 Chat Completions 或 Responses 接口，SDK tracing 关闭。换下一家模型服务时，日志里有一行 `model service failed, trying next` 加前缀和状态码。走 Responses 时，OpenAI 默认会把请求和回复保存 30 天。运行失败时网页只显示出错，`npx wrangler tail` 里有一行 `agent run failed` 加状态码和模型服务的报错（不含素材）。函数工具直接调用会话存储与接口客户端。Notion 令牌存入当前会话，快照只返回是否已连接。授权码只兑换一次。工具最多列出 8 个最近编辑的授权页面，每轮最多读取 5 页，每页最多 4,000 字符；上传的文件每轮最多读 10 个，每个最多 8,000 字符。Notion 页面素材可交给所配置的模型服务。
+知新通过 Agents SDK 运行，模型按 `MODEL_API` 用 Chat Completions 或 Responses 接口，SDK tracing 关闭。换下一家模型服务时，日志里有一行 `model service failed, trying next` 加前缀和状态码。走 Responses 时，OpenAI 默认会把请求和回复保存 30 天。运行失败时网页只显示出错，`npx wrangler tail` 里有一行 `agent run failed` 加状态码和模型服务的报错（不含素材）。函数工具直接调用会话存储与接口客户端。Notion 令牌存入当前会话，快照只返回是否已连接。授权码只兑换一次。工具最多列出 8 个最近编辑的授权页面，每轮最多读取 5 页，每页最多 4,000 字符；上传的文件每轮最多读 10 个，每个最多 8,000 字符。GitHub 最多列 8 个装了 App 的仓库，每轮最多读 8 次目录或文件，每个文件最多 4,000 字符。Notion 页面和 GitHub 文件的素材可交给所配置的模型服务。
 
 知乎用户数据客户端读最近的回答、点赞最多的回答（这两类带点赞、评论、收藏数和月份）、最近收藏、公开的收藏夹（名字和里面最近收的，几个收藏夹加起来最多 10 条）和关注，每类最多 10 条。作者登录了知乎时，网页取会话快照或调 agent 时，服务端把登录拿到的短期令牌通过 Session 内部 RPC `saveZhihuAuthorization(token, expiresAt)` 绑到这个会话上（快照时十分钟续一次），作者自己的 AI 经 `list_connected_sources` 也读得到这些数据。收藏、收藏夹和关注仅用于配题。只用 Mock 测过。
 
@@ -316,6 +318,7 @@ npx wrangler deploy   # 发布到 https://zhihu.tanghao.space
 | `MODEL_API_KEY` | 要，不然整理和猜你想答用不了模型；费用算在同一个 Key 上 |
 | `NOTION_CLIENT_ID`、`NOTION_CLIENT_SECRET` | 要测 Notion 时配，并在 Notion 集成的 Redirect URIs 里加 `https://test.zhihu.tanghao.space/api/notion/callback` |
 | `GOOGLE_CLIENT_ID`、`GOOGLE_API_KEY`、`GOOGLE_APP_ID` | 要测 Google Drive 时配，和正式站一样的值；Google 那边的 OAuth 客户端和 API Key 要放行测试站域名，见最后一节 |
+| `GITHUB_CLIENT_ID`、`GITHUB_CLIENT_SECRET` | 要测 GitHub 时配，和正式站一样的值；GitHub App 里要登记测试站的回调，见“GitHub”一节 |
 | `ZHIHU_OAUTH_APP_ID`、`ZHIHU_OAUTH_APP_KEY` | 要，和正式站一样的值。配了之后测试站和正式站一样要先登录知乎；不配时首页不用登录就能进 |
 
 **测试站的知乎登录**：知乎只能登记一个回调地址，登记的是正式站的，所以测试站的 `ZHIHU_OAUTH_REDIRECT_URI` 也写正式站的回调。测试站开始登录时在 `zhihu.tanghao.space` 域名上种一个 10 分钟的转交 Cookie（`zx_zhihu_relay`，只是个标记），知乎跳回正式站后，正式站看到它就把回调原样转给 `ZHIHU_OAUTH_RELAY_TO`（测试站），由测试站自己换 Token、建会话。正式站只转给自己的子域名；测试站仍要求它自己开始登录时发的 Cookie，别人塞来的回调换不了 Token；正式站自己开始登录时会清掉转交 Cookie。测试见 `tests/zhihu-login-relay.test.js`。正式站要先部署过带这段的代码，测试站才登得上。
@@ -332,10 +335,11 @@ Worker 用的 Secret 用 `npx wrangler secret put <名字>` 配，不进 Git，�
 | `MODEL2_API_KEY`、`MODEL3_API_KEY` | 知新跳过 Gemini 和 OpenAI-Eric，只用 `MODEL_API_KEY` |
 | `NOTION_CLIENT_ID`、`NOTION_CLIENT_SECRET` | Notion 连不上 |
 | `GOOGLE_CLIENT_ID`、`GOOGLE_API_KEY`、`GOOGLE_APP_ID` | 点 Google Drive 的“选择文件”提示尚未配置 |
+| `GITHUB_CLIENT_ID`、`GITHUB_CLIENT_SECRET` | 点 GitHub 的“连接”提示尚未配置 |
 
 `MODEL2_API_KEY`、`MODEL3_API_KEY` 和三个 `GOOGLE_*` 还可以存成 GitHub 仓库 Secret（Settings → Secrets and variables → Actions，或本机 `gh secret set MODEL3_API_KEY`），不用登录 Cloudflare：Deploy 每次发布时把配了的这两个随代码一起存进 Worker，正式站和测试站都一样（D026）。只改了 Key 时，要在 Actions → Deploy 点 Run workflow 重新发布才会生效。
 
-两个回调地址要和登记的逐字一致：知乎项目里的 `https://zhihu.tanghao.space/auth/zhihu/callback`，Notion 集成里的 `https://zhihu.tanghao.space/api/notion/callback`。
+回调地址要和登记的逐字一致：知乎项目里的 `https://zhihu.tanghao.space/auth/zhihu/callback`，Notion 集成里的 `https://zhihu.tanghao.space/api/notion/callback`，GitHub App 里的 `https://zhihu.tanghao.space/api/github/callback`。
 
 `wrangler.jsonc` 把 `index.html` 作为静态页面发布，`worker/` 处理 `/mcp`、`/api` 和 `/auth/zhihu`，并绑定自定义域名；`.assetsignore` 排除配置、说明、服务端代码和本地凭证文件。本地联调用 `npx wrangler dev`，网页和连接器都在 `http://localhost:8787`。
 
@@ -348,7 +352,7 @@ Worker 用的 Secret 用 `npx wrangler secret put <名字>` 配，不进 Git，�
 | 来源 | 怎么接 | 说明 |
 |-|-|-|
 | 我的 AI | 三步：把连接器地址加进 ChatGPT 的 Plugins 页；等它连上；对它说一句（“放入输入框”） | 现在只有 ChatGPT · Codex |
-| 常用应用 | Notion 走授权；Google Drive 用 Google 的文件选择器挑文件；飞书文档、GitHub 标“即将支持” | Notion 的授权和读取在服务端；Google Drive 由网页读出文字，和上传文件存在一起，见最后一节 |
+| 常用应用 | Notion、GitHub 走授权；Google Drive 用 Google 的文件选择器挑文件；飞书文档标“即将支持” | Notion、GitHub 的授权和读取在服务端，GitHub 见“GitHub”一节；Google Drive 由网页读出文字，和上传文件存在一起，见“Google Drive”一节 |
 | 上传文件 | 点选或拖进来 | `.md`、`.txt`，每个 2MB 以内，最多 10 个，每个只留前 3 万字 |
 
 **谁来整理**：接了自己的 AI 就由它整理，Notion 和文件通过连接器的 `list_connected_sources`、`read_connected_source` 交给它，网页不调服务端 agent。没接自己的 AI 时才用服务端的知新 agent（D005）：Notion 授权回来或文件传完，网页自动发起，作者不用再点。
@@ -595,3 +599,26 @@ Worker 用的 Secret 用 `npx wrangler secret put <名字>` 配，不进 Git，�
 三个值存成 GitHub 仓库 Secret（`gh secret set GOOGLE_CLIENT_ID` 等），在 Actions → Deploy 点 Run workflow 重新发布，正式站和测试站各发一次；能登录部署账户的也可以直接 `npx wrangler secret put <名字>`（测试站加 `--env test`）。
 
 **验证到哪一步**：`npm test` 有一项测 `/api/google`。本机 `wrangler dev` 里点过：没配时“选择文件”提示尚未配置；配假的值时，两个 Google 脚本都载入了，授权窗口弹出来（Google 回 `invalid_client`），关掉窗口网页不报错、按钮恢复。还没用真的 Google 凭证走过选择器和读文件。
+
+## GitHub（2026-12-06，D029）
+
+“常用应用”里的 GitHub 和 Notion 一样点“连接”：网页跳到 GitHub 的授权页，作者同意后回到知新，令牌存在服务端这次会话里，网页只知道连没连上。没接自己的 AI 时，回来就请知新去读；接了自己的 AI 时 GitHub 仍由它自己的连接器读（D004），这里连的不经连接器交给它。断开时删掉令牌，并请 GitHub 作废它。
+
+- **用 GitHub App 授权**，只要 Contents 和 Metadata 只读。不用 OAuth App：它读私有仓库要 `repo` 权限，连写权限一起给了。
+- **作者要把 App 装到自己的账号**，选好让知新读的仓库。没装时一个仓库也读不到，公开仓库也不行；知新列仓库时发现一个都没有，会在对话里给安装地址（`GITHUB_APP_SLUG` 没填时只说“在 GitHub 上”）。
+- **知新的两个工具**：`github_recent_repos` 列出装了 App 的仓库，按最近推送排，最多 8 个；`github_read` 读其中一个仓库的目录或文件，目录给出里面的路径，文件给出正文（最多 4,000 字，不是 UTF-8 文字的当成空的）。只能读列出来的仓库，路径里不许有 `.`、`..` 和空段，每轮最多读 8 次。出处写“GitHub：仓库/路径”，和别的来源一样核对。
+- **令牌 8 小时过期**。过期后知新会请作者断开再连接；这一版不存 refresh token，不自动续。
+- **不接 GitHub 的 MCP**：原因见 D029。
+- 授权、回调和断开和 Notion 用同一段代码：`/api/s/<token>/github` 发起或断开，`/api/github/callback` 回调，Cookie 是 `zhixin_github_oauth`。
+
+**GitHub 上要建的 App**（个人账号：Settings → Developer settings → GitHub Apps → New GitHub App；放在组织下也行）：
+
+1. 名字写“知新”或别的，建好后 App 页面地址 `github.com/apps/<短名>` 里的短名填进 `wrangler.jsonc` 的 `GITHUB_APP_SLUG`（正式站和测试站两处）。Homepage URL 填 `https://zhihu.tanghao.space`。
+2. Callback URL 加两个：`https://zhihu.tanghao.space/api/github/callback`、`https://test.zhihu.tanghao.space/api/github/callback`。“Expire user authorization tokens”保持勾选；“Request user authorization (OAuth) during installation”不勾；Setup URL 不填。
+3. Webhook 去掉 Active。
+4. Permissions → Repository permissions：Contents 选 Read-only（Metadata 会自动是 Read-only），别的都不要。
+5. Where can this GitHub App be installed 选 Any account，建好后点 Generate a new client secret。
+
+Client ID 和 client secret 用 `npx wrangler secret put GITHUB_CLIENT_ID`、`npx wrangler secret put GITHUB_CLIENT_SECRET` 存进 Worker，测试站再加 `--env test` 存一遍。GitHub 仓库 Secret 的名字不能用 `GITHUB_` 开头，所以这两个不走 D026 随发布存进去的那条路。
+
+**验证到哪一步**：`npm test` 有一项用假的 GitHub 走完授权、列仓库、读目录和文件、带 `..` 的路径不发请求、令牌过期的提示、出处核对和断开。本机 `wrangler dev` 里：没配时点“连接”提示尚未配置，别的站发来的请求被拒；在浏览器里把快照改成已连接，入口显示“GitHub”加勾、那一行显示“已连接”，两个都连上时入口写“Notion · GitHub”，点断开提示“已断开 GitHub”。还没建 GitHub App，没用真的 GitHub 账号走过。
