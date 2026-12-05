@@ -20,9 +20,10 @@
     "MODEL_REASONING_EFFORT": "medium",
     "MODEL_MAX_TOKENS": "16000",
     // 知新 agent 按 MODEL2（Gemini）→ MODEL3（OpenAI-Eric）→ MODEL（上面的 OpenAI）的顺序试，前一家出错（连不上、限流、额度或用量上限用完）再换下一家，见 worker/agent.js。
-    // 每家的 Key 是 Secret；没配 Key 的那家跳过。Gemini 走 Chat Completions，推理强度用模型默认的。
-    "MODEL2_NAME": "gemini-3.5-flash-lite",
+    // 每家的 Key 是 Secret；没配 Key 的那家跳过。Gemini 走 Chat Completions，推理强度 medium（D027）。MODEL2_NAME 留空就跳过 Gemini。
+    "MODEL2_NAME": "gemini-4-neon",
     "MODEL2_BASE_URL": "https://generativelanguage.googleapis.com/v1beta/openai/",
+    "MODEL2_REASONING_EFFORT": "medium",
     "MODEL2_MAX_TOKENS": "16000",
     "MODEL3_NAME": "gpt-6.2-sol",
     "MODEL3_BASE_URL": "https://api.openai.com/v1",
@@ -69,8 +70,9 @@
         "MODEL_API": "responses",
         "MODEL_REASONING_EFFORT": "medium",
         "MODEL_MAX_TOKENS": "16000",
-        "MODEL2_NAME": "gemini-3.5-flash-lite",
+        "MODEL2_NAME": "gemini-4-neon",
         "MODEL2_BASE_URL": "https://generativelanguage.googleapis.com/v1beta/openai/",
+        "MODEL2_REASONING_EFFORT": "medium",
         "MODEL2_MAX_TOKENS": "16000",
         "MODEL3_NAME": "gpt-6.2-sol",
         "MODEL3_BASE_URL": "https://api.openai.com/v1",
