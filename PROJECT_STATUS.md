@@ -1,7 +1,7 @@
 ---
 phase: 选题与报名
 updated: 2026-12-05
-next: 新首页已部署到 zhihu.tanghao.space；服务端 agent 改用 OpenAI 的改动在分支 claude/project-thread-zzhzbd，要配 `MODEL_API_KEY` 后重新部署并实跑一次；Notion 要建一个回调在 zhihu.tanghao.space 的公开集成并配两个 Secret；用真实登录看 `/api/guess` 的 `probe`，确认知乎用户数据读得到；准备给评委的实名测试账号；写产品说明计划书
+next: 新首页和 OpenAI 模型都已部署到 zhihu.tanghao.space，服务端 agent 线上实跑通过；Notion 要有一个回调在 zhihu.tanghao.space 的公开集成并配两个 Secret，再测授权；用真实登录看 `/api/guess` 的 `probe`，确认知乎用户数据读得到；在真实 ChatGPT 里试“用我的经历答”和连接器读文件；准备给评委的实名测试账号；写产品说明计划书
 ---
 
 # 项目现状
@@ -10,7 +10,7 @@ next: 新首页已部署到 zhihu.tanghao.space；服务端 agent 改用 OpenAI 
 
 ## 阶段
 
-知乎登录已接进网页的 Cloudflare Worker，12-05 部署到 zhihu.tanghao.space，用真实知乎账号登录成功，见 [ws-oauth](docs/workstreams/active/ws-oauth/README.md)。同日按用户的 Figma 草稿把首页改成“三个经历来源加列表”，队友的服务端 agent 和 Notion 接入并进这个框架，提交域名定为 zhihu.tanghao.space（D007），当天部署上线（版本 be2cfca8），热榜和登录入口正常。服务端 agent 的模型改用 OpenAI（D008），还没部署这一改动。
+知乎登录已接进网页的 Cloudflare Worker，12-05 部署到 zhihu.tanghao.space，用真实知乎账号登录成功，见 [ws-oauth](docs/workstreams/active/ws-oauth/README.md)。同日按用户的 Figma 草稿把首页改成“三个经历来源加列表”，队友的服务端 agent 和 Notion 接入并进这个框架，提交域名定为 zhihu.tanghao.space（D007），当天部署上线（版本 be2cfca8），热榜和登录入口正常。服务端 agent 的模型改用 OpenAI（D008），同日部署（版本 1a9d8d35），线上用一份编的测试文件实跑通过：30 秒出 3 条经历、配上 3 道知乎题。
 
 仓库已经建好，赛事规则整理在 [HACKATHON](docs/HACKATHON.md)。选题在 [ws-topic-selection](docs/workstreams/active/ws-topic-selection/README.md) 里推进：有三个候选想法；竞品调研发现 S2 已有作品与 I1 重合，方向已定为面向创作者的 AI 创新（D002），具体功能、Demo 领域和赛道还没定。
 
@@ -60,14 +60,14 @@ next: 新首页已部署到 zhihu.tanghao.space；服务端 agent 改用 OpenAI 
 
 ## 限制
 
-zhihu.tanghao.space 上还没配模型 Key 和 Notion 的两个 Secret，Notion 要另建一个回调在这个域名的公开集成。用登录凭证读知乎用户数据、线上的 Notion 授权和服务端 agent 都还没在这个域名上测过。
+zhihu.tanghao.space 上还没配 Notion 的两个 Secret，Notion 要有一个回调在这个域名的公开集成。用登录凭证读知乎用户数据、线上的 Notion 授权和服务端 agent 都还没在这个域名上测过。
 
 知新 agent 读不懂 Notion 里的图片，只看到图片说明和链接；第一期不做，见 [ws-zhixin-agent](docs/workstreams/active/ws-zhixin-agent/README.md) 的“限制”。
 
 ## 下一步
 
 - 建队并把队友拉进来（单人参赛也要建队），见 [ws-submission](docs/workstreams/active/ws-submission/README.md)。
-- 在 zhihu.tanghao.space 配 `MODEL_API_KEY`（OpenAI）和 Notion 的两个 Secret，重新部署，步骤见 [prototype](prototype/README.md) 的“部署”。
+- 在 zhihu.tanghao.space 配 Notion 的两个 Secret（存进去就生效，不用重新部署），步骤见 [prototype](prototype/README.md) 的“部署”。
 - 用真实登录看 `/api/guess` 的 `probe`，实测创作列表、关注、收藏；线上测 Notion 授权、服务端 agent 和“用我的经历答”。
 - 准备给评委的知乎测试账号（绑手机号、实名），补测拒绝授权和 Token 过期，见 [ws-oauth](docs/workstreams/active/ws-oauth/README.md)。
 - 评审原型；给服务端配上知乎凭证，实测实时找题和接口参数；在 Claude 桌面应用里实测自定义连接器和预填对话链接；给 Claude Code / Codex 做读本机对话记录的技能。
