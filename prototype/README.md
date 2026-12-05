@@ -227,7 +227,7 @@ npx wrangler deploy --dry-run --outdir /tmp/zhixin-worker-dry-run
 | `MODEL_API` | Wrangler var，可不写。写 `responses` 时走 OpenAI 的 Responses 接口；不写走 Chat Completions。OpenAI 的新模型在 Chat Completions 里带工具调用有限制，所以用 OpenAI 时写上 |
 | `MODEL_REASONING_EFFORT`、`MODEL_MAX_TOKENS` | Wrangler vars，可不写。推理强度（现在 `medium`，D023）和每轮输出上限（默认 3000，现在 16000，D024；推理用掉的也算在里面） |
 | `MODEL_API_KEY` | Wrangler secret，与所选模型服务对应 |
-| `MODEL2_*`、`MODEL3_*` | 知新 agent 的另两家模型服务，各有一组和 `MODEL_*` 同名的配置（`_API_KEY` 是 secret，其余是 vars）。按 `MODEL2`（Gemini，`gemini-3.5-flash-lite`）→ `MODEL3`（OpenAI-Eric）→ `MODEL`（OpenAI）的顺序试，前一家的模型服务报错才换下一家，这一轮从头跑；没配 Key 的跳过（D025）。猜你想答只用 `MODEL_*` |
+| `MODEL2_*`、`MODEL3_*` | 知新 agent 的另两家模型服务，各有一组和 `MODEL_*` 同名的配置（`_API_KEY` 是 secret，其余是 vars）。按 `MODEL2`（Gemini，`gemini-4-neon`，推理强度 medium，D027）→ `MODEL3`（OpenAI-Eric）→ `MODEL`（OpenAI）的顺序试，前一家的模型服务报错才换下一家，这一轮从头跑；没配 Key 的跳过（D025）。猜你想答只用 `MODEL_*` |
 | `NOTION_CLIENT_ID`、`NOTION_CLIENT_SECRET` | Notion 公开集成的 Wrangler secrets。为集成开启读取内容权限 |
 | `NOTION_REDIRECT_URI` | Wrangler var，须与 Notion 登记值一致，现在是 `https://zhihu.tanghao.space/api/notion/callback` |
 | `ZHIHU_ACCESS_SECRET` | 知乎搜索和用户数据接口的 Wrangler secret |
@@ -573,7 +573,7 @@ Worker 用的 Secret 用 `npx wrangler secret put <名字>` 配，不进 Git，�
 
 **验证到哪一步**：`npm test` 89 项通过（新增：进度记进快照、新一轮从头记、只留 24 条）。本机用 worker 自己的 `handle()`、内存存储和假的知乎数据把 25 个状态（多了“鼠标移到已连接”“确认断开”）各截了一张图走过一遍。**没测**：ChatGPT 桌面应用内置浏览器里的磨砂和平滑圆角（`corner-shape` 只有较新的 Chromium 支持）；真实 ChatGPT 下进度那一行的节奏。
 
-## Google Drive（2026-12-06，D027）
+## Google Drive（2026-12-06，D028）
 
 “常用应用”里的 Google Drive 用 Google 的文件选择器（Picker）：点“选择文件”，第一次弹 Google 的授权窗口，再弹选择器，作者挑 Google 文档或 `.md`、`.txt`（一次最多 10 份）。网页拿短期访问令牌从 Drive 读出文字：Google 文档导出成 Markdown，`.md`、`.txt` 直接下载，没有后缀的补上；然后交给上传文件那一段，和上传的文件存在一起，上限也一样（最多 10 个，每个只留前 3 万字，24 小时后清掉）。没接自己的 AI 时传完就请知新读，接了的话由它经连接器读。
 

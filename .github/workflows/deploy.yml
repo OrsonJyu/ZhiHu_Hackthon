@@ -5,7 +5,7 @@
 # - PR 只打包检查，不发布。
 # 要两个仓库 Secret：CLOUDFLARE_API_TOKEN（Cloudflare 的「Edit Cloudflare Workers」模板，只给本账号和 tanghao.space）、CLOUDFLARE_ACCOUNT_ID。
 # 可选的两个仓库 Secret：MODEL2_API_KEY（Gemini）、MODEL3_API_KEY（OpenAI-Eric），配了就随这次发布存进 Worker（D026）；
-# Google Drive 文件选择器的 GOOGLE_CLIENT_ID、GOOGLE_API_KEY、GOOGLE_APP_ID 也一样（D027）；
+# Google Drive 文件选择器的 GOOGLE_CLIENT_ID、GOOGLE_API_KEY、GOOGLE_APP_ID 也一样（D028）；
 # 没配的不动 Worker 上已有的。改了它们之后，要在 Actions → Deploy 点 Run workflow 重新发布才会生效。
 # Worker 里其他的密钥（知乎、Notion、MODEL_API_KEY）用 wrangler secret 存在 Cloudflare 上，部署不会动它们，这里也不碰。
 name: Deploy
