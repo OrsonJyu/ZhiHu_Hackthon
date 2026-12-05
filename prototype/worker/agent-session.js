@@ -26,7 +26,7 @@ export async function enqueueAgent(storage, input, reserve) {
   const messages = [...(previous?.messages || []), { role: "user", text: input.message }].slice(-11);
   const id = crypto.randomUUID();
   await storage.transaction(async tx => {
-    await tx.put("agent", { id, status: "queued", kind: input.kind, questionId: pick?.id, messages });
+    await tx.put("agent", { id, status: "queued", kind: input.kind, questionId: pick?.id, messages, at: Date.now() });
     await tx.put("meta", { ...m, v: m.v + 1 });
     await tx.setAlarm(Date.now() + 1);
   });

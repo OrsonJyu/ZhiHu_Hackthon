@@ -164,16 +164,24 @@ export class SessionStore {
     const [card, matches, sources, notion, files, zhihu] = await Promise.all(["card", "matches", "sources", "notionAccessToken", "files", "zhihuAuthorization"].map(k => this.s.get(k)));
     const now = Date.now(), m = await this.meta();
     // 这张卡没记过时间（旧数据）：补成刚好早于这一轮，网页才认得出它是上一轮的
+    await this.s.put("log", [{ s: "start", at: now }]); // 新一轮：步骤从头记
     await this.bump({ connected: true, started: now, ...(card && !m.cardAt ? { cardAt: now - 1 } : {}) });
     return { card: card ? card.experiences.length : 0, matches: matches ? matches.length : 0, sources: sources || [], notion: !!notion, files: (files || []).length, zhihu: !!zhihuToken(zhihu) };
   }
 
+  // 作者的 AI（或知新）调过哪些工具：网页据此用一行小字说做到哪一步（读了几页资料、写下几条经历、搜了几次……）。只留最近 24 步
+  async note(step, n) {
+    const log = ((await this.s.get("log")) || []).concat({ s: String(step), at: Date.now(), ...(n && typeof n === "object" ? { n } : {}) }).slice(-24);
+    await this.s.put("log", log);
+    await this.bump();
+  }
+
   async snapshot() {
-    const [m, card, matches, pick, details, seen, sources, agent, notion, files, zhihu] = await Promise.all(["meta", "card", "matches", "pick", "details", "seen", "sources", "agent", "notionAccessToken", "files", "zhihuAuthorization"].map(k => this.s.get(k)));
+    const [m, card, matches, pick, details, seen, sources, agent, notion, files, zhihu, log] = await Promise.all(["meta", "card", "matches", "pick", "details", "seen", "sources", "agent", "notionAccessToken", "files", "zhihuAuthorization", "log"].map(k => this.s.get(k)));
     // candidates：这次找到过几道候选题。有候选却迟迟没有 matches，说明 AI 找完了没发过来，网页据此提醒
     // started：AI 取过规则的时间。取了规则却没有经验卡，多半是它整理完在等作者确认
     // card_at：经验卡发来的时间。比 started 早，说明 AI 又开了新一轮，这张卡是上一轮的
-    return { v: (m && m.v) || 0, started: (m && m.started) || null, card_at: (m && card && m.cardAt) || null, task: m && m.taskAt ? { id: m.taskFor, at: m.taskAt } : null, candidates: Object.keys(seen || {}).length, connected: !!(m && m.connected), cut: !!(m && m.cut), client: (m && m.client) || "", card: card ? { apps_read: [], apps_missing: [], ...card } : null, matches: matches || null, pick: pick || null, details: details || {}, sources: sources || [], notion_connected: !!notion, files: files || [], zhihu_linked_at: zhihuToken(zhihu) ? zhihu.at || 0 : null, agent: agent ? { status: agent.status, kind: agent.kind, messages: agent.messages } : null };
+    return { v: (m && m.v) || 0, started: (m && m.started) || null, card_at: (m && card && m.cardAt) || null, task: m && m.taskAt ? { id: m.taskFor, at: m.taskAt } : null, candidates: Object.keys(seen || {}).length, connected: !!(m && m.connected), cut: !!(m && m.cut), client: (m && m.client) || "", card: card ? { apps_read: [], apps_missing: [], ...card } : null, matches: matches || null, pick: pick || null, details: details || {}, sources: sources || [], notion_connected: !!notion, files: files || [], zhihu_linked_at: zhihuToken(zhihu) ? zhihu.at || 0 : null, agent: agent ? { status: agent.status, kind: agent.kind, messages: agent.messages, at: agent.at || null } : null, log: log || [] };
   }
 
   async beginNotion(state) {

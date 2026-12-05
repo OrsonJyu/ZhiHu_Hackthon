@@ -452,3 +452,26 @@ test('服务端调用的存储方法都在线上放行名单里', async () => {
   assert.deepEqual([...used].filter(op => !allowed.has(op)), []);
   for (const op of allowed) assert.equal(typeof SessionStore.prototype[op], 'function', op);
 });
+
+test('进度：每一步记进快照的 log，新一轮从头记，只留最近 24 条', async () => {
+  const s = stack({ notion: fakeNotion() });
+  await s.storage(TOKEN).put('notionAccessToken', 'fake-notion-token');
+  await s.post(`${API}/files`, { name: '带新人周记.md', text: '提交前先口头讲一遍思路。' });
+  await s.tool('start_topic_search');
+  await s.tool('list_connected_sources');
+  await s.tool('read_connected_source', { kind: 'notion', id: PAGE });
+  await s.tool('read_connected_source', { kind: 'file', id: 'f1' });
+  const log = (await s.get(API)).log;
+  assert.deepEqual(log.map(e => e.s), ['start', 'list', 'read', 'read']);
+  assert.deepEqual(log.slice(2).map(e => e.n.kind), ['notion', 'file']);
+  assert.ok(log.every(e => typeof e.at === 'number'));
+
+  await s.tool('start_topic_search');
+  assert.deepEqual((await s.get(API)).log.map(e => e.s), ['start']);
+
+  const store = new SessionStore(memoryStorage());
+  for (let i = 0; i < 30; i++) await store.note('find', { questions: i });
+  const kept = (await store.snapshot()).log;
+  assert.equal(kept.length, 24);
+  assert.equal(kept.at(-1).n.questions, 29);
+});
