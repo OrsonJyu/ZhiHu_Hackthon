@@ -241,7 +241,7 @@ mark { background: linear-gradient(transparent 58%, var(--mark) 58%); color: inh
    从入口正下方（--px）展开，不用小尖角。点面板外面任何地方、按 Esc 收起 */
 .panel { position: absolute; z-index: 20; top: calc(100% + 12px); left: var(--ml, 0px); width: var(--pw, auto); max-width: 100%; padding: 28px 32px; border-radius: 24px; border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); background: var(--surface); box-shadow: 0 2px 6px rgba(0, 0, 0, .04), 0 28px 60px -24px rgba(0, 0, 0, .28); transform-origin: var(--px, 60px) -12px; animation: grow .26s cubic-bezier(.2, .8, .2, 1); }
 @keyframes grow { from { opacity: 0; transform: translateY(-6px) scale(.96); } }
-.panel.of-agent { --pw: 920px; } .panel.of-app { --pw: 620px; } .panel.of-file { --pw: 540px; } .panel.tell { --pw: 340px; padding: 24px 28px 24px; }
+.panel.of-agent { --pw: 920px; } .panel.of-app { --pw: 700px; } .panel.of-file { --pw: 540px; } .panel.tell { --pw: 340px; padding: 24px 28px 24px; }
 /* “用我的经历找提问”下面的面板：要对自己的 AI 说的那句话。上面一排是谁来读：自己的 AI，和它经知新读到的应用、文件 */
 .panel.tell blockquote { margin: 16px 0 20px; font-size: 18px; line-height: 1.55; font-weight: 600; text-wrap: pretty; }
 .panel.tell .wait { margin: -6px 0 18px; }
@@ -1143,9 +1143,9 @@ function panel() {
         <div class="step ${ai ? "ok" : ""}"><b>${n(2)}粘贴地址</b>${copyBox(connectorUrl())}</div>
       </div></section>`;
   }
-  /* 飞书用的是自建应用，只有我们自己的飞书团队能授权（D031），所以标“仅演示” */
+  /* 飞书是自建应用，只有我们自己的飞书团队能授权（D031）；Google Drive 没过 Google 审核，只有测试用户能授权（D029）。这两家标“仅演示账号” */
   if (S.panel === "app") return `<section class="panel of-app" id="panel"><div class="apps">${APPS.map(a => Object.hasOwn(AUTHED, a[0])
-      ? `<div class="app">${tile(a[0])}<span>${a[1]}${a[0] === "feishu" ? "<em>仅演示，即将支持开放</em>" : ""}</span>${R()[AUTHED[a[0]] + "_connected"] ? cutter(a[0], "un" + a[0]) : `<button class="btn sm" data-do="${a[0]}">连接</button>`}</div>`
+      ? `<div class="app">${tile(a[0])}<span>${a[1]}${a[0] === "feishu" || a[0] === "gdrive" ? "<em>仅演示账号，即将支持开放</em>" : ""}</span>${R()[AUTHED[a[0]] + "_connected"] ? cutter(a[0], "un" + a[0]) : `<button class="btn sm" data-do="${a[0]}">连接</button>`}</div>`
       : `<div class="app off">${tile(a[0])}<span>${a[1]}</span><em>即将支持</em></div>`).join("")}</div></section>`;
   /* 上传文件：没传时是一整块拖放区；传了以后排成格子，第一格继续添加 */
   const f = files(), chars = n => n >= 10000 ? (n / 10000).toFixed(1).replace(/\.0$/, "") + " 万字" : n + " 字";
