@@ -1,7 +1,7 @@
 ---
 phase: 选题与报名
-updated: 2026-12-05
-next: ws-zhixin-agent 第一期：已部署到 demo.orsonjyu.space，线上 Notion 回顾和找题已跑通；对话页改成左栏知识来源、右栏对话，待部署后线上看一眼；12-05 10:00（美西 12-04 18:00）领 App ID / App Key 后接作者的知乎登录；接入知乎登录会话与凭证；参赛想法已于 12-04 发布，确认链接已填回报名页；在自己的 ChatGPT 里接上 flomo 或 Notion 的连接器，实测 agent 是否按选择一起读并回报 apps_read / apps_missing；请 Sam 合并 orsonjyu/demo-deploy；12-05 领知乎登录凭证联调；写产品说明计划书
+updated: 2026-12-06
+next: demo.orsonjyu.space 现在跑的是 claude/project-thread-zzhzbd 的新首页（f0b38b5，上传文件最多 10 个），在线上看一眼首页、上传 10 个文件和 Notion；这个分支的代码要等 PR 12 合进来才和线上一致；12-05 10:00（美西 12-04 18:00）领 App ID / App Key 后接作者的知乎登录；接入知乎登录会话与凭证；参赛想法已于 12-04 发布，确认链接已填回报名页；在自己的 ChatGPT 里接上 flomo 或 Notion 的连接器，实测 agent 是否按选择一起读并回报 apps_read / apps_missing；请 Sam 合并 orsonjyu/demo-deploy；12-05 领知乎登录凭证联调；写产品说明计划书
 ---
 
 # 项目现状
@@ -18,6 +18,7 @@ next: ws-zhixin-agent 第一期：已部署到 demo.orsonjyu.space，线上 Noti
 
 ## 最近改动
 
+- 12-06 把 claude/project-thread-zzhzbd 的新首页（f0b38b5，含上传文件最多 10 个）部署到 demo.orsonjyu.space（orsonjyu-demo，版本 79c2d75e）。用的是临时配置：域名和 Notion 回调用本站的，模型沿用 Gemini（gemini-3.5-flash-lite），没配知乎登录，首页不用登录就能进。之前的两栏对话版是版本 7fa0ff41。
 - 12-05 把线上 zhihu.tanghao.space 还原成 Figma 可编辑图层：[知新 · 线上版还原 12-05](https://www.figma.com/design/ucx5pIlAuXDLJvMHDlf1EC)，9 屏按主线和分支排版，数据全部虚构。字体用 Inter 和 Noto Sans SC，Figma 里没有苹方和 SF Pro。
 - 12-05 新增知新 demo 说明画板 [outcomes/zhixin-demo-guide](outcomes/zhixin-demo-guide/index.html)：这次的改动、名词和关系、用到的 secret（只列名字）和角色、怎么体验、怎么搭一份自己的。
 - 12-05 对话页改成两栏：左边知识来源（Notion 可连，其余即将支持），右边对话；连上 Notion 后主按钮变成“按 Notion 和我的输入整理经验卡”，输入可不填，见 [prototype](prototype/README.md)。
