@@ -19,13 +19,18 @@ export function githubClient(env, doFetch = fetch) {
     return r.status === 204 ? null : r.json();
   }
   const get = (path, token) => request(API + path, { headers: { Authorization: "Bearer " + token } });
+  // 作者还没装 App 时给的安装地址；没配 GITHUB_APP_SLUG 是 null
+  const install = slug ? `https://github.com/apps/${encodeURIComponent(slug)}/installations/new` : null;
+  const oauth = state => "https://github.com/login/oauth/authorize?" + new URLSearchParams({ client_id: id, redirect_uri: redirect, state });
   return {
     configured,
     redirect,
-    // 作者还没装 App 时给的安装地址；没配 GITHUB_APP_SLUG 是 null
-    install: slug ? `https://github.com/apps/${encodeURIComponent(slug)}/installations/new` : null,
-    authorize(state) {
-      return "https://github.com/login/oauth/authorize?" + new URLSearchParams({ client_id: id, redirect_uri: redirect, state });
+    install,
+    oauth,
+    // 连接合成一步（D032）：先到安装页选仓库，装完 GitHub 接着授权、回到回调（App 里要勾 Request user authorization during installation）。
+    // 这个浏览器连过的（installed）直接授权：装过的人打开安装页只会看到设置页，回不来
+    authorize(state, installed = false) {
+      return install && !installed ? install + "?" + new URLSearchParams({ state }) : oauth(state);
     },
     // shortcut: 只存访问令牌，8 小时后过期就请作者重新连接；要无感续期再存 refresh_token
     async exchange(code) {

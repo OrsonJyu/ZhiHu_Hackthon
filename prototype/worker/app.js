@@ -215,8 +215,9 @@ async function api(request, sessions, token, action, zhihu, url, clients, login,
   if (Object.hasOwn(AUTH_APPS, action)) {
     const name = AUTH_APPS[action], client = clients[action];
     if (request.headers.get("Origin") !== url.origin) return json({ error: `请在知新网页上连接 ${name}。` }, 403);
+    const body = (await readJson(request)).value || {};
     // 断开：先删掉我们这边存的令牌，再请对方作废它（作废不成也算断开了，令牌已经不在）
-    if ((await readJson(request)).value?.disconnect === true) {
+    if (body.disconnect === true) {
       const old = await session.call("dropAuth", action);
       if (old && typeof old === "string" && client?.configured && client.revoke) await client.revoke(old).catch(() => {});
       return json({ ok: true });
@@ -224,7 +225,7 @@ async function api(request, sessions, token, action, zhihu, url, clients, login,
     if (!client?.configured || client.redirect !== url.origin + callbackOf(action)) return json({ error: `这一地址尚未配置 ${name} 授权。` }, 503);
     const state = crypto.randomUUID();
     await session.call("beginAuth", action, state);
-    return json({ url: client.authorize(state) }, 200, {
+    return json({ url: client.authorize(state, body.installed === true) }, 200, {
       "Set-Cookie": authCookie(url, action, token + "." + state, AUTH_STATE_MS / 1000),
     });
   }
@@ -278,9 +279,11 @@ async function authCallback(request, sessions, url, app, client) {
   const cookie = (request.headers.get("Cookie") || "").split(";").map(c => c.trim()).find(c => c.startsWith(prefix));
   const [token, expected] = (cookie || "").slice(prefix.length).split(".");
   const state = url.searchParams.get("state"), code = url.searchParams.get("code");
-  if (!client?.configured || client.redirect !== url.origin + callbackOf(app) || !TOKEN.test(token) || !expected || expected !== state) {
-    return json({ error: `${name} 授权已失效，请回到知新重试。` }, 400);
-  }
+  const ours = client?.configured && client.redirect === url.origin + callbackOf(app) && TOKEN.test(token) && !!expected;
+  // GitHub 装完 App 接着授权回来时可能不带 state（D032）：这次的授权码不用，拿 Cookie 里的 state 再走一次授权，
+  // 刚授权过的 GitHub 会马上跳回来，带着 state 的那次才换令牌
+  if (ours && !state && client.oauth) return new Response(null, { status: 303, headers: { Location: client.oauth(expected), "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" } });
+  if (!ours || expected !== state) return json({ error: `${name} 授权已失效，请回到知新重试。` }, 400);
   const session = sessions(token);
   let connected = false;
   if (await session.call("claimAuth", app, state) && code && !url.searchParams.has("error")) {
