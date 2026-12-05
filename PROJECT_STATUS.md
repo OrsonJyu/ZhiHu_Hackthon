@@ -1,7 +1,7 @@
 ---
 phase: 选题与报名
 updated: 2026-12-06
-next: Google Drive（D028）合进 main 后：在正式站用测试用户 ohsingjyu@gmail.com 挑一份 Google 文档试；要让所有 Google 账号都能用，补品牌页（首页、隐私政策链接）后发布成正式版；在测试站用真实素材跑一次知新，看 Worker 日志里是不是先用 Gemini、出错时有没有 `model service failed, trying next`；没问题就合并 PR 29，正式站自动发布时存进两个 Key（D025、D026）；Eric 先在 OpenAI 平台单开项目、设 20 美元硬上限，再用这个项目建 Key；确认 Gemini 用哪个模型（现在写的是 gemini-3.5-flash-lite）；D024 已上正式站（PR 25，版本 8ae52d63）：拿同一份材料分别让正式站的知新和 Codex 经连接器整理，比经历和配的提问；不够好就看 Worker 日志里有没有 MaxTurnsExceededError；在线上看一眼 12-06 自动部署的版本（上传文件最多 10 个、Figma 第四五轮 D019、D020）；以后改动都从 main 开分支、开 PR，合进 main 自动上线，不再在 Mac mini 上部署正式站；给测试站配 ZHIHU_ACCESS_SECRET、MODEL_API_KEY、ZHIHU_OAUTH_APP_ID、ZHIHU_OAUTH_APP_KEY（要测 Notion 再配 Notion 两个并在集成里加测试站回调），Mac mini 上的克隆切到 main；部署后在 ChatGPT 桌面应用内置浏览器里看磨砂、平滑圆角和渐变文字、真实整理时进度那一行；用有回答的账号看 /api/guess 的 how 和 probe.themes、首次算要多久；在真实 ChatGPT 里重新整理一次，看新规则写出来的要点够不够通俗、9–10 月的旅行规划能不能出来、提问卡上的最高赞同有没有数；用有回答和收藏的真实账号看猜你想答、“老回答”筛选和取细节的 recent_changes；Notion 要有一个回调在 zhihu.tanghao.space 的公开集成并配两个 Secret；准备给评委的实名测试账号；写产品说明计划书
+next: D029（收集、配提问、取细节的新规则）合进 main 后：用真实的 ChatGPT、Codex 各跑一遍“整理经历、配提问、取细节”，看经历是不是更全、提问有没有人看、细节挖得够不够；看“近期有回答”“高赞”两种筛选在真实知乎接口上认不认；队友用同一份素材、同三个模型再跑一遍服务端，对比改之前的五行表；Google Drive（D028）合进 main 后：在正式站用测试用户 ohsingjyu@gmail.com 挑一份 Google 文档试；要让所有 Google 账号都能用，补品牌页（首页、隐私政策链接）后发布成正式版；在测试站用真实素材跑一次知新，看 Worker 日志里是不是先用 Gemini、出错时有没有 `model service failed, trying next`；没问题就合并 PR 29，正式站自动发布时存进两个 Key（D025、D026）；Eric 先在 OpenAI 平台单开项目、设 20 美元硬上限，再用这个项目建 Key；确认 Gemini 用哪个模型（现在写的是 gemini-3.5-flash-lite）；D024 已上正式站（PR 25，版本 8ae52d63）：拿同一份材料分别让正式站的知新和 Codex 经连接器整理，比经历和配的提问；不够好就看 Worker 日志里有没有 MaxTurnsExceededError；在线上看一眼 12-06 自动部署的版本（上传文件最多 10 个、Figma 第四五轮 D019、D020）；以后改动都从 main 开分支、开 PR，合进 main 自动上线，不再在 Mac mini 上部署正式站；给测试站配 ZHIHU_ACCESS_SECRET、MODEL_API_KEY、ZHIHU_OAUTH_APP_ID、ZHIHU_OAUTH_APP_KEY（要测 Notion 再配 Notion 两个并在集成里加测试站回调），Mac mini 上的克隆切到 main；部署后在 ChatGPT 桌面应用内置浏览器里看磨砂、平滑圆角和渐变文字、真实整理时进度那一行；用有回答的账号看 /api/guess 的 how 和 probe.themes、首次算要多久；在真实 ChatGPT 里重新整理一次，看新规则写出来的要点够不够通俗、9–10 月的旅行规划能不能出来、提问卡上的最高赞同有没有数；用有回答和收藏的真实账号看猜你想答、“老回答”筛选和取细节的 recent_changes；Notion 要有一个回调在 zhihu.tanghao.space 的公开集成并配两个 Secret；准备给评委的实名测试账号；写产品说明计划书
 ---
 
 # 项目现状
@@ -18,6 +18,7 @@ next: Google Drive（D028）合进 main 后：在正式站用测试用户 ohsing
 
 ## 最近改动
 
+- 12-06 经历收集、配提问、取细节三段按新方案改（D029，分支 `claude/project-thread-m91yys`）：先归主题再取经历、三个问题定收不收；网页上的经历和提问只加不换；出处多记类型、编号、线索词；每个提问带服务端算的“有没有人看”，没读过回答不收“缺什么”，答过的提问去掉；一个提问的几个侧重面分给不同经历；取细节从经历出发分部分，列出可以附上的东西；规则分通用层和按能力层，方便之后接别的 AI。`npm test` 117 项通过，真实的 AI 和知乎接口上还没跑。见 [prototype](prototype/README.md) 的“收集、配提问、取细节的新规则”一节。
 - 12-06 Google Cloud 配好了：项目 `zhixin-516818`（Google 账号 ohsingjyu@gmail.com，没绑付费账号），启用 Drive API 和 Picker API；授权页“知新”，外部用户，只要 `drive.file`；Web OAuth 客户端放行正式站、测试站和 `http://localhost:8787`；API Key 只放行这三个站和 `docs.google.com`，只能调 Drive 和 Picker。三个值已用 `wrangler secret put` 存进 `zhihu-demo` 和 `zhihu-demo-test`。授权页还在“测试”状态，测试用户只有 ohsingjyu@gmail.com（用户自己加的），名单外的账号授权不了；发布成正式版要先在品牌页填首页和隐私政策链接。用户要求直接发到正式站，PR 33 合进 main。
 - 12-06 用户的 Cloudflare 账号（zhu.kecheng@outlook.com）接受了队友的邀请，在部署两个站的账户 Tanghao.yu.hi@gmail.com's Account（`14d2661a68811026cc841a6ab1bc5307`）里是 Workers Admin。用户本机重新 `wrangler login` 后能读到 `zhihu-demo` 和 `zhihu-demo-test` 的 Secret，可以直接 `wrangler secret put`，不用再只靠 D026 的仓库 Secret。本机 Wrangler 现在有两个账户，命令前要加 `CLOUDFLARE_ACCOUNT_ID=14d2661a68811026cc841a6ab1bc5307`。
 - 12-06 常用应用接上 Google Drive（D028，分支 `claude/gdrive-picker`）：用 Google 的文件选择器挑 Google 文档或 `.md`、`.txt`，网页读出文字后走上传文件，只要 `drive.file` 权限，服务端不存 Google 的令牌。Google 那边的三个值还没配，没走过真实的选择器；本机点过按钮、载入脚本和弹授权窗口。步骤见 [prototype](prototype/README.md) 的“Google Drive”一节。
@@ -78,6 +79,7 @@ next: Google Drive（D028）合进 main 后：在正式站用测试用户 ohsing
 - 首页和域名：首页是“三个经历来源加列表”；接了自己的 AI 就由它整理并读 Notion 和文件，没接才用服务端 agent；提交用 zhihu.tanghao.space（D007）。
 - 知新 agent：服务端自己跑 agent 做兜底，第二期打通作者的 AI；应用由知新直接接的有 Notion（D005）和 Google Drive（网页文件选择器，D028）；模型走 OpenAI 兼容接口，可用 Gemini 或开源模型（D006）；zhihu.tanghao.space 上用 OpenAI 的模型，走 Responses 接口（D008）。
 - 代码和部署：main 就是线上版本，合进 main 自动部署到 zhihu.tanghao.space（D021）；没合进 main 的分支发到测试站 test.zhihu.tanghao.space（D022）。
+- 经历、提问、细节：先归主题再取经历，三个问题定收不收；经历和提问只加不换；配提问按 契合度 → 近期有人关注 → 角度没人讲 → 累计关注 → 回答少 排，侧重面分给不同经历，不猜由服务端把关；取细节从作者的经历出发（D029）。
 
 完整记录在 [DECISIONS](docs/DECISIONS.md)。
 

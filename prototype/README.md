@@ -595,3 +595,22 @@ Worker 用的 Secret 用 `npx wrangler secret put <名字>` 配，不进 Git，�
 三个值存成 GitHub 仓库 Secret（`gh secret set GOOGLE_CLIENT_ID` 等），在 Actions → Deploy 点 Run workflow 重新发布，正式站和测试站各发一次；能登录部署账户的也可以直接 `npx wrangler secret put <名字>`（测试站加 `--env test`）。
 
 **验证到哪一步**：`npm test` 有一项测 `/api/google`。本机 `wrangler dev` 里点过：没配时“选择文件”提示尚未配置；配假的值时，两个 Google 脚本都载入了，授权窗口弹出来（Google 回 `invalid_client`），关掉窗口网页不报错、按钮恢复。还没用真的 Google 凭证走过选择器和读文件。
+
+## 收集、配提问、取细节的新规则（2026-12-06，D029）
+
+方案和依据见[方案文档](https://claude.ai/artifact/BtynF5f7YdhWB6TzsfM698)。规则文字都在 `worker/guide.js`，分两层：通用的一层（收什么、怎么配、怎么分部分）对哪个 AI 都一样；按能力的一层只讲“这种来源怎么看、怎么回去挖”，分“能读本机记录”（Codex、Claude Code）和“只能回想”（ChatGPT）两类。服务端 agent 用 `MATERIAL_PICK` 加同一份 `SHARED_RULES`。
+
+| 段 | 现在怎么做 | 代码在哪 |
+| --- | --- | --- |
+| 收集 | 先盘点、归成主题，每个主题判断一次，每个主题 1 到 3 条；三个问题都答“是”才收；主题清单（`themes`）随经历卡交，只用来提醒哪个主题没交经历；出处多记 `kind`、`id`、`clues` | `guide.js` 的 `GUIDE`；`store.js` 的 `cleanCard` |
+| 只加不换 | 再交经历时，带了已有编号或标题对得上的改写原来那条，别的加在前面，编号接着排；配好的提问、选中的提问、取过的细节都留着；最多留 16 条经历、24 个提问。服务端 agent 同一轮里重交，只换这一轮交的 | `store.js` 的 `putCard`、`putMatches`、`sameThing` |
+| 配提问 | 每个提问带 `attention`（按提出时间、最近回答、最高赞同、是否在热榜算）；`lens` 多“近期有回答”“高赞”，`hot: true` 看热榜；没读过回答的提问不收 `gap`、`covered`、`avoid`、`angle`；作者答过的提问去掉；`facets` 把一个提问的几面分给最多 3 条经历，写“读者追问过”要引得出见过的原话 | `zhihu.js` 的 `LENSES`、`attentionOf`；`store.js` 的 `cleanMatches`、`readEnough`、`noteAnswered` |
+| 取细节 | `get_writing_task` 交回这个提问用得上的几条经历和出处、侧重面、同主题的其他经历；每部分可以记来自哪条经历（`experience_id`）和可以附上的东西（`attachments`，只记是什么、在哪、说明什么）；取细节时文件读全（3 万字）、Notion 页面读 2 万字，Notion 可以按线索词搜 | `app.js` 的 `get_writing_task`；`store.js` 的 `task`、`cleanDetails`；`notion.js` |
+| 省额度 | 知乎推荐（同一个主题词）和回答摘要（同一个提问）一次配对里只取一次 | `store.js` 的 `cached`、`cache`；`app.js` 的 `answersOf` |
+| 网页 | 配到提问的经历排前；取细节前，回答页把侧重面摆在经历下面；取回后每段标出来自哪条别的经历、列出可以附上的东西；每条经历各记是谁整理的、在哪段对话里整理的，“回原对话”各回各的 | `index.html` 的 `notes`、`partsOf`、`sheet`、`block` |
+
+**服务端 agent 的上限**（`agent.js`、`agent-session.js`）：一轮 30 轮往返、48 次工具、找提问 4 次、读 5 个提问的回答、读 8 个 Notion 页面、搜 3 次 Notion、10 分钟。
+
+**没做的**：取细节时知乎的回答摘要仍然最多 20 条（方案里写的 50 条要翻页，翻页的参数没在真实接口上验证过）；一个提问只显示在最对得上的那条经历下面；回答里“只对某一部分再补”。
+
+**验证到哪一步**：`npm test` 117 项通过，其中 `tests/collect-match-detail.test.js` 9 项测这一节。本机用假数据在浏览器里看过列表顺序和回答页。两种新筛选（`EditTime` 下限、`VoteUpCount` 下限）的写法和线上验证过的“老回答”“讨论多”同一个格式，但还没在真实知乎接口上跑过；知乎报参数错误时代码退回不筛选并照实告诉 AI。
