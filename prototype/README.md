@@ -605,10 +605,10 @@ Worker 用的 Secret 用 `npx wrangler secret put <名字>` 配，不进 Git，�
 
 ## GitHub（2026-12-06，D030）
 
-“常用应用”里的 GitHub 和 Notion 一样点“连接”：网页跳到 GitHub 的授权页，作者同意后回到知新，令牌存在服务端这次会话里，网页只知道连没连上。没接自己的 AI 时，回来就请知新去读；接了自己的 AI 时 GitHub 仍由它自己的连接器读（D004），这里连的不经连接器交给它。断开时删掉令牌，并请 GitHub 作废它。
+“常用应用”里的 GitHub 点“连接”只走一趟（D032）：网页跳到 GitHub App 的安装页，作者选好仓库点 Install，GitHub 接着授权，回到知新；令牌存在服务端这次会话里，网页只知道连没连上。装完回来没带 `state` 时，服务端拿 Cookie 里的 `state` 再走一次授权，刚授权过的 GitHub 会马上跳回来，带着 `state` 的那次才换令牌。这个浏览器连上过一次后，以后点“连接”直接到授权页（装过的人打开安装页只会看到设置页，回不来）；换了浏览器的老用户会落到设置页，要自己回知新，这一版不处理。没接自己的 AI 时，回来就请知新去读；接了自己的 AI 时 GitHub 仍由它自己的连接器读（D004），这里连的不经连接器交给它。断开时删掉令牌，并请 GitHub 作废它。
 
 - **用 GitHub App 授权**，只要 Contents 和 Metadata 只读。不用 OAuth App：它读私有仓库要 `repo` 权限，连写权限一起给了。
-- **作者要把 App 装到自己的账号**，选好让知新读的仓库。没装时一个仓库也读不到，公开仓库也不行；知新列仓库时发现一个都没有，会在对话里给安装地址（`GITHUB_APP_SLUG` 没填时只说“在 GitHub 上”）。
+- **作者要把 App 装到自己的账号**，选好让知新读的仓库，“连接”时就在安装页上做。没装时一个仓库也读不到，公开仓库也不行；万一列仓库时一个都没有，知新会在对话里给安装地址（`GITHUB_APP_SLUG` 没填时只说“在 GitHub 上”）。
 - **知新的两个工具**：`github_recent_repos` 列出装了 App 的仓库，按最近推送排，最多 8 个；`github_read` 读其中一个仓库的目录或文件，目录给出里面的路径，文件给出正文（最多 4,000 字，不是 UTF-8 文字的当成空的）。只能读列出来的仓库，路径里不许有 `.`、`..` 和空段，每轮最多读 8 次。出处写“GitHub：仓库/路径”，和别的来源一样核对。
 - **令牌 8 小时过期**。过期后知新会请作者断开再连接；这一版不存 refresh token，不自动续。
 - **不接 GitHub 的 MCP**：原因见 D030。
@@ -617,7 +617,7 @@ Worker 用的 Secret 用 `npx wrangler secret put <名字>` 配，不进 Git，�
 **GitHub 上要建的 App**（个人账号：Settings → Developer settings → GitHub Apps → New GitHub App；放在组织下也行）。12-06 已建好：`zhixin-zhihu`，在 @OrsonJyu 名下，地址 https://github.com/apps/zhixin-zhihu 。步骤留着，换账号重建时照做：
 
 1. 名字写“知新”或别的，建好后 App 页面地址 `github.com/apps/<短名>` 里的短名填进 `wrangler.jsonc` 的 `GITHUB_APP_SLUG`（正式站和测试站两处）。Homepage URL 填 `https://zhihu.tanghao.space`。
-2. Redirect URI（旧界面叫 Callback URL）加两个，“Allow wildcard matching”都不勾：`https://zhihu.tanghao.space/api/github/callback`、`https://test.zhihu.tanghao.space/api/github/callback`。“Expire user authorization tokens”保持勾选；“Request user authorization (OAuth) during installation”不勾；Setup URL 不填。
+2. Redirect URI（旧界面叫 Callback URL）加两个，“Allow wildcard matching”都不勾：`https://zhihu.tanghao.space/api/github/callback`、`https://test.zhihu.tanghao.space/api/github/callback`。“Expire user authorization tokens”保持勾选；“Request user authorization (OAuth) during installation”**要勾**（D032，装完才会接着授权、回到知新）；Setup URL 不填。
 3. Webhook 去掉 Active。
 4. Permissions → Repository permissions：Contents 选 Read-only（Metadata 会自动是 Read-only），别的都不要。
 5. Where can this GitHub App be installed 选 Any account，建好后点 Generate a new client secret。
