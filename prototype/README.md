@@ -225,7 +225,7 @@ npx wrangler deploy --dry-run --outdir /tmp/zhixin-worker-dry-run
 | --- | --- |
 | `MODEL_NAME`、`MODEL_BASE_URL` | Wrangler vars。zhihu.tanghao.space 现在用 OpenAI：`gpt-6.2-sol` 和 `https://api.openai.com/v1`（要便宜可换 `gpt-6-luna`）。也可换成支持 Chat Completions 函数工具的模型服务，比如 Gemini 的 `https://generativelanguage.googleapis.com/v1beta/openai/` |
 | `MODEL_API` | Wrangler var，可不写。写 `responses` 时走 OpenAI 的 Responses 接口；不写走 Chat Completions。OpenAI 的新模型在 Chat Completions 里带工具调用有限制，所以用 OpenAI 时写上 |
-| `MODEL_REASONING_EFFORT`、`MODEL_MAX_TOKENS` | Wrangler vars，可不写。推理强度（现在 `low`）和每轮输出上限（默认 3000，现在 6000，推理用掉的也算在里面） |
+| `MODEL_REASONING_EFFORT`、`MODEL_MAX_TOKENS` | Wrangler vars，可不写。推理强度（现在 `medium`，D023）和每轮输出上限（默认 3000，现在 6000，推理用掉的也算在里面） |
 | `MODEL_API_KEY` | Wrangler secret，与所选模型服务对应 |
 | `NOTION_CLIENT_ID`、`NOTION_CLIENT_SECRET` | Notion 公开集成的 Wrangler secrets。为集成开启读取内容权限 |
 | `NOTION_REDIRECT_URI` | Wrangler var，须与 Notion 登记值一致，现在是 `https://zhihu.tanghao.space/api/notion/callback` |
