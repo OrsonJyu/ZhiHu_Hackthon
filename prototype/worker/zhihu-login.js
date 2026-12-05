@@ -59,7 +59,9 @@ export async function handleZhihuLogin(request, env, logins, deps = {}) {
   const isCallback = config.callbackPath && path === config.callbackPath;
   if (path !== LOGIN_PATH && path !== LOGOUT_PATH && path !== ME_PATH && !isCallback && !(config.mock && path === MOCK_AUTHORIZE)) return null;
 
-  const ctx = { request, url, config, logins, fetch: deps.fetch || fetch, now: deps.now || Date.now };
+  // Workers 里的 fetch 不能当成别的对象的方法调用（会报 Illegal invocation），所以包一层再放进 ctx
+  const doFetch = deps.fetch || fetch;
+  const ctx = { request, url, config, logins, fetch: (input, init) => doFetch(input, init), now: deps.now || Date.now };
   if (config.mock) ctx.fetch = mockZhihu(config);
   const method = request.method;
   if (config.mock && path === MOCK_AUTHORIZE && method === "GET") return mockAuthorizePage(url);

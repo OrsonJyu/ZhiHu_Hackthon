@@ -70,3 +70,4 @@ related: [hackathon-s3, ws-topic-selection]
 
 - 2026-11-28：写好 OAuth 后端、假知乎和 26 个测试；本地 Mock 模式用浏览器走通登录、读创作列表、退出。还没有真实联调。
 - 2026-12-05：领到 App ID / App Key。把登录移植进 Cloudflare Worker（`prototype/worker/zhihu-login.js`），Token 存 Durable Object，网页加欢迎页登录、顶栏头像昵称和设置面板退出；不登录也能用。16 个 Mock 测试通过，`wrangler dev` 本机模拟授权在浏览器里走通登录、退出、拒绝授权、暂不登录和没配凭证五种情况。待配 Secret、部署后用真实账号联调。
+- 2026-12-05：部署（版本 813646cf）并配好 Secret 后实测，跳到知乎授权页正常，但回调换 Token 失败：Workers 里把 `fetch` 当成对象的方法调用会报 `TypeError: Illegal invocation`，Node 测试里不报所以没发现。已修，测试里的假 fetch 也改成同样会报错；用本机 workerd 加假知乎（走真实 `fetch`）跑通登录、读用户和退出。另外知乎出错时常是 HTTP 200 加 `{"code": 20001, "data": "说明"}`，日志现在会记下错误码和说明。

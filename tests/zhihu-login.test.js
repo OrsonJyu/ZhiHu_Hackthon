@@ -32,7 +32,9 @@ function memoryLogins(clock) {
 // 假知乎：记下每次请求，按需返回
 function fakeZhihu(overrides = {}) {
   const calls = [];
-  const fetch = async (url, init = {}) => {
+  // 和 Workers 一样：fetch 被当成别的对象的方法调用时报 Illegal invocation
+  const fetch = async function (url, init = {}) {
+    if (this !== undefined && this !== globalThis) throw new TypeError('Illegal invocation');
     const u = new URL(url);
     calls.push({ path: u.pathname, init });
     const reply = (status, body) => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
