@@ -18,6 +18,7 @@ next: 飞书文档（D031）已上正式站（PR 38，版本 29a29c6c）：用�
 
 ## 最近改动
 
+- 12-06 常用应用里飞书文档和 Google Drive 的小字统一成“仅演示账号，即将支持开放”：飞书只有本企业成员能授权（D031），Google Drive 只有测试用户能授权（D029）。面板从 620px 加宽到 700px，小字排一行。
 - 12-06 Google Drive（D029）在正式站实测通过：用户用测试用户 ohsingjyu@gmail.com 连上 Google Drive，知新读到了 Drive 里的文件。按用户说的删掉文件选择器留下的东西：Worker 上的 `GOOGLE_API_KEY`、`GOOGLE_APP_ID`（正式站和测试站），Google Cloud 里的 API Key“知新网页 Picker”和 OAuth 客户端“知新网页”（30 天内能在“已删除凭证”里恢复）。Google Drive API 留着，Drive MCP 要用它。
 - 12-06 GitHub 的“连接”合成一步（D032，分支 `claude/github-one-step`）：点“连接”先到 GitHub App 的安装页选仓库，装完 GitHub 接着授权、回到知新；这个浏览器连上过的以后直接授权。12-06 合进 main，发到正式站（PR 39，版本 9dc2afc8），线上第一次连接给安装页地址、连过的给授权地址；还没用真实账号走完。
 - 12-06 常用应用接上飞书文档（D031，PR 38）：照 Notion 和 GitHub 的做法，用飞书企业自建应用授权，知新用两个 function tool 列文档（根目录最近编辑的，或按主题词搜）、读正文，不接飞书的 MCP。只有本团队成员能连，网页上那一行标着“仅演示，即将支持开放”；令牌 2 小时过期，过期请作者重连；知识库里的文档读不到。只用假的飞书测过。仓库 Secret 已有 `FEISHU_APP_ID`、`FEISHU_APP_SECRET`，随发布存进 Worker。12-06 合并 PR 38（eafe967），GitHub Actions 发到正式站，版本 29a29c6c；线上首页 200，飞书那一行显示小字，点“连接”拿到的授权地址指向 `open.feishu.cn`、回调是正式站的。还没用真实飞书账号连过。
