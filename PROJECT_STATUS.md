@@ -1,7 +1,7 @@
 ---
 phase: 选题与报名
 updated: 2026-12-06
-next: 仓库所有者在 GitHub 仓库的 Settings → Secrets 配好 CLOUDFLARE_API_TOKEN 和 CLOUDFLARE_ACCOUNT_ID 后，跑第一次自动部署（D021），把上传文件上限 10 个和 Figma 第四、五轮（D019、D020）一起发到 zhihu.tanghao.space，部署后在线上看一眼；以后改动都从 main 开分支、开 PR，合进 main 自动上线，不再在 Mac mini 上部署正式站；没合进 main 的分支要看效果就发到测试站，第一次发布后给测试站配 ZHIHU_ACCESS_SECRET、MODEL_API_KEY（要测 Notion 再配 Notion 两个并在集成里加测试站回调）；部署后在 ChatGPT 桌面应用内置浏览器里看磨砂、平滑圆角和渐变文字、真实整理时进度那一行；用有回答的账号看 /api/guess 的 how 和 probe.themes、首次算要多久；在真实 ChatGPT 里重新整理一次，看新规则写出来的要点够不够通俗、9–10 月的旅行规划能不能出来、提问卡上的最高赞同有没有数；用有回答和收藏的真实账号看猜你想答、“老回答”筛选和取细节的 recent_changes；Notion 要有一个回调在 zhihu.tanghao.space 的公开集成并配两个 Secret；准备给评委的实名测试账号；写产品说明计划书
+next: 仓库所有者在 GitHub 仓库的 Settings → Secrets 配好 CLOUDFLARE_API_TOKEN 和 CLOUDFLARE_ACCOUNT_ID 后，跑第一次自动部署（D021），把上传文件上限 10 个和 Figma 第四、五轮（D019、D020）一起发到 zhihu.tanghao.space，部署后在线上看一眼；以后改动都从 main 开分支、开 PR，合进 main 自动上线，不再在 Mac mini 上部署正式站；没合进 main 的分支要看效果就发到测试站，第一次发布后给测试站配 ZHIHU_ACCESS_SECRET、MODEL_API_KEY、ZHIHU_OAUTH_APP_ID、ZHIHU_OAUTH_APP_KEY（要测 Notion 再配 Notion 两个并在集成里加测试站回调），正式站部署过登录转交后在测试站真实登录一次；部署后在 ChatGPT 桌面应用内置浏览器里看磨砂、平滑圆角和渐变文字、真实整理时进度那一行；用有回答的账号看 /api/guess 的 how 和 probe.themes、首次算要多久；在真实 ChatGPT 里重新整理一次，看新规则写出来的要点够不够通俗、9–10 月的旅行规划能不能出来、提问卡上的最高赞同有没有数；用有回答和收藏的真实账号看猜你想答、“老回答”筛选和取细节的 recent_changes；Notion 要有一个回调在 zhihu.tanghao.space 的公开集成并配两个 Secret；准备给评委的实名测试账号；写产品说明计划书
 ---
 
 # 项目现状
@@ -18,7 +18,7 @@ next: 仓库所有者在 GitHub 仓库的 Settings → Secrets 配好 CLOUDFLARE
 
 ## 最近改动
 
-- 12-06 加测试站 test.zhihu.tanghao.space（D022）：没合进 main 的分支用本机 `wrangler deploy --env test` 或 Actions 手动运行发过去，和正式站分开；不配知乎登录。见 [prototype](prototype/README.md) 的“测试站”。
+- 12-06 加测试站 test.zhihu.tanghao.space（D022）：没合进 main 的分支用本机 `wrangler deploy --env test` 或 Actions 手动运行发过去，和正式站分开。知乎只能登记一个回调，测试站的登录借正式站的回调转过来。见 [prototype](prototype/README.md) 的“测试站”。
 - 12-06 代码以 main 为准（D021）：线上用的 PR 12 合进 main，队友的 zhixin 分支（PR 21）也一起并入；新增 `.github/workflows/deploy.yml`，main 上 `prototype/` 有改动就由 GitHub Actions 发布到 zhihu.tanghao.space，PR 只打包检查。Worker 里的密钥不动。见 [prototype](prototype/README.md) 的“部署”一节。
 - 12-06 上传文件最多 10 个（原来 5 个）：网页一次最多选 10 个，服务端最多存 10 个；知新 agent 每轮最多读 10 个文件，作者自己的 AI 读接入资料的提示改成最多 10 项。
 - 12-06 把 claude/project-thread-zzhzbd 的新首页（f0b38b5，含上传文件最多 10 个）部署到 demo.orsonjyu.space（orsonjyu-demo，版本 79c2d75e）。用的是临时配置：域名和 Notion 回调用本站的，模型沿用 Gemini（gemini-3.5-flash-lite），没配知乎登录，首页不用登录就能进。之前的两栏对话版是版本 7fa0ff41。

@@ -13,6 +13,12 @@
 // - 会话比 Token 早 30 秒结束；过期后清掉，等用户自己再点登录。
 // - 日志只记事件，不记 Token、授权码、密钥和用户资料。
 //
+// 测试站登录（D022）：知乎只能登记一个回调地址，登记的是正式站。测试站（正式站的子域名，如 test.zhihu.tanghao.space）
+// 的 ZHIHU_OAUTH_REDIRECT_URI 也写正式站的回调。测试站开始登录时，在正式站的域名上种一个 10 分钟的转交 Cookie；
+// 正式站回调看到它，就把同一个回调原样 302 转给 ZHIHU_OAUTH_RELAY_TO（只认正式站的子域名），由测试站自己换 Token。
+// 转交 Cookie 只是个标记、不含秘密；测试站照样要求它自己开始登录时发的那个 Cookie，所以别人塞来的回调换不了 Token。
+// 正式站自己开始登录时清掉转交 Cookie，免得测试站没走完的登录把正式站的回调转走。
+//
 // logins(name) 返回一个存储对象（get / put / take / drop）：线上是 Durable Object（index.js 里的 ZhihuLogin），测试里是内存实现。
 
 export const LOGIN_PATH = "/auth/zhihu/login";
@@ -20,6 +26,7 @@ export const LOGOUT_PATH = "/auth/zhihu/logout";
 export const ME_PATH = "/api/zhihu/me";
 export const SESSION_COOKIE = "zx_zhihu";
 export const PENDING_COOKIE = "zx_zhihu_login";
+export const RELAY_COOKIE = "zx_zhihu_relay";
 
 const DEFAULT_BASE = "https://openapi.zhihu.com";
 const PENDING_MS = 10 * 60 * 1000;
@@ -42,7 +49,17 @@ export function loginConfig(env, url) {
     if (r.protocol === "https:" || LOCAL_HOSTS.has(r.hostname)) { callbackPath = r.pathname; secure = r.protocol === "https:"; }
   } catch (e) { /* 地址不对就当没配 */ }
   const base = mock ? MOCK_BASE : ((env.ZHIHU_OAUTH_BASE || "").trim() || DEFAULT_BASE).replace(/\/+$/, "");
-  return { configured: !!(appId && appKey && callbackPath), appId, appKey, redirectUri, callbackPath, secure, base, mock };
+  // 转交（见文件开头）：都要求 HTTPS，测试站必须是回调域名的子域名
+  let relayDomain = "", relayFrom = false, relayTo = "";
+  if (callbackPath && secure && !mock) {
+    relayDomain = new URL(redirectUri).hostname;
+    relayFrom = url.protocol === "https:" && url.hostname.endsWith("." + relayDomain);
+    try {
+      const to = new URL((env.ZHIHU_OAUTH_RELAY_TO || "").trim());
+      if (to.protocol === "https:" && to.hostname.endsWith("." + relayDomain) && to.origin !== url.origin) relayTo = to.origin;
+    } catch (e) { /* 没配或不对就不转交 */ }
+  }
+  return { configured: !!(appId && appKey && callbackPath), appId, appKey, redirectUri, callbackPath, secure, base, mock, relayDomain, relayFrom, relayTo };
 }
 
 /**
@@ -109,14 +126,27 @@ async function start({ url, config, logins, now }) {
   authorize.searchParams.set("app_id", config.appId);
   authorize.searchParams.set("response_type", "code");
   authorize.searchParams.set("state", state);
-  return redirect(authorize.toString(), 302, { "Set-Cookie": cookie(PENDING_COOKIE, id, PENDING_MS / 1000, "/auth/zhihu", config.secure) });
+  const res = redirect(authorize.toString(), 302, { "Set-Cookie": cookie(PENDING_COOKIE, id, PENDING_MS / 1000, "/auth/zhihu", config.secure) });
+  if (config.relayFrom) res.headers.append("Set-Cookie", relayCookie(config, PENDING_MS / 1000));
+  else if (config.relayTo) res.headers.append("Set-Cookie", relayCookie(config, 0));
+  return res;
 }
+
+// 转交 Cookie 种在回调的域名上，测试站和正式站都带得上
+const relayCookie = (config, maxAge) =>
+  `${RELAY_COOKIE}=${maxAge ? "1" : ""}; Domain=${config.relayDomain}; Path=/auth/zhihu; Max-Age=${maxAge}; HttpOnly; SameSite=Lax; Secure`;
 
 async function callback(ctx) {
   const { request, url, config, logins, now } = ctx;
   const clear = cookie(PENDING_COOKIE, "", 0, "/auth/zhihu", config.secure);
   const fail = (back, reason) => redirect(withResult(back, reason), 303, { "Set-Cookie": clear });
   if (!config.configured) return fail("/", "off");
+
+  // 测试站开始的登录：原样转给测试站，这里不换 Token、不动本站的登录记录
+  if (config.relayTo && readCookie(request, RELAY_COOKIE) === "1") {
+    log("callback relayed to the test site");
+    return redirect(config.relayTo + config.callbackPath + url.search, 302, { "Set-Cookie": relayCookie(config, 0) });
+  }
 
   const id = readCookie(request, PENDING_COOKIE);
   const pending = validId(id) ? await logins("p:" + id).take() : null;

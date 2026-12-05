@@ -314,9 +314,11 @@ npx wrangler deploy   # 发布到 https://zhihu.tanghao.space
 | `ZHIHU_ACCESS_SECRET` | 要，不然取不到知乎数据；和正式站共用每日额度 |
 | `MODEL_API_KEY` | 要，不然整理和猜你想答用不了模型；费用算在同一个 Key 上 |
 | `NOTION_CLIENT_ID`、`NOTION_CLIENT_SECRET` | 要测 Notion 时配，并在 Notion 集成的 Redirect URIs 里加 `https://test.zhihu.tanghao.space/api/notion/callback` |
-| `ZHIHU_OAUTH_APP_ID`、`ZHIHU_OAUTH_APP_KEY` | **不要配**。知乎项目只登记了正式站的回调地址，配了反而会挡在欢迎页登录不了。不配时首页不用登录就能进 |
+| `ZHIHU_OAUTH_APP_ID`、`ZHIHU_OAUTH_APP_KEY` | 要，和正式站一样的值。配了之后测试站和正式站一样要先登录知乎；不配时首页不用登录就能进 |
 
-测试站测不了知乎登录和依赖登录的部分（按作者知乎数据的猜你想答、作者自己的 AI 读知乎数据），这些合进 main 后在正式站看。`tests/wrangler-config.test.js` 检查测试站和正式站的配置项一致：改了上面的 `vars` 或 Durable Object，`env.test` 也要跟着改。
+**测试站的知乎登录**：知乎只能登记一个回调地址，登记的是正式站的，所以测试站的 `ZHIHU_OAUTH_REDIRECT_URI` 也写正式站的回调。测试站开始登录时在 `zhihu.tanghao.space` 域名上种一个 10 分钟的转交 Cookie（`zx_zhihu_relay`，只是个标记），知乎跳回正式站后，正式站看到它就把回调原样转给 `ZHIHU_OAUTH_RELAY_TO`（测试站），由测试站自己换 Token、建会话。正式站只转给自己的子域名；测试站仍要求它自己开始登录时发的 Cookie，别人塞来的回调换不了 Token；正式站自己开始登录时会清掉转交 Cookie。测试见 `tests/zhihu-login-relay.test.js`。正式站要先部署过带这段的代码，测试站才登得上。
+
+`tests/wrangler-config.test.js` 检查测试站和正式站的配置项一致：改了上面的 `vars` 或 Durable Object，`env.test` 也要跟着改。
 
 Worker 用的 Secret 用 `npx wrangler secret put <名字>` 配，不进 Git，自动部署不会动它们：
 
