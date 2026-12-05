@@ -136,29 +136,45 @@ export function agentTools({ job, store, notion, notionToken, zhihu, zhihuToken,
   return tools;
 }
 
+// 模型服务按这个顺序试，前一家出错再换下一家：MODEL2（Gemini）→ MODEL3（OpenAI-Eric）→ MODEL（OpenAI）。
+// 每家一组配置：<前缀>_API_KEY、_BASE_URL、_NAME，可选 _API、_REASONING_EFFORT、_MAX_TOKENS；没配全的跳过。
+const MODEL_ORDER = ["MODEL2", "MODEL3", "MODEL"];
+export const modelServices = env => MODEL_ORDER.filter(p => env[p + "_API_KEY"] && env[p + "_BASE_URL"] && env[p + "_NAME"]);
+
 export async function runAgent(env, context, doFetch = fetch) {
-  const [{ Agent, Runner, OpenAIChatCompletionsModel, OpenAIResponsesModel, tool, user, assistant }, { default: OpenAI }] = await Promise.all([
+  const [{ Agent, Runner, OpenAIChatCompletionsModel, OpenAIResponsesModel, tool, user, assistant }, { default: OpenAI, APIError }] = await Promise.all([
     import("@openai/agents"), import("openai"),
   ]);
-  const client = new OpenAI({ apiKey: env.MODEL_API_KEY, baseURL: env.MODEL_BASE_URL, fetch: doFetch, maxRetries: 2, timeout: 120000 });
-  // 默认走各家都兼容的 Chat Completions；MODEL_API=responses 时走 OpenAI 的 Responses 接口（OpenAI 的新模型带工具调用时要用它）
-  const Model = env.MODEL_API === "responses" ? OpenAIResponsesModel : OpenAIChatCompletionsModel;
-  const modelSettings = { maxTokens: Number(env.MODEL_MAX_TOKENS) || 3000 };
-  if (env.MODEL_REASONING_EFFORT) modelSettings.reasoning = { effort: env.MODEL_REASONING_EFFORT };
   const writing = context.job.kind === "writing";
   const rules = writing ? "先调用 get_writing_task，根据匹配的经验和出处取回答的细节。\n" + WRITE_RULES : MATERIAL_PICK + "\n\n" + GUIDE.slice(GUIDE.indexOf("## 二、"));
   const uploaded = (await context.store.access()).files.length;
   const linked = [context.notionToken && "Notion", uploaded && `上传的文件（${uploaded} 个）`, context.zhihuToken && "知乎"].filter(Boolean);
   const status = `本次已连接：${linked.join("、") || "无"}。已连接的来源先用工具读再整理；作者要你读的来源没连接时直接告诉作者，不要拿别的内容代替。`;
-  const agent = new Agent({
-    name: "知新",
-    instructions: MATERIAL_RULES + "\n" + status + "\n\n" + rules,
-    model: new Model(client, env.MODEL_NAME),
-    modelSettings,
-    tools: agentTools(context).map(options => tool(options)),
-  });
-  const messages = context.job.messages.map(m => m.role === "user" ? user(m.text) : assistant(m.text));
   const runner = new Runner({ tracingDisabled: true, traceIncludeSensitiveData: false });
-  const result = await runner.run(agent, messages, { maxTurns: MAX_AGENT_TURNS, signal: context.signal });
-  return result.finalOutput;
+  const services = modelServices(env);
+  for (const [i, p] of services.entries()) {
+    const client = new OpenAI({ apiKey: env[p + "_API_KEY"], baseURL: env[p + "_BASE_URL"], fetch: doFetch, maxRetries: 2, timeout: 120000 });
+    // 默认走各家都兼容的 Chat Completions；<前缀>_API=responses 时走 OpenAI 的 Responses 接口（OpenAI 的新模型带工具调用时要用它）
+    const Model = env[p + "_API"] === "responses" ? OpenAIResponsesModel : OpenAIChatCompletionsModel;
+    const modelSettings = { maxTokens: Number(env[p + "_MAX_TOKENS"]) || 3000 };
+    if (env[p + "_REASONING_EFFORT"]) modelSettings.reasoning = { effort: env[p + "_REASONING_EFFORT"] };
+    const agent = new Agent({
+      name: "知新",
+      instructions: MATERIAL_RULES + "\n" + status + "\n\n" + rules,
+      model: new Model(client, env[p + "_NAME"]),
+      modelSettings,
+      // 换一家时工具重建，次数限额从头算
+      tools: agentTools(context).map(options => tool(options)),
+    });
+    const messages = context.job.messages.map(m => m.role === "user" ? user(m.text) : assistant(m.text));
+    try {
+      const result = await runner.run(agent, messages, { maxTurns: MAX_AGENT_TURNS, signal: context.signal });
+      return result.finalOutput;
+    } catch (e) {
+      // 只有模型服务出错（连不上、单次请求超时、限流、额度或用量上限用完、Key 不对）才换下一家，这一轮从头跑；这一轮到时被取消、轮数用完等照常抛出
+      if (!(e instanceof APIError) || context.signal.aborted || i === services.length - 1) throw e;
+      console.error("model service failed, trying next:", p, e.status ?? "", e.code ?? e.name);
+    }
+  }
+  throw new Error("没有配置模型服务");
 }

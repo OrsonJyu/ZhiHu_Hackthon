@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { handle } from "../prototype/worker/app.js";
-import { agentTools, runAgent } from "../prototype/worker/agent.js";
+import { agentTools, modelServices, runAgent } from "../prototype/worker/agent.js";
 import { DAILY_AGENT_RUNS, enqueueAgent, reserveAgentRun, sessionAlarm } from "../prototype/worker/agent-session.js";
 import { notionClient } from "../prototype/worker/notion.js";
 import { Invalid, SessionStore, TTL_MS } from "../prototype/worker/store.js";
@@ -254,6 +254,63 @@ test("模型服务两种接法：默认 Chat Completions，MODEL_API=responses �
   assert.equal(responses.calls[0].body.max_output_tokens, 6000);
   assert.deepEqual(responses.calls[0].body.reasoning, { effort: "low" });
   assert.ok(responses.calls[0].body.tools.some(t => t.name === "submit_experience_card"));
+});
+
+test("模型服务按 Gemini → OpenAI-Eric → OpenAI 的顺序试，模型服务出错才换下一家", async t => {
+  const env = {
+    MODEL2_API_KEY: "fake-gemini-key", MODEL2_NAME: "fake-gemini", MODEL2_BASE_URL: "https://gemini.test/v1",
+    MODEL3_API_KEY: "fake-eric-key", MODEL3_NAME: "fake-eric", MODEL3_BASE_URL: "https://eric.test/v1", MODEL3_API: "responses",
+    MODEL_API_KEY: "fake-model-key", MODEL_NAME: "fake-model", MODEL_BASE_URL: "https://model.test/v1", MODEL_API: "responses",
+  };
+  assert.deepEqual(modelServices(env), ["MODEL2", "MODEL3", "MODEL"]);
+  assert.deepEqual(modelServices({ ...env, MODEL2_API_KEY: "", MODEL3_NAME: undefined }), ["MODEL"], "没配全的跳过");
+
+  const run = async (fail, controller = new AbortController()) => {
+    const calls = [];
+    const context = {
+      job: { kind: "review", messages: [{ role: "user", text: "回顾我接入的资料" }] },
+      store: new SessionStore(storage()), notion: null, notionToken: null, zhihu: null, zhihuToken: null, signal: controller.signal,
+    };
+    const text = await runAgent(env, context, async (url, options) => {
+      const { host, pathname } = new URL(url);
+      calls.push({ host, body: options.body });
+      if (fail[host]) return fail[host]();
+      if (pathname.endsWith("/responses")) return Response.json({
+        id: "resp_1", object: "response", status: "completed", model: "fake",
+        output: [{ type: "message", id: "msg_1", role: "assistant", status: "completed", content: [{ type: "output_text", text: host, annotations: [] }] }],
+        usage: { input_tokens: 1, output_tokens: 1, total_tokens: 2 },
+      });
+      return Response.json({
+        id: "chat_1", object: "chat.completion", model: "fake",
+        choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content: host } }],
+        usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
+      });
+    });
+    return { text, hosts: calls.map(c => c.host), calls };
+  };
+  // x-should-retry: false 让 SDK 不重试，测试不用等
+  const refuse = (status, code) => () => Response.json({ error: { message: "假的报错", code } }, { status, headers: { "x-should-retry": "false" } });
+
+  const first = await run({});
+  assert.equal(first.text, "gemini.test");
+  assert.deepEqual(first.hosts, ["gemini.test"], "Gemini 能用就只用 Gemini");
+
+  const second = await run({ "gemini.test": refuse(429, "rate_limit_exceeded") });
+  assert.equal(second.text, "eric.test");
+  assert.deepEqual(second.hosts, ["gemini.test", "eric.test"]);
+  assert.match(second.calls[1].body, /回顾我接入的资料/, "换一家时从头带上作者的话");
+
+  const last = await run({ "gemini.test": refuse(401), "eric.test": refuse(429, "project_spend_limit_exceeded") });
+  assert.equal(last.text, "model.test", "OpenAI-Eric 用量上限用完时换 OpenAI");
+  assert.deepEqual(last.hosts, ["gemini.test", "eric.test", "model.test"]);
+
+  await assert.rejects(run({ "gemini.test": refuse(401), "eric.test": refuse(401), "model.test": refuse(401) }), e => e.status === 401, "三家都不行时抛最后一家的错");
+
+  // 超时取消也抛 APIError（APIUserAbortError），但不换下一家
+  const logged = t.mock.method(console, "error", () => {});
+  const controller = new AbortController();
+  await assert.rejects(run({ "gemini.test": () => { controller.abort(); throw new DOMException("aborted", "AbortError"); } }, controller));
+  assert.equal(logged.mock.callCount(), 0);
 });
 
 test("知新 agent：找提问每次可传 8 句和 3 个主题词，工具出错时告诉模型怎么办", async () => {
