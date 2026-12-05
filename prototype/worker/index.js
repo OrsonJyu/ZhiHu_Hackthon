@@ -6,6 +6,7 @@ import { SessionStore, Invalid } from "./store.js";
 import { zhihuClient } from "./zhihu.js";
 import { notionClient } from "./notion.js";
 import { githubClient } from "./github.js";
+import { feishuClient } from "./feishu.js";
 import { enqueueAgent, reserveAgentRun, sessionAlarm } from "./agent-session.js";
 import { modelServices, runAgent } from "./agent.js";
 import { guessModel } from "./guess-model.js";
@@ -37,7 +38,7 @@ export class Session extends DurableObject {
 
   async alarm() {
     await sessionAlarm(this.ctx.storage, context => runAgent(this.env, {
-      ...context, notion: notionClient(this.env), github: githubClient(this.env), zhihu: zhihuClient(this.env),
+      ...context, notion: notionClient(this.env), github: githubClient(this.env), feishu: feishuClient(this.env), zhihu: zhihuClient(this.env),
     }).catch(e => {
       // 网页只看到“出错了”。这里留一行给 `wrangler tail` 排查：只记状态码、错误类型和模型服务报错的前 200 字，不记素材
       console.error("agent run failed", e?.status ?? "", e?.code ?? e?.name ?? "", String(e?.error?.message ?? e?.message ?? "").slice(0, 200));
@@ -76,7 +77,7 @@ export default {
     };
     const logins = name => env.ZHIHU_LOGINS.get(env.ZHIHU_LOGINS.idFromName(name));
     const google = env.GOOGLE_CLIENT_ID && env.GOOGLE_API_KEY && env.GOOGLE_APP_ID ? { clientId: env.GOOGLE_CLIENT_ID, apiKey: env.GOOGLE_API_KEY, appId: env.GOOGLE_APP_ID } : null;
-    try { return (await handleZhihuLogin(request, env, logins)) || await handle(request, sessions, zhihuClient(env), page, notionClient(env), () => currentZhihuLogin(request, logins), guessModel(env), google, githubClient(env)); }
+    try { return (await handleZhihuLogin(request, env, logins)) || await handle(request, sessions, zhihuClient(env), page, notionClient(env), () => currentZhihuLogin(request, logins), guessModel(env), google, githubClient(env), feishuClient(env)); }
     catch (e) { return new Response(JSON.stringify({ error: "internal error" }), { status: 500, headers: { "Content-Type": "application/json" } }); }
   },
 };

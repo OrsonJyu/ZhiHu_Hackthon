@@ -7,6 +7,7 @@
 //   MODEL2_API_KEY（Gemini 的 Key）和 MODEL3_API_KEY（OpenAI-Eric 的 Key，建议用设了用量上限的项目建），知新 agent 先试这两家，没配的跳过、只用 MODEL_API_KEY；这两个也可以存成 GitHub 仓库 Secret，由 GitHub Actions 发布时存进 Worker（D026）、
 //   NOTION_CLIENT_ID 和 NOTION_CLIENT_SECRET（Notion 授权，没配时点“连接”会提示尚未配置）、
 //   GITHUB_CLIENT_ID 和 GITHUB_CLIENT_SECRET（GitHub App 的授权，D029；没配时点“连接”会提示尚未配置）、
+//   FEISHU_APP_ID 和 FEISHU_APP_SECRET（飞书企业自建应用的授权，D030；没配时点“连接”会提示尚未配置；也可以存成 GitHub 仓库 Secret 随发布存进 Worker）、
 //   GOOGLE_CLIENT_ID、GOOGLE_API_KEY 和 GOOGLE_APP_ID（Google Drive 文件选择器，三个都配了才能用；也可以存成 GitHub 仓库 Secret 随发布存进 Worker，D028）。
 {
   "name": "zhihu-demo",
@@ -43,6 +44,8 @@
     "GITHUB_REDIRECT_URI": "https://zhihu.tanghao.space/api/github/callback",
     // GitHub App 的短名（github.com/apps/<短名>），作者还没装 App 时知新给安装地址用；建好 App 后填，两个站一样。
     "GITHUB_APP_SLUG": "",
+    // 飞书：应用「安全设置」里的重定向 URL，能登记多个，正式站和测试站各加一个。
+    "FEISHU_REDIRECT_URI": "https://zhihu.tanghao.space/api/feishu/callback",
     // 知乎：黑客松项目里登记的「知乎登录回调地址」。知乎只能登记一个，测试站也用这个。
     "ZHIHU_OAUTH_REDIRECT_URI": "https://zhihu.tanghao.space/auth/zhihu/callback",
     // 测试站开始的登录，回调先到这里，再转给测试站（见 worker/zhihu-login.js 开头）。只认本域名的子域名。
@@ -90,6 +93,7 @@
         "NOTION_REDIRECT_URI": "https://test.zhihu.tanghao.space/api/notion/callback",
         "GITHUB_REDIRECT_URI": "https://test.zhihu.tanghao.space/api/github/callback",
         "GITHUB_APP_SLUG": "",
+        "FEISHU_REDIRECT_URI": "https://test.zhihu.tanghao.space/api/feishu/callback",
         "ZHIHU_OAUTH_REDIRECT_URI": "https://zhihu.tanghao.space/auth/zhihu/callback",
         "ZHIHU_OAUTH_RELAY_TO": ""
       },

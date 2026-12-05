@@ -3,7 +3,7 @@
 import { askedFromId, urlOf } from "./zhihu.js";
 
 export const TTL_MS = 24 * 60 * 60 * 1000;
-// 在网页上授权接入一个应用（Notion、GitHub）：从点“连接”到授权回来，最多等这么久
+// 在网页上授权接入一个应用（Notion、GitHub、飞书文档）：从点“连接”到授权回来，最多等这么久
 export const AUTH_STATE_MS = 10 * 60 * 1000;
 export const APPS = { flomo: "flomo", notion: "Notion", feishu: "飞书文档", gdrive: "Google Drive", github: "GitHub" };
 // 上传的文件：只收 .md 和 .txt，一份最多留这么多字，一次配对最多几份。正文一份一个键，免得超过单个键的大小上限
@@ -12,7 +12,7 @@ const FILE_NAME = /\.(md|markdown|txt)$/i;
 // 重置时留下的：接好的来源和登录，和经历、题无关
 // 绑在这次配对上的知乎登录（OAuth Token）：没过期才算数
 const zhihuToken = auth => auth && typeof auth.token === "string" && auth.expiresAt > Date.now() ? auth.token : null;
-const KEEP = ["sources", "notionAccessToken", "notionPages", "githubAccessToken", "zhihuAuthorization", "files"];
+const KEEP = ["sources", "notionAccessToken", "notionPages", "githubAccessToken", "feishuAccessToken", "zhihuAuthorization", "files"];
 
 const PHASES = { "有结果": "done", "做到一半": "half", "还在摸索": "open", done: "done", half: "half", open: "open" };
 const READERS = { "同行": "peer", "服务对象": "client", "客户": "client", "新人": "newbie", "想入行的人": "newbie", peer: "peer", client: "client", newbie: "newbie" };
@@ -178,14 +178,14 @@ export class SessionStore {
   }
 
   async snapshot() {
-    const [m, card, matches, pick, details, seen, sources, agent, notion, github, files, zhihu, log] = await Promise.all(["meta", "card", "matches", "pick", "details", "seen", "sources", "agent", "notionAccessToken", "githubAccessToken", "files", "zhihuAuthorization", "log"].map(k => this.s.get(k)));
+    const [m, card, matches, pick, details, seen, sources, agent, notion, github, feishu, files, zhihu, log] = await Promise.all(["meta", "card", "matches", "pick", "details", "seen", "sources", "agent", "notionAccessToken", "githubAccessToken", "feishuAccessToken", "files", "zhihuAuthorization", "log"].map(k => this.s.get(k)));
     // candidates：这次找到过几道候选题。有候选却迟迟没有 matches，说明 AI 找完了没发过来，网页据此提醒
     // started：AI 取过规则的时间。取了规则却没有经验卡，多半是它整理完在等作者确认
     // card_at：经验卡发来的时间。比 started 早，说明 AI 又开了新一轮，这张卡是上一轮的
-    return { v: (m && m.v) || 0, started: (m && m.started) || null, card_at: (m && card && m.cardAt) || null, task: m && m.taskAt ? { id: m.taskFor, at: m.taskAt } : null, candidates: Object.keys(seen || {}).length, connected: !!(m && m.connected), cut: !!(m && m.cut), client: (m && m.client) || "", card: card ? { apps_read: [], apps_missing: [], ...card } : null, matches: matches || null, pick: pick || null, details: details || {}, sources: sources || [], notion_connected: !!notion, github_connected: !!github, files: files || [], zhihu_linked_at: zhihuToken(zhihu) ? zhihu.at || 0 : null, agent: agent ? { status: agent.status, kind: agent.kind, messages: agent.messages, at: agent.at || null } : null, log: log || [] };
+    return { v: (m && m.v) || 0, started: (m && m.started) || null, card_at: (m && card && m.cardAt) || null, task: m && m.taskAt ? { id: m.taskFor, at: m.taskAt } : null, candidates: Object.keys(seen || {}).length, connected: !!(m && m.connected), cut: !!(m && m.cut), client: (m && m.client) || "", card: card ? { apps_read: [], apps_missing: [], ...card } : null, matches: matches || null, pick: pick || null, details: details || {}, sources: sources || [], notion_connected: !!notion, github_connected: !!github, feishu_connected: !!feishu, files: files || [], zhihu_linked_at: zhihuToken(zhihu) ? zhihu.at || 0 : null, agent: agent ? { status: agent.status, kind: agent.kind, messages: agent.messages, at: agent.at || null } : null, log: log || [] };
   }
 
-  // 授权接入一个应用：app 是 "notion" 或 "github"，令牌存在 <app>AccessToken
+  // 授权接入一个应用：app 是 "notion"、"github" 或 "feishu"，令牌存在 <app>AccessToken
   async beginAuth(app, state) {
     await this.s.put(app + "Pending", { state, expires: Date.now() + AUTH_STATE_MS, claimed: false });
     await this.bump();
@@ -263,10 +263,10 @@ export class SessionStore {
     return { name: f.name, text: text.slice(0, max), truncated: text.length > max };
   }
 
-  // 读接入的来源时用。Notion、GitHub 的令牌只在服务端的代码之间传，不进任何工具的返回，也不到网页
+  // 读接入的来源时用。Notion、GitHub、飞书的令牌只在服务端的代码之间传，不进任何工具的返回，也不到网页
   async access() {
-    const [notion, github, files, zhihu] = await Promise.all(["notionAccessToken", "githubAccessToken", "files", "zhihuAuthorization"].map(k => this.s.get(k)));
-    return { notion: notion || null, github: github || null, files: files || [], zhihu: zhihuToken(zhihu) };
+    const [notion, github, feishu, files, zhihu] = await Promise.all(["notionAccessToken", "githubAccessToken", "feishuAccessToken", "files", "zhihuAuthorization"].map(k => this.s.get(k)));
+    return { notion: notion || null, github: github || null, feishu: feishu || null, files: files || [], zhihu: zhihuToken(zhihu) };
   }
 
   // 记下列给作者的 AI 看过的 Notion 页面：之后只让它读这里面的
@@ -362,7 +362,7 @@ export class SessionStore {
   }
 
   // 重置只清经历和题。配对还在：作者的 AI 里存着这个地址，所以“已连上”要留着，不用重新加连接器；
-  // 接好的 Notion、GitHub、传的文件、知乎登录也留着。留着这些私人材料时不重新计时：仍然是从第一次用起 24 小时后清掉
+  // 接好的 Notion、GitHub、飞书文档、传的文件、知乎登录也留着。留着这些私人材料时不重新计时：仍然是从第一次用起 24 小时后清掉
   async reset() {
     const [m, agent, ...kept] = await Promise.all([this.meta(), this.s.get("agent"), ...KEEP.map(k => this.s.get(k))]);
     if (["queued", "running"].includes(agent?.status)) throw new Invalid("知新还在处理，请稍后再清空。");
