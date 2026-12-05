@@ -620,6 +620,6 @@ Worker 用的 Secret 用 `npx wrangler secret put <名字>` 配，不进 Git，�
 5. Where can this GitHub App be installed 选 Any account，建好后点 Generate a new client secret。
 6. 页面顶上会提示先 generate a private key 才能安装 App：生成一个。我们的代码用不到它（只用作者授权的令牌），下载的 `.pem` 不进仓库、不存进 Worker，删掉或放进密码管理器都行。
 
-Client ID 和 client secret 用 `npx wrangler secret put GITHUB_CLIENT_ID`、`npx wrangler secret put GITHUB_CLIENT_SECRET` 存进 Worker，测试站再加 `--env test` 存一遍。GitHub 仓库 Secret 的名字不能用 `GITHUB_` 开头，所以这两个不走 D026 随发布存进去的那条路。
+Client ID 和 client secret 在本文件夹用 `npx wrangler secret put GITHUB_CLIENT_ID --env=""`、`npx wrangler secret put GITHUB_CLIENT_SECRET --env=""` 存进正式站，再用 `--env test` 存进测试站。本机 Wrangler 能管多个 Cloudflare 账户时，先 `export CLOUDFLARE_ACCOUNT_ID=14d2661a68811026cc841a6ab1bc5307`（部署两个站的账户）：不指定时 Wrangler 可能用缓存里的另一个账户，那里没有 `zhihu-demo`，它会问要不要新建一个，答 yes 就把 Secret 存进了新建的空 Worker。GitHub 仓库 Secret 的名字不能用 `GITHUB_` 开头，所以这两个不走 D026 随发布存进去的那条路。
 
 **验证到哪一步**：`npm test` 有一项用假的 GitHub 走完授权、列仓库、读目录和文件、带 `..` 的路径不发请求、令牌过期的提示、出处核对和断开。本机 `wrangler dev` 里：没配时点“连接”提示尚未配置，别的站发来的请求被拒；在浏览器里把快照改成已连接，入口显示“GitHub”加勾、那一行显示“已连接”，两个都连上时入口写“Notion · GitHub”，点断开提示“已断开 GitHub”。GitHub App 已建，还没存 Secret，没用真的 GitHub 账号走过。
