@@ -1,7 +1,7 @@
 ---
 phase: 选题与报名
-updated: 2026-11-29
-next: 建队并拉队友；换有回答历史的账号补测 Access Secret；选定主线功能；12-05 建项目领 OAuth 凭证并用公网回调联调
+updated: 2026-12-06
+next: 上传文件上限 5 → 10（12-06）也在这个分支，随下次部署一起上线；Figma 前三轮评论（D015、D018）和猜你想答改用模型匹配（D016、D017）已在 12-05 22:25 上线；第四、五轮（D019、D020）合进分支 claude/project-thread-zzhzbd 后要用户再部署一次；部署后在 ChatGPT 桌面应用内置浏览器里看磨砂、平滑圆角和渐变文字、真实整理时进度那一行；用有回答的账号看 /api/guess 的 how 和 probe.themes、首次算要多久；部署后在真实 ChatGPT 里重新整理一次，看新规则写出来的要点够不够通俗、9–10 月的旅行规划能不能出来、提问卡上的最高赞同和最近回答有没有数；用有回答和收藏的真实账号看猜你想答、“老回答”筛选和取细节的 recent_changes；Notion 要有一个回调在 zhihu.tanghao.space 的公开集成并配两个 Secret；准备给评委的实名测试账号；写产品说明计划书
 ---
 
 # 项目现状
@@ -10,7 +10,7 @@ next: 建队并拉队友；换有回答历史的账号补测 Access Secret；选
 
 ## 阶段
 
-知乎 OAuth 登录的后端代码、配置模板和 Mock 测试已写好，等领到 App ID / App Key 和定下公网域名后联调，见 [ws-oauth](docs/workstreams/active/ws-oauth/README.md)。
+知乎登录已接进网页的 Cloudflare Worker，12-05 部署到 zhihu.tanghao.space，用真实知乎账号登录成功，见 [ws-oauth](docs/workstreams/active/ws-oauth/README.md)。同日按用户的 Figma 草稿把首页改成“三个经历来源加列表”，队友的服务端 agent 和 Notion 接入并进这个框架，提交域名定为 zhihu.tanghao.space（D007），当天部署上线（版本 be2cfca8），热榜和登录入口正常。服务端 agent 的模型改用 OpenAI（D008），同日部署（版本 1a9d8d35），线上用一份编的测试文件实跑通过：30 秒出 3 条经历、配上 3 道知乎题。
 
 仓库已经建好，赛事规则整理在 [HACKATHON](docs/HACKATHON.md)。选题在 [ws-topic-selection](docs/workstreams/active/ws-topic-selection/README.md) 里推进：有三个候选想法；竞品调研发现 S2 已有作品与 I1 重合，方向已定为面向创作者的 AI 创新（D002），具体功能、Demo 领域和赛道还没定。
 
@@ -18,6 +18,22 @@ next: 建队并拉队友；换有回答历史的账号补测 Access Secret；选
 
 ## 最近改动
 
+- 12-06 上传文件最多 10 个（原来 5 个）：网页一次最多选 10 个，服务端最多存 10 个；知新 agent 每轮最多读 10 个文件，作者自己的 AI 读接入资料的提示改成最多 10 项。
+- 12-05 夜 Figma 第五轮 7 条评论（D020）：回答页细节一条一点、每段能折起和忽略、能自己加一段、小标题就是文章小标题；提问卡去掉“最近回答”；“你的不同”改成渐变边框。润色先不做。
+- 12-05 夜 Figma 第四轮 4 条评论（D019）：找提问的面板变窄；“你的不同”拆成几个渐变色文字的格子；回答页不再列读者评论。
+- 12-05 夜 Figma 第三轮 8 条评论（D018）：进度改成图标加一句话、渐变文字调亮、“你的不同”用渐变底气泡、取细节说明精简、每个方面要 3 到 6 条细节。
+- 12-05 夜按用户在 Figma 上的 42 条评论改界面（D015）：顶栏常驻、页签滚动后收进顶栏；来源入口去描边、面板盖在列表上、点外面关；整理、找提问、取细节时显示读了什么、用了多久（服务端新记一份步骤 `log`）；经历卡带来源、时间、状态；取细节做成可跳过的说明块；写的地方不再是输入框；欢迎页按“温故而知新”重做。同一晚又按 16 条评论调了时间位置、分割线、“我的那一句”的样式（最后改成渐变色文字）、断开的二次确认和回答页的写法。见 [prototype](prototype/README.md) 最后一节。
+- 12-05 夜猜你想答改用模型匹配（D017）：服务端调两次 gpt-6-luna（medium），先归纳主题和问法去搜，再给提问打相关度和理由，按“相关性 > 有人在看 > 还有位置”排；出错退回关键词。两段说明在 `prototype/worker/guide.js`。
+- 12-05 夜按用户意见改猜你想答（D016）：知乎用户数据每类最多 10 条；列表最多 20 个，按自己的数据凑不够才用热榜补在后面；回答找到的排在收藏找到的前面；网页显示服务端算出的具体理由，页签一直叫“猜你想答”。D014 的 4 类接口已在 12-05 20:05 上线。
+- 12-05 夜按用户决定再接 4 类知乎接口（D014）：知乎搜索可按“老回答”“讨论多”筛；作者回答带点赞、评论、收藏数，按点赞排；公开收藏夹；取细节时用全网搜索提醒最近半年的变化。作者自己的 AI 也读得到他的知乎数据（网页取快照时绑定登录）。都按文档写，没实测。见 [prototype](prototype/README.md) 最后一节。
+- 12-05 夜按用户第四轮反馈改（D013）：我的经历页两栏各有名字；进入回答和返回只平移页签以下；经历改成 1 到 3 个要点；提问卡上换成一排数（回答总数、读过的回答里几个讲了亲身做法、最高赞同、最近回答）；来源面板不占满一行；“放入输入框”并进“用我的经历找提问”下面的面板。同时把“经历不限工作”（D012）并进了这个分支。见 [prototype](prototype/README.md) 最后一节。
+- 12-05 晚核查经历收集的规则，用户决定经历不限工作（D012）：工作和生活都算，只看是不是亲身经历、有没有分享价值；ChatGPT 改成逐月、按类别分几次回想；作者让 AI 做的文档和网页算作者的做法；同一件事最多 2 条；生活经历另外脱敏。只改了 `prototype/worker/guide.js` 的规则文字。
+- 12-05 晚按用户第三轮反馈改（D011）：断开自己的 AI 和应用放在首页入口里，头像面板只留身份、清空、退出；换上各家最新的官方图标；进入回答和返回改成整页平移；经历写“为什么值得讲、能拿走什么”；回答页左边改成“已有回答讲了什么、不必再写、你的不同”，右边等细节取回来再按内容分方面。见 [prototype](prototype/README.md) 最后一节。
+- 12-05 傍晚第二轮反馈那一版已由用户部署，线上页面和分支一致。部署后核对发现断开 Notion 回 500（`dropNotion` 没进线上放行名单），已修并加测试，等用户再部署一次。
+- 12-05 傍晚按用户第二轮反馈改（D010）：必须登录知乎才能进首页，退出回欢迎页；列表固定叫“猜你想答”；可以断开 Notion；去掉示例数据；头像面板改成“我是谁、知新能读到什么、退出”；顶栏不垫底色。见 [prototype](prototype/README.md) 最后一节。九条反馈那一版已由用户部署。
+- 12-05 下午按用户九条反馈改网页和规则（D009）：知乎上的问题一律叫“提问”；回答不换页，左边提问、右边经历拆成五个部分；光晕改成一朵混色的云；整理经历、挑提问、取细节的规则和字段重写；“继续回答”可以回原对话。见 [prototype](prototype/README.md) 最后一节。还没部署。
+- 12-05 新增知新 demo 说明画板 [outcomes/zhixin-demo-guide](outcomes/zhixin-demo-guide/index.html)：这次的改动、名词和关系、用到的 secret（只列名字）和角色、怎么体验、怎么搭一份自己的。
+- 12-05 对话页改成两栏：左边知识来源（Notion 可连，其余即将支持），右边对话；连上 Notion 后主按钮变成“按 Notion 和我的输入整理经验卡”，输入可不填，见 [prototype](prototype/README.md)。
 - 按项目记忆规范 1.4.0 初始化仓库（`software` 模块）。
 - 整理官网赛事简介，并存了一份官网内容快照。
 - 选题 workstream 拆成索引、调研和方向三页；新增赛道一、三的 11 个发散方向和收敛建议。
@@ -26,11 +42,29 @@ next: 建队并拉队友；换有回答历史的账号补测 Access Secret；选
 - 文件库连接到 Google Drive 的 Zhihu Hackthon 文件夹，目前为空。
 - 新增创作者方向的用户研究（[user-research](docs/workstreams/active/ws-topic-selection/user-research.md)，已按飞书终稿更新：从作者的工作经验出发做选题和旧回答更新）和知乎 CLI 接口实测（[zhihu-cli-test](docs/workstreams/active/ws-topic-selection/zhihu-cli-test.md)）。
 - 新开 [ws-submission](docs/workstreams/active/ws-submission/README.md)：参赛配置清单、倒排时间线、测试方案、提交物和提交前检查表。已报名、已入群，还没建队；每日额度已提升到官网数字。
-- 新建 [prototype/](prototype/README.md) 文件夹，之后存放网页 Demo，目前只有说明。
+- 新增理想层选题的第一版网页原型 [prototype/index.html](prototype/index.html)：六步可点击，以 Claude / ChatGPT（含 Claude Code / Codex）为例；知乎问题和回答摘要是真实数据，作者经验是虚构的，还不调大模型。
+- 11-30 重新设计原型界面：去掉步骤条和说明栏，不沿用知乎配色，改成"题、经验、写"三个地方的产品式界面，见 [prototype](prototype/README.md)。同日改用非衬线字体和卡片式排版，已部署到 zhihu.tanghao.space。
+- 11-30 做了连接器第一版：远程 MCP 服务 `zhihu.tanghao.space/mcp`，作者自己的 AI 把经验卡、配好的题和写作角度发到网页，网页不再模拟回传。找题每次实时调知乎搜索（服务端要配 Access Secret，还没配），整理和配对由作者的 AI 做。Codex 桌面应用里已走通"整理经验、确认、发到网页"。见 [prototype](prototype/README.md) 的"连接器"一节。
+- 12-01 实测网页里的"放进对话框"按钮（批注接口）：要点三下，达不到"点了就执行"。改做插件的对话旁面板小试验：连接器多一个插件用的地址，仓库根目录 `plugin/` 放插件本体和本机安装脚本。真实应用里待实测。见 [prototype](prototype/README.md) 的"插件的对话旁面板"一节。
+- 12-01 插件在真实应用里跑通（Codex 对话）：面板自动开在对话旁，ChatGPT 经插件写入经验和题。Work 对话用不到本机插件。按"侧边栏就是网页、网页和对话联动"的要求，面板内容改成整份网页，页面上要对 AI 说的话点"发送"直接进对话。同日在真实应用里验证：点"发送"直接进对话，ChatGPT 接着干活，写作角度回到服务器。
+- 12-01 给原型网页加了自带工具（WebMCP）：在 ChatGPT 桌面应用的内置浏览器里打开时，Work 和 Codex 不用加连接器就能调用同一套工具。只用模拟的浏览器接口测过，真实应用里待实测。见 [prototype](prototype/README.md) 的"网页自带工具"一节。
+- 12-01 晚到 12-02：想让一套本机插件同时管 Work 和 Codex，试了远程地址和本机转发两种写法，Work 都接不上；查证网页自带工具目前只有 ChatGPT 桌面应用支持。接法主路线定回网页 + 远程 MCP 连接器（D003）。
+- 12-02 主路线在 Work 里实测通过：用户在 ChatGPT 账号里加自定义连接器（个人套餐），Work 对话两次都把经验和题写到了网页。网页在应用里也给出连接器地址，ChatGPT 的入口文字改成 Plugins 页，已部署。
+- 12-02 同一个账号连接器在 Codex 对话里也实测通过。试过让 AI 等作者在网页上选完经验再找题，实测后当天撤掉，仍是发完经验接着找题（原因见 [prototype](prototype/README.md)）。产品名统一叫「知新」。
+- 12-02 按用户的 Figma 草稿和反馈重新设计网页（第三版，视觉风格不变）：只接 ChatGPT；顶栏和页面宽度固定，经验、题、写三页都是“左边选、右边看细节”；选 AI、连接、对 AI 说并进经验页；新增“自己写一句”的兜底入口，网页直接搜知乎。还没部署。见 [prototype](prototype/README.md) 的“第三版流程和布局”。
+- 12-03 兜底层：给不常用 agent、或常收藏很少写的作者，在知乎个人页收藏旁开「点子箱」入口，接入外部记录（flomo、Notion、粘贴）和知乎的收藏、想法、回答，挑出“我做过的”、问三句成经验，再对题。整理规则和流程沿用知新。内容稿见 [fallback-flow](docs/workstreams/active/ws-topic-selection/fallback-flow.md)。同日做成假交互页 `prototype/fallback.html`，带可开关的讲解层，部署到 demo.orsonjyu.space/fallback.html。
+- 12-05 按 D005 和 D006 实现知新网页对话入口和服务端。模型经 OpenAI 兼容的 Chat Completions 调用，工具在 Worker 内执行。Notion OAuth、知乎用户数据读取、会话队列和限额通过 Mock 验证。浏览器已用假模型跑通提交、状态更新和返回结果。见 [ws-zhixin-agent](docs/workstreams/active/ws-zhixin-agent/README.md)。
+- 12-04 按 D004 改版：落地页“知新 / 知识而常新 / 连接你的 AI，开始探索”；五步改为连接 AI → 知识来源 → 回顾对话 → 匹配选题 → 撰写回答；新增知识来源页（flomo、Notion、飞书文档、Google Drive、GitHub），选择存到服务端，agent 回顾时一起读并回报；去掉“自己写一句”和热榜。分工：后端、测试和图标 Codex，文案 Antigravity，前端 Claude（Fable）。
+
+- 12-05 网页接上可选的知乎登录：欢迎页“用知乎登录 / 暂不登录”，登录后顶栏显示头像和昵称，设置面板里退出；授权和 Token 都在服务端（Worker 加一个 Durable Object），浏览器只拿 HttpOnly Cookie。没配凭证时网页和以前一样。同日部署并用真实账号联调通过（中途修了 Workers 里调用 `fetch` 的写法）。见 [prototype](prototype/README.md) 的“知乎登录”一节。
+- 12-05 新首页写进 `prototype/index.html`：只剩首页和写两页；三个来源（我的 AI、常用应用、上传文件）；列表按状态在知乎热榜、猜你想答、我的经历之间换；光晕改成三团分开、跟着交互走。服务端加了上传文件、猜你想答（`/api/guess`）和连接器的两个读资料工具，登录凭证在调 agent 时绑到会话上。部署配置改到 zhihu.tanghao.space。见 [prototype](prototype/README.md) 的“首页”一节。
 
 ## 当前决定
 
 - 选题方向：面向创作者（答主、发帖者）的 AI 创新。
+- 接法：主路线是网页 + 远程 MCP 连接器（D003）；只用一个主 agent，外部知识来源由它自己的连接器读（D004）。插件面板和网页自带工具是可选的加强。
+- 首页和域名：首页是“三个经历来源加列表”；接了自己的 AI 就由它整理并读 Notion 和文件，没接才用服务端 agent；提交用 zhihu.tanghao.space（D007）。
+- 知新 agent：服务端自己跑 agent 做兜底，第二期打通作者的 AI；这一版只接 Notion（D005）；模型走 OpenAI 兼容接口，可用 Gemini 或开源模型（D006）；zhihu.tanghao.space 上用 OpenAI 的模型，走 Responses 接口（D008）。
 
 完整记录在 [DECISIONS](docs/DECISIONS.md)。
 
@@ -40,11 +74,15 @@ next: 建队并拉队友；换有回答历史的账号补测 Access Secret；选
 
 ## 限制
 
-暂无。
+zhihu.tanghao.space 上还没配 Notion 的两个 Secret，Notion 要有一个回调在这个域名的公开集成。用登录凭证读知乎用户数据、线上的 Notion 授权和服务端 agent 都还没在这个域名上测过。
+
+知新 agent 读不懂 Notion 里的图片，只看到图片说明和链接；第一期不做，见 [ws-zhixin-agent](docs/workstreams/active/ws-zhixin-agent/README.md) 的“限制”。
 
 ## 下一步
 
 - 建队并把队友拉进来（单人参赛也要建队），见 [ws-submission](docs/workstreams/active/ws-submission/README.md)。
-- 阅读官方技术指南，下载 `zhihu-cli` Skill。
-- 12-05 建项目后领 OAuth 凭证，用公网 HTTPS 回调实际联调，见 [ws-oauth](docs/workstreams/active/ws-oauth/README.md)。
-- 在创作者方向下选定功能、Demo 领域和赛道；确认 OAuth 能读到哪些创作数据；然后写产品说明计划书。
+- 在 zhihu.tanghao.space 配 Notion 的两个 Secret（存进去就生效，不用重新部署），步骤见 [prototype](prototype/README.md) 的“部署”。
+- 用真实登录看 `/api/guess` 的 `probe`，实测创作列表、关注、收藏；线上测 Notion 授权、服务端 agent 和“用我的经历答”。
+- 准备给评委的知乎测试账号（绑手机号、实名），补测拒绝授权和 Token 过期，见 [ws-oauth](docs/workstreams/active/ws-oauth/README.md)。
+- 评审原型；给服务端配上知乎凭证，实测实时找题和接口参数；在 Claude 桌面应用里实测自定义连接器和预填对话链接；给 Claude Code / Codex 做读本机对话记录的技能。
+- 在创作者方向下选定功能、Demo 领域和赛道；然后写产品说明计划书。

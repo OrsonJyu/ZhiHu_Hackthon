@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>知新｜故事板 4/5</title>
+<style>
+  :root {
+    color-scheme: light;
+    --paper: #faf9f6;
+    --ink: #1a1917;
+    --secondary: #55524c;
+    --muted: #736f68;
+    --mark: #ffe56b;
+    font-family: -apple-system, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); }
+
+  .poster {
+    width: 1080px;
+    height: 1440px;
+    padding: 104px 96px 70px;
+    margin-inline: auto;
+    display: grid;
+    grid-template-rows: 302px 1fr auto;
+    background:
+      radial-gradient(ellipse 480px 415px at 67% 58%, var(--blue), transparent),
+      radial-gradient(ellipse 470px 390px at 33% 67%, var(--warm), transparent),
+      var(--paper);
+  }
+
+  h1 { margin: 0; font-size: 76px; font-weight: 750; line-height: 1.19; letter-spacing: -.035em; }
+  p { margin: 28px 0 0; font-size: 36px; line-height: 1.4; color: var(--secondary); }
+
+  .scene {
+    display: block;
+    width: 888px;
+    height: 808px;
+    margin: auto 0;
+    overflow: visible;
+  }
+
+  .cool { --blue: rgba(123, 151, 196, .14); --warm: rgba(194, 174, 130, .10); }
+  .clear { --blue: rgba(126, 168, 255, .23); --warm: rgba(255, 214, 64, .22); }
+  .warm { --blue: rgba(126, 168, 255, .10); --warm: rgba(255, 214, 64, .28); }
+
+  .surface { fill: #fff; stroke: #dcd9d2; stroke-width: 2; }
+  .line, .ink, .faint, .accent {
+    fill: none;
+    stroke: #73716c;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .ink { stroke: var(--ink); }
+  .faint { stroke: #c0bdb5; }
+  .accent { stroke: var(--mark); }
+  .shadow { filter: url(#shadow); }
+  .question { fill: var(--ink); font-weight: 600; text-anchor: middle; }
+
+  footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    border-top: 1px solid #dfdcd4;
+    padding-top: 23px;
+    color: var(--muted);
+    font-size: 26px;
+    line-height: 1.4;
+  }
+  .folio { font-variant-numeric: tabular-nums; }
+
+  .name {
+    background: linear-gradient(transparent 62%, #dce8ff 62% 86%, transparent 86%);
+  }
+</style>
+
+<main class="poster clear">
+  <header>
+    <h1><span class="name">知新</span>，帮你找到<br>正等你来答的那道题。</h1>
+    <p>它还会告诉你，读者想知道什么。</p>
+  </header>
+
+  <svg class="scene" viewBox="0 0 888 808" role="img" aria-labelledby="scene-title">
+    <title id="scene-title">对话、笔记和文件汇成一条线，落到划有黄色标记的问题卡上</title>
+    <defs>
+      <filter id="shadow" x="-45%" y="-75%" width="190%" height="260%">
+        <feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#352f23" flood-opacity=".10"/>
+      </filter>
+      <g id="chat">
+        <path class="surface" d="M24 0h176a24 24 0 0 1 24 24v85a24 24 0 0 1-24 24H92l-46 31 8-31H24a24 24 0 0 1-24-24V24A24 24 0 0 1 24 0Z"/>
+        <path class="line" d="M36 49h149M36 76h100"/>
+      </g>
+      <g id="notes">
+        <rect class="surface" width="195" height="203" rx="25"/>
+        <path class="faint" d="M51 1v201"/>
+        <path class="line" d="M74 63h86M74 92h74M74 121h86M74 150h48M26 62h5m-5 29h5m-5 29h5"/>
+      </g>
+      <g id="draft">
+        <path class="surface" d="M25 0h110l57 57v135a25 25 0 0 1-25 25H25a25 25 0 0 1-25-25V25A25 25 0 0 1 25 0Z"/>
+        <path d="M135 1v40a16 16 0 0 0 16 16h40" fill="#f4f1ea" stroke="#dcd9d2" stroke-width="2"/>
+        <path class="line" d="M36 93h119M36 122h119M36 151h55"/>
+        <path class="faint" d="M102 151h48" stroke-dasharray="3 9"/>
+      </g>
+    </defs>
+    <g class="shadow">
+      <use href="#chat" transform="translate(89 190) scale(.78)"/>
+      <use href="#notes" transform="translate(368 105) scale(.78)"/>
+      <use href="#draft" transform="translate(624 157) scale(.78)"/>
+    </g>
+
+    <g fill="none" stroke="#8b9eb7" stroke-width="2.5" stroke-linecap="round">
+      <path d="M177 307v38a52 52 0 0 0 52 52h163a52 52 0 0 1 52 52v48"/>
+      <path d="M444 277v220"/>
+      <path d="M699 341v4a52 52 0 0 1-52 52H496a52 52 0 0 0-52 52"/>
+    </g>
+    <g fill="#f2f7ff" stroke="#8b9eb7" stroke-width="2">
+      <circle cx="177" cy="307" r="5"/>
+      <circle cx="444" cy="277" r="5"/>
+      <circle cx="699" cy="341" r="5"/>
+    </g>
+
+    <g class="shadow">
+      <rect class="surface" x="147" y="497" width="594" height="200" rx="36"/>
+      <circle cx="254" cy="597" r="49" fill="#fef6d7" stroke="#eee2b9" stroke-width="2"/>
+      <text class="question" x="254" y="616" font-size="62">?</text>
+      <path class="accent" d="M339 600c83-4 198-5 322-3" style="stroke-width: 18"/>
+      <path class="ink" d="M345 589h311" style="stroke-width: 4"/>
+      <path class="faint" d="M345 632h212"/>
+    </g>
+  </svg>
+
+  <footer>
+    <span>#知乎黑客松 2026 · 队伍「知新」</span>
+    <span class="folio">4/5</span>
+  </footer>
+</main>
+</html>

@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>知新｜故事板 2/5</title>
+<style>
+  :root {
+    color-scheme: light;
+    --paper: #faf9f6;
+    --ink: #1a1917;
+    --secondary: #55524c;
+    --muted: #736f68;
+    --mark: #ffe56b;
+    font-family: -apple-system, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); }
+
+  .poster {
+    width: 1080px;
+    height: 1440px;
+    padding: 104px 96px 70px;
+    margin-inline: auto;
+    display: grid;
+    grid-template-rows: 302px 1fr auto;
+    background:
+      radial-gradient(ellipse 480px 415px at 67% 58%, var(--blue), transparent),
+      radial-gradient(ellipse 470px 390px at 33% 67%, var(--warm), transparent),
+      var(--paper);
+  }
+
+  h1 { margin: 0; font-size: 76px; font-weight: 750; line-height: 1.19; letter-spacing: -.035em; }
+  p { margin: 28px 0 0; font-size: 36px; line-height: 1.4; color: var(--secondary); }
+
+  .scene {
+    display: block;
+    width: 888px;
+    height: 808px;
+    margin: auto 0;
+    overflow: visible;
+  }
+
+  .cool { --blue: rgba(123, 151, 196, .14); --warm: rgba(194, 174, 130, .10); }
+  .clear { --blue: rgba(126, 168, 255, .23); --warm: rgba(255, 214, 64, .22); }
+  .warm { --blue: rgba(126, 168, 255, .10); --warm: rgba(255, 214, 64, .28); }
+
+  .surface { fill: #fff; stroke: #dcd9d2; stroke-width: 2; }
+  .line, .ink, .faint, .accent {
+    fill: none;
+    stroke: #73716c;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .ink { stroke: var(--ink); }
+  .faint { stroke: #c0bdb5; }
+  .accent { stroke: var(--mark); }
+  .shadow { filter: url(#shadow); }
+  .question { fill: var(--ink); font-weight: 600; text-anchor: middle; }
+
+  footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    border-top: 1px solid #dfdcd4;
+    padding-top: 23px;
+    color: var(--muted);
+    font-size: 26px;
+    line-height: 1.4;
+  }
+  .folio { font-variant-numeric: tabular-nums; }
+</style>
+
+<main class="poster cool">
+  <header>
+    <h1>想答一道题，<br>相似的问题有十几个。</h1>
+    <p>哪一道，真正需要你？</p>
+  </header>
+
+  <svg class="scene" viewBox="0 0 888 808" role="img" aria-labelledby="scene-title">
+    <title id="scene-title">几张带问号的问题卡前后叠在一起</title>
+    <defs>
+      <filter id="shadow" x="-45%" y="-75%" width="190%" height="260%">
+        <feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#352f23" flood-opacity=".10"/>
+      </filter>
+      <g id="question-card">
+        <rect class="surface" width="460" height="280" rx="35"/>
+        <path class="line" d="M165 82h234m-234 29h174"/>
+        <path class="faint" d="M50 189h345M50 222h255"/>
+      </g>
+      <g id="question-mark">
+        <circle r="40" fill="#f1f2f4" stroke="#dfdfe2" stroke-width="2"/>
+        <text class="question" y="16" font-size="49">?</text>
+      </g>
+    </defs>
+    <g class="shadow">
+      <g transform="translate(261 154) rotate(-13 230 140)">
+        <use href="#question-card"/>
+        <use href="#question-mark" transform="translate(359 64) scale(.78)"/>
+      </g>
+      <g transform="translate(272 190) rotate(14 230 140)">
+        <use href="#question-card"/>
+      </g>
+      <g transform="translate(150 257) rotate(-15 230 140)">
+        <use href="#question-card"/>
+      </g>
+      <g transform="translate(242 299) rotate(10 230 140)">
+        <use href="#question-card"/>
+      </g>
+      <g transform="translate(197 349) rotate(-4 230 140)">
+        <use href="#question-card"/>
+        <use href="#question-mark" transform="translate(91 93)"/>
+      </g>
+    </g>
+  </svg>
+
+  <footer>
+    <span>#知乎黑客松 2026 · 队伍「知新」</span>
+    <span class="folio">2/5</span>
+  </footer>
+</main>
+</html>

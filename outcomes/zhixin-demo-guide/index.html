@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>知新 demo 说明</title>
+<style>
+  body { margin: 0; padding: 20px 16px 28px; background: var(--background, #fff); color: var(--foreground, #171717);
+    font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif); font-size: 14px; line-height: 1.55; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  h2 { font-size: 15px; margin: 30px 0 10px; }
+  h2 .n { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; margin-right: 6px; border-radius: 50%;
+    background: var(--primary, #171717); color: var(--primary-foreground, #fff); font-size: 12px; vertical-align: 1px; }
+  h3 { font-size: 13.5px; margin: 18px 0 8px; }
+  p { margin: 6px 0; }
+  code { font-family: var(--font-mono, ui-monospace, Menlo, monospace); font-size: 12.5px; overflow-wrap: anywhere; }
+  .muted { color: var(--muted-foreground, #6b7280); }
+  .small { font-size: 12.5px; }
+  .card { background: var(--card, #fff); color: var(--card-foreground, #171717); border: 1px solid var(--border, #e5e7eb);
+    border-radius: var(--radius, 10px); padding: 10px 12px; min-width: 0; }
+  ul.tight { margin: 4px 0; padding-left: 18px; }
+  ul.tight li { margin: 2px 0; }
+
+  /* 改了什么 */
+  .changes { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
+  .changes .card b { display: block; margin-bottom: 2px; }
+  .tag { display: inline-block; font-size: 11.5px; padding: 0 6px; border-radius: 5px; margin-left: 4px; vertical-align: 1px;
+    background: var(--muted, #f3f4f6); color: var(--muted-foreground, #6b7280); font-weight: 500; }
+  .todo { border-style: dashed; }
+
+  /* 名词 */
+  .terms { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; }
+  .term b { display: block; margin-bottom: 2px; }
+  .term .eg { margin-top: 4px; font-size: 12.5px; }
+
+  /* 关系图 */
+  .lanes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .lanes.three { grid-template-columns: repeat(3, 1fr); }
+  @media (max-width: 720px) { .lanes, .lanes.three { grid-template-columns: 1fr; } }
+  .lane { border: 1.5px dashed var(--border, #d1d5db); border-radius: calc(var(--radius, 10px) + 4px); padding: 12px; min-width: 0; }
+  .lane.later { opacity: .75; }
+  .lane > .head { font-weight: 600; margin-bottom: 2px; }
+  .lane > .sub { font-size: 12.5px; margin-bottom: 10px; }
+  .stack { display: flex; flex-direction: column; align-items: stretch; }
+  .arrow { text-align: center; font-size: 12.5px; color: var(--muted-foreground, #6b7280); padding: 4px 0; }
+  .arrow code { background: var(--muted, #f3f4f6); padding: 1px 6px; border-radius: 5px; }
+  .box { border-radius: var(--radius, 10px); padding: 8px 10px; border: 1px solid var(--border, #e5e7eb); background: var(--card, #fff); min-width: 0; }
+  .box b { display: block; }
+  .worker { border: 2px solid var(--chart-1, #2563eb); }
+  .vault { border: 2px solid var(--chart-4, #d97706); }
+  .code { border: 2px solid var(--chart-2, #16a34a); }
+  .user { border: 2px solid var(--chart-3, #9333ea); }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .keys { margin: 4px 0 0; padding: 0; list-style: none; font-size: 12.5px; }
+  .ok::before { content: "✓ "; color: var(--chart-2, #16a34a); font-weight: 700; }
+  .wait::before { content: "… "; color: var(--muted-foreground, #6b7280); font-weight: 700; }
+  .hub { margin-top: 12px; text-align: center; }
+  .hub .box { display: inline-block; text-align: left; max-width: 520px; }
+  .out { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+  @media (max-width: 520px) { .out, .pair { grid-template-columns: 1fr; } }
+  .out .box { font-size: 13px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12.5px; margin-top: 10px; }
+  .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+
+  /* 表 */
+  .tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .tbl th, .tbl td { text-align: left; vertical-align: top; padding: 7px 8px; border-bottom: 1px solid var(--border, #e5e7eb); }
+  .tbl th { font-size: 12px; font-weight: 600; color: var(--muted-foreground, #6b7280); }
+  .tbl td:first-child { font-weight: 600; }
+  @media (min-width: 640px) { .tbl td:first-child { white-space: nowrap; } }
+  .scroll { overflow-x: auto; }
+
+  /* 步骤 */
+  .flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; counter-reset: s; }
+  .flow.wide { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+  .step { position: relative; padding-top: 30px; font-size: 13px; }
+  .step::before { counter-increment: s; content: counter(s); position: absolute; top: 8px; left: 10px; width: 18px; height: 18px;
+    border-radius: 50%; background: var(--primary, #171717); color: var(--primary-foreground, #fff); font-size: 11px;
+    display: flex; align-items: center; justify-content: center; font-weight: 600; }
+  .warn { border-left: 3px solid var(--chart-4, #d97706); }
+  pre { margin: 6px 0 0; padding: 8px 10px; border-radius: var(--radius, 10px); background: var(--muted, #f3f4f6);
+    color: var(--foreground, #171717); overflow-x: auto; font-size: 12.5px; line-height: 1.5; }
+  pre code { overflow-wrap: normal; }
+</style>
+</head>
+<body>
+
+<h1>知新 demo 说明</h1>
+<p class="muted small">更新于 2026-12-05 · 线上地址 demo.orsonjyu.space · 代码分支 <code>orsonjyu/zhixin-to-codex</code></p>
+
+<!-- 1 -->
+<h2><span class="n">1</span>这次 demo 改了什么</h2>
+<p class="muted small">对应决定 D005（知新自己跑 agent，只接 Notion）和 D006（模型走 OpenAI 兼容接口）。</p>
+<div class="changes">
+  <div class="card"><b>直接和知新对话</b>知新在服务端自己跑一个 agent（OpenAI Agents SDK）。作者没有常用的 AI，也能在网页上直接用。</div>
+  <div class="card"><b>模型可以换</b>现在用 Gemini <code>gemini-3.5-flash-lite</code>，走 OpenAI 兼容接口。换别家或开源模型只改配置。</div>
+  <div class="card"><b>接入 Notion</b>每个体验者用<b style="display:inline">自己的</b> Notion 账号授权，知新只读他勾选的页面。</div>
+  <div class="card"><b>对话页两栏</b>左边知识来源，右边对话。连上 Notion 后，按钮变成“按 Notion 和我的输入整理经验卡”。</div>
+  <div class="card"><b>不编、不滥用</b>经验的出处必须是这次真读到的素材，否则退回重来。全站每天最多跑 30 次，每次最多 10 轮。</div>
+  <div class="card"><b>线上修好的两个坑</b>Notion 请求用了 Workers 不支持的 <code>redirect: "error"</code>；模型不读 Notion 还编经验。</div>
+  <div class="card todo"><b>还没做<span class="tag">待办</span></b>知乎登录（等 App Key）；第二期让作者的 Codex 取知新的经验卡；读懂 Notion 里的图片。</div>
+</div>
+
+<!-- 2 -->
+<h2><span class="n">2</span>名词和关系</h2>
+<h3>先认识这些词</h3>
+<div class="terms">
+  <div class="card term"><b>知新网页</b>作者看到和点的页面：连接来源、对话、经验、选题、写作。<div class="eg muted"><code>prototype/index.html</code></div></div>
+  <div class="card term"><b>会话</b>一次使用的全部数据。用地址里的 <code>#s=令牌</code> 区分，24 小时后自动清掉。<div class="eg muted">谁拿到这个链接，谁就进到这个会话</div></div>
+  <div class="card term"><b>知新 agent</b>跑在服务端的 AI 助手：读素材、整理经验卡、找题、配题、整理写作角度。<div class="eg muted"><code>worker/agent.js</code></div></div>
+  <div class="card term"><b>作者自己的 AI</b>作者平时用的 ChatGPT · Codex。通过连接器把经验和题写到知新网页。<div class="eg muted">原来的主路线（D003）</div></div>
+  <div class="card term"><b>连接器（MCP）</b>给作者的 AI 用的接口，一个会话一个地址。<div class="eg muted"><code>/mcp/&lt;令牌&gt;</code></div></div>
+  <div class="card term"><b>知识来源</b>作者平时沉淀知识的应用。现在只能连 Notion，其余标“即将支持”。</div>
+  <div class="card term"><b>经验卡</b>从素材里整理出的“我做过的事”：情境、做法、结果、出处。</div>
+  <div class="card term"><b>配题</b>在知乎实时找题，挑出和某条经验对得上的问题，写明“为什么是你来答”。</div>
+  <div class="card term"><b>写作角度</b>选定一道题后，按经验拆出几个可写的点。正文由作者自己写。</div>
+  <div class="card term"><b>Worker</b>知新的后台程序，跑在 Cloudflare 上。网页、连接器、agent 都由它处理。<div class="eg muted"><code>prototype/worker/</code></div></div>
+  <div class="card term"><b>Session</b>每个会话对应一个 Durable Object，存经验卡、题和令牌，agent 也在里面运行。</div>
+  <div class="card term"><b>wrangler</b>Cloudflare 的命令行工具：本机启动、上线、存密钥。<div class="eg muted"><code>npx wrangler …</code></div></div>
+  <div class="card term"><b>Secret / vars / .dev.vars</b>Secret 是密钥，不进 Git；vars 是普通配置，写在 <code>wrangler.jsonc</code>；<code>.dev.vars</code> 是本机测试用的密钥文件。</div>
+</div>
+
+<h3>关系一：三条路，写进同一个会话</h3>
+<div class="lanes three">
+  <div class="lane">
+    <div class="head">兜底 · 直接和知新对话</div>
+    <div class="sub muted">这次新做的，已上线</div>
+    <div class="stack">
+      <div class="box user"><b>作者</b>在网页上说经历，或连上 Notion</div>
+      <div class="arrow">↓ <code>POST /api/s/&lt;令牌&gt;/agent</code></div>
+      <div class="box worker"><b>知新 agent</b>在 Session 里运行，调 Gemini 和工具</div>
+    </div>
+  </div>
+  <div class="lane">
+    <div class="head">作者自己的 AI</div>
+    <div class="sub muted">原主路线，仍可用</div>
+    <div class="stack">
+      <div class="box user"><b>作者的 ChatGPT · Codex</b>加了知新连接器</div>
+      <div class="arrow">↓ <code>/mcp/&lt;令牌&gt;</code></div>
+      <div class="box worker"><b>连接器</b>收经验卡、找题、收配题</div>
+    </div>
+  </div>
+  <div class="lane later">
+    <div class="head">打通 · 第二期</div>
+    <div class="sub muted">还没做</div>
+    <div class="stack">
+      <div class="box"><b>知新 agent</b>先按 Notion 和知乎数据整理好经验卡</div>
+      <div class="arrow">↓ 新工具 <code>get_zhixin_cards</code></div>
+      <div class="box"><b>作者的 Codex</b>取卡，和自己的对话记录合并后配题</div>
+    </div>
+  </div>
+</div>
+<div class="hub"><div class="arrow">三条路的结果都存进同一个会话 ↓</div>
+  <div class="box"><b>会话（Session）</b>经验卡 · 候选题 · 配好的题 · 写作角度 · Notion 令牌<br><span class="muted small">知新网页每隔几秒取一次快照，自动刷新</span></div>
+</div>
+<div class="out">
+  <div class="box"><b>Gemini</b>整理经验、配题、写作角度</div>
+  <div class="box"><b>知乎开放平台</b>实时找题、读题下回答摘要</div>
+  <div class="box"><b>Notion</b>读作者授权的页面（只读）</div>
+</div>
+
+<h3>关系二：同一份代码，两个运行的地方</h3>
+<div class="lanes">
+  <div class="lane">
+    <div class="head">你的 Mac · 本机测试</div>
+    <div class="sub muted">只有你能打开，用来试新功能</div>
+    <div class="stack">
+      <div class="pair">
+        <div class="box code"><b>代码 + vars</b><span class="muted">prototype/ 里，进 Git</span></div>
+        <div class="box vault"><b>.dev.vars</b><span class="muted">本机密钥，不进 Git</span>
+          <ul class="keys"><li class="ok"><code>MODEL_API_KEY</code></li><li class="ok"><code>ZHIHU_ACCESS_SECRET</code></li></ul>
+        </div>
+      </div>
+      <div class="arrow">↓ <code>npx wrangler dev</code></div>
+      <div class="box worker"><b>本机 Worker</b><span class="muted">http://localhost:8787 · 不能测 Notion（回调地址是线上域名）</span></div>
+    </div>
+  </div>
+  <div class="lane">
+    <div class="head">Cloudflare · 线上</div>
+    <div class="sub muted">体验者和评委打开的那一个</div>
+    <div class="stack">
+      <div class="pair">
+        <div class="box code"><b>代码 + vars</b><span class="muted">由 <code>npx wrangler deploy</code> 上传</span></div>
+        <div class="box vault"><b>Cloudflare 密钥库</b><span class="muted">由 <code>wrangler secret put</code> 存入</span>
+          <ul class="keys"><li class="ok"><code>MODEL_API_KEY</code></li><li class="ok"><code>ZHIHU_ACCESS_SECRET</code></li><li class="ok"><code>NOTION_CLIENT_ID</code></li><li class="ok"><code>NOTION_CLIENT_SECRET</code></li></ul>
+        </div>
+      </div>
+      <div class="arrow">↓ 已部署新版</div>
+      <div class="box worker"><b>线上 Worker</b><span class="muted">demo.orsonjyu.space · 有知新对话和 Notion 连接</span></div>
+    </div>
+  </div>
+</div>
+<div class="legend muted">
+  <span><span class="sw" style="background:var(--chart-2,#16a34a)"></span>公开：代码和普通配置，在 GitHub 上</span>
+  <span><span class="sw" style="background:var(--chart-4,#d97706)"></span>保密：密钥，只在你电脑或 Cloudflare 上</span>
+  <span><span class="sw" style="background:var(--chart-1,#2563eb)"></span>运行起来的 Worker 和 agent</span>
+  <span><span class="sw" style="background:var(--chart-3,#9333ea)"></span>作者</span>
+</div>
+
+<!-- 3 -->
+<h2><span class="n">3</span>用到的 Secret 和角色</h2>
+<h3>Secret 和配置（只列名字）</h3>
+<div class="scroll"><table class="tbl">
+  <tr><th>名字</th><th>类型</th><th>谁持有 · 放在哪</th><th>用来做什么</th></tr>
+  <tr><td><code>MODEL_API_KEY</code></td><td>Secret</td><td>运营者 · Cloudflare 和 <code>.dev.vars</code></td><td>调模型（现在是 Gemini）</td></tr>
+  <tr><td><code>ZHIHU_ACCESS_SECRET</code></td><td>Secret</td><td>运营者 · Cloudflare 和 <code>.dev.vars</code></td><td>知乎找题、读回答摘要</td></tr>
+  <tr><td><code>NOTION_CLIENT_ID</code></td><td>Secret</td><td>运营者 · Cloudflare</td><td>Notion OAuth 连接的编号</td></tr>
+  <tr><td><code>NOTION_CLIENT_SECRET</code></td><td>Secret</td><td>运营者 · Cloudflare</td><td>用授权码换 Notion 令牌</td></tr>
+  <tr><td><code>MODEL_NAME</code> · <code>MODEL_BASE_URL</code></td><td>vars</td><td>Git · <code>wrangler.jsonc</code></td><td>用哪个模型、走哪个接口</td></tr>
+  <tr><td><code>NOTION_REDIRECT_URI</code></td><td>vars</td><td>Git · <code>wrangler.jsonc</code></td><td>Notion 授权后跳回的地址，要和 Notion 后台一字不差</td></tr>
+  <tr><td>Notion 访问令牌</td><td>每人一个</td><td>体验者 · 他自己的会话里</td><td>授权后才有，24 小时随会话清掉，网页拿不到</td></tr>
+  <tr><td><code>ZHIHU_OAUTH_APP_ID</code> · <code>_APP_KEY</code> · <code>_REDIRECT_URI</code></td><td>待加</td><td>运营者 · 见 <code>.env.example</code></td><td>作者用知乎登录，读他自己的回答、收藏、关注</td></tr>
+  <tr><td>zhihu-cli 的 Secret</td><td>只在本机</td><td>你 · Mac 钥匙串</td><td>命令行查知乎数据用。Worker 不读它</td></tr>
+</table></div>
+
+<h3>角色</h3>
+<div class="scroll"><table class="tbl">
+  <tr><th>角色</th><th>做什么</th><th>持有什么</th></tr>
+  <tr><td>体验者（作者）</td><td>打开网页、连自己的 Notion、对话、选题、自己写回答</td><td>只有自己的 Notion 授权；不需要任何 key</td></tr>
+  <tr><td>运营者（你）</td><td>配置、部署、出模型和知乎的额度</td><td>上表四个服务端 Secret</td></tr>
+  <tr><td>知新 agent</td><td>读素材、整理经验卡、找题配题、整理写作角度；不替作者发布</td><td>只在运行时用到服务端 Secret 和当前会话的令牌</td></tr>
+  <tr><td>作者自己的 AI</td><td>经连接器把经验和题写到网页（原主路线）</td><td>它自己的连接器</td></tr>
+  <tr><td>Gemini</td><td>模型服务，按指令调用工具</td><td>收到 agent 发去的素材</td></tr>
+  <tr><td>知乎开放平台</td><td>搜题、回答摘要；以后提供知乎登录</td><td>—</td></tr>
+  <tr><td>Notion</td><td>授权页、页面内容</td><td>—</td></tr>
+  <tr><td>Cloudflare</td><td>运行 Worker、存会话和密钥、提供域名</td><td>Cloudflare 密钥库</td></tr>
+</table></div>
+<p class="muted small">开发分工：用户定方向、提供凭证、确认部署；Claude 写决定、排查、验收；Codex 写后端和测试；Fable 写前端。</p>
+
+<!-- 4 -->
+<h2><span class="n">4</span>怎么体验</h2>
+<div class="flow">
+  <div class="card step">打开 <code>https://demo.orsonjyu.space</code>，点「直接和知新对话」</div>
+  <div class="card step">左栏点 Notion，用自己的账号授权，只勾一个测试页面</div>
+  <div class="card step">点“按 Notion 和我的输入整理经验卡”，可以先补一句最近做的事</div>
+  <div class="card step">等一两分钟，点“查看经验和选题”</div>
+  <div class="card step">挑一道题点“写这道”</div>
+  <div class="card step">点“整理写作角度”，按角度自己写回答</div>
+</div>
+<div class="card warn" style="margin-top:10px">
+  <ul class="tight">
+    <li><b>只分享首页地址</b>，别发浏览器里带 <code>#s=</code> 的链接：那是你的会话，里面连着你的 Notion。</li>
+    <li>全站每天 30 次，北京时间 8:00（美西前一天 16:00）清零。整理经验、写作角度各算一次。</li>
+    <li>授权的 Notion 页面内容会发给 Gemini 处理。演示时用虚构内容，不放真实的个人数据。</li>
+    <li>Notion 里的图片读不懂，只看到图片说明。知乎登录还没接，经验卡上会写“知乎未接上”。</li>
+  </ul>
+</div>
+
+<!-- 5 -->
+<h2><span class="n">5</span>怎么复制、搭一份自己的</h2>
+<h3>先准备</h3>
+<div class="changes">
+  <div class="card"><b>Cloudflare</b>账号，和一个托管在 Cloudflare 的域名</div>
+  <div class="card"><b>Node</b>本机装好 Node 和 npm</div>
+  <div class="card"><b>模型 Key</b>任一 OpenAI 兼容、支持函数调用的模型，例如 Gemini（AI Studio）</div>
+  <div class="card"><b>知乎 Access Secret</b>在 developer.zhihu.com/profile 生成</div>
+  <div class="card"><b>Notion OAuth 连接</b>Developer tools → Developer connections → New connection → OAuth；回调填 <code>https://&lt;你的域名&gt;/api/notion/callback</code>；只开读取内容</div>
+</div>
+<h3>再一步步搭</h3>
+<div class="flow wide">
+  <div class="card step">clone 仓库，装依赖<pre><code>npm ci --prefix prototype</code></pre></div>
+  <div class="card step">改 <code>prototype/wrangler.jsonc</code>：<code>name</code>、<code>routes</code> 的域名、<code>NOTION_REDIRECT_URI</code>，需要的话改 <code>MODEL_*</code></div>
+  <div class="card step">本机试：在 <code>prototype/.dev.vars</code> 写 <code>MODEL_API_KEY</code>、<code>ZHIHU_ACCESS_SECRET</code><pre><code>cd prototype
+npx wrangler dev</code></pre></div>
+  <div class="card step">把四个 Secret 存到线上<pre><code>npx wrangler secret put MODEL_API_KEY
+npx wrangler secret put ZHIHU_ACCESS_SECRET
+npx wrangler secret put NOTION_CLIENT_ID
+npx wrangler secret put NOTION_CLIENT_SECRET</code></pre></div>
+  <div class="card step">上线<pre><code>npx wrangler login   # 第一次
+npx wrangler deploy</code></pre></div>
+  <div class="card step">打开你的域名，按第 4 节走一遍</div>
+</div>
+<div class="card warn" style="margin-top:10px">
+  <b>踩过的坑</b>
+  <ul class="tight">
+    <li>Worker 里 <code>fetch</code> 不能用 <code>redirect: "error"</code>，用 <code>"manual"</code>。<code>npm test</code> 跑在 Node 里，抓不到这类问题：部署前用 <code>wrangler dev</code> 真跑一遍。</li>
+    <li>密钥用 <code>secret put</code> 交互输入，别写进命令行参数或代码。</li>
+    <li>模型太弱时会漏读素材、配题少：换 <code>MODEL_NAME</code> 即可，不用改代码。</li>
+  </ul>
+  <p class="muted small">更多细节见仓库 <code>prototype/README.md</code> 的“知新网页对话”“配置”两节。</p>
+</div>
+
+</body>
+</html>

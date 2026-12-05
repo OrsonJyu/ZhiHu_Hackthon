@@ -1,0 +1,111 @@
+---
+id: ws-zhixin-agent
+type: workstream
+status: active
+aliases: [知新 agent, 兜底层, Agents SDK, agent sdk, 知新打通 Codex, orsonjyu/zhixin-to-codex, fallback agent]
+related: [D004, D005, D006, D007, D008, ws-topic-selection, ws-oauth]
+---
+
+# 知新 Agent：用 Agents SDK 做兜底，并和作者的 Codex 打通
+
+更新：2026-12-05。分支：`orsonjyu/zhixin-to-codex`（从 `orsonjyu/demo-deploy` 的 ce4a95c 分出）。
+
+## 目标
+
+试一下“agent + API”的实际情况：知新在服务端自己跑一个 agent（OpenAI Agents SDK），可行的话做成两种用法。
+
+- **兜底**：作者没有常用的 AI 时，网页上接入的应用数据直接交给知新 agent；知新同时读作者在知乎上的回答，作者在网页上直接和知新对话。
+- **打通**：作者接了自己的 AI（比如 Codex）时，知新 agent 先根据接入的应用整理经验卡发给 Codex；Codex 把最近的对话和这些经验卡合并（和现在的 skill 流程一样），再结合知新发来的作者知乎回答、收藏、关注去匹配题，后面的路径和原来一样。
+
+这个方向重新打开了 [D004](../../../DECISIONS.md) 里“兜底层不再推进”“知乎自己的数据不作为来源”两条。用户 12-05 确认，记为 [D005](../../../DECISIONS.md)。
+
+## 用户的设想（2026-12-05）
+
+用户原话要点：
+
+1. 用户点上面的 MCP（知识来源）时，接入的数据进知新 agent；知新也读用户自己在知乎上的回答；直接对话就是兜底层。
+2. 用户选了接入自己的 AI（比如 Codex），就让 Codex 和知新 agent 打通：知新根据接入的数据整理经验卡发给 Codex，Codex 整理最近的对话记录并和知新的经验卡合并，再加上知新发来的知乎回答、收藏、关注，匹配相关问题，后续流程不变。
+
+## 讨论结论（12-05 确认，见 D005）
+
+方向可行，两种模式能说清楚。动手前定下的四点：
+
+1. **应用授权从作者的 AI 搬到知新。** 现在是作者的 agent 用它自己的连接器读 Notion 等应用，网页只存选择（D004）。新设想里知新 agent 直接读，就要替每个作者拿每个应用的授权并负责保管。
+   - Notion 有官方远程 MCP，最顺；
+   - GitHub、Google Drive、飞书要各自注册应用、走授权；
+   - flomo 能否接入未核实。
+
+   这一版只接 Notion。
+2. **“打通”不需要两个 agent 互相对话。** 连接器加一个工具（暂名 `get_zhixin_cards`），Codex 调它取知新 agent 已整理好的经验卡和知乎数据，再按原流程合并、匹配。知新 agent 一次要跑一两分钟，作者选好来源后就提前跑，Codex 来取时直接返回。
+3. **知乎数据分用途。**
+   - 自己的回答：可作经验来源，也用来避开已答过的题，以后“补进旧回答”也要用；
+   - 收藏、关注：只代表兴趣，不算经验，只用于匹配。
+
+   开放接口只给标题和摘要，拿不到全文（见 `server/zhihu/user-data.js`）；要用 12-05 领到的知乎登录凭证。
+4. **费用。** 原来知新不调模型；现在两种模式都用我们的 API Key 跑知新 agent，要设上限。
+
+## 分期
+
+- **第一期（本分支）**：知新 agent 跑起来，接知乎数据和 Notion，网页上直接对话，跑通兜底。
+- **第二期**：连接器加 `get_zhixin_cards`，打通 Codex。
+
+## 实现要点（第一期草案）
+
+- **配置**：`prototype/wrangler.jsonc` 加 `"compatibility_flags": ["nodejs_compat"]`（Agents SDK JS 版对 Workers 的支持是实验性的）。`prototype/` 新建 `package.json`，装 `@openai/agents`、`zod`。模型接口地址 `MODEL_BASE_URL` 和模型名 `MODEL_NAME` 放 `vars`，`MODEL_API_KEY` 用 `npx wrangler secret put`，不进 Git（D006）。
+- **Agent**：新建 `prototype/worker/agent.js`。指令沿用 `GUIDE`，“回顾对话”改成“根据素材整理经验”。模型用 `OpenAIChatCompletionsModel` 接任意 OpenAI 兼容接口，关掉 SDK 的 tracing。工具是 Worker 里的 function tool，直接读写 `SessionStore`，复用 `store.js` 的校验和 `guide.js` 的规则文字，经验卡、选题、写作页全部复用（D006，原先的 `hostedMcpTool` 方案作废）。
+- **运行位置**：放在 `Session` Durable Object 里跑（一次一两分钟，普通请求撑不住）。新增 `POST /api/s/<token>/agent`，立刻返回，进度靠网页已有的轮询。
+- **防滥用**：每个会话同时只跑一次；限制最大轮数；设每日总次数上限。不替作者发布内容。
+- **测试**：把 agent 运行换成假的，测新路由状态；再用 `npx wrangler dev` 和真实 Key 跑一次。
+- **先验证**：用 Gemini 或开源模型在 Workers 里跑一个带 function tool 的最小例子。
+
+## Agents SDK 能否接别的 API
+
+- **调别的接口当工具**：可以。function tool 能把任意 HTTP 接口包成工具，知乎开放接口就这样接。
+- **换别家模型**：可以。兼容 OpenAI 格式的模型改接口地址即可；Claude 等其他家通过 `@openai/agents-extensions` 的 AI SDK 适配器接入。
+- **限制**：`hostedMcpTool` 只在用 OpenAI 自家模型时可用。D006 定为不用它，工具全部是 function tool，Gemini 和开源模型走 Chat Completions。
+
+参考：[OpenAI Agents SDK JS · MCP](https://openai.github.io/openai-agents-js/guides/mcp)、[hostedMcpTool](https://openai.github.io/openai-agents-js/openai/agents/functions/hostedmcptool/)、[README（Workers 实验性，需 nodejs_compat）](https://cdn.jsdelivr.net/gh/openai/openai-agents-js@main/README.md)。
+
+## 限制
+
+- **Notion 里的图片读不懂。** `prototype/worker/notion.js` 把页面读成 Markdown，图片只剩 `![说明](链接)`；Chat Completions 的工具结果也只能是文字。所以模型只看到图片说明和链接，看不到截图、图表、白板照片的内容。用户 12-05 决定第一期不做。以后要做：Worker 下载图片（Notion 的图片链接一小时后失效），作为图片消息交给能看图的模型，或先单独调一次模型把图转成文字说明；费用和耗时都会增加。
+
+## 分工
+
+第 2–7 步（后端、网页、测试）交给 Codex，12-05 已派出；Claude 做第 1 步、写决定、验收。
+
+## 第一期任务
+
+按顺序做，前一步不通就停下来回报。
+
+1. **最小例子**：Agents SDK 在 Workers 里用 OpenAI 兼容接口接 Gemini 或开源模型，调一个 function tool。12-05 用户用真实 Gemini Key 跑通，见开发日志。
+2. **配置**：按上面“实现要点”加 `nodejs_compat`、`prototype/package.json`、`OPENAI_API_KEY` 和模型名。
+3. **Notion 授权**：知新注册 Notion 公开集成，作者在网页上点“连接 Notion”走 OAuth，令牌存在本会话的 `Session` 里，24 小时随会话清掉，不进日志。读取用 function tool 包 Notion REST API（搜索最近编辑的页面、读页面正文），只读。这样不绑定 `hostedMcpTool`，测试时能换成假的。Notion 官方远程 MCP 要另走一套 MCP 授权，第一期不用。
+4. **知乎数据**：用 12-05 领到的知乎登录凭证，在 Worker 里取作者的回答、收藏、关注（只有标题和摘要），用 function tool 交给 agent。接口和字段参照 `server/zhihu/user-data.js`。
+5. **Agent 和路由**：`prototype/worker/agent.js`、`POST /api/s/<token>/agent`、防滥用，同“实现要点”。
+6. **网页**：对话框、“连接 Notion”、运行状态；经验、选题、写作页不改。
+7. **测试和验收**：假 agent、假 Notion、假知乎跑通新路由；再用真实 Key、一个测试用 Notion 工作区和测试知乎账号跑一次全程。演示数据不用真实用户数据。
+
+素材交给 agent 的约定：Notion 页面和知乎回答进经验时，出处（`sources[].ref`）写“Notion：页面标题”“知乎回答：问题标题”；经验卡的 `apps_read` 写 `Notion`、`知乎`，`tool` 写 `知新`，网页沿用现在的“已读取”一行。
+
+## 开发日志
+
+- 2026-12-05：建分支 `orsonjyu/zhixin-to-codex`，记录用户设想和讨论结论；未改代码。
+- 2026-12-05：用户确认四点，只接 Notion，追加 D005，开始第一期。
+- 2026-12-05：第一期第 1 步本机验证（scratchpad 里的临时项目，不进仓库）：`@openai/agents@0.23.1` 加 `nodejs_compat`，`wrangler deploy --dry-run` 打包通过，gzip 后 930 KiB（Workers 免费版上限 3 MB）；`wrangler dev` 里用假 Key 跑带 `hostedMcpTool` 的 agent，请求发到了 OpenAI，返回 `401 Incorrect API key provided`，说明 SDK 在 workerd 里能启动、能组请求。真实 Key 和 OpenAI 回连我们连接器这一段还没验证；回连要用公网地址，本机 `wrangler dev` 不行，要先部署。
+- 2026-12-05：第 2–7 步派给 Codex。用户手上是 Gemini 的 Key，也可能换开源模型，定 D006：模型走 OpenAI 兼容的 Chat Completions，工具改成 function tool，不用 `hostedMcpTool`；已通知 Codex。最小例子改成 Gemini 加一个 function tool，用假 Key 在 `wrangler dev` 里跑，请求到了 Gemini，返回 `400 Please pass a valid API key`。等用户用真实 Key 跑。
+- 2026-12-05：第 1 步跑通。用户用自己的 Gemini Key 在本机 `wrangler dev` 跑最小例子：`gemini-2.5-flash` 已对新用户下线（404），改用 `gemini-3.5-flash-lite` 后，模型按指令调用了 function tool，参数合法，返回 `{"tool_got":["将周报改为异步文档以减少会议","使用Notion数据库管理需求"],"output":"我已经为您记录下了这两条宝贵的经验。"}`。已告诉 Codex 默认模型名用 `gemini-3.5-flash-lite`。
+- 2026-12-05：完成第一期第 2–7 步的实现及模拟验收。采用 D006 的 Chat Completions 和 Worker 函数工具，默认 Gemini。网页新增「直接和知新对话」、Notion 授权和运行状态。`npm test` 通过 51 项，Wrangler dry-run 体积为 5,894.04 KiB（gzip 1,030.57 KiB）。用本地 workerd 和假模型验证了 202 排队、写入经验卡、第 10 轮后停止及网页轮询。真实模型的整套原型验收、Notion 公开集成注册、知乎凭证和与作者登录服务的绑定待完成。
+- 2026-12-05：Codex 完成第 2–7 步（87406ba、3b3d534），Claude 验收：`npm test` 51 项通过，仓库里没有密钥，Notion 令牌只存在服务端、网页只拿到是否已连接。Notion 图片读不懂，用户决定第一期不做，写进“限制”。
+- 2026-12-05：用户在本机 `wrangler dev` 用真实 Gemini Key（`gemini-3.5-flash-lite`）走网页「直接和知新对话」，输入虚构经历，经验卡出现在经验页。未配知乎凭证，找题没测；Notion 要部署后测。
+- 2026-12-05：本机 `wrangler dev` 配上知乎 Access Secret 后跑完“说经历、经验卡、找题、配题”：`gemini-3.5-flash-lite` 把一段虚构的周报经历整理成 1 条经验，实时找到 4 道候选题，配上 1 道（“在职场怎样优化工作流程、减少拖延?”），回复“题已经在网页上了”。链路通了；但只配上 1 道题，经验也合成了一条，模型偏弱，配题质量要在完整验收时再看，必要时换更强的模型。
+- 2026-12-05：注册 Notion OAuth 连接（Developer connections → OAuth，回调 `https://demo.orsonjyu.space/api/notion/callback`），线上配好 `MODEL_API_KEY`、`NOTION_CLIENT_ID`、`NOTION_CLIENT_SECRET`、`ZHIHU_ACCESS_SECRET`。用户确认后从本分支 4df51f5 部署到 demo.orsonjyu.space（版本 f3fc77db）。冒烟检查：首页 200、连接器 7 个工具、页面有“直接和知新对话”“连接 Notion”，`/api/s/<token>/notion` 返回带正确 client_id 和回调的 Notion 授权地址。浏览器里的 Notion 授权和回顾还没测。
+- 2026-12-05：线上 Notion 授权一直回 `notion-error`。加日志后 `wrangler tail` 看到 `Invalid redirect value. Use "follow" or "manual"`：`notion.js` 的 `fetch` 用了 `redirect: "error"`，Node 支持、Workers 默认不支持，所以 `npm test` 抓不到。改成 `"manual"`（同样不跟随跳转，3xx 按失败处理），换令牌失败时日志记状态码和错误码（d40a39d、e9180f0）。重新部署后用户在浏览器里连接 Notion 成功。教训：改 Worker 代码后，部署前用 `wrangler dev` 走一遍真实请求。
+- 2026-12-05：线上第一次回顾 Notion 时，`gemini-3.5-flash-lite` 没调 Notion 工具，说“Notion 没有开启”，还编了一条出处为“知新对话 2026-03-29”的 AI 编程经验（作者只发了一句指令）。修复（9536e3a）：指令里写明本次已连接的来源；`submit_experience_card` 前在服务端核对，每条经验至少要有一个出处是本次实际读到的 Notion 页面、知乎回答，或作者 40 字以上的自述，否则退回给模型。重新部署后用户再测：读到 Notion 页面 Book Database，整理出“使用 Notion 建立个人书库与阅读管理系统”，出处“Notion · 12 月 4 日”，配上 3 道题，经验页顶上显示“已读取：知新对话 · Notion”。第一期兜底在线上跑通（知乎登录除外）。
+- 2026-12-05：Fable 按用户要求把对话页改成两栏（左边知识来源，Notion 可连接、其余标“即将支持”；右边对话，连上 Notion 后主按钮改为“按 Notion 和我的输入整理经验卡”，输入可不填），e95e48d。用户确认后部署（版本 7fa0ff41）。
+- 2026-12-05：Fable 按 D007 把 agent 和 Notion 接入并进新首页（分支 claude/project-thread-zzhzbd，未部署）：对话页去掉，Notion 授权回来或文件传完且没接自己的 AI 时网页自动发起；agent 多两个工具读上传的文件；连接器多 `list_connected_sources`、`read_connected_source`，作者自己的 AI 也能读 Notion 和文件；调 agent 时把知乎登录凭证绑到会话。`wrangler.jsonc` 改到 zhihu.tanghao.space，Notion 回调要在集成里改登记。`npm test` 76 项通过；本机没配模型 Key，agent 实跑和 Notion 授权没测。
+- 2026-12-05：新首页部署到 zhihu.tanghao.space（版本 be2cfca8，用户在 Mac mini 终端里跑的部署）。用户要用 OpenAI 的 API（D008）：`runAgent` 按 `MODEL_API` 选 Responses 或 Chat Completions，推理强度和输出上限也改成配置；运行失败时往日志写一行状态码和报错。用假的模型服务测过两种接法的请求格式，没用真实 OpenAI Key 跑过。
+- 2026-12-05：用户配好 OpenAI 的 `MODEL_API_KEY` 并部署（版本 1a9d8d35，`gpt-6.2-sol`，Responses 接口，推理强度 low）。线上用临时会话实跑两次，日志都没有报错。第一次的测试文件开头写着“示例，虚构”，agent 13 秒读完后拒绝把它当亲历，没出经历卡。第二次去掉这几个字，30 秒出 3 条经历（出处都是上传的文件），从 19 道候选题里配上 3 道。Notion 还没配。
+- 2026-12-05：Fable 按用户九条反馈改（D009，分支 claude/project-thread-zzhzbd，未部署）。规则：整理经历分两遍、挑提问先过门槛再排序、取细节按五个部分；`submit_topic_matches` 多 `about`、`fit`，`submit_writing_details` 多 `part`、`details`，`submit_experience_card` 多可选的 `thread_id`。网页：回答不换页，选了提问且经历是知新整理的就自动跑一次取细节（`kind: "writing"`）。`npm test` 78 项通过；新规则没在真实模型上跑过。
+- 2026-12-05：Fable 按用户第三轮反馈改（D011，分支 claude/project-thread-zzhzbd）。规则：经历卡多 `worth`、`points`，要求大白话、不交代经过；`submit_topic_matches` 和 `submit_writing_details` 多 `covered`、`avoid`、`angle`；取细节时不再按五个固定部分，由 AI 定 2 到 5 个方面；`get_writing_task` 多给 `existing_answers`。连接器可以在网页上断开和重新连接（断开后工具调用一律被拒绝）。上一版部署后发现断开 Notion 回 500（方法没进线上放行名单），已修并加了对名单的测试。新规则还没在真实 ChatGPT 里跑过。
+- 2026-12-05：Fable 按用户第四轮反馈改（D013，分支 claude/project-thread-zzhzbd，并入了 D012）。规则：经历卡的 `points` 改成 1 到 3 条必填（第一条说为什么值得讲），`worth` 从工具定义里去掉，服务端仍收旧卡。`find_zhihu_questions` 的结果多带 `top_votes`（搜到的回答里最高的赞同数）和 `last_answer`（最近一条回答的月份），配好的提问带 `votes`、`last` 给网页。本机没有知乎凭证，这两项按 CLI 实测记下的字段名（`VoteUpCount`、`CreateTime`）写，线上取不到就不显示，部署后要看一眼。

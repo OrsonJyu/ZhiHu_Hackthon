@@ -13,4 +13,6 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+      # 知新 agent 的测试要用到 prototype 里的依赖（Agents SDK）
+      - run: npm ci --prefix prototype
       - run: npm test

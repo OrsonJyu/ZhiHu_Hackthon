@@ -8,7 +8,7 @@ related: [hackathon-s3, ws-topic-selection]
 
 # 接入知乎 OAuth 登录
 
-更新：2026-11-28。
+更新：2026-12-05。
 
 ## 目标
 
@@ -16,9 +16,12 @@ related: [hackathon-s3, ws-topic-selection]
 
 ## 现状
 
-后端代码、配置模板和 Mock 测试已写好，还没有和真实知乎联调：缺 App ID / App Key（要先建队、建项目，可能 12-05 才能领）和 Demo 的公网 HTTPS 域名。
+12-05 已领到 App ID / App Key（项目只存了草稿、没发布就有）。登录接进了线上网页的 Cloudflare Worker：`prototype/worker/zhihu-login.js`，网页欢迎页、顶栏和设置面板都有入口，说明见 [prototype](../../../../prototype/README.md) 的“知乎登录”一节。回调地址定为 `https://zhihu.tanghao.space/auth/zhihu/callback`。12-05 已部署到 zhihu.tanghao.space，用真实知乎账号联调登录成功（昵称、头像能显示）。
 
-- 代码：`server/`（入口 `server/index.js`），页面 `public/index.html`，测试 `tests/`。
+`server/` 是最早写的 Node 版（为 AI Works 准备），协议和安全做法一样；网页改部署在 Cloudflare 后，线上用的是 Worker 版。
+
+- Worker 版：`prototype/worker/zhihu-login.js`，测试 `tests/zhihu-login.test.js`。
+- Node 版代码：`server/`（入口 `server/index.js`），页面 `public/index.html`，测试 `tests/`。
 - 配置模板：[.env.example](../../../../.env.example)。`.env` 不进 Git。
 - 本地试跑：`npm run dev:mock`，打开 `http://localhost:3000`，用内置的假知乎走完登录。数据全是虚构的。
 - 测试：`npm test`，覆盖授权、回调、会话、登出、过期、拒绝授权、重放、开放跳转和配置错误。
@@ -54,13 +57,23 @@ related: [hackathon-s3, ws-topic-selection]
 
 ## 待办
 
-- [ ] 建队、建项目，领 App ID / App Key（12-05 开放后马上做）。
-- [ ] 定公网 HTTPS 域名，登记回调地址，例如 `https://<域名>/auth/zhihu/callback`。
+- [x] 建队、建项目，领 App ID / App Key（12-05，草稿项目即可）。
+  - 官方技术指南（[快照](../../../../cloudfiles/official/tech-guide-2026-12-05.md)）：App ID 和 OAuth App Key 在黑客松项目广场的作品提交通道开启后领取，入口 `https://www.zhihu.com/hackathon?activity_code=zhihu_hackathon_2026_p3`。登录失败先查两点：授权的知乎账号要绑手机号并实名认证；`redirect_uri` 和登记的回调地址逐字一致（协议、域名、参数）。指南示例里“把密钥写进项目源码”不照做，密钥仍只放服务端。
+- [x] 在项目编辑页「知乎登录回调地址」填 `https://zhihu.tanghao.space/auth/zhihu/callback`。
+- [x] 用 `npx wrangler secret put` 配 `ZHIHU_OAUTH_APP_ID`、`ZHIHU_OAUTH_APP_KEY`，部署。
+- [x] 用真实账号登录一次（12-05 成功）。
+- [x] 定最终提交的域名：zhihu.tanghao.space（12-05，D007），回调地址不用改。
 - [ ] 准备绑定手机、完成实名认证的 OAuth 测试账号（不用个人主号）。
 - [ ] 用公网回调实际授权一次，测登录、退出、拒绝授权、过期；记录拒绝授权时知乎实际回什么参数。
 - [ ] 确认 AI Works 的 Node 版本、启动命令和环境变量注入方式。
-- [ ] 主功能定下来后，把登录接进主页面，示例页 `public/index.html` 换掉。
+- [x] 把登录接进主页面（Worker 版，12-05）。
+- [ ] 登录后读创作列表、收藏、关注：代码已接上（`/api/guess` 和调 agent 时绑定），只用假接口测过；部署后用真实登录看 `/api/guess` 返回的 `probe`。
 
 ## 开发日志
 
 - 2026-11-28：写好 OAuth 后端、假知乎和 26 个测试；本地 Mock 模式用浏览器走通登录、读创作列表、退出。还没有真实联调。
+- 2026-12-05：领到 App ID / App Key。把登录移植进 Cloudflare Worker（`prototype/worker/zhihu-login.js`），Token 存 Durable Object，网页加欢迎页登录、顶栏头像昵称和设置面板退出；不登录也能用。16 个 Mock 测试通过，`wrangler dev` 本机模拟授权在浏览器里走通登录、退出、拒绝授权、暂不登录和没配凭证五种情况。待配 Secret、部署后用真实账号联调。
+- 2026-12-05：部署（版本 813646cf）并配好 Secret 后实测，跳到知乎授权页正常，但回调换 Token 失败：Workers 里把 `fetch` 当成对象的方法调用会报 `TypeError: Illegal invocation`，Node 测试里不报所以没发现。已修，测试里的假 fetch 也改成同样会报错；用本机 workerd 加假知乎（走真实 `fetch`）跑通登录、读用户和退出。另外知乎出错时常是 HTTP 200 加 `{"code": 20001, "data": "说明"}`，日志现在会记下错误码和说明。
+- 2026-12-05：修好后重新部署，用户用真实知乎账号登录成功，顶栏显示头像和昵称。还没测：拒绝授权时知乎回什么、Token 一小时后过期的表现。
+- 2026-12-05：登录凭证接到两处（分支 claude/project-thread-zzhzbd，未部署）：首页的“猜你想答”（`GET /api/guess`，读创作列表、收藏、关注后搜知乎，按账号缓存 6 小时，返回里带 `probe`）；网页调服务端 agent 时把凭证绑到会话。本机用假的知乎接口和模拟登录走通，真实凭证要部署后测。
+- 2026-12-05：登录从可选改成必须（D010）：网页没登录时停在欢迎页，退出回欢迎页；面板里、直接打开文件、服务端没配凭证时不拦。只是网页上的门，接口没有加登录校验。本机用模拟登录走过。

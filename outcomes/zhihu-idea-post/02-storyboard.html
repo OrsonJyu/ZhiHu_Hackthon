@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>从一段对话到一个回答｜知新用户旅程</title>
+<style>
+  :root {
+    color-scheme: light;
+    --paper: #faf9f6;
+    --ink: #1a1917;
+    --secondary: #55524c;
+    --muted: #7f7b73;
+    --line: #e6e3dc;
+    --mark: #ffe56b;
+    font-family: -apple-system, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); }
+
+  .poster {
+    width: 1080px;
+    height: 1440px;
+    padding: 91px 72px 96px;
+    margin-inline: auto;
+    background:
+      radial-gradient(ellipse 530px 300px at 14% 8%, rgba(255, 214, 64, .10), transparent),
+      radial-gradient(ellipse 530px 330px at 91% 12%, rgba(126, 168, 255, .10), transparent),
+      var(--paper);
+  }
+
+  h1 { margin: 0 0 49px; font-size: 76px; font-weight: 750; line-height: 1.17; letter-spacing: -.035em; }
+
+  .panels {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 358px;
+    gap: 20px;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+  }
+
+  .panel {
+    position: relative;
+    padding: 24px 30px;
+    border: 1.5px solid var(--line);
+    border-radius: 28px;
+    background: rgba(255, 255, 255, .84);
+  }
+
+  .number {
+    position: absolute;
+    top: 21px;
+    left: 29px;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 1.5px solid var(--line);
+    border-radius: 50%;
+    background: #f6f4f0;
+    font-size: 30px;
+    font-weight: 600;
+    line-height: 1;
+  }
+
+  .scene {
+    display: block;
+    width: 100%;
+    height: 166px;
+    margin: 13px auto 14px;
+    color: var(--secondary);
+  }
+
+  .scene .strong { stroke: var(--ink); }
+  .scene .muted { stroke: #aaa59b; }
+  .scene .wash { fill: #f6f4f0; }
+  .scene .surface { fill: #fff; }
+
+  .caption { margin: 0; font-size: 33px; font-weight: 500; line-height: 1.29; letter-spacing: -.01em; }
+  .scene text { stroke: none; fill: var(--ink); }
+</style>
+
+<main class="poster" aria-label="一位虚构的产品经理的知新用户旅程">
+  <h1>从一段对话，到一个回答</h1>
+
+  <ol class="panels" role="list">
+    <li class="panel">
+      <span class="number" aria-hidden="true">1</span>
+      <svg class="scene" viewBox="0 0 360 166" fill="none" stroke="currentColor"
+           stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle class="wash" cx="92" cy="86" r="16"/>
+        <path d="M57 139v-9c0-18 14-27 35-27s35 9 35 27v9m-54 0v-10"/>
+        <path class="muted" d="M53 139h245"/>
+        <path class="wash" d="M145 99h53a4 4 0 0 1 4 5l-8 35h-61l8-36a4 4 0 0 1 4-4Z"/>
+        <path d="M121 139h14"/>
+        <path class="surface" d="M140 32h68a10 10 0 0 1 10 10v21a10 10 0 0 1-10 10h-41l-13 10V73h-14a10 10 0 0 1-10-10V42a10 10 0 0 1 10-10Z"/>
+        <path d="M146 48h55m-55 11h30"/>
+        <path class="wash" d="M230 60h48a9 9 0 0 1 9 9v14a9 9 0 0 1-9 9h-4v10l-12-10h-32a9 9 0 0 1-9-9V69a9 9 0 0 1 9-9Z"/>
+        <path d="M237 76h34"/>
+        <circle class="muted" cx="267" cy="30" r="7"/>
+        <path class="muted" d="M267 15v3m0 24v3m-15-15h3m24 0h3"/>
+      </svg>
+      <p class="caption">前几天：和 AI<br>聊透了一件事。</p>
+    </li>
+
+    <li class="panel">
+      <span class="number" aria-hidden="true">2</span>
+      <svg class="scene" viewBox="0 0 360 166" fill="none" stroke="currentColor"
+           stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect class="surface" x="65" y="48" width="83" height="83" rx="21"/>
+        <rect class="wash" x="212" y="48" width="83" height="83" rx="21"/>
+        <text x="106.5" y="100" text-anchor="middle" font-size="31" font-weight="650">知新</text>
+        <text x="253.5" y="101" text-anchor="middle" font-size="34" font-weight="650">AI</text>
+        <path class="muted" d="M148 89.5h14m36 0h14"/>
+        <path class="strong" d="m175 94 10-10m-13 0-6 6a6.4 6.4 0 0 0 9 9l5-5m0-10 5-5a6.4 6.4 0 0 1 9 9l-6 6"/>
+      </svg>
+      <p class="caption">打开知新，<br>连接自己的 AI。</p>
+    </li>
+
+    <li class="panel">
+      <span class="number" aria-hidden="true">3</span>
+      <svg class="scene" viewBox="0 0 360 166" fill="none" stroke="currentColor"
+           stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <g transform="translate(66 47)">
+          <rect class="surface" width="64" height="74" rx="13"/>
+          <rect x="19" y="17" width="27" height="40" rx="4"/>
+          <path d="M25 17v40m6-29h9m-9 9h9"/>
+        </g>
+        <g transform="translate(148 47)">
+          <rect class="surface" width="64" height="74" rx="13"/>
+          <path d="m32 18 18 10-18 10-18-10 18-10Zm-18 20 18 10 18-10m-36 10 18 10 18-10"/>
+        </g>
+        <g transform="translate(230 47)">
+          <rect class="surface" width="64" height="74" rx="13"/>
+          <path d="M15 28h13l4 5h17v20a4 4 0 0 1-4 4H19a4 4 0 0 1-4-4z"/>
+        </g>
+        <g fill="#faf9f6">
+          <circle cx="122" cy="118" r="14"/>
+          <circle cx="204" cy="118" r="14"/>
+          <circle class="muted" cx="286" cy="118" r="14"/>
+        </g>
+        <path class="strong" d="m116 118 4 4 7-8m71 4 4 4 7-8"/>
+      </svg>
+      <p class="caption">勾上平时记笔记的应用。</p>
+    </li>
+
+    <li class="panel">
+      <span class="number" aria-hidden="true">4</span>
+      <svg class="scene" viewBox="0 0 360 166" fill="none" stroke="currentColor"
+           stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect class="surface" x="67" y="11" width="226" height="146" rx="20"/>
+        <path class="muted" d="M91 61h178m-178 47h178" opacity=".55"/>
+        <g class="muted">
+          <circle cx="99" cy="39" r="3"/>
+          <circle cx="99" cy="85" r="3"/>
+          <circle cx="99" cy="132" r="3"/>
+        </g>
+        <path d="M118 99h150" stroke="var(--mark)" stroke-width="8"/>
+        <text x="120" y="50" font-size="30">理清问题</text>
+        <text x="120" y="96" font-size="30" font-weight="650">推翻旧做法</text>
+        <text x="120" y="143" font-size="30">未完的复盘</text>
+      </svg>
+      <p class="caption">AI 回顾出<br>三件做过的事。</p>
+    </li>
+
+    <li class="panel">
+      <span class="number" aria-hidden="true">5</span>
+      <svg class="scene" viewBox="0 0 360 166" fill="none" stroke="currentColor"
+           stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"
+           role="img" aria-labelledby="answer-count">
+        <title id="answer-count">3 / 26 个回答讲了自己的做法</title>
+        <circle class="wash" cx="68" cy="68" r="25"/>
+        <path d="M61 62a7 7 0 1 1 11 6c-3 2-4 3-4 7"/>
+        <circle cx="68" cy="83" r="1.4" fill="currentColor" stroke="none"/>
+        <text x="110" y="82" font-size="42" font-weight="650">3 / 26</text>
+        <text x="242" y="81" font-size="30">个回答</text>
+        <rect x="43" y="109" width="289" height="7" rx="3.5" fill="#e8e5de" stroke="none"/>
+        <rect x="43" y="109" width="33.35" height="7" rx="3.5" fill="#55524c" stroke="none"/>
+        <text x="43" y="154" font-size="30">讲了自己的做法</text>
+      </svg>
+      <p class="caption">知乎上正有人在问<br>其中一件，现有回答<br>少有人讲亲身做法。</p>
+    </li>
+
+    <li class="panel">
+      <span class="number" aria-hidden="true">6</span>
+      <svg class="scene" viewBox="0 0 360 166" fill="none" stroke="currentColor"
+           stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle class="wash" cx="97" cy="81" r="16"/>
+        <path d="M62 139v-13c0-17 14-27 35-27 15 0 25 7 35 18l15-7m-69 29v-15"/>
+        <path class="muted" d="M58 139h244"/>
+        <path class="surface" d="M176 36h57l20 20v75a8 8 0 0 1-8 8h-69a8 8 0 0 1-8-8V44a8 8 0 0 1 8-8Z"/>
+        <path d="M233 36v20h20m-69 17h49m-49 13h37m-37 13h21"/>
+        <path class="wash" d="m224 119 6-15 44-39a5 5 0 0 1 7 0l5 6a5 5 0 0 1 0 7l-44 39-18 2Zm44-49 12 13"/>
+        <path d="m224 119-10 4h-18m-49-13 14-4"/>
+      </svg>
+      <p class="caption">写下三五句，<br>去知乎回答。</p>
+    </li>
+  </ol>
+</main>
+</html>

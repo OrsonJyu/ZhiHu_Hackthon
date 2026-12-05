@@ -1,0 +1,80 @@
+// Cloudflare Worker 入口：/mcp、/api 和知乎登录（/auth/zhihu）走这里，其余路径由静态资源（index.html）直接响应。
+import { DurableObject } from "cloudflare:workers";
+import { handle } from "./app.js";
+import { handleZhihuLogin, currentZhihuLogin } from "./zhihu-login.js";
+import { SessionStore, Invalid } from "./store.js";
+import { zhihuClient } from "./zhihu.js";
+import { notionClient } from "./notion.js";
+import { enqueueAgent, reserveAgentRun, sessionAlarm } from "./agent-session.js";
+import { runAgent } from "./agent.js";
+import { guessModel } from "./guess-model.js";
+
+const OPS = new Set(["hello", "start", "snapshot", "putCard", "putMatches", "setPick", "setSources", "task", "putDetails", "reset", "noteSeen", "noteAnswers", "setVoices", "beginNotion", "claimNotion", "finishNotion", "dropNotion", "dropAgent", "allowAgent", "putFile", "dropFile", "readFile", "access", "notePages", "pages", "note"]);
+
+// 一个令牌一个对象，数据 24 小时后由闹钟清掉
+export class Session extends DurableObject {
+  async call(op, ...args) {
+    const store = new SessionStore(this.ctx.storage);
+    if (!OPS.has(op)) throw new Error("unknown op");
+    try { return await store[op](...args); }
+    catch (e) { if (e instanceof Invalid) return { invalid: e.message }; throw e; }
+  }
+  async startAgent(input) {
+    if (!this.env.MODEL_API_KEY || !this.env.MODEL_NAME || !this.env.MODEL_BASE_URL) return { status: 503, error: "知新尚未配置模型服务。" };
+    const quota = this.env.SESSIONS.getByName("agent-daily-quota");
+    return this.ctx.blockConcurrencyWhile(async () => {
+      try { return await enqueueAgent(this.ctx.storage, input, () => quota.reserveRun()); }
+      catch (e) { return { status: 503, error: "知新暂时无法开始，请稍后再试。" }; }
+    });
+  }
+
+  async saveZhihuAuthorization(token, expiresAt, uid) {
+    return new SessionStore(this.ctx.storage).saveZhihuAuthorization(token, expiresAt, uid);
+  }
+
+  async reserveRun() { return reserveAgentRun(this.ctx.storage); }
+
+  async alarm() {
+    await sessionAlarm(this.ctx.storage, context => runAgent(this.env, {
+      ...context, notion: notionClient(this.env), zhihu: zhihuClient(this.env),
+    }).catch(e => {
+      // 网页只看到“出错了”。这里留一行给 `wrangler tail` 排查：只记状态码、错误类型和模型服务报错的前 200 字，不记素材
+      console.error("agent run failed", e?.status ?? "", e?.code ?? e?.name ?? "", String(e?.error?.message ?? e?.message ?? "").slice(0, 200));
+      throw e;
+    }));
+  }
+}
+
+// 知乎登录：一个会话号（或一次进行中的登录）一个对象，存 OAuth Token 和昵称头像，到期由闹钟清掉
+export class ZhihuLogin extends DurableObject {
+  async get() {
+    const v = await this.ctx.storage.get("v");
+    return v && v.expiresAt > Date.now() ? v : null;
+  }
+  async put(value, expiresAt) {
+    await this.ctx.storage.put("v", { ...value, expiresAt });
+    await this.ctx.storage.setAlarm(expiresAt);
+  }
+  async take() {
+    const v = await this.get();
+    await this.ctx.storage.deleteAll();
+    return v;
+  }
+  async drop() { await this.ctx.storage.deleteAll(); }
+  async alarm() { await this.ctx.storage.deleteAll(); }
+}
+
+export default {
+  async fetch(request, env) {
+    const sessions = token => env.SESSIONS.get(env.SESSIONS.idFromName(token));
+    // 插件面板里放的就是网页：从静态资源里取 index.html
+    const page = async () => {
+      const r = await env.ASSETS.fetch(new Request(new URL("/", request.url)));
+      if (!r.ok) throw new Error("no page");
+      return r.text();
+    };
+    const logins = name => env.ZHIHU_LOGINS.get(env.ZHIHU_LOGINS.idFromName(name));
+    try { return (await handleZhihuLogin(request, env, logins)) || await handle(request, sessions, zhihuClient(env), page, notionClient(env), () => currentZhihuLogin(request, logins), guessModel(env)); }
+    catch (e) { return new Response(JSON.stringify({ error: "internal error" }), { status: 500, headers: { "Content-Type": "application/json" } }); }
+  },
+};
