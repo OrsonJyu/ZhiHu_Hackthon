@@ -134,10 +134,12 @@ test("假 Notion、知乎与 agent：排队、读取素材、配题、写作和�
     const page = JSON.parse(await tools.get("notion_read_page")({ page_id: recent[0].id }));
     assert.equal(page.text.length, 4000);
     assert.equal(page.truncated, true);
-    for (const kind of ["contents", "collections", "followees"]) {
+    for (const kind of ["contents", "top", "collections", "followees"]) {
       const [data] = JSON.parse(await tools.get("zhihu_user_data")({ kind }));
       assert.equal(data.summary, "示例摘要");
     }
+    assert.deepEqual(JSON.parse(await tools.get("zhihu_user_data")({ kind: "favlists" })), [{ title: "虚构的知乎素材", summary: "" }]);
+    assert.match(await tools.get("zhihu_user_data")({ kind: "views" }), /有效的数据类型/);
     assert.match(await tools.get("submit_experience_card")({
       experiences: [{ title: "凭空的经历", sources: [{ ref: "知新对话", date: "2026-03-29" }] }],
     }), /不是这次读到的素材/, "一句指令不算素材，编出来的经验要被退回");
@@ -159,8 +161,10 @@ test("假 Notion、知乎与 agent：排队、读取素材、配题、写作和�
   assert.deepEqual(snap.card.apps_read, ["Notion", "知乎"]);
   assert.deepEqual(snap.matches.map(m => m.id), [NEW_ID]);
   for (const value of ["fake-author-token", "fake-notion-token", "fake-secret"]) assert.ok(!JSON.stringify(snap).includes(value));
-  assert.equal(f.zhihuRequests.length, 3);
+  assert.equal(f.zhihuRequests.length, 5);
   assert.equal(f.zhihuRequests[0].url.searchParams.get("ContentType"), "answer");
+  assert.equal(f.zhihuRequests[1].url.searchParams.get("SortField"), "like_count", "top 是点赞最多的回答");
+  assert.equal(f.zhihuRequests[4].url.pathname, "/api/v1/user/favlists");
   assert.ok(f.zhihuRequests.every(r => r.options.headers["X-OAuth-Token"] === "fake-author-token"));
   assert.equal((await f.snap("zhixinseparate00002")).notion_connected, false);
 
