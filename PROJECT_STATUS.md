@@ -18,6 +18,7 @@ next: 在 Google Cloud 建 OAuth 客户端和 API Key，把 `GOOGLE_CLIENT_ID`�
 
 ## 最近改动
 
+- 12-06 用户的 Cloudflare 账号（zhu.kecheng@outlook.com）接受了队友的邀请，在部署两个站的账户 Tanghao.yu.hi@gmail.com's Account（`14d2661a68811026cc841a6ab1bc5307`）里是 Workers Admin。用户本机重新 `wrangler login` 后能读到 `zhihu-demo` 和 `zhihu-demo-test` 的 Secret，可以直接 `wrangler secret put`，不用再只靠 D026 的仓库 Secret。本机 Wrangler 现在有两个账户，命令前要加 `CLOUDFLARE_ACCOUNT_ID=14d2661a68811026cc841a6ab1bc5307`。
 - 12-06 常用应用接上 Google Drive（D027，分支 `claude/gdrive-picker`）：用 Google 的文件选择器挑 Google 文档或 `.md`、`.txt`，网页读出文字后走上传文件，只要 `drive.file` 权限，服务端不存 Google 的令牌。Google 那边的三个值还没配，没走过真实的选择器；本机点过按钮、载入脚本和弹授权窗口。步骤见 [prototype](prototype/README.md) 的“Google Drive”一节。
 - 12-06 知新服务端 agent 按 Gemini → OpenAI-Eric → OpenAI 的顺序试模型服务，前一家报错才换下一家（D025，分支 `claude/agent-harness-tuning`）。新的两个 Key 还没配，配上前线上照旧只用 OpenAI。这两个 Key 可以存成 GitHub 仓库 Secret，Deploy 发布时存进 Worker（D026）。用户 12-06 存好了这两个仓库 Secret；同日从本分支（cff79e5）用 Actions 发到测试站（版本 fa5b230f），两个 Key 随发布存进去了，首页 200，`/api/zhihu/me` 回 `configured: true`。正式站还没有。
 - 12-06 提交 12-03 写的创作者工作流调研 [creator-workflow-research.md](docs/workstreams/active/ws-topic-selection/creator-workflow-research.md)，在 [ws-topic-selection](docs/workstreams/active/ws-topic-selection/README.md) 里加了链接。
