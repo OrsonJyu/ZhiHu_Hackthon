@@ -446,8 +446,8 @@ button.item:hover { background: var(--wash); }
 .exist .tags + p { margin-top: 10px; font-size: 14px; line-height: 1.65; color: var(--ink-2); }
 .tags { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .tags li { padding: 3px 12px; border-radius: 10px; background: var(--wash); font-size: 13.5px; color: var(--ink-2); }
-/* 你的不同：和上面一样一格一个短语，字用渐变色 */
-.tags.own li span { font-weight: 600; color: var(--ink); background: var(--claim); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+/* 你的不同：和上面一样一格一个短语；白底、黑字，边框用渐变色 */
+.tags.own li { padding: 1.5px 10.5px; border: 1.5px solid transparent; background: linear-gradient(var(--surface), var(--surface)) padding-box, var(--claim) border-box; color: var(--ink); font-weight: 500; }
 /* 右边那张纸：上面是这段经历（没取细节前，经历卡上的要点连成一段放在这里当参考）；
    接着是“让 AI 补上细节”那一块：可选，说清楚做什么、怎么做，也可以跳过直接写；
    再往下用一道分割线隔开，是写的地方：不套输入框，直接在纸上写。细节取回来以后分成几个方面，每个方面是小标题、我的细节、写的地方，挨得近；方面和方面之间留开 */
@@ -475,12 +475,33 @@ button.item:hover { background: var(--wash); }
 .part h3 { display: flex; align-items: baseline; gap: 2px 12px; flex-wrap: wrap; font-size: 16.5px; line-height: 1.5; }
 .part h3 span { font-size: 13.5px; font-weight: 400; color: var(--mute); }
 /* 这个方面我自己的细节：连成一两行话，不分点；每一句点一下就放进下面写的地方 */
-.facts { margin: 6px 0 0; font-size: 15px; line-height: 1.75; color: var(--ink-2); }
-.fact { display: inline; padding: 0 1px; border-radius: 4px; cursor: pointer; -webkit-box-decoration-break: clone; box-decoration-break: clone; transition: background .15s, color .15s; }
+/* 取回的细节：一条一点，点一条放进这一段 */
+.facts { list-style: none; margin: 8px 0 0 -8px; padding: 0; display: grid; gap: 1px; font-size: 15px; line-height: 1.7; color: var(--ink-2); }
+.fact { position: relative; padding: 2px 8px 2px 22px; border-radius: 8px; cursor: pointer; transition: background .15s, color .15s; }
+.fact::before { content: ""; position: absolute; left: 9px; top: 13px; width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .45; }
 .fact:hover { background: var(--wash); color: var(--ink); }
 .fact.used { color: var(--mute); }
 .fact:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
 /* 写的地方：不套框，左边距里一道竖线标出这是自己写的，正文和上面的字对齐；正在写时竖线变深 */
+/* 每一段的小标题（就是写成文章后的小标题，可以改）和右边两个动作：折起来、忽略（作者自己加的段是删掉） */
+.phr { display: flex; align-items: center; gap: 6px; }
+.ph { flex: 1; min-width: 0; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--ink); font: 600 16.5px/1.5 var(--sans); }
+.ph:focus { outline: none; box-shadow: 0 1.5px 0 var(--ink); }
+.ph::placeholder { color: var(--mute); font-weight: 500; }
+.phr .quiet { flex: none; font-size: 13px; color: var(--mute); }
+.phr .turn { display: inline-flex; width: 26px; height: 26px; align-items: center; justify-content: center; border-radius: 8px; }
+.phr .turn svg { width: 15px; height: 15px; transition: transform .15s; }
+.part.folded .turn svg { transform: rotate(-90deg); }
+.part.folded, .part.dropped { padding-bottom: 18px; }
+.part.dropped .ph { color: var(--mute); text-decoration: line-through; }
+/* 在两段之间插一段：鼠标移到上一段或分割线上才出现；最后一个一直在 */
+.ins { position: relative; z-index: 2; height: 0; display: flex; justify-content: center; }
+.ins .add { position: absolute; top: -14px; display: inline-flex; align-items: center; gap: 4px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font-size: 13px; color: var(--ink-2); opacity: 0; transition: opacity .15s; }
+.ins .add svg { width: 13px; height: 13px; }
+.ins .add:hover, .ins .add:focus-visible, .part:hover + .ins .add { opacity: 1; }
+.ins.end { height: auto; justify-content: flex-start; padding: 0 32px 24px; }
+.ins.end .add { position: static; opacity: 1; padding: 0; border: 0; background: none; color: var(--mute); }
+.ins.end .add:hover { color: var(--ink); }
 .draft { display: block; width: 100%; margin: 12px 0 0; border: 0; border-left: 2px solid var(--line); border-radius: 0; background: transparent; color: var(--ink); font: 15.5px/1.8 var(--sans); padding: 0 0 0 14px; resize: none; min-height: 30px; overflow: hidden; transition: border-color .15s; }
 .draft:focus { outline: none; border-left-color: var(--ink); }
 .draft::placeholder { color: color-mix(in srgb, var(--mute) 80%, transparent); }
@@ -577,6 +598,7 @@ const UI = {
   fire: svg('<path d="M12 21a6 6 0 0 1-6-6c0-3 2-4.500 3-7 .500 2 1.500 3 2.500 3.500C11 8 12 5 14.500 3c0 3.500 3.500 6 3.500 11.500A6 6 0 0 1 12 21Z"/>'),
   arrow: svg('<path d="M5 12h14m-5-5 5 5-5 5"/>', 2),
   back: svg('<path d="M19 12H5m6-6-6 6 6 6"/>'),
+  chev: svg('<path d="m6 9 6 6 6-6"/>', 2),
   user: svg('<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.6-3.600 3.400-5.500 7-5.500s6.400 1.900 7 5.500"/>'),
   link: svg('<path d="M10 14l4-4M11.500 7l2-2a4 4 0 0 1 5.500 5.500l-2 2M12.500 17l-2 2A4 4 0 0 1 5 13.500l2-2"/>'),
   find: svg('<circle cx="11" cy="11" r="6.500"/><path d="m16 16 4 4"/>'),
@@ -602,7 +624,7 @@ const ASK = "用知新看看我最近的经历，能回答知乎上的哪些提�
    auto：刚接上应用，等取到快照后自动请知新整理。runCard：请知新整理时网页上那张卡的时间，用来认出新卡 */
 function newToken() { return Array.from(crypto.getRandomValues(new Uint8Array(20)), b => "abcdefghijklmnopqrstuvwxyz0123456789"[b % 36]).join(""); }
 const fresh = () => ({ view: P ? "home" : "welcome", tool: "chatgpt", token: P ? P.token : newToken(), remote: null, keep: {},
-  panel: null, tab: null, auto: false, runCard: null, sel: null, gone: [], pick: null, ans: false, drafts: {}, skip: [], waiting: false });
+  panel: null, tab: null, auto: false, runCard: null, sel: null, gone: [], pick: null, ans: false, drafts: {}, skip: [], waiting: false, extra: {}, fold: {}, drop: {}, heads: {} });
 const slot = () => P ? "jxt-4:panel" : "jxt-4:chatgpt";
 function read(key) {
   try {
@@ -799,7 +821,27 @@ const qOf = id => questions().find(q => q.id === id);
 const questionsOf = id => questions().filter(q => q.note === id);
 /* 正在回答哪个提问（没有就是 null） */
 const answering = () => (S.view === "home" && S.ans && qOf(S.pick)) || null;
-const fullText = q => [dkey(q, "free"), ...q.parts.map(x => x.key)].map(k => (S.drafts[k] || "").trim()).filter(Boolean).join("\n\n");
+/* 回答的几段：AI 分的方面，加上作者自己插进来的段（S.extra[提问id]，after 是跟在哪一段后面，"top" 是最前面）。
+   S.drop 里是作者忽略的方面，S.fold 里是折起来的，S.heads 是改过的小标题 */
+function blocks(q) {
+  const ex = (S.extra || {})[q.id] || [], out = [];
+  const after = key => ex.filter(e => e.after === key).forEach(e => { const k = dkey(q, e.id); out.push({ key: k, name: e.name || "", own: e.id, facts: [], ask: "想写什么都可以" }); after(k); });
+  after("top");
+  q.parts.forEach(p => { out.push(p); after(p.key); });
+  return out;
+}
+const headOf = b => b.own ? b.name : ((S.heads || {})[b.key] ?? b.name);
+/* 写好的文章：每一段前面是它的小标题（开头那一格没有），忽略的段不算 */
+function article(q) {
+  const free = (S.drafts[dkey(q, "free")] || "").trim(), out = free ? [{ h: "", text: free }] : [];
+  for (const b of blocks(q)) {
+    const t = (S.drafts[b.key] || "").trim();
+    if (t && !(S.drop || {})[b.key]) out.push({ h: headOf(b).trim(), text: t });
+  }
+  return out;
+}
+const fullText = q => article(q).map(b => (b.h ? b.h + "\n\n" : "") + b.text).join("\n\n");
+const fullHtml = q => article(q).map(b => (b.h ? `<h2>${esc(b.h)}</h2>` : "") + b.text.split(/\n{2,}/).map(x => `<p>${esc(x).replace(/\n/g, "<br>")}</p>`).join("")).join("");
 /* 写过字，或者细节已经取回来：这个提问算开了头 */
 const started = q => q.ai || !!fullText(q);
 /* 过渡动画用的名字：同一张卡在换内容前后叫同一个名字，它就会滑过去 */
@@ -1314,7 +1356,7 @@ function forNote(n) {
 }
 /* 一个提问的开头：谁在问、标题、几句话说清它在问什么，下面一排数帮作者判断值不值得答：
    一共多少个回答（AI 查过这个提问的回答才有）；AI 读过的回答摘要里几个讲了亲身做法（少，说明讲道理的多、亲历的少，作者的经历有位置）；
-   搜到的回答里最高的赞同数（高，说明有人看，也说明前排已经有强回答）；最近一条回答是哪个月（近，说明这个提问还有人在答、在看）。
+   搜到的回答里最高的赞同数（高，说明有人看，也说明前排已经有强回答）。最近一条回答是哪个月，用户嫌多余，不再摆。
    没有这些数时，退回 AI 写的那句“现有回答缺什么” */
 const big = n => n >= 10000 ? (n / 10000).toFixed(n >= 100000 ? 0 : 1).replace(/\.0$/, "") + " 万" : String(n);
 const month = s => { const m = /^(\d{4})-(\d{1,2})/.exec(s || ""); return m ? (+m[1] === new Date().getFullYear() ? `${+m[2]}月` : `${m[1]}年${+m[2]}月`) : ""; };
@@ -1324,7 +1366,6 @@ function signals(q) {
     s.total ? cell(big(s.total), "个回答", "这个提问下一共有多少回答：多，说明抢的人多") : "",
     g && g.n ? cell(`${g.k}<small> / ${g.n}</small>`, "讲了亲历", `AI 读了 ${g.n} 个回答的摘要，其中 ${g.k} 个讲的是作者自己做过的事：少，说明你的经历有位置`) : "",
     s.votes ? cell(big(s.votes), "最高赞同", "回答里赞同最多的一个：高，说明有人看，也说明前排已经有强回答") : "",
-    s.last ? cell(month(s.last), "最近回答", "最新的一个回答是什么时候：近，说明还有人在答、在看") : "",
   ].filter(Boolean);
   return (cells.length ? `<div class="sig" style="--n:${cells.length}">${cells.join("")}</div>` : "") + (!(g && g.n) && g && g.text ? `<div class="share"><span>${esc(g.text)}</span></div>` : "");
 }
@@ -1367,7 +1408,7 @@ function qside(q) {
   /* 已有回答讲过的几个方面，和由此不必再写的那句话，是一回事，放在一块里 */
   const exist = [
     x.covered.length || x.avoid ? `<div><div class="meta">已有回答讲过</div>${x.covered.length ? `<ul class="tags">${x.covered.map(c => `<li>${esc(c)}</li>`).join("")}</ul>` : x.avoid ? `<p>${esc(x.avoid)}</p>` : ""}</div>` : "",
-    x.angle ? `<div><div class="meta">你的不同</div><ul class="tags own">${bits(x.angle).map(c => `<li><span>${esc(c)}</span></li>`).join("")}</ul></div>` : "",
+    x.angle ? `<div><div class="meta">你的不同</div><ul class="tags own">${bits(x.angle).map(c => `<li>${esc(c)}</li>`).join("")}</ul></div>` : "",
   ].join("");
   return `
   <article class="q card duo">
@@ -1376,16 +1417,31 @@ function qside(q) {
     ${alsoAnswers(q)}
   </article>`;
 }
-/* 一格：小标题（开头那一格没有）、可以点进去的细节、写的地方 */
+/* 开头那一格：没有小标题和细节，只有写的地方 */
 function part(k, name, facts, ask, lead) {
   const d = S.drafts[k] || "";
   return `
     <section class="part ${lead ? "lead" : ""}">
       ${lead || ""}${name ? `<h3>${esc(name)}</h3>` : ""}
-      ${facts.length ? `<p class="facts">${facts.map(f => `<span class="fact ${d.includes(f) ? "used" : ""}" role="button" tabindex="0" data-do="use" data-k="${esc(k)}" data-text="${esc(f)}" title="放进这一段">${esc(dot(f))}</span>`).join("")}</p>` : ""}
+      ${facts.length ? factList(k, facts, d) : ""}
       <textarea class="draft" rows="1" data-draft="${esc(k)}" aria-label="${esc(name || "回答")}" placeholder="${esc(ask)}">${esc(d)}</textarea>
     </section>`;
 }
+const factList = (k, facts, d) => `<ul class="facts">${facts.map(f => `<li class="fact ${d.includes(f) ? "used" : ""}" role="button" tabindex="0" data-do="use" data-k="${esc(k)}" data-text="${esc(f)}" title="放进这一段">${esc(dot(f))}</li>`).join("")}</ul>`;
+/* 一段：小标题（可以改，复制全文时就是文章里的小标题）、折起来 / 忽略、取回的细节、写的地方。下面是插一段的地方 */
+function block(b, last) {
+  const k = b.key, d = S.drafts[k] || "", drop = (S.drop || {})[k], fold = !drop && (S.fold || {})[k], name = headOf(b);
+  const acts = drop ? `<button class="quiet" data-do="undrop" data-k="${esc(k)}">恢复</button>`
+    : `<button class="quiet turn" data-do="fold" data-k="${esc(k)}" title="${fold ? "展开" : "折起来"}" aria-expanded="${!fold}">${UI.chev}</button>`
+      + (b.own ? `<button class="quiet" data-do="unadd" data-k="${esc(k)}">删掉</button>` : `<button class="quiet" data-do="drop" data-k="${esc(k)}">忽略</button>`);
+  return `
+    <section class="part${drop ? " dropped" : fold ? " folded" : ""}">
+      <div class="phr"><input class="ph" data-head="${esc(k)}" value="${esc(name)}" placeholder="小标题" aria-label="小标题"${drop ? " disabled" : ""}>${acts}</div>
+      ${drop || fold ? "" : `${b.facts.length ? factList(k, b.facts, d) : ""}
+      <textarea class="draft" rows="1" data-draft="${esc(k)}" aria-label="${esc(name || "这一段")}" placeholder="${esc(b.ask || "这一点你想怎么说")}">${esc(d)}</textarea>`}
+    </section>${ins(k, last)}`;
+}
+const ins = (after, end) => `<div class="ins${end ? " end" : ""}"><button class="quiet add" data-do="add" data-after="${esc(after)}">${UI.plus}加一段</button></div>`;
 function sheet(q) {
   const n = noteOf(q.note), free = dkey(q, "free");
   /* 细节还没取回来：经历卡上的要点连成一段，放在这段经历下面当参考；下面一整块直接写。
@@ -1403,7 +1459,7 @@ function sheet(q) {
       ${!q.ai && n.points && n.points.length ? `<p class="pts">${esc(para(n.points))}</p>` : ""}
     </header>
     ${skipped && !detailing() && !agentWriting() ? "" : recall(q)}
-    ${first}${q.parts.map(x => part(x.key, x.name, x.facts, x.ask || "这一点你想怎么说")).join("")}
+    ${first}${q.ai ? (bs => ins("top") + bs.map((b, i) => block(b, i === bs.length - 1)).join(""))(blocks(q)) : ""}
   </article>
   <div class="dock"><a class="btn" href="${esc(writeUrl(q.url))}" target="_blank" rel="noopener" data-do="tozhihu">复制并去知乎回答 ↗</a><button class="btn line" data-do="copyall">复制全文</button><span class="meta" id="count">${words(q)} 字</span></div>`;
 }
@@ -1452,15 +1508,15 @@ function awaitAI() {
 }
 let nag = null;
 function fit(el) { el.style.height = "auto"; el.style.height = Math.max(el.closest(".lead") ? 180 : el.closest(".say") ? 76 : 30, el.scrollHeight + 2) + "px"; }
-function words(q) { return q ? fullText(q).replace(/\s/g, "").length : 0; }
+function words(q) { return q ? article(q).map(b => b.text).join("").replace(/\s/g, "").length : 0; }
 function toast(msg, ms) { const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("show"), ms || 1500); }
 function copy(text, done = "已复制") {
   const fallback = () => { const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); toast(done); } catch (e) { toast("请手动复制"); } ta.remove(); };
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => toast(done), fallback); else fallback();
 }
-/* 复制全文：同时放一份分好段的 HTML，贴进知乎的编辑器时每个部分是一段 */
-function copyText(text, done) {
-  const html = text.split(/\n{2,}/).map(s => `<p>${esc(s).replace(/\n/g, "<br>")}</p>`).join("");
+/* 复制全文：同时放一份 HTML，贴进知乎的编辑器时每一段的小标题是标题、正文分好段 */
+function copyText(text, done, rich) {
+  const html = rich || text.split(/\n{2,}/).map(s => `<p>${esc(s).replace(/\n/g, "<br>")}</p>`).join("");
   try {
     if (navigator.clipboard && navigator.clipboard.write && window.ClipboardItem) {
       navigator.clipboard.write([new ClipboardItem({ "text/html": new Blob([html], { type: "text/html" }), "text/plain": new Blob([text], { type: "text/plain" }) })]).then(() => toast(done, 2600), () => copy(text, done));
@@ -1713,9 +1769,28 @@ document.addEventListener("click", async ev => {
       const c = document.getElementById("count"); if (c) c.textContent = words(qOf(S.pick)) + " 字";
       break;
     }
+    case "fold": { const k = el.dataset.k; S.fold = Object.assign({}, S.fold); if (S.fold[k]) delete S.fold[k]; else S.fold[k] = true; save(); render(true); break; }
+    case "drop": S.drop = Object.assign({}, S.drop, { [el.dataset.k]: true }); save(); render(true); break;
+    case "undrop": { S.drop = Object.assign({}, S.drop); delete S.drop[el.dataset.k]; save(); render(true); break; }
+    case "add": {
+      const q = qOf(S.pick); if (!q) break;
+      const e = { id: "x" + Date.now().toString(36), after: el.dataset.after, name: "" };
+      S.extra = Object.assign({}, S.extra, { [q.id]: ((S.extra || {})[q.id] || []).concat(e) }); save(); render(true);
+      const h = document.querySelector(`[data-head="${dkey(q, e.id)}"]`); if (h) h.focus();
+      break;
+    }
+    case "unadd": {
+      const q = qOf(S.pick); if (!q) break;
+      const k = el.dataset.k, list = (S.extra || {})[q.id] || [], gone = list.find(e => dkey(q, e.id) === k);
+      if (!gone) break;
+      /* 跟在它后面的段接到它前面那一段后面 */
+      const rest = list.filter(e => e !== gone).map(e => e.after === k ? Object.assign({}, e, { after: gone.after }) : e);
+      S.extra = Object.assign({}, S.extra, { [q.id]: rest }); delete S.drafts[k]; save(); render(true);
+      break;
+    }
     case "copyall": case "tozhihu": {
       const q = qOf(S.pick), text = q ? fullText(q) : "";
-      if (text) copyText(text, el.dataset.do === "tozhihu" ? "已复制全文，到知乎的回答框里粘贴" : "已复制全文");
+      if (text) copyText(text, el.dataset.do === "tozhihu" ? "已复制全文，到知乎的回答框里粘贴" : "已复制全文", fullHtml(q));
       else if (el.dataset.do === "copyall") toast("还没有写内容");
       break;
     }
@@ -1731,6 +1806,12 @@ document.addEventListener("keydown", ev => {
 });
 document.addEventListener("input", ev => {
   if (ev.target.id === "agent-message") { agentDraft = ev.target.value; return; }
+  const hk = ev.target.dataset && ev.target.dataset.head;
+  if (hk) {
+    const q = qOf(S.pick), e = q && ((S.extra || {})[q.id] || []).find(x => dkey(q, x.id) === hk);
+    if (e) e.name = ev.target.value; else S.heads = Object.assign({}, S.heads, { [hk]: ev.target.value });
+    save(); return;
+  }
   const k = ev.target.dataset && ev.target.dataset.draft;
   if (!k) return;
   S.drafts[k] = ev.target.value; save(); fit(ev.target);
