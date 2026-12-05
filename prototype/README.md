@@ -227,11 +227,12 @@ npx wrangler deploy --dry-run --outdir /tmp/zhixin-worker-dry-run
 | `MODEL_API` | Wrangler var，可不写。写 `responses` 时走 OpenAI 的 Responses 接口；不写走 Chat Completions。OpenAI 的新模型在 Chat Completions 里带工具调用有限制，所以用 OpenAI 时写上 |
 | `MODEL_REASONING_EFFORT`、`MODEL_MAX_TOKENS` | Wrangler vars，可不写。推理强度（现在 `medium`，D023）和每轮输出上限（默认 3000，现在 16000，D024；推理用掉的也算在里面） |
 | `MODEL_API_KEY` | Wrangler secret，与所选模型服务对应 |
+| `MODEL2_*`、`MODEL3_*` | 知新 agent 的另两家模型服务，各有一组和 `MODEL_*` 同名的配置（`_API_KEY` 是 secret，其余是 vars）。按 `MODEL2`（Gemini，`gemini-3.5-flash-lite`）→ `MODEL3`（OpenAI-Eric）→ `MODEL`（OpenAI）的顺序试，前一家的模型服务报错才换下一家，这一轮从头跑；没配 Key 的跳过（D025）。猜你想答只用 `MODEL_*` |
 | `NOTION_CLIENT_ID`、`NOTION_CLIENT_SECRET` | Notion 公开集成的 Wrangler secrets。为集成开启读取内容权限 |
 | `NOTION_REDIRECT_URI` | Wrangler var，须与 Notion 登记值一致，现在是 `https://zhihu.tanghao.space/api/notion/callback` |
 | `ZHIHU_ACCESS_SECRET` | 知乎搜索和用户数据接口的 Wrangler secret |
 
-知新通过 Agents SDK 运行，模型按 `MODEL_API` 用 Chat Completions 或 Responses 接口，SDK tracing 关闭。走 Responses 时，OpenAI 默认会把请求和回复保存 30 天。运行失败时网页只显示出错，`npx wrangler tail` 里有一行 `agent run failed` 加状态码和模型服务的报错（不含素材）。函数工具直接调用会话存储与接口客户端。Notion 令牌存入当前会话，快照只返回是否已连接。授权码只兑换一次。工具最多列出 8 个最近编辑的授权页面，每轮最多读取 5 页，每页最多 4,000 字符；上传的文件每轮最多读 10 个，每个最多 8,000 字符。Notion 页面素材可交给所配置的模型服务。
+知新通过 Agents SDK 运行，模型按 `MODEL_API` 用 Chat Completions 或 Responses 接口，SDK tracing 关闭。换下一家模型服务时，日志里有一行 `model service failed, trying next` 加前缀和状态码。走 Responses 时，OpenAI 默认会把请求和回复保存 30 天。运行失败时网页只显示出错，`npx wrangler tail` 里有一行 `agent run failed` 加状态码和模型服务的报错（不含素材）。函数工具直接调用会话存储与接口客户端。Notion 令牌存入当前会话，快照只返回是否已连接。授权码只兑换一次。工具最多列出 8 个最近编辑的授权页面，每轮最多读取 5 页，每页最多 4,000 字符；上传的文件每轮最多读 10 个，每个最多 8,000 字符。Notion 页面素材可交给所配置的模型服务。
 
 知乎用户数据客户端读最近的回答、点赞最多的回答（这两类带点赞、评论、收藏数和月份）、最近收藏、公开的收藏夹（名字和里面最近收的，几个收藏夹加起来最多 10 条）和关注，每类最多 10 条。作者登录了知乎时，网页取会话快照或调 agent 时，服务端把登录拿到的短期令牌通过 Session 内部 RPC `saveZhihuAuthorization(token, expiresAt)` 绑到这个会话上（快照时十分钟续一次），作者自己的 AI 经 `list_connected_sources` 也读得到这些数据。收藏、收藏夹和关注仅用于配题。只用 Mock 测过。
 
@@ -327,7 +328,10 @@ Worker 用的 Secret 用 `npx wrangler secret put <名字>` 配，不进 Git，�
 | `ZHIHU_ACCESS_SECRET` | 找题、热榜、猜你想答都取不到，列表退回示例题 |
 | `ZHIHU_OAUTH_APP_ID`、`ZHIHU_OAUTH_APP_KEY` | 不显示知乎登录 |
 | `MODEL_API_KEY` | 服务端 agent 报“知新尚未配置模型服务” |
+| `MODEL2_API_KEY`、`MODEL3_API_KEY` | 知新跳过 Gemini 和 OpenAI-Eric，只用 `MODEL_API_KEY` |
 | `NOTION_CLIENT_ID`、`NOTION_CLIENT_SECRET` | Notion 连不上 |
+
+`MODEL2_API_KEY` 和 `MODEL3_API_KEY` 还可以存成 GitHub 仓库 Secret（Settings → Secrets and variables → Actions，或本机 `gh secret set MODEL3_API_KEY`），不用登录 Cloudflare：Deploy 每次发布时把配了的这两个随代码一起存进 Worker，正式站和测试站都一样（D026）。只改了 Key 时，要在 Actions → Deploy 点 Run workflow 重新发布才会生效。
 
 两个回调地址要和登记的逐字一致：知乎项目里的 `https://zhihu.tanghao.space/auth/zhihu/callback`，Notion 集成里的 `https://zhihu.tanghao.space/api/notion/callback`。
 

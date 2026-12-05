@@ -4,6 +4,7 @@
 // Secret 都不写在这里，用 `npx wrangler secret put <名字>` 存到 Worker：
 //   ZHIHU_ACCESS_SECRET（知乎开放接口）、ZHIHU_OAUTH_APP_ID 和 ZHIHU_OAUTH_APP_KEY（知乎登录，没配时网页不显示登录）、
 //   MODEL_API_KEY（知新 agent 和猜你想答用的模型服务的 Key，现在是 OpenAI 的；没配时只接应用或文件的整理会提示“尚未配置模型服务”，猜你想答退回拿标题直接搜）、
+//   MODEL2_API_KEY（Gemini 的 Key）和 MODEL3_API_KEY（OpenAI-Eric 的 Key，建议用设了用量上限的项目建），知新 agent 先试这两家，没配的跳过、只用 MODEL_API_KEY；这两个也可以存成 GitHub 仓库 Secret，由 GitHub Actions 发布时存进 Worker（D026）、
 //   NOTION_CLIENT_ID 和 NOTION_CLIENT_SECRET（Notion 授权，没配时点“连接”会提示尚未配置）。
 {
   "name": "zhihu-demo",
@@ -18,7 +19,17 @@
     "MODEL_API": "responses",
     "MODEL_REASONING_EFFORT": "medium",
     "MODEL_MAX_TOKENS": "16000",
-    // 猜你想答用的模型：和上面共用 Key 和地址，只调两次、要固定格式的结果（不是多轮 agent），见 worker/guess-model.js。
+    // 知新 agent 按 MODEL2（Gemini）→ MODEL3（OpenAI-Eric）→ MODEL（上面的 OpenAI）的顺序试，前一家出错（连不上、限流、额度或用量上限用完）再换下一家，见 worker/agent.js。
+    // 每家的 Key 是 Secret；没配 Key 的那家跳过。Gemini 走 Chat Completions，推理强度用模型默认的。
+    "MODEL2_NAME": "gemini-3.5-flash-lite",
+    "MODEL2_BASE_URL": "https://generativelanguage.googleapis.com/v1beta/openai/",
+    "MODEL2_MAX_TOKENS": "16000",
+    "MODEL3_NAME": "gpt-6.2-sol",
+    "MODEL3_BASE_URL": "https://api.openai.com/v1",
+    "MODEL3_API": "responses",
+    "MODEL3_REASONING_EFFORT": "medium",
+    "MODEL3_MAX_TOKENS": "16000",
+    // 猜你想答用的模型：和 MODEL_* 共用 Key 和地址（不用 Gemini 和 OpenAI-Eric），只调两次、要固定格式的结果（不是多轮 agent），见 worker/guess-model.js。
     // 没配 MODEL_API_KEY 时猜你想答退回拿标题直接搜。
     "GUESS_MODEL_NAME": "gpt-6-luna",
     "GUESS_REASONING_EFFORT": "medium",
@@ -58,6 +69,14 @@
         "MODEL_API": "responses",
         "MODEL_REASONING_EFFORT": "medium",
         "MODEL_MAX_TOKENS": "16000",
+        "MODEL2_NAME": "gemini-3.5-flash-lite",
+        "MODEL2_BASE_URL": "https://generativelanguage.googleapis.com/v1beta/openai/",
+        "MODEL2_MAX_TOKENS": "16000",
+        "MODEL3_NAME": "gpt-6.2-sol",
+        "MODEL3_BASE_URL": "https://api.openai.com/v1",
+        "MODEL3_API": "responses",
+        "MODEL3_REASONING_EFFORT": "medium",
+        "MODEL3_MAX_TOKENS": "16000",
         "GUESS_MODEL_NAME": "gpt-6-luna",
         "GUESS_REASONING_EFFORT": "medium",
         "NOTION_REDIRECT_URI": "https://test.zhihu.tanghao.space/api/notion/callback",

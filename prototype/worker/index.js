@@ -6,7 +6,7 @@ import { SessionStore, Invalid } from "./store.js";
 import { zhihuClient } from "./zhihu.js";
 import { notionClient } from "./notion.js";
 import { enqueueAgent, reserveAgentRun, sessionAlarm } from "./agent-session.js";
-import { runAgent } from "./agent.js";
+import { modelServices, runAgent } from "./agent.js";
 import { guessModel } from "./guess-model.js";
 
 const OPS = new Set(["hello", "start", "snapshot", "putCard", "putMatches", "setPick", "setSources", "task", "putDetails", "reset", "noteSeen", "noteAnswers", "setVoices", "beginNotion", "claimNotion", "finishNotion", "dropNotion", "dropAgent", "allowAgent", "putFile", "dropFile", "readFile", "access", "notePages", "pages", "note"]);
@@ -20,7 +20,7 @@ export class Session extends DurableObject {
     catch (e) { if (e instanceof Invalid) return { invalid: e.message }; throw e; }
   }
   async startAgent(input) {
-    if (!this.env.MODEL_API_KEY || !this.env.MODEL_NAME || !this.env.MODEL_BASE_URL) return { status: 503, error: "知新尚未配置模型服务。" };
+    if (!modelServices(this.env).length) return { status: 503, error: "知新尚未配置模型服务。" };
     const quota = this.env.SESSIONS.getByName("agent-daily-quota");
     return this.ctx.blockConcurrencyWhile(async () => {
       try { return await enqueueAgent(this.ctx.storage, input, () => quota.reserveRun()); }
