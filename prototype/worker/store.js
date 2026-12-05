@@ -19,6 +19,11 @@ const str = (v, max) => {
   const s = String(v).replace(/\s+/g, " ").trim();
   return s.length > max ? s.slice(0, max - 1) + "…" : s;
 };
+// 一篇亲历回答的五个部分，顺序固定：读者先判断“和我像不像”，再看“怎么做的”“为什么没用别的办法”“有没有用”“还剩什么”
+export const PARTS = { situation: "当时的情况", practice: "我的做法", rejected: "试过又放弃的", outcome: "结果", open: "还没解决的" };
+const PART_OF = Object.fromEntries(Object.entries(PARTS).flatMap(([k, name]) => [[k, k], [name, k]]));
+const FITS = { "直接回答": "full", "回答一部分": "part", full: "full", part: "part" };
+const THREAD = /^[0-9a-f]{8}(?:-?[0-9a-f]{4}){3}-?[0-9a-f]{12}$/i;
 const int = (v, max) => { const n = Math.floor(Number(v)); return Number.isFinite(n) && n >= 0 ? Math.min(n, max) : null; };
 
 export class Invalid extends Error {}
@@ -41,28 +46,29 @@ export function cleanCard(input) {
   });
   const author = input.author && typeof input.author === "object" ? { domain: str(input.author.domain, 60), role: str(input.author.role, 60) } : null;
   const appNames = v => (Array.isArray(v) ? v : []).filter(x => typeof x === "string").map(x => str(x, 20)).filter(Boolean).slice(0, 6);
-  return { experiences, author, tool: str(input.tool, 40), apps_read: appNames(input.apps_read), apps_missing: appNames(input.apps_missing) };
+  const thread = str(input.thread_id, 40);
+  return { experiences, author, tool: str(input.tool, 40), apps_read: appNames(input.apps_read), apps_missing: appNames(input.apps_missing), ...(THREAD.test(thread) ? { thread } : {}) };
 }
 
 // 读者原话：这道题下的评论，和回答的第一句。写作时放在作者的经历旁边，只能按编号选用
 export function buildVoices(entry, answers) {
   const out = [];
-  for (const c of (entry && entry.reader_comments) || []) out.push({ text: c, from: "这道题下的评论" });
+  for (const c of (entry && entry.reader_comments) || []) out.push({ text: c, from: "这个提问下的评论" });
   for (const a of answers || (entry && entry.answer_excerpts) || []) {
     const first = (a.match(/^[^。！？!?]{10,80}[。！？!?]/) || [])[0];
-    if (first && !out.some(v => v.text === first)) out.push({ text: first, from: "这道题下的一条回答" });
+    if (first && !out.some(v => v.text === first)) out.push({ text: first, from: "这个提问下的一条回答" });
   }
   return out.slice(0, 6).map((v, i) => ({ index: i + 1, ...v }));
 }
 
 export function cleanMatches(input, card, seen) {
   const list = input && Array.isArray(input.matches) ? input.matches : null;
-  if (!list || !list.length) throw new Invalid("matches 不能为空。没有对得上的题时，直接告诉用户，不用提交。");
+  if (!list || !list.length) throw new Invalid("matches 不能为空。没有对得上的提问时，直接告诉用户，不用提交。");
   const ids = new Set(card.experiences.map(e => e.id));
   const used = new Set();
   const out = [];
   for (const [i, m] of list.slice(0, 12).entries()) {
-    const where = `第 ${i + 1} 道题`;
+    const where = `第 ${i + 1} 个提问`;
     const exp = str(m && m.experience_id, 8);
     if (!ids.has(exp)) throw new Invalid(`${where}的 experience_id 不对，可用的是：${[...ids].join("、")}。`);
     let qid = str(m.question_id, 30), title, cached = null;
@@ -71,7 +77,7 @@ export function cleanMatches(input, card, seen) {
     else {
       const u = /^https:\/\/www\.zhihu\.com\/question\/(\d+)/.exec(str(m.url, 200));
       title = str(m.title, 120);
-      if (!u || !title) throw new Invalid(`${where}不是这次 find_zhihu_questions 找到的题：要么用它返回的 question_id，要么同时给出知乎问题的 url（https://www.zhihu.com/question/…）和 title。`);
+      if (!u || !title) throw new Invalid(`${where}不是这次 find_zhihu_questions 找到的：要么用它返回的 question_id，要么同时给出知乎问题的 url（https://www.zhihu.com/question/…）和 title。`);
       qid = u[1];
     }
     if (used.has(qid)) continue;
@@ -79,11 +85,16 @@ export function cleanMatches(input, card, seen) {
     const why = str(m.why_you, 140);
     if (!why) throw new Invalid(`${where}缺少 why_you：用一句话写用户的哪段经历对得上。`);
     const total = int(m.answers_seen, 60), first = int(m.answers_firsthand, 60);
+    const about = str(m.about, 160), fit = FITS[str(m.fit, 10)];
+    // 这个提问下读者的原话：找提问时就见过的评论和回答的第一句，写的时候放在提问旁边
+    const voices = buildVoices(cached, null).slice(0, 4).map(v => ({ text: v.text, from: v.from }));
     out.push({
       id: qid, experience: exp, title, url: (cached && cached.url) || urlOf(qid),
       asked: (cached && cached.asked) || askedFromId(qid),
       reader: READERS[str(m.reader, 10)] || "peer",
       why, gap: str(m.gap, 80),
+      ...(about ? { about } : {}), ...(fit ? { fit } : {}), ...(voices.length ? { voices } : {}),
+      ...(cached && cached.answers_total ? { total: cached.answers_total } : {}),
       ...(total && first != null && first <= total ? { dots: { n: total, k: first } } : {}),
       related: (Array.isArray(m.related_question_ids) ? m.related_question_ids : []).slice(0, 3)
         .map(r => seen[str(r, 30)]).filter(Boolean).filter(r => r.question_id !== qid).map(r => ({ title: r.title, url: r.url || urlOf(r.question_id) })),
@@ -95,14 +106,23 @@ export function cleanMatches(input, card, seen) {
 export function cleanDetails(input, task) {
   const list = input && Array.isArray(input.angles) ? input.angles : null;
   if (!list || list.length < 2) throw new Invalid("angles 至少要有 2 个写作角度。");
-  return list.slice(0, 6).map((a, i) => {
+  const order = Object.keys(PARTS), used = new Set();
+  const out = [];
+  for (const [i, a] of list.slice(0, 6).entries()) {
     const heading = str(a && a.heading, 40);
     if (!heading) throw new Invalid(`第 ${i + 1} 个角度缺少 heading。`);
-    const yours = str(a.yours, 300), ask = str(a.ask, 80);
-    if (!yours && !ask) throw new Invalid(`第 ${i + 1} 个角度要么给 yours（用户自己的细节），要么给 ask（请用户补的一句话）。`);
+    const details = (Array.isArray(a.details) ? a.details : []).map(d => str(d, 160)).filter(Boolean).slice(0, 5);
+    const yours = str(a.yours, 300) || details.join(" "), ask = str(a.ask, 80);
+    if (!yours && !ask) throw new Invalid(`第 ${i + 1} 个角度要么给 details（用户自己的细节），要么给 ask（请用户补的一句话）。`);
+    // 每个部分只留一个角度；没写 part 或写重了的，按顺序放进还空着的部分
+    let part = PART_OF[str(a.part, 12)];
+    if (!part || used.has(part)) part = order.find(k => !used.has(k));
+    if (!part) continue;
+    used.add(part);
     const v = (task.voices || []).find(x => x.index === Number(a.reader_voice));
-    return { heading, yours, ask, ...(v ? { voice: v.text, cite: v.from } : {}) };
-  });
+    out.push({ part, heading, yours, ...(details.length ? { details } : {}), ask, ...(v ? { voice: v.text, cite: v.from } : {}) });
+  }
+  return out.sort((a, b) => order.indexOf(a.part) - order.indexOf(b.part));
 }
 
 export class SessionStore {
@@ -239,7 +259,7 @@ export class SessionStore {
   async setPick(questionId) {
     const matches = (await this.s.get("matches")) || [];
     const id = String(questionId || "");
-    if (id && !matches.some(m => m.id === id)) throw new Invalid("这道题不在配好的题里。");
+    if (id && !matches.some(m => m.id === id)) throw new Invalid("这个提问不在配好的提问里。");
     if (id) await this.s.put("pick", { id, at: Date.now() }); else await this.s.delete("pick");
     await this.bump();
   }
@@ -252,16 +272,16 @@ export class SessionStore {
 
   async task() {
     const [card, matches, pick] = await Promise.all(["card", "matches", "pick"].map(k => this.s.get(k)));
-    if (!card) return { error: "还没有经验卡：请用户先说“看看我最近的经验，能在知乎答什么题”。" };
-    if (!matches || !matches.length) return { error: "还没有配好的题：先完成 find_zhihu_questions 和 submit_topic_matches。" };
-    if (!pick) return { error: "用户还没有在网页上选题：请他先在「知新」网页上点“写这道”。" };
+    if (!card) return { error: "还没有经验卡：请用户先说“用知新看看我最近的经历，能回答知乎上的哪些提问”。" };
+    if (!matches || !matches.length) return { error: "还没有配好的提问：先完成 find_zhihu_questions 和 submit_topic_matches。" };
+    if (!pick) return { error: "用户还没有在网页上选提问：请他先在「知新」网页上点“回答这个提问”。" };
     const m = matches.find(x => x.id === pick.id);
-    if (!m) return { error: "选中的题已经不在列表里，请用户在网页上重新选一道。" };
+    if (!m) return { error: "选中的提问已经不在列表里，请用户在网页上重新选一个。" };
     const [seen, voices] = await Promise.all(["seen", "voices"].map(k => this.s.get(k)));
     return { match: m, experience: card.experiences.find(e => e.id === m.experience), seen: (seen || {})[m.id] || null, voices: (voices || {})[m.id] || null };
   }
 
-  // 记下这次实时找到的题，配题时据此核对题目和链接；只留最近的 80 道
+  // 记下这次实时找到的提问，配的时候据此核对题目和链接；只留最近的 80 个
   async noteSeen(questions) {
     const seen = (await this.s.get("seen")) || {};
     for (const q of questions) seen[q.question_id] = { ...(seen[q.question_id] || {}), ...q };
@@ -290,7 +310,7 @@ export class SessionStore {
   async putDetails(input, questionId) {
     const task = await this.task();
     if (task.error) throw new Invalid(task.error);
-    if (questionId && task.match.id !== questionId) throw new Invalid("所选题已变，请在网页重新选择。");
+    if (questionId && task.match.id !== questionId) throw new Invalid("选中的提问变了，请在网页重新选择。");
     const angles = cleanDetails(input, task);
     const details = (await this.s.get("details")) || {};
     details[task.match.id] = { angles, at: Date.now() };

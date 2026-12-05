@@ -213,7 +213,7 @@ test('完整流程：取规则、发经验卡、找题、发配对、选题、�
   assert.ok(s.stores.get(TOKEN).alarm > Date.now(), '到期时间已设');
 
   const found = await s.tool(MCP, 'find_zhihu_questions', { queries: ['AI 编程助手 代码审查 变慢', '新人 AI 写代码 怎么成长'], topics: ['新人 成长'] });
-  const payload = JSON.parse(found.content[0].text.split('\n\n选题原则')[0]);
+  const payload = JSON.parse(found.content[0].text.split('\n\n挑提问的原则')[0]);
   const all = payload.results.flatMap(r => r.questions);
   const review = all.find(q => q.question_id === REVIEW);
   assert.ok(review, '能找到“代码审查反而变慢”这道题');
@@ -235,7 +235,7 @@ test('完整流程：取规则、发经验卡、找题、发配对、选题、�
   assert.deepEqual(s.zhihu.calls.answers, [REVIEW]);
 
   const matched = await s.tool(MCP, 'submit_topic_matches', { matches: [
-    { experience_id: 'x1', question_id: review.question_id, reader: '同行', why_you: '你把审查改成只看测试和接口，排队从一周降到两天。', gap: '26 个回答，3 个讲了自己怎么做', answers_seen: 26, answers_firsthand: 3, related_question_ids: ['2094239068095602796', '999'] },
+    { experience_id: 'x1', question_id: review.question_id, reader: '同行', why_you: '你把审查改成只看测试和接口，排队从一周降到两天。', about: '团队用上 AI 助手后审查排起了队，想知道慢在哪、别的团队怎么处理。', fit: '直接回答', gap: '26 个回答，3 个讲了自己怎么做', answers_seen: 26, answers_firsthand: 3, related_question_ids: ['2094239068095602796', '999'] },
     { experience_id: 'x2', question_id: '2094233983907094709', reader: '新人', why_you: '你正在试：提交前先口头讲一遍思路。' },
   ] });
   assert.equal(matched.isError, false);
@@ -244,13 +244,17 @@ test('完整流程：取规则、发经验卡、找题、发配对、选题、�
   assert.deepEqual(snap.matches[0].dots, { n: 26, k: 3 });
   assert.deepEqual(snap.matches[0].related.map(r => r.title), ['AI 写代码太快，Review 不过来，要不要违背祖训放弃 Review？'], '相近的题只认这次搜到过的');
   assert.equal(snap.matches[0].reader, 'peer');
+  assert.equal(snap.matches[0].fit, 'full', '对得上多少由 AI 标，网页按它排');
+  assert.match(snap.matches[0].about, /想知道慢在哪/);
+  assert.ok(snap.matches[0].voices.length > 0 && snap.matches[0].voices.every(v => v.text && v.from), '找提问时见过的读者原话跟着提问一起到网页');
+  assert.equal(snap.matches[1].fit, undefined);
   assert.equal(snap.matches[1].asked, '2026-10');
   assert.equal(snap.matches[1].url, 'https://www.zhihu.com/question/2094233983907094709?utm_source=abc', '接口给的溯源参数原样保留');
   assert.equal(snap.matches[1].reader, 'newbie');
 
   const early = await s.tool(MCP, 'get_writing_task');
   assert.equal(early.isError, true, '还没选题时要说清楚');
-  assert.match(early.content[0].text, /还没有在网页上选题/);
+  assert.match(early.content[0].text, /还没有在网页上选提问/);
 
   const pick = await s.post(`/api/s/${TOKEN}/pick`, { question_id: review.question_id });
   assert.equal(pick.status, 200);
@@ -263,7 +267,7 @@ test('完整流程：取规则、发经验卡、找题、发配对、选题、�
   assert.equal(taskData.experience.sources[0].ref, '审查流程调整');
   assert.ok(taskData.reader_voices.length > 0, '带上读者原话');
   assert.deepEqual(s.zhihu.calls.answers, [REVIEW, REVIEW], '取写作任务时再实时取一次这道题的回答');
-  assert.deepEqual(taskData.reader_voices.map(v => v.from), ['这道题下的评论', '这道题下的一条回答', '这道题下的一条回答']);
+  assert.deepEqual(taskData.reader_voices.map(v => v.from), ['这个提问下的评论', '这个提问下的一条回答', '这个提问下的一条回答']);
 
   const voice = taskData.reader_voices[0];
   // AI 取了写作任务：网页看得到它在取哪道题的细节
@@ -271,17 +275,22 @@ test('完整流程：取规则、发经验卡、找题、发配对、选题、�
   assert.equal(working.id, review.question_id);
   assert.ok(working.at > 0);
   const details = await s.tool(MCP, 'submit_writing_details', { angles: [
-    { heading: '为什么我们组的审查会变慢', yours: '6 人小组，提交量翻倍，排队一周。', reader_voice: voice.index },
-    { heading: '我们改了什么', yours: '人只审测试和接口改动。', reader_voice: 999 },
+    { part: '我的做法', heading: '我们改了什么', yours: '人只审测试和接口改动。', reader_voice: 999 },
+    { part: '当时的情况', heading: '为什么我们组的审查会变慢', details: ['6 人小组，10 月起都用上 AI 编程助手', '提交量翻倍，排队一周', '', 3, 4, 5, 6], reader_voice: voice.index },
+    { part: '我的做法', heading: '写重了的部分', yours: '放进下一个空着的部分。' },
     { heading: '还没解决的', ask: '现在还卡在哪？' },
   ] });
   assert.equal(details.isError, false);
   snap = await s.get(`/api/s/${TOKEN}`);
   const angles = snap.details[review.question_id].angles;
-  assert.equal(angles.length, 3);
+  assert.deepEqual(angles.map(a => a.part), ['situation', 'practice', 'rejected', 'outcome'], '按回答的五个部分排，每个部分一个；写重了或没写的放进空着的部分');
+  assert.deepEqual(angles[0].details.slice(0, 2), ['6 人小组，10 月起都用上 AI 编程助手', '提交量翻倍，排队一周']);
+  assert.equal(angles[0].details.length, 5, '每个部分最多 5 条细节');
+  assert.match(angles[0].yours, /^6 人小组/, '旧的一段话写法由细节拼出来');
   assert.equal(angles[0].voice, voice.text, '读者原话由服务端按编号填，不能由 AI 编');
   assert.equal(angles[1].voice, undefined, '编号对不上的读者原话不收');
-  assert.equal(angles[2].ask, '现在还卡在哪？');
+  assert.equal(angles[2].heading, '写重了的部分');
+  assert.equal(angles[3].ask, '现在还卡在哪？');
 });
 
 test('输入不对时返回能看懂的错误，不改动已有数据', async () => {
@@ -294,7 +303,7 @@ test('输入不对时返回能看懂的错误，不改动已有数据', async ()
   await s.tool(MCP, 'submit_experience_card', CARD);
   const wrongExp = await s.tool(MCP, 'submit_topic_matches', { matches: [{ experience_id: 'x9', question_id: REVIEW, why_you: '你……' }] });
   const notSearched = await s.tool(MCP, 'submit_topic_matches', { matches: [{ experience_id: 'x1', question_id: REVIEW, why_you: '你……' }] });
-  assert.match(notSearched.content[0].text, /不是这次 find_zhihu_questions 找到的题/, '没搜到过的题不能只凭编号提交');
+  assert.match(notSearched.content[0].text, /不是这次 find_zhihu_questions 找到的/, '没搜到过的题不能只凭编号提交');
   assert.match(wrongExp.content[0].text, /experience_id 不对/);
   const notZhihu = await s.tool(MCP, 'submit_topic_matches', { matches: [{ experience_id: 'x1', url: 'https://example.com/question/1', title: '别处的题', why_you: '你……' }] });
   assert.equal(notZhihu.isError, true, '只收知乎的问题链接');
@@ -311,7 +320,7 @@ test('重新发卡会清掉旧的配对；重置只清数据，配对和已连�
   assert.equal((await s.get(`/api/s/${TOKEN}`)).matches.length, 1);
   await s.tool(MCP, 'submit_experience_card', CARD);
   assert.equal((await s.get(`/api/s/${TOKEN}`)).matches, null);
-  assert.match((await s.tool(MCP, 'start_topic_search')).content[0].text, /^当前状态：网页上现在有 2 条经验，还没有配好的题/);
+  assert.match((await s.tool(MCP, 'start_topic_search')).content[0].text, /^当前状态：网页上现在有 2 条经验，还没有配好的提问/);
   await s.post(`/api/s/${TOKEN}/reset`, {});
   const snap = await s.get(`/api/s/${TOKEN}`);
   assert.equal(snap.started, null, '重置后“已经开始整理”也清掉');
@@ -547,4 +556,13 @@ test('知乎客户端：回答列表、限流重试、各种错误', async () =>
   assert.equal(unconfigured.configured, false);
   await assert.rejects(() => unconfigured.search('x'), /还没有配置知乎凭证/);
   assert.equal(none.requests.length, 0, '没有凭证时不发请求');
+});
+
+test('经验卡可以带原对话的编号：只认 UUID，别的不留', async () => {
+  const s = stack();
+  const id = '019b2f6e-1c2d-7e3f-8a4b-5c6d7e8f9a0b';
+  await s.tool(MCP, 'submit_experience_card', { ...CARD, thread_id: id });
+  assert.equal((await s.get(`/api/s/${TOKEN}`)).card.thread, id);
+  await s.tool(MCP, 'submit_experience_card', { ...CARD, thread_id: '"><script>alert(1)</script>' });
+  assert.equal((await s.get(`/api/s/${TOKEN}`)).card.thread, undefined);
 });

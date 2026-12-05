@@ -1,7 +1,7 @@
 ---
 phase: 选题与报名
 updated: 2026-12-05
-next: 新首页和 OpenAI 模型都已部署到 zhihu.tanghao.space，服务端 agent 线上实跑通过；Notion 要有一个回调在 zhihu.tanghao.space 的公开集成并配两个 Secret，再测授权；用真实登录看 `/api/guess` 的 `probe`，确认知乎用户数据读得到；在真实 ChatGPT 里试“用我的经历答”和连接器读文件；准备给评委的实名测试账号；写产品说明计划书
+next: 九条反馈的改动（回答不换页、五个部分、“题”改“提问”、混色光晕、新的整理和挑提问规则）在分支上，等用户在 Mac mini 上部署；部署后在真实 ChatGPT 里走一遍，看新规则的效果、`thread_id` 有没有、知乎 `/write` 地址能不能直接打开写回答；Notion 要有一个回调在 zhihu.tanghao.space 的公开集成并配两个 Secret；用真实登录看 `/api/guess` 的 `probe`；准备给评委的实名测试账号；写产品说明计划书
 ---
 
 # 项目现状
@@ -18,6 +18,7 @@ next: 新首页和 OpenAI 模型都已部署到 zhihu.tanghao.space，服务端 
 
 ## 最近改动
 
+- 12-05 下午按用户九条反馈改网页和规则（D009）：知乎上的问题一律叫“提问”；回答不换页，左边提问、右边经历拆成五个部分；光晕改成一朵混色的云；整理经历、挑提问、取细节的规则和字段重写；“继续回答”可以回原对话。见 [prototype](prototype/README.md) 最后一节。还没部署。
 - 12-05 新增知新 demo 说明画板 [outcomes/zhixin-demo-guide](outcomes/zhixin-demo-guide/index.html)：这次的改动、名词和关系、用到的 secret（只列名字）和角色、怎么体验、怎么搭一份自己的。
 - 12-05 对话页改成两栏：左边知识来源（Notion 可连，其余即将支持），右边对话；连上 Notion 后主按钮变成“按 Notion 和我的输入整理经验卡”，输入可不填，见 [prototype](prototype/README.md)。
 - 按项目记忆规范 1.4.0 初始化仓库（`software` 模块）。

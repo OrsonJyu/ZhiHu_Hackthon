@@ -21,7 +21,7 @@ export async function enqueueAgent(storage, input, reserve) {
   if (["queued", "running"].includes(previous?.status)) return { status: 409, error: "知新正在处理，请等这一轮完成。" };
   if (m.created + TTL_MS <= Date.now()) return { status: 409, error: "会话正在清理，请稍后重试。" };
   const pick = input.kind === "writing" ? await storage.get("pick") : null;
-  if (input.kind === "writing" && !pick) return { status: 400, error: "请先选一道题。" };
+  if (input.kind === "writing" && !pick) return { status: 400, error: "请先选一个提问。" };
   if (!(await reserve())) return { status: 429, error: "知新今天的运行次数已用完，请明天再试。" };
   const messages = [...(previous?.messages || []), { role: "user", text: input.message }].slice(-11);
   const id = crypto.randomUUID();

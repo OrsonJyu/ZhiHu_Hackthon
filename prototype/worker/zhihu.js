@@ -66,7 +66,7 @@ export function zhihuClient(env, { fetch: doFetch = fetch, gapMs = 1100 } = {}) 
   let last = 0;
 
   async function call(path, params, oauthToken) {
-    if (!secret) throw new ZhihuError("服务端还没有配置知乎凭证（ZHIHU_ACCESS_SECRET），现在不能实时找题。请告诉用户：需要先在服务端配好凭证。");
+    if (!secret) throw new ZhihuError("服务端还没有配置知乎凭证（ZHIHU_ACCESS_SECRET），现在不能实时找提问。请告诉用户：需要先在服务端配好凭证。");
     const url = new URL(base + "/api/v1" + path);
     for (const [k, v] of Object.entries(params)) if (v != null && v !== "") url.searchParams.set(k, String(v));
     for (let attempt = 0; ; attempt++) {

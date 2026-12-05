@@ -22,7 +22,7 @@ export const PANEL_TOOLS = [
   {
     name: PANEL_TOOL,
     title: "知新",
-    description: "打开「知新」面板。只在用户要求打开面板时调用；找题请用 start_topic_search。",
+    description: "打开「知新」面板。只在用户要求打开面板时调用；找提问请用 start_topic_search。",
     inputSchema: empty,
     annotations: { readOnlyHint: true, openWorldHint: false },
     _meta: { ui: { resourceUri: PANEL_URI }, "openai/ui": { entrypoints: [{ type: "thread" }] } },
@@ -37,7 +37,7 @@ export const PANEL_TOOLS = [
   },
 ];
 
-/* 插件地址下的工具表：原来的工具照旧，开始找题那个带上面板，再加面板自己的两个 */
+/* 插件地址下的工具表：原来的工具照旧，开始找提问那个带上面板，再加面板自己的两个 */
 export const withPanel = tools => [...tools.map(t => (t.name === PANEL_BOUND ? { ...t, _meta: { ...t._meta, ui: { resourceUri: PANEL_URI } } } : t)), ...PANEL_TOOLS];
 
 export const panelResource = origin => ({

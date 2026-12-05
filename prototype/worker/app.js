@@ -304,8 +304,8 @@ export async function callTool(name, args, ctx) {
       case "start_topic_search": {
         const now = await call("start");
         const status = now.card
-          ? `网页上现在有 ${now.card} 条经验${now.matches ? `和 ${now.matches} 道配好的题` : "，还没有配好的题"}。这次重新整理后再提交，会替换它们。`
-          : "网页上现在是空的：没有经验卡，也没有题。以前的对话里提交过的都不算数，这次要重新整理、重新提交、重新搜题。";
+          ? `网页上现在有 ${now.card} 条经验${now.matches ? `和 ${now.matches} 个配好的提问` : "，还没有配好的提问"}。这次重新整理后再提交，会替换它们。`
+          : "网页上现在是空的：没有经验卡，也没有配好的提问。以前的对话里提交过的都不算数，这次要重新整理、重新提交、重新搜。";
         const names = now.sources.map(id => APPS[id]);
         const note = (names.length ? `\n\n${sourcesNote(names)}` : "") + (now.notion || now.files ? `\n\n${connectedNote(now)}` : "");
         return text(`当前状态：${status}${note}\n\n${GUIDE}`);
@@ -343,7 +343,7 @@ export async function callTool(name, args, ctx) {
         const lines = card.experiences.map(e => `- ${e.id}：${e.title}（${phaseName[e.phase]}）`).join("\n");
         const apps = card.apps_read.length || card.apps_missing.length
           ? `\n\n已读应用：${card.apps_read.join("、") || "无"}。未接上的应用：${card.apps_missing.join("、") || "无"}。` : "";
-        return text(`已收到 ${card.experiences.length} 条经验，网页会自动刷新。\n${lines}${apps}\n\n网页：${ctx.link}\n\n下一步：调用 find_zhihu_questions 找题，挑好后调用 submit_topic_matches 把题发到网页，用上面的编号填 experience_id。到 submit_topic_matches 成功才算做完，不要中途停下来在对话里列题。`);
+        return text(`已收到 ${card.experiences.length} 条经验，网页会自动刷新。\n${lines}${apps}\n\n网页：${ctx.link}\n\n下一步：调用 find_zhihu_questions 找提问，挑好后调用 submit_topic_matches 发到网页，用上面的编号填 experience_id。到 submit_topic_matches 成功才算做完，不要中途停下来在对话里列。`);
       }
 
       case "find_zhihu_questions": {
@@ -367,7 +367,7 @@ export async function callTool(name, args, ctx) {
         }
         const all = results.flatMap(r => r.questions);
         if (all.length) await call("noteSeen", all);
-        const note = `数据：知乎开放接口，刚刚实时取得。answers_seen 只是这次搜索里出现的回答数，不是这道题的全部回答。${all.length ? "" : "没有找到题，换几种说法再试一次。"}`;
+        const note = `数据：知乎开放接口，刚刚实时取得。answers_seen 只是这次搜索里出现的回答数，不是这道题的全部回答。${all.length ? "" : "没有找到提问，换几种说法再试一次。"}`;
         return text(JSON.stringify({ note, results }, null, 1) + "\n\n" + PICK_RULES);
       }
 
@@ -376,12 +376,12 @@ export async function callTool(name, args, ctx) {
         if (!/^\d{5,25}$/.test(id)) throw new ToolError("question_id 不对：用 find_zhihu_questions 返回的 question_id。");
         const { answers, total } = await ctx.zhihu.answers(id);
         await call("noteAnswers", id, answers, total);
-        return text(JSON.stringify({ question_id: id, ...(total ? { answers_total: total } : {}), answers_listed: answers.length, answers }, null, 1) + "\n\n最多列出前 20 条回答的摘要，answers_total 是这道题的回答总数。数一数列出的摘要里讲了自己亲历做法的有几条：提交这道题时，answers_seen 填 answers_listed，answers_firsthand 填你数出来的数。\n\n看完之后记得调用 submit_topic_matches 把挑好的题发到网页，不要只在对话里列出来。");
+        return text(JSON.stringify({ question_id: id, ...(total ? { answers_total: total } : {}), answers_listed: answers.length, answers }, null, 1) + "\n\n最多列出前 20 条回答的摘要，answers_total 是这道题的回答总数。数一数列出的摘要里讲了自己亲历做法的有几条：提交这个提问时，answers_seen 填 answers_listed，answers_firsthand 填你数出来的数。\n\n看完之后记得调用 submit_topic_matches 把挑好的提问发到网页，不要只在对话里列出来。");
       }
 
       case "submit_topic_matches": {
         const matches = await call("putMatches", args);
-        return text(`已把 ${matches.length} 道题放到网页上：\n${matches.map((m, i) => `${i + 1}. ${m.title}`).join("\n")}\n\n网页：${ctx.link}\n\n告诉用户：题已经在网页上了，请他回到网页选一道想写的。不要替他写回答。`);
+        return text(`已把 ${matches.length} 个提问放到网页上：\n${matches.map((m, i) => `${i + 1}. ${m.title}`).join("\n")}\n\n网页：${ctx.link}\n\n告诉用户：提问已经在网页上了，请他回到网页选一个想回答的。不要替他写回答。`);
       }
 
       case "get_writing_task": {
@@ -389,11 +389,11 @@ export async function callTool(name, args, ctx) {
         if (task.error) return text(task.error, true);
         const { match: m, experience: e } = task;
         let answers = null;
-        try { answers = (await ctx.zhihu.answers(m.id)).answers; } catch (err) { if (!(err instanceof ZhihuError)) throw err; } // 取不到就只用找题时见过的
+        try { answers = (await ctx.zhihu.answers(m.id)).answers; } catch (err) { if (!(err instanceof ZhihuError)) throw err; } // 取不到就只用找提问时见过的
         const voices = buildVoices(task.seen, answers);
         await call("setVoices", m.id, voices);
         const out = {
-          question: { title: m.title, url: m.url, asked: m.asked || undefined, reader: readerName[m.reader], gap: m.gap || undefined },
+          question: { title: m.title, url: m.url, asked: m.asked || undefined, reader: readerName[m.reader], about: m.about || undefined, gap: m.gap || undefined },
           experience: { title: e.title, situation: e.situation, change: e.change, practice: e.practice, rejected: e.rejected, outcome: e.outcome, confidence: phaseName[e.phase], sources: e.sources },
           reader_voices: voices,
         };
@@ -402,7 +402,7 @@ export async function callTool(name, args, ctx) {
 
       case "submit_writing_details": {
         const r = await call("putDetails", args);
-        return text(`已把 ${r.angles.length} 个写作角度放到网页上，对应的题是：${r.question.title}\n\n网页：${ctx.link}\n\n告诉用户：可以回到网页开始写了。正文由他自己写，不要替他写。`);
+        return text(`已把 ${r.angles.length} 个部分的细节放到网页上，对应的提问是：${r.question.title}\n\n网页：${ctx.link}\n\n告诉用户：细节已经在网页上了，可以回去接着写。正文由他自己写，不要替他写。`);
       }
 
       default:

@@ -148,7 +148,7 @@ test("假 Notion、知乎与 agent：排队、读取素材、配题、写作和�
     await tools.get("find_zhihu_questions")({ queries: ["审查效率"] });
     assert.match(await tools.get("submit_topic_matches")({
       matches: [ANSWERED_ID, NEW_ID].map(question_id => ({ experience_id: "x1", question_id, why_you: "你用过这个方法。" })),
-    }), /已把 1 道/);
+    }), /已把 1 个提问/);
     return "经验和选题已经放到网页上。";
   });
   const snap = await f.snap();
