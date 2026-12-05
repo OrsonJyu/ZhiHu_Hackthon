@@ -12,7 +12,7 @@ const FILE_NAME = /\.(md|markdown|txt)$/i;
 // 重置时留下的：接好的来源和登录，和经历、题无关
 // 绑在这次配对上的知乎登录（OAuth Token）：没过期才算数
 const zhihuToken = auth => auth && typeof auth.token === "string" && auth.expiresAt > Date.now() ? auth.token : null;
-const KEEP = ["sources", "notionAccessToken", "notionPages", "githubAccessToken", "zhihuAuthorization", "files"];
+const KEEP = ["sources", "notionAccessToken", "notionPages", "githubAccessToken", "googleRefreshToken", "zhihuAuthorization", "files"];
 
 const PHASES = { "有结果": "done", "做到一半": "half", "还在摸索": "open", done: "done", half: "half", open: "open" };
 const READERS = { "同行": "peer", "服务对象": "client", "客户": "client", "新人": "newbie", "想入行的人": "newbie", peer: "peer", client: "client", newbie: "newbie" };
@@ -178,11 +178,11 @@ export class SessionStore {
   }
 
   async snapshot() {
-    const [m, card, matches, pick, details, seen, sources, agent, notion, github, files, zhihu, log] = await Promise.all(["meta", "card", "matches", "pick", "details", "seen", "sources", "agent", "notionAccessToken", "githubAccessToken", "files", "zhihuAuthorization", "log"].map(k => this.s.get(k)));
+    const [m, card, matches, pick, details, seen, sources, agent, notion, github, files, zhihu, log, google] = await Promise.all(["meta", "card", "matches", "pick", "details", "seen", "sources", "agent", "notionAccessToken", "githubAccessToken", "files", "zhihuAuthorization", "log", "googleRefreshToken"].map(k => this.s.get(k)));
     // candidates：这次找到过几道候选题。有候选却迟迟没有 matches，说明 AI 找完了没发过来，网页据此提醒
     // started：AI 取过规则的时间。取了规则却没有经验卡，多半是它整理完在等作者确认
     // card_at：经验卡发来的时间。比 started 早，说明 AI 又开了新一轮，这张卡是上一轮的
-    return { v: (m && m.v) || 0, started: (m && m.started) || null, card_at: (m && card && m.cardAt) || null, task: m && m.taskAt ? { id: m.taskFor, at: m.taskAt } : null, candidates: Object.keys(seen || {}).length, connected: !!(m && m.connected), cut: !!(m && m.cut), client: (m && m.client) || "", card: card ? { apps_read: [], apps_missing: [], ...card } : null, matches: matches || null, pick: pick || null, details: details || {}, sources: sources || [], notion_connected: !!notion, github_connected: !!github, files: files || [], zhihu_linked_at: zhihuToken(zhihu) ? zhihu.at || 0 : null, agent: agent ? { status: agent.status, kind: agent.kind, messages: agent.messages, at: agent.at || null } : null, log: log || [] };
+    return { v: (m && m.v) || 0, started: (m && m.started) || null, card_at: (m && card && m.cardAt) || null, task: m && m.taskAt ? { id: m.taskFor, at: m.taskAt } : null, candidates: Object.keys(seen || {}).length, connected: !!(m && m.connected), cut: !!(m && m.cut), client: (m && m.client) || "", card: card ? { apps_read: [], apps_missing: [], ...card } : null, matches: matches || null, pick: pick || null, details: details || {}, sources: sources || [], notion_connected: !!notion, google_connected: !!google, github_connected: !!github, files: files || [], zhihu_linked_at: zhihuToken(zhihu) ? zhihu.at || 0 : null, agent: agent ? { status: agent.status, kind: agent.kind, messages: agent.messages, at: agent.at || null } : null, log: log || [] };
   }
 
   // 授权接入一个应用：app 是 "notion" 或 "github"，令牌存在 <app>AccessToken
@@ -213,6 +213,36 @@ export class SessionStore {
     await this.s.delete(app + "Pending");
     await this.bump();
     return true;
+  }
+
+  // Google Drive 的授权和 Notion 一样走一遍，只存刷新令牌
+  async beginGoogle(state) {
+    await this.s.put("googlePending", { state, expires: Date.now() + AUTH_STATE_MS, claimed: false });
+    await this.bump();
+  }
+
+  async claimGoogle(state) {
+    const pending = await this.s.get("googlePending");
+    if (!pending || pending.state !== state || pending.claimed || pending.expires <= Date.now()) return false;
+    await this.s.put("googlePending", { ...pending, claimed: true });
+    return true;
+  }
+
+  async finishGoogle(state, refreshToken) {
+    const [pending, m] = await Promise.all([this.s.get("googlePending"), this.meta()]);
+    if (!pending?.claimed || pending.state !== state || pending.expires <= Date.now() || m.created + TTL_MS <= Date.now()) return false;
+    await this.s.put("googleRefreshToken", refreshToken);
+    await this.s.delete("googlePending");
+    await this.bump();
+    return true;
+  }
+
+  // 断开 Google Drive：返回原来的刷新令牌，好让调用方请 Google 作废它
+  async dropGoogle() {
+    const token = await this.s.get("googleRefreshToken");
+    await this.s.delete(["googleRefreshToken", "googlePending"]);
+    if (token) await this.bump();
+    return token || null;
   }
 
   // 由受信任的知乎登录端绑定当前作者，公开网页路由不接收令牌。

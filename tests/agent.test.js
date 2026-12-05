@@ -4,6 +4,7 @@ import { handle } from "../prototype/worker/app.js";
 import { agentTools, modelServices, runAgent } from "../prototype/worker/agent.js";
 import { DAILY_AGENT_RUNS, enqueueAgent, reserveAgentRun, sessionAlarm } from "../prototype/worker/agent-session.js";
 import { notionClient } from "../prototype/worker/notion.js";
+import { gdriveClient } from "../prototype/worker/gdrive.js";
 import { githubClient } from "../prototype/worker/github.js";
 import { Invalid, SessionStore, TTL_MS } from "../prototype/worker/store.js";
 import { ZhihuError, zhihuClient } from "../prototype/worker/zhihu.js";
@@ -394,4 +395,73 @@ test("知新 agent：找提问每次可传 8 句和 3 个主题词，工具出�
   const failed = await tools.get("notion_read_page")({ page_id: PAGE_ID });
   assert.match(failed, /notion_read_page 这次没成功/);
   assert.ok(!failed.includes("500"), "其他报错的原文不给模型");
+});
+
+test("假 Google Drive：授权只存刷新令牌，agent 经 Drive MCP 列出、搜索、读取，断开时作废", async () => {
+  const GCB = "/api/google/callback", READ = "https://www.googleapis.com/auth/drive.readonly", calls = [];
+  const env = { GOOGLE_CLIENT_ID: "fake-gid", GOOGLE_CLIENT_SECRET: "fake-gsecret", GOOGLE_REDIRECT_URI: ORIGIN + GCB };
+  const rpc = result => Response.json({ jsonrpc: "2.0", id: 1, result });
+  const gdrive = gdriveClient(env, async (input, options) => {
+    const url = new URL(input);
+    calls.push({ path: url.pathname, body: options.body });
+    if (url.pathname === "/token") return Response.json(new URLSearchParams(options.body).get("grant_type") === "authorization_code"
+      ? { access_token: "fake-g-access", refresh_token: "fake-g-refresh", scope: READ + " https://www.googleapis.com/auth/drive.file" }
+      : { access_token: "fake-g-access-2" });
+    if (url.pathname === "/revoke") return new Response("");
+    assert.equal(url.href, "https://drivemcp.googleapis.com/mcp/v1self");
+    assert.equal(options.headers.Authorization, "Bearer fake-g-access-2");
+    const { params } = JSON.parse(options.body);
+    if (params.name === "read_file_content") {
+      const body = JSON.stringify({ jsonrpc: "2.0", id: 1, result: { content: [], structuredContent: { title: "复盘", fileContent: "上线前先灰度。".repeat(1000) } } });
+      return new Response(`event: message\ndata: ${body}\n\n`, { headers: { "Content-Type": "text/event-stream" } });
+    }
+    if (params.arguments.query === "bad") return rpc({ isError: true, content: [{ type: "text", text: "Invalid query" }] });
+    return rpc({ content: [{ type: "text", text: JSON.stringify({ files: [
+      { id: "f1", title: "复盘", mimeType: "application/vnd.google-apps.document", contentSnippet: "上线前先灰度" },
+      { id: "d1", title: "文件夹", mimeType: "application/vnd.google-apps.folder" },
+    ] }) }] });
+  });
+  const f = fixture();
+  const request = (path, init, client = gdrive) => handle(new Request(ORIGIN + path, init), f.sessions, {}, null, null, null, null, client);
+  const post = (value, headers = { Origin: ORIGIN }, client) => request(API + "/google", { method: "POST", body: JSON.stringify(value), headers }, client);
+
+  assert.equal((await post({}, { Origin: "https://other.test" })).status, 403);
+  assert.equal((await post({}, undefined, null)).status, 503, "没配就提示尚未配置");
+  const init = await post({});
+  const cookie = init.headers.get("Set-Cookie").split(";")[0];
+  const auth = new URL((await init.json()).url);
+  assert.equal(auth.origin + auth.pathname, "https://accounts.google.com/o/oauth2/v2/auth");
+  assert.ok(auth.searchParams.get("scope").split(" ").includes(READ));
+  assert.equal(auth.searchParams.get("access_type"), "offline");
+  const cb = `${GCB}?code=fake-code&state=${auth.searchParams.get("state")}`;
+  assert.equal((await request(cb)).status, 400, "没有 Cookie 不收");
+  const ok = await request(cb, { headers: { Cookie: cookie } });
+  assert.equal(ok.headers.get("Location"), `/#s=${TOKEN}&agent=gdrive-ok`);
+  const snap = await (await request(API)).json();
+  assert.equal(snap.google_connected, true);
+  assert.ok(!JSON.stringify(snap).includes("fake-g-refresh"));
+
+  const { store, s } = f.sessions(TOKEN);
+  const job = { kind: "topics", messages: [{ role: "user", text: "回顾" }] };
+  const tools = new Map(agentTools({ job, store, gdrive, googleRefresh: await s.get("googleRefreshToken"), zhihu: {}, signal: new AbortController().signal }).map(t => [t.name, t.execute]));
+  assert.match(await tools.get("drive_read_file")({ file_id: "f1" }), /先列出或搜索/);
+  assert.equal(await tools.get("drive_search_files")({ query: "bad" }), "Drive 报错：Invalid query");
+  const listed = JSON.parse(await tools.get("drive_recent_files")());
+  assert.deepEqual(listed.map(x => x.file_id), ["f1"], "文件夹不列");
+  const file = JSON.parse(await tools.get("drive_read_file")({ file_id: "f1" }));
+  assert.equal(file.text.length, 6000);
+  assert.equal(file.truncated, true);
+  assert.doesNotMatch(await tools.get("submit_experience_card")({ experiences: [{ title: "先灰度", sources: [{ ref: "Google Drive：复盘" }] }] }), /不是这次读到的素材/);
+  assert.equal(calls.filter(c => c.path === "/token" && c.body.get("grant_type") === "refresh_token").length, 1, "一轮只换一次访问令牌");
+
+  assert.equal((await post({ disconnect: true })).status, 200);
+  assert.equal(calls.at(-1).path, "/revoke");
+  assert.equal(calls.at(-1).body.get("token"), "fake-g-refresh");
+  assert.equal((await (await request(API)).json()).google_connected, false);
+  const none = new Map(agentTools({ job, store, gdrive, googleRefresh: null, zhihu: {}, signal: new AbortController().signal }).map(t => [t.name, t.execute]));
+  assert.equal(await none.get("drive_recent_files")(), "本会话未连接 Google Drive。");
+
+  // 授权页上没勾读云盘：当没连上
+  const partial = gdriveClient(env, async () => Response.json({ access_token: "a", refresh_token: "r", scope: "https://www.googleapis.com/auth/drive.file" }));
+  await assert.rejects(partial.exchange("c"), /授权不全/);
 });
