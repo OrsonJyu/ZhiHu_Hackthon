@@ -8,6 +8,8 @@ import { handle } from '../prototype/worker/app.js';
 import { agentTools } from '../prototype/worker/agent.js';
 import { SessionStore, Invalid, FILE_CHARS, MAX_FILES } from '../prototype/worker/store.js';
 import { ZhihuError } from '../prototype/worker/zhihu.js';
+import { ModelError } from '../prototype/worker/guess-model.js';
+import { GUESS_THEME_RULES } from '../prototype/worker/guide.js';
 
 const BASE = 'https://demo.test';
 const TOKEN = 'hubexample0000000001';
@@ -29,7 +31,7 @@ function memoryStorage() {
   };
 }
 
-function stack({ zhihu = {}, notion = null, login = null } = {}) {
+function stack({ zhihu = {}, notion = null, login = null, brain = null } = {}) {
   const stores = new Map(), bound = [];
   const storage = token => { if (!stores.has(token)) stores.set(token, memoryStorage()); return stores.get(token); };
   const sessions = token => ({
@@ -41,7 +43,7 @@ function stack({ zhihu = {}, notion = null, login = null } = {}) {
     async saveZhihuAuthorization(...args) { bound.push(args); return new SessionStore(storage(token)).saveZhihuAuthorization(...args); },
   });
   let id = 0;
-  const call = (path, init) => handle(new Request(BASE + path, init), sessions, zhihu, null, notion, login);
+  const call = (path, init) => handle(new Request(BASE + path, init), sessions, zhihu, null, notion, login, brain);
   const post = (path, body) => call(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const get = async path => (await call(path)).json();
   const tool = async (name, args = {}) => (await (await post(MCP, { jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).json()).result;
@@ -246,11 +248,12 @@ test('猜你想答：登录后先按回答、再按收藏找相近的提问，�
     ['hot', '热榜第 1 题', undefined], ['hot', '热榜第 2 题', undefined], ['hot', '热榜第 3 题', undefined], ['hot', '热榜第 4 题', undefined],
   ], '自己的在前（回答找到的先于收藏找到的），热榜只补在后面');
   assert.deepEqual(body.mine, [{ title: '代码审查为什么变慢', url: 'https://www.zhihu.com/question/111/answer/1', likes: 320, comments: 12, favorites: 40, month: '2024-03', old: true }], '点赞最多的回答带上数字，写了一年多的标 old');
-  assert.deepEqual(body.probe, { top: 1, contents: 1, collections: 1, favlists: 2 });
+  assert.deepEqual(body.probe, { top: 1, contents: 1, works: '知乎接口返回错误 40300：没有权限（HTTP 403）', collections: 1, favlists: 2 });
+  assert.equal(body.how, 'keywords', '没配模型：拿标题直接搜');
   assert.ok(!JSON.stringify(body).includes('fake-oauth-token'));
 
   await s.get('/api/guess');
-  assert.equal(calls.userData.length, 4);
+  assert.equal(calls.userData.length, 5);
   assert.deepEqual(calls.search, ['代码审查为什么变慢', 'AI 编程', '第一次去京都怎么排路线'], '同一个标题只搜一次；空的默认收藏夹不拿名字去搜');
 });
 
@@ -278,6 +281,70 @@ test('猜你想答：自己的够 20 个就不用热榜；回答占搜索词的�
   assert.equal(body.questions.at(-1).kind, 'collected', '收藏找到的排在回答找到的后面');
 });
 
+test('猜你想答：配了模型时，先归纳主题和问法去搜，再按模型给的相关度排，同分时热度高的在前', async () => {
+  const asked = [];
+  const q = (id, title, extra = {}) => ({ question_id: id, title, url: `https://www.zhihu.com/question/${id}`, answers_seen: 2, answer_excerpts: ['一段摘要'], ...extra });
+  const zhihu = {
+    async hot() { return [{ title: '热门的审查提问', url: 'https://www.zhihu.com/question/900' }]; },
+    async userData(token, kind) {
+      if (kind === 'top') return [{ title: '代码审查为什么变慢', summary: '先审测试', question_id: '111', likes: 320 }];
+      if (kind === 'works') return [{ title: '我怎么排京都路线', summary: '', type: 'article' }];
+      if (kind === 'favlists') return [{ title: '旅行', summary: '', recent: ['第一次去京都怎么排路线'] }, { title: '我的收藏', summary: '', recent: ['一条默认收藏'] }];
+      return [];
+    },
+    async search(query) {
+      asked.push(query);
+      if (query.includes('审查')) return { questions: [q('111', '答过的那道'), q('900', '热门的审查提问', { top_votes: 50 }), q('222', '审查排队怎么办', { top_votes: 2000 }), q('333', '不相关的提问')] };
+      return { questions: [q('444', '京都五天怎么安排')] };
+    },
+  };
+  const calls = [];
+  const brain = {
+    async json(name, instructions, input) {
+      calls.push([name, instructions, input]);
+      if (name === 'zhihu_author_themes') return { themes: [
+        { name: '京都旅行', weight: 2, basis: '你收藏过京都路线', queries: ['京都第一次去怎么排路线'] },
+        { name: 'AI 代码审查', weight: 3, basis: '你答过代码审查变慢', queries: ['AI 写代码后审查变慢怎么办', '代码审查排队太久怎么办'] },
+      ] };
+      return { picks: [
+        { id: '444', theme: '京都旅行', relevance: 2, why: '你收藏过京都路线' },
+        { id: '222', theme: 'AI 代码审查', relevance: 3, why: '你答过审查变慢' },
+        { id: '900', theme: 'AI 代码审查', relevance: 3, why: '你答过审查变慢，这里也在问' },
+        { id: '333', theme: 'AI 代码审查', relevance: 1, why: '沾边' },
+        { id: '111', theme: 'AI 代码审查', relevance: 3, why: '答过的不该出现' },
+      ] };
+    },
+  };
+  const s = stack({ zhihu, brain, login: async () => ({ token: 'fake-oauth-token-guess-4', expiresAt: Date.now() + 3600e3, user: { name: '示例答主' } }) });
+  const body = await s.get('/api/guess');
+  assert.equal(body.how, 'model');
+  assert.deepEqual(calls[0][1], GUESS_THEME_RULES, '第一次调用用规则文件里的“归纳主题”说明');
+  assert.deepEqual(calls[0][2].items.map(x => x.src), ['回答', '文章', '收藏夹「旅行」', '收藏'], '作者数据按分量排，标出来源；默认收藏夹里的算单条收藏');
+  assert.deepEqual(asked, ['AI 写代码后审查变慢怎么办', '京都第一次去怎么排路线', '代码审查排队太久怎么办'], '分量重的主题先搜，问法轮流取');
+  assert.deepEqual(calls[1][2].candidates.map(c => c.id), ['900', '222', '333', '444'], '答过的提问不给模型看');
+  assert.deepEqual(body.questions.filter(x => x.kind !== 'hot').map(x => [x.title, x.kind, x.why]), [
+    ['热门的审查提问', 'answered', '你答过审查变慢，这里也在问'],
+    ['审查排队怎么办', 'answered', '你答过审查变慢'],
+    ['京都五天怎么安排', 'collected', '你收藏过京都路线'],
+  ], '相关度 3 的在前；同是 3，在热榜上的排前面；相关度 1 的不要');
+  assert.equal(body.questions.length, 3, '热榜里唯一那条已经在里面了，不重复补');
+  assert.deepEqual(body.probe.themes, ['AI 代码审查（3）', '京都旅行（2）']);
+});
+
+test('猜你想答：模型出错时退回拿标题直接搜，probe 里写明原因', async () => {
+  const zhihu = {
+    async hot() { return [hotRow(1)]; },
+    async userData(token, kind) { return kind === 'top' ? [{ title: '代码审查为什么变慢', summary: '', question_id: '111' }] : []; },
+    async search() { return { questions: [{ question_id: '222', title: '审查排队怎么办', url: 'https://www.zhihu.com/question/222' }] }; },
+  };
+  const brain = { async json() { throw new ModelError('模型服务返回错误（HTTP 429）：rate limited'); } };
+  const s = stack({ zhihu, brain, login: async () => ({ token: 'fake-oauth-token-guess-5', expiresAt: Date.now() + 3600e3, user: { name: '示例答主' } }) });
+  const body = await s.get('/api/guess');
+  assert.equal(body.how, 'keywords');
+  assert.match(body.probe.model, /HTTP 429/);
+  assert.deepEqual(body.questions.map(x => [x.kind, x.title]), [['answered', '审查排队怎么办'], ['hot', '热榜第 1 题']]);
+});
+
 test('猜你想答：空账号退回热榜；请知新整理时把知乎登录绑到这次配对上', async () => {
   const login = async () => ({ token: 'fake-oauth-token-guess-2', expiresAt: 1999999999999, user: { name: '空账号', uid: '3003' } });
   const searched = [];
@@ -285,10 +352,10 @@ test('猜你想答：空账号退回热榜；请知新整理时把知乎登录�
     async hot() { return [1, 2].map(hotRow); },
     async userData(token, kind) { return kind === 'favlists' ? [{ title: '我的收藏', summary: '', recent: [] }] : []; },
     async search(q) { searched.push(q); return { questions: [] }; },
-  }, login });
+  }, login, brain: { async json() { throw new Error('空账号不该调模型'); } } });
   const body = await s.get('/api/guess');
   assert.equal(body.personal, false);
-  assert.deepEqual(body.probe, { top: 0, contents: 0, collections: 0, favlists: 1 });
+  assert.deepEqual(body.probe, { top: 0, contents: 0, works: 0, collections: 0, favlists: 1 });
   assert.deepEqual(searched, [], '只有一个空的默认收藏夹：什么都不搜（线上空账号实测过）');
   assert.equal(body.mine, undefined);
   assert.equal(body.questions.length, 2);

@@ -606,6 +606,15 @@ test('知乎客户端：搜索可以按老回答、讨论多筛；作者的回�
   assert.equal(q.headers['X-OAuth-Token'], 'oauth-x');
   assert.deepEqual(rows, [{ title: '代码审查为什么变慢', summary: '摘要', question_id: '2081315796362474610', url: 'https://www.zhihu.com/question/2081315796362474610/answer/2', likes: 320, comments: 12, favorites: 40, month: '2024-03' }], '只留回答，带点赞、评论、收藏数和月份');
 
+  const works = mockFetch([{ Code: 0, Data: { Items: [
+    { ContentType: 'answer', Url: 'https://www.zhihu.com/question/1/answer/2', Title: '一个回答' },
+    { ContentType: 'article', Url: 'https://zhuanlan.zhihu.com/p/3', Title: '我怎么排京都路线', Summary: '' },
+    { ContentType: 'question', Url: 'https://www.zhihu.com/question/4', Title: '京都冬天冷吗' },
+  ], Paging: { IsEnd: true } } }]);
+  const mineOther = await zhihuClient({ ZHIHU_ACCESS_SECRET: 's' }, { fetch: works.fetch, gapMs: 0 }).userData('oauth-x', 'works');
+  assert.deepEqual(['ContentType', 'SortField', 'Limit'].map(k => works.requests[0].url.searchParams.get(k)), ['all', 'ts', '10']);
+  assert.deepEqual(mineOther, [{ title: '我怎么排京都路线', summary: '', type: 'article' }, { title: '京都冬天冷吗', summary: '', type: 'question' }], 'works 只留回答以外的：文章、想法、提过的问题');
+
   const nine = Array.from({ length: 9 }, (_, i) => ({ Title: `第三个里的第 ${i + 1} 条`, FavTime: 1000 - i }));
   const fav = mockFetch([
     { Code: 0, Data: { Items: [{ UrlToken: 11, Title: '旅行', Description: '路线和攻略', IsPublic: true }, { UrlToken: 12, Title: '装修' }, { UrlToken: 13, Title: '第三个' }, { UrlToken: 14, Title: '第四个' }] } },

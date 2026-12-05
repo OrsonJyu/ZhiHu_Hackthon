@@ -63,7 +63,7 @@ export const LENSES = {
   talked: { sortBy: () => "CommentCount:none:(10,)", from: "知乎搜索（只看评论 10 条以上的回答）" },
 };
 
-export const USER_KINDS = ["contents", "top", "collections", "followees", "favlists"];
+export const USER_KINDS = ["contents", "top", "works", "collections", "followees", "favlists"];
 // 用户数据每类最多取几条
 export const USER_LIMIT = 10;
 // 作者自己一条回答的数字：接口的 LikeCount 文档写作“点赞数”
@@ -206,15 +206,18 @@ export function zhihuClient(env, { fetch: doFetch = fetch, gapMs = 1100 } = {}) 
     // 登录用户的知乎数据（OAuth），每类最多 10 条，有就拿：
     //   contents 最近的回答，top 点赞最多的回答（都带点赞、评论、收藏数和月份），collections 最近收藏，followees 关注，
     //   favlists 公开的收藏夹（名字、描述，和里面最近收的标题，几个收藏夹加起来最多 10 条；每读一个收藏夹多调一次接口）
+    //   works 最近写的回答以外的东西：文章、想法、提过的问题（带 type：article、pin、question、zvideo）
     async userData(oauthToken, kind) {
       if (!oauthToken || !USER_KINDS.includes(kind)) throw new ZhihuError("知乎用户数据不可用。");
       if (kind === "favlists") return favlists(oauthToken);
-      const answers = kind === "contents" || kind === "top";
-      const params = { Limit: USER_LIMIT, ...(answers ? { ContentType: "answer", SortField: kind === "top" ? "like_count" : "ts", SortOrder: "desc" } : {}) };
-      const rows = items(await call("/user/" + (answers ? "contents" : kind), params, oauthToken)).slice(0, USER_LIMIT);
-      return rows.filter(row => !answers || !row.ContentType || /^answer$/i.test(row.ContentType)).map(row => ({
+      const answers = kind === "contents" || kind === "top", own = answers || kind === "works";
+      const params = { Limit: USER_LIMIT, ...(own ? { ContentType: answers ? "answer" : "all", SortField: kind === "top" ? "like_count" : "ts", SortOrder: "desc" } : {}) };
+      const rows = items(await call("/user/" + (own ? "contents" : kind), params, oauthToken)).slice(0, USER_LIMIT);
+      const type = row => String(row.ContentType || "").toLowerCase();
+      return rows.filter(row => answers ? !row.ContentType || type(row) === "answer" : kind !== "works" || (type(row) && type(row) !== "answer")).map(row => ({
         title: title(pick(row, "Title", "Name", "Fullname")),
         summary: clean(pick(row, "Summary", "Excerpt", "Headline", "Description"), 320),
+        ...(kind === "works" ? { type: type(row) } : {}),
         ...(answers ? answerStats(row) : {}),
       })).filter(row => row.title);
     },
