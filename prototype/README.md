@@ -277,7 +277,18 @@ npx wrangler deploy --dry-run --outdir /tmp/zhixin-worker-dry-run
 
 ## 部署
 
-部署到 Cloudflare（域名 tanghao.space 由 Cloudflare 管理）。在本文件夹运行：
+部署到 Cloudflare（域名 tanghao.space 由 Cloudflare 管理）。**合进 main 就自动上线**（D021）：main 上 `prototype/` 有改动时，GitHub Actions 的 [Deploy](../.github/workflows/deploy.yml) 先跑测试、打包，再发布到 https://zhihu.tanghao.space 。PR 上只打包检查，不发布。要重新发布 main，在仓库的 Actions → Deploy 点 Run workflow。
+
+自动部署要两个仓库 Secret（GitHub 仓库 Settings → Secrets and variables → Actions，只有仓库所有者能配）：
+
+| Secret | 从哪来 |
+|-|-|
+| `CLOUDFLARE_API_TOKEN` | Cloudflare 控制台 → 账户 API 令牌 → 创建令牌 → 模板「Edit Cloudflare Workers」，账户资源只选部署 zhihu-demo 的账户，区域资源只选 tanghao.space |
+| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare 控制台 Workers 和 Pages 概览页右侧的账户 ID |
+
+没配这两个时 Deploy 只打包、不发布，并留一条警告。发布用 `package-lock.json` 里固定的 wrangler 版本，和本机手动部署一样。
+
+本机手动部署（自动部署出问题时用），在本文件夹运行：
 
 ```sh
 npm ci                # 服务端 agent 用到的依赖，第一次或依赖变了时需要
@@ -285,7 +296,9 @@ npx wrangler login    # 第一次需要，在浏览器里授权
 npx wrangler deploy   # 发布到 https://zhihu.tanghao.space
 ```
 
-Secret 用 `npx wrangler secret put <名字>` 配，不进 Git：
+手动部署的是本机当前的代码，会盖掉线上的版本；平时只从 main 发布。
+
+Worker 用的 Secret 用 `npx wrangler secret put <名字>` 配，不进 Git，自动部署不会动它们：
 
 | Secret | 没配时 |
 |-|-|

@@ -1,0 +1,63 @@
+# 网页自动部署：main 上 prototype/ 有改动时，发布到 https://zhihu.tanghao.space（Worker zhihu-demo）。
+# PR 只打包检查，不发布。也可以在 Actions 页手动点 Run workflow 重新部署 main。
+# 要两个仓库 Secret：CLOUDFLARE_API_TOKEN（Cloudflare 的「Edit Cloudflare Workers」模板，只给本账号和 tanghao.space）、CLOUDFLARE_ACCOUNT_ID。
+# Worker 里的密钥（知乎、Notion、模型）用 wrangler secret 存在 Cloudflare 上，部署不会动它们，这里也不碰。
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "prototype/**"
+      - ".github/workflows/deploy.yml"
+  pull_request:
+    paths:
+      - "prototype/**"
+      - ".github/workflows/deploy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # 正式部署一个一个来，不中途取消；PR 的打包检查有新提交就取消旧的
+  group: ${{ github.event_name == 'pull_request' && format('deploy-check-{0}', github.ref) || 'deploy-production' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  deploy:
+    name: ${{ github.event_name == 'pull_request' && 'Build check' || 'Deploy to zhihu.tanghao.space' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: prototype/package-lock.json
+      - run: npm ci --prefix prototype
+
+      # PR 上 test.yml 已经跑过测试；发布前再跑一次，没过就不发布
+      - name: Test
+        if: github.event_name != 'pull_request'
+        run: npm test
+
+      - name: Bundle (dry run)
+        working-directory: prototype
+        run: npx --no-install wrangler deploy --dry-run --outdir "$RUNNER_TEMP/worker-dry-run"
+
+      - name: Deploy
+        if: github.event_name != 'pull_request'
+        working-directory: prototype
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::warning title=没有发布::仓库还没配 CLOUDFLARE_API_TOKEN 和 CLOUDFLARE_ACCOUNT_ID，这次只做了打包检查。"
+            echo "没有发布：仓库还没配 CLOUDFLARE_API_TOKEN 和 CLOUDFLARE_ACCOUNT_ID。" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          npx --no-install wrangler deploy --message "GitHub Actions ${GITHUB_SHA::7}: ${GITHUB_EVENT_NAME}"
+          echo "已发布 ${GITHUB_SHA::7} 到 https://zhihu.tanghao.space" >> "$GITHUB_STEP_SUMMARY"
