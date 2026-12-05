@@ -1,7 +1,4 @@
 const BASE = "https://api.notion.com/v1";
-export const NOTION_CALLBACK = "/api/notion/callback";
-export const NOTION_COOKIE = "zhixin_notion_oauth";
-export const NOTION_STATE_MS = 10 * 60 * 1000;
 
 export function notionClient(env, doFetch = fetch) {
   const { NOTION_CLIENT_ID: id, NOTION_CLIENT_SECRET: secret, NOTION_REDIRECT_URI: redirect } = env;

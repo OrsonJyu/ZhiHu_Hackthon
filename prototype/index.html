@@ -579,8 +579,10 @@ const ICON = {
 /* 图标底板：一律白底。整张就是应用图标的（Codex、WorkBuddy）铺满，其余是白底上的标志 */
 const FULL = ["codex", "workbuddy"];
 const tile = id => `<i class="ico ${FULL.includes(id) ? "full" : "logo"}">${ICON[id]}</i>`;
-/* 常用应用：id 和服务端 store.js 的 APPS 一致。现在只有 Notion 能在网页上授权连接，其余先占位 */
+/* 常用应用：id 和服务端 store.js 的 APPS 一致。Notion、GitHub 在网页上授权连接，Google Drive 用文件选择器，其余先占位 */
 const APPS = [["notion", "Notion"], ["feishu", "飞书文档"], ["gdrive", "Google Drive"], ["github", "GitHub"]];
+const AUTHED = ["notion", "github"];
+const appName = id => APPS.find(a => a[0] === id)[1];
 /* 出处里可能写到的应用名（经历卡的 sources[].ref），用来标来源 */
 const APP_NAMES = ["Notion", "飞书文档", "flomo", "Google Drive", "GitHub"];
 /* 界面上的线条图标，自绘 */
@@ -729,9 +731,10 @@ function adopt() {
   const m = /[#&]s=([a-z0-9]{16,40})/.exec(location.hash);
   if (!m) return false;
   if (S.token !== m[1]) { save(); S = Object.assign(fresh(), { token: m[1] }); }
-  const notion = new URLSearchParams(location.hash.slice(1)).get("agent");
-  Object.assign(S, { view: "home", tab: "mine", panel: notion === "notion-error" ? "app" : null, auto: notion === "notion-ok" });
-  if (notion === "notion-error") setTimeout(() => toast("Notion 连接没有完成，请重试", 3200));
+  /* 从授权页回来时带着 agent=<应用>-ok 或 <应用>-error */
+  const [app, result] = (new URLSearchParams(location.hash.slice(1)).get("agent") || "").split("-"), back = AUTHED.includes(app);
+  Object.assign(S, { view: "home", tab: "mine", panel: back && result === "error" ? "app" : null, auto: back && result === "ok" });
+  if (back && result === "error") setTimeout(() => toast(`${appName(app)} 连接没有完成，请重试`, 3200));
   save();
   try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
   return true;
@@ -850,7 +853,7 @@ const vt = (kind, id) => kind + "-" + String(id).replace(/[^\w-]/g, "");
 /* ---------- 和服务端同步 ---------- */
 function sig() {
   const r = R();
-  return [S.view, S.ans && S.pick, JSON.stringify(r.agent), r.notion_connected, JSON.stringify(r.files || null), !!r.connected, !!r.cut, !!r.started, stalled(), detailing(), working(), JSON.stringify(r.card || null), JSON.stringify(r.matches || null), JSON.stringify((r.details || {})[S.pick] || null)].join("|");
+  return [S.view, S.ans && S.pick, JSON.stringify(r.agent), r.notion_connected, r.github_connected, JSON.stringify(r.files || null), !!r.connected, !!r.cut, !!r.started, stalled(), detailing(), working(), JSON.stringify(r.card || null), JSON.stringify(r.matches || null), JSON.stringify((r.details || {})[S.pick] || null)].join("|");
 }
 /* AI 又开了新一轮（取规则比经验卡晚）：网页上那张卡是上一轮的，新的还在整理 */
 const stale = (r = R()) => !!(r.card && r.card_at && r.started > r.card_at);
@@ -880,8 +883,8 @@ function apply(snap) {
   if (!P && !wasLinked && snap.connected && !snap.card && S.panel === "agent") S.panel = "go";
   if (S.panel === "go" && !linked()) S.panel = null;
   if (S.ans && snap.details && snap.details[S.pick]) S.waiting = false;
-  /* 刚从 Notion 授权回来：没接自己的 AI 就由知新直接读；接了的话等作者对它说那句话 */
-  if (S.auto) { S.auto = false; if (snap.notion_connected && !linked() && !agentRunning()) setTimeout(() => sendAgent(AGENT_ASK)); }
+  /* 刚从 Notion 或 GitHub 授权回来：没接自己的 AI 就由知新直接读；接了的话等作者对它说那句话 */
+  if (S.auto) { S.auto = false; if (AUTHED.some(id => snap[id + "_connected"]) && !linked() && !agentRunning()) setTimeout(() => sendAgent(AGENT_ASK)); }
   save();
   if (!shown) render(); else if (sig() !== before) render(true);
 }
@@ -1060,7 +1063,9 @@ const nudge = () => `
 const seeking = () => notes().length > 0 && !R().matches && (R().card?.tool !== "知新" || agentSorting());
 /* 三个来源现在各是什么状态 */
 const files = () => R().files || [];
-const hasApp = () => !!R().notion_connected;
+const authed = () => AUTHED.filter(id => R()[id + "_connected"]);
+const hasApp = () => authed().length > 0;
+const and = list => list.length > 1 ? list.slice(0, -1).join("、") + "和" + list.at(-1) : list.join("");
 const any = () => linked() || hasApp() || files().length > 0;
 /* 正在整理：知新在跑，或者作者的 AI 取了规则、经验卡还没到 */
 const working = () => (agentSorting() || (sorting("notesin") && recent(R().started)));
@@ -1071,7 +1076,7 @@ const showNotes = () => notes().length > 0 && S.sel !== "connect" && (!working()
 const hasMine = () => notes().length > 0 || working() || (!linked() && (!!agentError || !!(R().agent && (R().agent.messages || []).length)));
 const tab = () => P || hasMine() ? (S.tab || "mine") : "guess";
 const workText = () => agentSorting()
-  ? `知新正在读${[hasApp() && "Notion", files().length && "文件"].filter(Boolean).join("和") || "你的资料"}`
+  ? `知新正在读${and([...authed().map(appName), ...(files().length ? ["文件"] : [])]) || "你的资料"}`
   : `${esc(tool().name)} 正在整理经历`;
 /* 还没支持、先占位的两家 */
 const SOON = [["deepseek", "DeepSeek"], ["workbuddy", "WorkBuddy"]];
@@ -1085,7 +1090,7 @@ function slots() {
   const one = (id, on, icons, name) => `<button class="slot ${on ? "on" : ""} ${S.panel === id ? "open" : ""}" data-do="panel" data-id="${id}" data-aim="${id}" aria-expanded="${S.panel === id}"><span class="icos">${icons}</span><span class="nm">${name}</span><i class="end">${on ? UI.ok : UI.plus}</i></button>`;
   const ai = linked(), app = hasApp(), f = files();
   return one("agent", ai, (ai ? ["chatgpt", "codex"] : ["chatgpt", "codex", "deepseek", "workbuddy"]).map(tile).join(""), ai ? "ChatGPT · Codex" : "我的 AI")
-    + one("app", app, app ? tile("notion") : APPS.map(a => tile(a[0])).join(""), app ? "Notion" : "常用应用")
+    + one("app", app, (app ? authed() : APPS.map(a => a[0])).map(tile).join(""), app ? authed().map(appName).join(" · ") : "常用应用")
     + one("file", f.length > 0, `<i class="ico plain">${f.length ? UI.doc : UI.up}</i>`, f.length ? esc(f[0].name) + (f.length > 1 ? ` 等 ${f.length} 个` : "") : "上传文件");
 }
 /* 右边的按钮。一个来源都没有时是虚线，点了打开“我的 AI”；有来源是黑底；整理完缩成“重新整理”。
@@ -1100,7 +1105,8 @@ function go() {
 /* 上面一排图标：对谁说（自己的 AI），细线后面是它会经知新一起读到的应用和文件 */
 function tellBody(text) {
   const t = tool(), on = S.waiting, slow = on && late();
-  const also = [hasApp() ? tile("notion") : "", files().length ? `<i class="ico plain">${UI.doc}</i>` : ""].join("");
+  /* GitHub 只由知新读（D029），不经连接器交给自己的 AI */
+  const also = [R().notion_connected ? tile("notion") : "", files().length ? `<i class="ico plain">${UI.doc}</i>` : ""].join("");
   return `<span class="icos" role="img" aria-label="对 ${esc(t.name)} 说">${tile("chatgpt")}${tile("codex")}${also ? `<i class="sep"></i>${also}` : ""}</span>
     <blockquote>${esc(text)}</blockquote>
     ${on ? `<div class="wait ${slow ? "off" : "live"}"><span>${slow ? `还没收到 ${esc(t.name)} 的回应` : `在 ${esc(t.name)} 里按下发送`}</span></div>` : ""}
@@ -1133,8 +1139,8 @@ function panel() {
         <div class="step ${ai ? "ok" : ""}"><b>${n(2)}粘贴地址</b>${copyBox(connectorUrl())}</div>
       </div></section>`;
   }
-  if (S.panel === "app") return `<section class="panel of-app" id="panel"><div class="apps">${APPS.map(a => a[0] === "notion"
-      ? `<div class="app">${tile(a[0])}<span>${a[1]}</span>${hasApp() ? cutter("notion", "unnotion") : `<button class="btn sm" data-do="notion">连接</button>`}</div>`
+  if (S.panel === "app") return `<section class="panel of-app" id="panel"><div class="apps">${APPS.map(a => AUTHED.includes(a[0])
+      ? `<div class="app">${tile(a[0])}<span>${a[1]}</span>${R()[a[0] + "_connected"] ? cutter(a[0], "un" + a[0]) : `<button class="btn sm" data-do="${a[0]}">连接</button>`}</div>`
       : a[0] === "gdrive"
       ? `<div class="app">${tile(a[0])}<span>${a[1]}</span><button class="btn sm" data-do="gdrive">选择文件</button></div>`
       : `<div class="app off">${tile(a[0])}<span>${a[1]}</span><em>即将支持</em></div>`).join("")}</div></section>`;
@@ -1632,12 +1638,12 @@ async function sendAgent(message, kind = "topics") {
   if (token === S.token) render(true);
 }
 
-async function connectNotion(button) {
+async function connectApp(button, app) {
   button.disabled = true;
-  const r = await send("notion");
+  const r = await send(app);
   const result = await r?.json().catch(() => null);
   if (r?.ok && result?.url) { location.assign(result.url); return; }
-  toast(result?.error || "没有连上 Notion，请重试。", 3200);
+  toast(result?.error || `没有连上 ${appName(app)}，请重试。`, 3200);
   button.disabled = false;
 }
 
@@ -1733,7 +1739,7 @@ document.addEventListener("click", async ev => {
   /* 账号面板开着：点面板外面收起；点面板里的按钮，做完也收起 */
   if (menu && !(el && el.dataset.do === "menu") && !(ev.target.closest(".pop") && !el)) { menu = false; if (!el || !el.dataset.do) { render(true); return; } }
   /* 来源面板开着：点面板外面任何地方都收起它。点的是入口本身或“找提问”，交给下面照常处理（换一个面板或收起） */
-  if (cutAsk && !(el && ["askcut", "unagent", "unnotion"].includes(el.dataset.do))) { cutAsk = ""; if (!el || !el.dataset.do) { render(true); return; } }
+  if (cutAsk && !(el && ["askcut", "unagent", "unnotion", "ungithub"].includes(el.dataset.do))) { cutAsk = ""; if (!el || !el.dataset.do) { render(true); return; } }
   if (S.panel && !ev.target.closest("#panel") && !(el && ["panel", "find"].includes(el.dataset.do))) {
     set({ panel: null }, true);
     if (!el || !el.dataset.do || el.closest("#area")) return;
@@ -1746,7 +1752,7 @@ document.addEventListener("click", async ev => {
     case "reset": { const r = await send("reset");
       if (!r?.ok) { toast((await r?.json().catch(() => null))?.error || "清空失败，请重试。"); break; }
       agentDraft = ""; agentError = ""; const { token } = S; S = Object.assign(fresh(), { token, view: "home" }); save(); render(); window.scrollTo(0, 0); poll(true); break; }
-    case "notion": connectNotion(el); break;
+    case "notion": case "github": connectApp(el, el.dataset.do); break;
     case "gdrive": pickDrive(el); break;
     case "agent-writing": sendAgent(el.dataset.text, "writing"); break;
     case "login": case "home": if (gated()) break; if (answering()) { leave(); break; } set({ view: "home", panel: null, ans: false }); poll(true); break;
@@ -1765,11 +1771,11 @@ document.addEventListener("click", async ev => {
     }
     case "choose": document.getElementById("pickfile").click(); break;
     case "unfile": await send("files", { remove: id }); await poll(true); break;
-    /* 断开 Notion：服务端删掉授权，并请 Notion 作废它 */
+    /* 断开 Notion 或 GitHub：服务端删掉授权，并请对方作废它 */
     case "askcut": cutAsk = id; render(true); break;
     case "nocut": render(true); break;
-    case "unnotion": { cutAsk = ""; const r = await send("notion", { disconnect: true });
-      if (r?.ok) { toast("已断开 Notion"); await poll(true); } else toast("没有断开，请重试。");
+    case "unnotion": case "ungithub": { cutAsk = ""; const app = el.dataset.do.slice(2), r = await send(app, { disconnect: true });
+      if (r?.ok) { toast(`已断开 ${appName(app)}`); await poll(true); } else toast("没有断开，请重试。");
       break; }
     /* 断开自己的 AI：从这一刻起它经连接器读不到也写不进；地址还留在它那边，重新连接点一下就行 */
     case "unagent": { cutAsk = ""; const r = await send("link", { disconnect: true });

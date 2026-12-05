@@ -4,6 +4,7 @@ import { handle } from "../prototype/worker/app.js";
 import { agentTools, modelServices, runAgent } from "../prototype/worker/agent.js";
 import { DAILY_AGENT_RUNS, enqueueAgent, reserveAgentRun, sessionAlarm } from "../prototype/worker/agent-session.js";
 import { notionClient } from "../prototype/worker/notion.js";
+import { githubClient } from "../prototype/worker/github.js";
 import { Invalid, SessionStore, TTL_MS } from "../prototype/worker/store.js";
 import { ZhihuError, zhihuClient } from "../prototype/worker/zhihu.js";
 
@@ -35,7 +36,7 @@ function storage() {
 }
 
 function fixture() {
-  const quota = storage(), all = new Map(), notionRequests = [], zhihuRequests = [];
+  const quota = storage(), all = new Map(), notionRequests = [], githubRequests = [], zhihuRequests = [];
   const notion = notionClient({
     NOTION_CLIENT_ID: "fake-id", NOTION_CLIENT_SECRET: "fake-secret", NOTION_REDIRECT_URI: ORIGIN + CALLBACK,
   }, async (input, options) => {
@@ -48,6 +49,22 @@ function fixture() {
     }
     assert.equal(path, "/v1/pages/" + PAGE_ID + "/markdown");
     return Response.json({ markdown: "每次先审测试。".repeat(600) });
+  });
+  const github = githubClient({
+    GITHUB_CLIENT_ID: "fake-gh-id", GITHUB_CLIENT_SECRET: "fake-gh-secret", GITHUB_REDIRECT_URI: ORIGIN + "/api/github/callback", GITHUB_APP_SLUG: "zhixin-test",
+  }, async (input, options) => {
+    const url = new URL(input);
+    githubRequests.push({ url, options });
+    if (url.pathname === "/login/oauth/access_token") return Response.json({ access_token: "fake-github-token", expires_in: 28800 });
+    if (url.pathname.startsWith("/applications/")) return new Response(null, { status: 204 });
+    if (url.pathname === "/user/installations") return Response.json({ installations: [{ id: 7 }] });
+    if (url.pathname === "/user/installations/7/repositories") return Response.json({ repositories: [
+      { full_name: "author/old", description: null, pushed_at: "2025-01-01T00:00:00Z" },
+      { full_name: "author/notes", description: "笔记", pushed_at: "2026-11-30T00:00:00Z" },
+    ] });
+    if (url.pathname === "/repos/author/notes/contents") return Response.json([{ path: "review.md", type: "file", sha: "x" }]);
+    if (url.pathname === "/repos/author/notes/contents/review.md") return Response.json({ type: "file", encoding: "base64", content: Buffer.from("每次先审测试。").toString("base64") });
+    return new Response("{}", { status: url.pathname.endsWith("/expired.md") ? 401 : 404 });
   });
   const zhihu = {
     ...zhihuClient({ ZHIHU_ACCESS_SECRET: "fake-access-secret", ZHIHU_DEVELOPER_BASE: "https://zhihu.test" }, {
@@ -78,13 +95,13 @@ function fixture() {
     all.set(token, session);
     return session;
   }
-  const request = (path, init) => handle(new Request(ORIGIN + path, init), sessions, zhihu, null, notion);
+  const request = (path, init) => handle(new Request(ORIGIN + path, init), sessions, zhihu, null, notion, null, null, null, github);
   const post = (action, value, token = TOKEN, headers = {}) => request(`/api/s/${token}/${action}`, {
     method: "POST", body: JSON.stringify(value), headers: { Origin: ORIGIN, ...headers },
   });
   const snap = async (key = TOKEN) => (await request("/api/s/" + key)).json();
-  const alarm = run => sessionAlarm(sessions(TOKEN).s, ctx => run({ ...ctx, notion, zhihu }));
-  return { request, post, snap, alarm, sessions, notionRequests, zhihuRequests, quota };
+  const alarm = run => sessionAlarm(sessions(TOKEN).s, ctx => run({ ...ctx, notion, github, zhihu }));
+  return { request, post, snap, alarm, sessions, notionRequests, githubRequests, zhihuRequests, quota };
 }
 
 async function authorize(f) {
@@ -185,6 +202,50 @@ test("假 Notion、知乎与 agent：排队、读取素材、配题、写作和�
   assert.equal(await s.get("notionAccessToken"), undefined);
   assert.equal(await s.get("zhihuAuthorization"), undefined);
   assert.equal((await f.snap()).agent, null);
+});
+
+test("假 GitHub：授权、只读装了 App 的仓库、出处核对、过期和断开", async () => {
+  const f = fixture();
+  const init = await f.post("github", {});
+  const cookie = init.headers.get("Set-Cookie").split(";")[0];
+  const authorizeUrl = new URL((await init.json()).url);
+  assert.equal(authorizeUrl.origin + authorizeUrl.pathname, "https://github.com/login/oauth/authorize");
+  assert.equal(authorizeUrl.searchParams.get("redirect_uri"), ORIGIN + "/api/github/callback");
+  const state = authorizeUrl.searchParams.get("state");
+  assert.equal((await f.request("/api/notion/callback?code=c&state=" + state, { headers: { Cookie: cookie } })).status, 400, "GitHub 的授权不能拿去 Notion 的回调用");
+  const ok = await f.request("/api/github/callback?code=fake-code&state=" + state, { headers: { Cookie: cookie } });
+  assert.equal(ok.headers.get("Location"), `/#s=${TOKEN}&agent=github-ok`);
+  assert.equal(f.githubRequests[0].options.body.get("redirect_uri"), ORIGIN + "/api/github/callback");
+  let snap = await f.snap();
+  assert.deepEqual([snap.github_connected, snap.notion_connected], [true, false]);
+  assert.ok(!JSON.stringify(snap).includes("fake-github-token"));
+
+  assert.equal((await f.post("agent", { message: "读我的 GitHub 笔记" })).status, 202);
+  await f.alarm(async context => {
+    const tools = new Map(agentTools(context).map(t => [t.name, t.execute]));
+    assert.match(await tools.get("github_read")({ repo: "author/notes", path: "" }), /先列出仓库/);
+    assert.deepEqual(JSON.parse(await tools.get("github_recent_repos")()).map(r => r.repo), ["author/notes", "author/old"]);
+    assert.deepEqual(JSON.parse(await tools.get("github_read")({ repo: "author/notes", path: "/" })).entries, [{ path: "review.md", type: "file" }]);
+    const before = f.githubRequests.length;
+    assert.match(await tools.get("github_read")({ repo: "author/notes", path: "../../user" }), /没有这个路径/);
+    assert.equal(f.githubRequests.length, before, "带 .. 的路径不发请求");
+    assert.match(await tools.get("github_read")({ repo: "author/notes", path: "expired.md" }), /授权已过期/);
+    assert.equal(JSON.parse(await tools.get("github_read")({ repo: "author/notes", path: "review.md" })).text, "每次先审测试。");
+    assert.match(await tools.get("submit_experience_card")({
+      experiences: [{ title: "先审测试", situation: "审查积压", practice: "每次先审测试", confidence: "有结果", sources: [{ ref: "GitHub：author/notes/review.md" }] }],
+    }), /已收到/);
+    return "已整理。";
+  });
+  snap = await f.snap();
+  assert.deepEqual(snap.card.apps_read, ["GitHub"]);
+  assert.ok(f.githubRequests.slice(1).every(r => r.options.headers.Authorization === "Bearer fake-github-token" && r.options.headers["User-Agent"]));
+
+  assert.equal((await f.post("github", { disconnect: true })).status, 200);
+  const revoke = f.githubRequests.at(-1);
+  assert.equal(revoke.options.method, "DELETE");
+  assert.equal(revoke.url.pathname, "/applications/fake-gh-id/token");
+  assert.equal(revoke.options.headers.Authorization, "Basic " + btoa("fake-gh-id:fake-gh-secret"));
+  assert.equal((await f.snap()).github_connected, false);
 });
 
 test("拒绝非法请求，全站共享 UTC 每日额度", async () => {

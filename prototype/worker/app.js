@@ -2,11 +2,10 @@
 // sessions(token) 返回一个带 call(方法名, ...参数) 的对象：线上是 Durable Object，测试里是内存实现。
 // zhihu 是知乎接口的客户端（search、answers），线上实时调用，测试里换成假的。
 // page() 取网页（index.html）的内容：插件的对话旁面板里放的就是这份网页。
-// notion 是 Notion 接口的客户端；login() 取这个浏览器当前登录的知乎账号（没登录是 null），只有线上的入口会传。
+// notion、github 是 Notion、GitHub 接口的客户端；login() 取这个浏览器当前登录的知乎账号（没登录是 null），只有线上的入口会传。
 // google 是 Google Drive 文件选择器用的 { clientId, apiKey, appId }，没配齐是 null。
 import { INSTRUCTIONS, GUIDE, PICK_RULES, WRITE_RULES, TOOLS, sourcesNote, connectedNote } from "./guide.js";
-import { APPS, buildVoices } from "./store.js";
-import { NOTION_CALLBACK, NOTION_COOKIE, NOTION_STATE_MS } from "./notion.js";
+import { APPS, AUTH_STATE_MS, buildVoices } from "./store.js";
 import { ZhihuError, LENSES } from "./zhihu.js";
 import { GUESS_SIZE, profileItems, modelGuess, keywordGuess } from "./guess.js";
 import { ModelError } from "./guess-model.js";
@@ -16,6 +15,10 @@ const VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const TOKEN = /^[a-z0-9]{16,40}$/;
 const MAX_BODY = 100 * 1024;
 const SERVER = { name: "zhihu-topics", title: "知新", version: "0.1.0" };
+// 在网页上授权接入的应用：同一套连接、回调和断开（D029）
+const AUTH_APPS = { notion: "Notion", github: "GitHub" };
+const callbackOf = app => `/api/${app}/callback`;
+const cookieOf = app => `zhixin_${app}_oauth`;
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -37,7 +40,7 @@ async function readJson(request) {
   try { return { value: JSON.parse(text) }; } catch (e) { return { error: "parse" }; }
 }
 
-export async function handle(request, sessions, zhihu, page, notion, login, brain = null, google = null) {
+export async function handle(request, sessions, zhihu, page, notion, login, brain = null, google = null, github = null) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, "") || "/";
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
@@ -46,12 +49,13 @@ export async function handle(request, sessions, zhihu, page, notion, login, brai
   // /mcp/<令牌>/panel 是插件用的地址：同一套工具，多一个对话旁面板
   if ((m = /^\/mcp\/([^/]+)\/panel$/.exec(path))) return mcp(request, url, sessions, zhihu, m[1], page || true, notion);
   if ((m = /^\/mcp(?:\/([^/]+))?$/.exec(path))) return mcp(request, url, sessions, zhihu, m[1], false, notion);
-  if (path === NOTION_CALLBACK) return notionCallback(request, sessions, url, notion);
+  const clients = { notion, github };
+  for (const app in AUTH_APPS) if (path === callbackOf(app)) return authCallback(request, sessions, url, app, clients[app]);
   if (path === "/api/hot") return hot(request, zhihu, url);
   if (path === "/api/guess") return guess(request, zhihu, url, login, brain);
   // 这三个值本来就要交给浏览器去开文件选择器，不算机密；API Key 在 Google 那边只放行本站和 docs.google.com
   if (path === "/api/google") return google ? json(google) : json({ error: "这一地址尚未配置 Google Drive。" }, 503);
-  if ((m = /^\/api\/s\/([^/]+)(?:\/(pick|reset|find|sources|agent|notion|files|link))?$/.exec(path))) return api(request, sessions, m[1], m[2], zhihu, url, notion, login);
+  if ((m = /^\/api\/s\/([^/]+)(?:\/(pick|reset|find|sources|agent|notion|github|files|link))?$/.exec(path))) return api(request, sessions, m[1], m[2], zhihu, url, clients, login);
   return json({ error: "not found" }, 404);
 }
 
@@ -157,7 +161,7 @@ async function guess(request, zhihu, url, login, brain) {
   return json(body);
 }
 
-async function api(request, sessions, token, action, zhihu, url, notion, login) {
+async function api(request, sessions, token, action, zhihu, url, clients, login) {
   if (!TOKEN.test(token)) return json({ error: "bad token" }, 400);
   const session = sessions(token);
   if (!action && request.method === "GET") {
@@ -208,19 +212,20 @@ async function api(request, sessions, token, action, zhihu, url, notion, login) 
     else return json({ error: "bad request" }, 400);
     return json({ ok: true });
   }
-  if (action === "notion") {
-    if (request.headers.get("Origin") !== url.origin) return json({ error: "请在知新网页上连接 Notion。" }, 403);
-    // 断开：先删掉我们这边存的令牌，再请 Notion 作废它（作废不成也算断开了，令牌已经不在）
+  if (Object.hasOwn(AUTH_APPS, action)) {
+    const name = AUTH_APPS[action], client = clients[action];
+    if (request.headers.get("Origin") !== url.origin) return json({ error: `请在知新网页上连接 ${name}。` }, 403);
+    // 断开：先删掉我们这边存的令牌，再请对方作废它（作废不成也算断开了，令牌已经不在）
     if ((await readJson(request)).value?.disconnect === true) {
-      const old = await session.call("dropNotion");
-      if (old && typeof old === "string" && notion?.configured && notion.revoke) await notion.revoke(old).catch(() => {});
+      const old = await session.call("dropAuth", action);
+      if (old && typeof old === "string" && client?.configured && client.revoke) await client.revoke(old).catch(() => {});
       return json({ ok: true });
     }
-    if (!notion?.configured || notion.redirect !== url.origin + NOTION_CALLBACK) return json({ error: "这一地址尚未配置 Notion 授权。" }, 503);
+    if (!client?.configured || client.redirect !== url.origin + callbackOf(action)) return json({ error: `这一地址尚未配置 ${name} 授权。` }, 503);
     const state = crypto.randomUUID();
-    await session.call("beginNotion", state);
-    return json({ url: notion.authorize(state) }, 200, {
-      "Set-Cookie": notionCookie(url, token + "." + state, NOTION_STATE_MS / 1000),
+    await session.call("beginAuth", action, state);
+    return json({ url: client.authorize(state) }, 200, {
+      "Set-Cookie": authCookie(url, action, token + "." + state, AUTH_STATE_MS / 1000),
     });
   }
   // 上传一个文件（网页读出文字后发来），或者移除一个
@@ -247,27 +252,28 @@ async function api(request, sessions, token, action, zhihu, url, notion, login) 
   return json({ error: "not found" }, 404);
 }
 
-function notionCookie(url, value, maxAge) {
-  return `${NOTION_COOKIE}=${value}; Path=${NOTION_CALLBACK}; Max-Age=${maxAge}; HttpOnly; SameSite=Lax${url.protocol === "https:" ? "; Secure" : ""}`;
+function authCookie(url, app, value, maxAge) {
+  return `${cookieOf(app)}=${value}; Path=${callbackOf(app)}; Max-Age=${maxAge}; HttpOnly; SameSite=Lax${url.protocol === "https:" ? "; Secure" : ""}`;
 }
 
-async function notionCallback(request, sessions, url, notion) {
+async function authCallback(request, sessions, url, app, client) {
   if (request.method !== "GET") return json({ error: "method not allowed" }, 405);
-  const cookie = (request.headers.get("Cookie") || "").split(";").map(c => c.trim()).find(c => c.startsWith(NOTION_COOKIE + "="));
-  const [token, expected] = (cookie || "").slice(NOTION_COOKIE.length + 1).split(".");
+  const name = AUTH_APPS[app], prefix = cookieOf(app) + "=";
+  const cookie = (request.headers.get("Cookie") || "").split(";").map(c => c.trim()).find(c => c.startsWith(prefix));
+  const [token, expected] = (cookie || "").slice(prefix.length).split(".");
   const state = url.searchParams.get("state"), code = url.searchParams.get("code");
-  if (!notion?.configured || notion.redirect !== url.origin + NOTION_CALLBACK || !TOKEN.test(token) || !expected || expected !== state) {
-    return json({ error: "Notion 授权已失效，请回到知新重试。" }, 400);
+  if (!client?.configured || client.redirect !== url.origin + callbackOf(app) || !TOKEN.test(token) || !expected || expected !== state) {
+    return json({ error: `${name} 授权已失效，请回到知新重试。` }, 400);
   }
   const session = sessions(token);
   let connected = false;
-  if (await session.call("claimNotion", state) && code && !url.searchParams.has("error")) {
-    try { connected = await session.call("finishNotion", state, await notion.exchange(code)); }
+  if (await session.call("claimAuth", app, state) && code && !url.searchParams.has("error")) {
+    try { connected = await session.call("finishAuth", app, state, await client.exchange(code)); }
     catch (e) { console.error(e.message); /* 网页只拿通用状态；日志里只有状态码和错误码 */ }
-  } else console.error("Notion 授权未完成", url.searchParams.get("error") || (code ? "state" : "no code"));
+  } else console.error(`${name} 授权未完成`, url.searchParams.get("error") || (code ? "state" : "no code"));
   return new Response(null, { status: 303, headers: {
-    Location: `/#s=${token}&agent=${connected ? "notion-ok" : "notion-error"}`,
-    "Set-Cookie": notionCookie(url, "", 0), "Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
+    Location: `/#s=${token}&agent=${app}-${connected ? "ok" : "error"}`,
+    "Set-Cookie": authCookie(url, app, "", 0), "Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
   } });
 }
 

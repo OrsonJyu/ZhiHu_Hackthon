@@ -29,7 +29,7 @@ function parseJsonc(text) {
 
 const config = parseJsonc(readFileSync(new URL("../prototype/wrangler.jsonc", import.meta.url), "utf8"));
 const testEnv = config.env?.test;
-const DIFFERENT = ["NOTION_REDIRECT_URI", "ZHIHU_OAUTH_RELAY_TO"];
+const DIFFERENT = ["NOTION_REDIRECT_URI", "GITHUB_REDIRECT_URI", "ZHIHU_OAUTH_RELAY_TO"];
 const host = (url) => new URL(url).host;
 
 test("测试站是另一个 Worker、另一个域名", () => {
@@ -40,15 +40,17 @@ test("测试站是另一个 Worker、另一个域名", () => {
   assert.notEqual(testEnv.routes[0].pattern, config.routes[0].pattern);
 });
 
-test("测试站的 vars 和正式站同一组项，只有 Notion 回调和知乎登录转交不同", () => {
+test("测试站的 vars 和正式站同一组项，只有 Notion、GitHub 回调和知乎登录转交不同", () => {
   assert.deepEqual(Object.keys(testEnv.vars).sort(), Object.keys(config.vars).sort());
   for (const [key, value] of Object.entries(config.vars)) {
     if (DIFFERENT.includes(key)) continue;
     assert.equal(testEnv.vars[key], value, `${key} 两边不一样`);
   }
-  // Notion 能登记多个回调：各回各的域名
-  assert.equal(host(config.vars.NOTION_REDIRECT_URI), config.routes[0].pattern);
-  assert.equal(host(testEnv.vars.NOTION_REDIRECT_URI), testEnv.routes[0].pattern);
+  // Notion、GitHub 能登记多个回调：各回各的域名
+  for (const key of ["NOTION_REDIRECT_URI", "GITHUB_REDIRECT_URI"]) {
+    assert.equal(host(config.vars[key]), config.routes[0].pattern);
+    assert.equal(host(testEnv.vars[key]), testEnv.routes[0].pattern);
+  }
   // 知乎只能登记一个回调：都是正式站的，正式站转给测试站，测试站不再转
   assert.equal(host(config.vars.ZHIHU_OAUTH_REDIRECT_URI), config.routes[0].pattern);
   assert.equal(host(config.vars.ZHIHU_OAUTH_RELAY_TO), testEnv.routes[0].pattern);
