@@ -1,5 +1,8 @@
-# 网页自动部署：main 上 prototype/ 有改动时，发布到 https://zhihu.tanghao.space（Worker zhihu-demo）。
-# PR 只打包检查，不发布。也可以在 Actions 页手动点 Run workflow 重新部署 main。
+# 网页部署（D021、D022）
+# - main 上 prototype/ 有改动时，自动发布到正式站 https://zhihu.tanghao.space（Worker zhihu-demo）。
+# - 没合进 main 的分支：在 Actions → Deploy → Run workflow 里选这个分支、目标选 test，发布到测试站
+#   https://test.zhihu.tanghao.space（Worker zhihu-demo-test），不影响正式站。正式站只从 main 发布。
+# - PR 只打包检查，不发布。
 # 要两个仓库 Secret：CLOUDFLARE_API_TOKEN（Cloudflare 的「Edit Cloudflare Workers」模板，只给本账号和 tanghao.space）、CLOUDFLARE_ACCOUNT_ID。
 # Worker 里的密钥（知乎、Notion、模型）用 wrangler secret 存在 Cloudflare 上，部署不会动它们，这里也不碰。
 name: Deploy
@@ -15,21 +18,46 @@ on:
       - "prototype/**"
       - ".github/workflows/deploy.yml"
   workflow_dispatch:
+    inputs:
+      target:
+        description: "发布到哪里：test＝测试站（任何分支），production＝正式站（只能选 main）"
+        type: choice
+        options: [test, production]
+        default: test
 
 permissions:
   contents: read
 
+env:
+  # push 到 main 时 inputs 为空，就是正式站
+  TARGET: ${{ github.event_name == 'workflow_dispatch' && inputs.target || 'production' }}
+
 concurrency:
-  # 正式部署一个一个来，不中途取消；PR 的打包检查有新提交就取消旧的
-  group: ${{ github.event_name == 'pull_request' && format('deploy-check-{0}', github.ref) || 'deploy-production' }}
+  # 同一个站的发布一个一个来，不中途取消；PR 的打包检查有新提交就取消旧的
+  group: ${{ github.event_name == 'pull_request' && format('deploy-check-{0}', github.ref) || format('deploy-{0}', github.event_name == 'workflow_dispatch' && inputs.target || 'production') }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   deploy:
-    name: ${{ github.event_name == 'pull_request' && 'Build check' || 'Deploy to zhihu.tanghao.space' }}
+    name: ${{ github.event_name == 'pull_request' && 'Build check' || (github.event_name == 'workflow_dispatch' && inputs.target == 'test') && 'Deploy to test.zhihu.tanghao.space' || 'Deploy to zhihu.tanghao.space' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      - name: Check target
+        if: github.event_name != 'pull_request'
+        run: |
+          if [ "$TARGET" = "production" ] && [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error title=正式站只从 main 发布::这次选的是 ${GITHUB_REF_NAME}。要先看效果，目标选 test 发到测试站。"
+            exit 1
+          fi
+          if [ "$TARGET" = "test" ]; then
+            echo "ENV_FLAG=--env test" >> "$GITHUB_ENV"
+            echo "SITE=https://test.zhihu.tanghao.space" >> "$GITHUB_ENV"
+          else
+            echo "ENV_FLAG=" >> "$GITHUB_ENV"
+            echo "SITE=https://zhihu.tanghao.space" >> "$GITHUB_ENV"
+          fi
+
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v5
         with:
@@ -45,7 +73,7 @@ jobs:
 
       - name: Bundle (dry run)
         working-directory: prototype
-        run: npx --no-install wrangler deploy --dry-run --outdir "$RUNNER_TEMP/worker-dry-run"
+        run: npx --no-install wrangler deploy --dry-run --outdir "$RUNNER_TEMP/worker-dry-run" $ENV_FLAG
 
       - name: Deploy
         if: github.event_name != 'pull_request'
@@ -59,5 +87,5 @@ jobs:
             echo "没有发布：仓库还没配 CLOUDFLARE_API_TOKEN 和 CLOUDFLARE_ACCOUNT_ID。" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          npx --no-install wrangler deploy --message "GitHub Actions ${GITHUB_SHA::7}: ${GITHUB_EVENT_NAME}"
-          echo "已发布 ${GITHUB_SHA::7} 到 https://zhihu.tanghao.space" >> "$GITHUB_STEP_SUMMARY"
+          npx --no-install wrangler deploy $ENV_FLAG --message "GitHub Actions ${GITHUB_SHA::7} (${GITHUB_REF_NAME})"
+          echo "已发布 ${GITHUB_REF_NAME} 的 ${GITHUB_SHA::7} 到 $SITE" >> "$GITHUB_STEP_SUMMARY"

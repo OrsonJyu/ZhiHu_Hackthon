@@ -1,6 +1,6 @@
 // Cloudflare 部署配置：参赛提交用的部署，发布到 zhihu.tanghao.space（部署名 zhihu-demo）。队友的 demo.orsonjyu.space（orsonjyu-demo）是另一份部署，在分支 orsonjyu/zhixin-to-codex 上，互不影响。
 // index.html 作为静态页面直接响应；/mcp（连接器）、/api（网页取数据）和 /auth/zhihu（知乎登录）由 worker/ 里的代码处理。
-// 合进 main 后由 GitHub Actions 自动发布（.github/workflows/deploy.yml）；手动发布在本文件夹运行 `npx wrangler deploy`（需先 `npx wrangler login`）；本地联调用 `npx wrangler dev`。
+// 合进 main 后由 GitHub Actions 自动发布（.github/workflows/deploy.yml）；手动发布在本文件夹运行 `npx wrangler deploy`（需先 `npx wrangler login`）；测试站见文件末尾的 env.test；本地联调用 `npx wrangler dev`。
 // Secret 都不写在这里，用 `npx wrangler secret put <名字>` 存到 Worker：
 //   ZHIHU_ACCESS_SECRET（知乎开放接口）、ZHIHU_OAUTH_APP_ID 和 ZHIHU_OAUTH_APP_KEY（知乎登录，没配时网页不显示登录）、
 //   MODEL_API_KEY（知新 agent 和猜你想答用的模型服务的 Key，现在是 OpenAI 的；没配时只接应用或文件的整理会提示“尚未配置模型服务”，猜你想答退回拿标题直接搜）、
@@ -25,8 +25,10 @@
     // 两个回调地址都要和各自平台上登记的逐字一致，域名和部署的域名一样。
     // Notion：在 Notion 的集成（integration）设置里把这个地址加进 Redirect URIs。
     "NOTION_REDIRECT_URI": "https://zhihu.tanghao.space/api/notion/callback",
-    // 知乎：黑客松项目里登记的「知乎登录回调地址」。
-    "ZHIHU_OAUTH_REDIRECT_URI": "https://zhihu.tanghao.space/auth/zhihu/callback"
+    // 知乎：黑客松项目里登记的「知乎登录回调地址」。知乎只能登记一个，测试站也用这个。
+    "ZHIHU_OAUTH_REDIRECT_URI": "https://zhihu.tanghao.space/auth/zhihu/callback",
+    // 测试站开始的登录，回调先到这里，再转给测试站（见 worker/zhihu-login.js 开头）。只认本域名的子域名。
+    "ZHIHU_OAUTH_RELAY_TO": "https://test.zhihu.tanghao.space"
   },
   "assets": { "directory": ".", "binding": "ASSETS" },
   "durable_objects": { "bindings": [
@@ -39,5 +41,34 @@
     { "tag": "v1", "new_sqlite_classes": ["Session"] },
     { "tag": "v2", "new_sqlite_classes": ["ZhihuLogin"] }
   ],
-  "routes": [{ "pattern": "zhihu.tanghao.space", "custom_domain": true }]
+  "routes": [{ "pattern": "zhihu.tanghao.space", "custom_domain": true }],
+
+  // 测试站 test.zhihu.tanghao.space：没合进 main 的分支先发到这里看效果（D022）。
+  // 是另一个 Worker（zhihu-demo-test），数据和 Secret 都和正式站分开，发布不影响正式站。
+  // 发布：本机 `npx wrangler deploy --env test`，或 GitHub 的 Actions → Deploy → Run workflow 选分支、目标选 test。
+  // Secret 要对测试站另配一遍：`npx wrangler secret put <名字> --env test`。
+  // 知乎登录：回调地址和正式站一样（知乎只能登记一个），正式站收到测试站开始的登录会转过来；App ID 和 Key 配和正式站一样的值。
+  // vars 和 durable_objects 不会从上面继承，所以这里再写一遍；上面改了，这里也要改（tests/wrangler-config.test.js 会检查两边的项一致）。
+  "env": {
+    "test": {
+      "name": "zhihu-demo-test",
+      "vars": {
+        "MODEL_NAME": "gpt-6.2-sol",
+        "MODEL_BASE_URL": "https://api.openai.com/v1",
+        "MODEL_API": "responses",
+        "MODEL_REASONING_EFFORT": "low",
+        "MODEL_MAX_TOKENS": "6000",
+        "GUESS_MODEL_NAME": "gpt-6-luna",
+        "GUESS_REASONING_EFFORT": "medium",
+        "NOTION_REDIRECT_URI": "https://test.zhihu.tanghao.space/api/notion/callback",
+        "ZHIHU_OAUTH_REDIRECT_URI": "https://zhihu.tanghao.space/auth/zhihu/callback",
+        "ZHIHU_OAUTH_RELAY_TO": ""
+      },
+      "durable_objects": { "bindings": [
+        { "name": "SESSIONS", "class_name": "Session" },
+        { "name": "ZHIHU_LOGINS", "class_name": "ZhihuLogin" }
+      ] },
+      "routes": [{ "pattern": "test.zhihu.tanghao.space", "custom_domain": true }]
+    }
+  }
 }
