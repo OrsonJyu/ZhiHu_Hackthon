@@ -246,20 +246,26 @@ test('猜你想答：登录后按最受欢迎的回答、最近的回答、收�
   ]);
   assert.equal(body.questions.length, 7);
   assert.deepEqual(body.mine, [{ title: '代码审查为什么变慢', url: 'https://www.zhihu.com/question/111/answer/1', likes: 320, comments: 12, favorites: 40, month: '2024-03', old: true }], '点赞最多的回答带上数字，写了一年多的标 old');
-  assert.deepEqual(body.probe, { top: 1, contents: 1, collections: 1, favlists: 2, search: '知乎接口返回错误 40300：没有权限（HTTP 403）' });
+  assert.deepEqual(body.probe, { top: 1, contents: 1, collections: 1, favlists: 2 });
   assert.ok(!JSON.stringify(body).includes('fake-oauth-token'));
 
   await s.get('/api/guess');
   assert.equal(calls.userData.length, 4);
-  assert.deepEqual(calls.search, ['代码审查为什么变慢', 'AI 编程', '第一次去京都怎么排路线', '我的收藏'], '同一个标题只搜一次；收藏夹没有内容就用它的名字');
+  assert.deepEqual(calls.search, ['代码审查为什么变慢', 'AI 编程', '第一次去京都怎么排路线'], '同一个标题只搜一次；空的默认收藏夹不拿名字去搜');
 });
 
 test('猜你想答：空账号退回热榜；请知新整理时把知乎登录绑到这次配对上', async () => {
   const login = async () => ({ token: 'fake-oauth-token-guess-2', expiresAt: 1999999999999, user: { name: '空账号', uid: '3003' } });
-  const s = stack({ zhihu: { async hot() { return [1, 2].map(hotRow); }, async userData() { return []; } }, login });
+  const searched = [];
+  const s = stack({ zhihu: {
+    async hot() { return [1, 2].map(hotRow); },
+    async userData(token, kind) { return kind === 'favlists' ? [{ title: '我的收藏', summary: '', recent: [] }] : []; },
+    async search(q) { searched.push(q); return { questions: [] }; },
+  }, login });
   const body = await s.get('/api/guess');
   assert.equal(body.personal, false);
-  assert.deepEqual(body.probe, { top: 0, contents: 0, collections: 0, favlists: 0 });
+  assert.deepEqual(body.probe, { top: 0, contents: 0, collections: 0, favlists: 1 });
+  assert.deepEqual(searched, [], '只有一个空的默认收藏夹：什么都不搜（线上空账号实测过）');
   assert.equal(body.mine, undefined);
   assert.equal(body.questions.length, 2);
 
