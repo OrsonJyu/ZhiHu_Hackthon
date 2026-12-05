@@ -9,6 +9,8 @@ export const APPS = { flomo: "flomo", notion: "Notion", feishu: "飞书文档", 
 export const FILE_CHARS = 30000, MAX_FILES = 5;
 const FILE_NAME = /\.(md|markdown|txt)$/i;
 // 重置时留下的：接好的来源和登录，和经历、题无关
+// 绑在这次配对上的知乎登录（OAuth Token）：没过期才算数
+const zhihuToken = auth => auth && typeof auth.token === "string" && auth.expiresAt > Date.now() ? auth.token : null;
 const KEEP = ["sources", "notionAccessToken", "notionPages", "zhihuAuthorization", "files"];
 
 const PHASES = { "有结果": "done", "做到一半": "half", "还在摸索": "open", done: "done", half: "half", open: "open" };
@@ -159,19 +161,19 @@ export class SessionStore {
 
   // AI 取规则时调用：记下开始时间，并把网页上现在真有什么告诉它，免得它凭上一轮的记忆以为已经提交过
   async start() {
-    const [card, matches, sources, notion, files] = await Promise.all(["card", "matches", "sources", "notionAccessToken", "files"].map(k => this.s.get(k)));
+    const [card, matches, sources, notion, files, zhihu] = await Promise.all(["card", "matches", "sources", "notionAccessToken", "files", "zhihuAuthorization"].map(k => this.s.get(k)));
     const now = Date.now(), m = await this.meta();
     // 这张卡没记过时间（旧数据）：补成刚好早于这一轮，网页才认得出它是上一轮的
     await this.bump({ connected: true, started: now, ...(card && !m.cardAt ? { cardAt: now - 1 } : {}) });
-    return { card: card ? card.experiences.length : 0, matches: matches ? matches.length : 0, sources: sources || [], notion: !!notion, files: (files || []).length };
+    return { card: card ? card.experiences.length : 0, matches: matches ? matches.length : 0, sources: sources || [], notion: !!notion, files: (files || []).length, zhihu: !!zhihuToken(zhihu) };
   }
 
   async snapshot() {
-    const [m, card, matches, pick, details, seen, sources, agent, notion, files] = await Promise.all(["meta", "card", "matches", "pick", "details", "seen", "sources", "agent", "notionAccessToken", "files"].map(k => this.s.get(k)));
+    const [m, card, matches, pick, details, seen, sources, agent, notion, files, zhihu] = await Promise.all(["meta", "card", "matches", "pick", "details", "seen", "sources", "agent", "notionAccessToken", "files", "zhihuAuthorization"].map(k => this.s.get(k)));
     // candidates：这次找到过几道候选题。有候选却迟迟没有 matches，说明 AI 找完了没发过来，网页据此提醒
     // started：AI 取过规则的时间。取了规则却没有经验卡，多半是它整理完在等作者确认
     // card_at：经验卡发来的时间。比 started 早，说明 AI 又开了新一轮，这张卡是上一轮的
-    return { v: (m && m.v) || 0, started: (m && m.started) || null, card_at: (m && card && m.cardAt) || null, task: m && m.taskAt ? { id: m.taskFor, at: m.taskAt } : null, candidates: Object.keys(seen || {}).length, connected: !!(m && m.connected), cut: !!(m && m.cut), client: (m && m.client) || "", card: card ? { apps_read: [], apps_missing: [], ...card } : null, matches: matches || null, pick: pick || null, details: details || {}, sources: sources || [], notion_connected: !!notion, files: files || [], agent: agent ? { status: agent.status, kind: agent.kind, messages: agent.messages } : null };
+    return { v: (m && m.v) || 0, started: (m && m.started) || null, card_at: (m && card && m.cardAt) || null, task: m && m.taskAt ? { id: m.taskFor, at: m.taskAt } : null, candidates: Object.keys(seen || {}).length, connected: !!(m && m.connected), cut: !!(m && m.cut), client: (m && m.client) || "", card: card ? { apps_read: [], apps_missing: [], ...card } : null, matches: matches || null, pick: pick || null, details: details || {}, sources: sources || [], notion_connected: !!notion, files: files || [], zhihu_linked_at: zhihuToken(zhihu) ? zhihu.at || 0 : null, agent: agent ? { status: agent.status, kind: agent.kind, messages: agent.messages } : null };
   }
 
   async beginNotion(state) {
@@ -204,11 +206,14 @@ export class SessionStore {
   }
 
   // 由受信任的知乎登录端绑定当前作者，公开网页路由不接收令牌。
-  async saveZhihuAuthorization(token, expiresAt) {
+  // 已经绑着另一个知乎账号、还没过期时不换：别人打开了作者发来的网页链接，不会把自己的知乎数据绑到作者的连接上
+  async saveZhihuAuthorization(token, expiresAt, uid = "") {
     if (typeof token !== "string" || !token || !Number.isFinite(expiresAt) || expiresAt <= Date.now()) return false;
     const m = await this.meta();
     if (m.created + TTL_MS <= Date.now()) return false;
-    await this.s.put("zhihuAuthorization", { token, expiresAt });
+    const old = await this.s.get("zhihuAuthorization");
+    if (zhihuToken(old) && old.uid && uid && String(uid) !== old.uid) return false;
+    await this.s.put("zhihuAuthorization", { token, expiresAt, at: Date.now(), ...(uid ? { uid: String(uid) } : {}) });
     await this.bump();
     return true;
   }
@@ -250,8 +255,8 @@ export class SessionStore {
 
   // 读接入的来源时用。Notion 的令牌只在服务端的代码之间传，不进任何工具的返回，也不到网页
   async access() {
-    const [notion, files] = await Promise.all(["notionAccessToken", "files"].map(k => this.s.get(k)));
-    return { notion: notion || null, files: files || [] };
+    const [notion, files, zhihu] = await Promise.all(["notionAccessToken", "files", "zhihuAuthorization"].map(k => this.s.get(k)));
+    return { notion: notion || null, files: files || [], zhihu: zhihuToken(zhihu) };
   }
 
   // 记下列给作者的 AI 看过的 Notion 页面：之后只让它读这里面的

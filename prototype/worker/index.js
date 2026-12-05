@@ -27,8 +27,8 @@ export class Session extends DurableObject {
     });
   }
 
-  async saveZhihuAuthorization(token, expiresAt) {
-    return new SessionStore(this.ctx.storage).saveZhihuAuthorization(token, expiresAt);
+  async saveZhihuAuthorization(token, expiresAt, uid) {
+    return new SessionStore(this.ctx.storage).saveZhihuAuthorization(token, expiresAt, uid);
   }
 
   async reserveRun() { return reserveAgentRun(this.ctx.storage); }

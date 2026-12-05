@@ -6,7 +6,7 @@
 import { INSTRUCTIONS, GUIDE, PICK_RULES, WRITE_RULES, TOOLS, sourcesNote, connectedNote } from "./guide.js";
 import { APPS, buildVoices } from "./store.js";
 import { NOTION_CALLBACK, NOTION_COOKIE, NOTION_STATE_MS } from "./notion.js";
-import { ZhihuError } from "./zhihu.js";
+import { ZhihuError, LENSES } from "./zhihu.js";
 import { PANEL_URI, PANEL_MIME, PANEL_TOOL, PANEL_STATE_TOOL, withPanel, panelResource, panelPage, panelFallback } from "./panel.js";
 
 const VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
@@ -78,11 +78,14 @@ async function hot(request, zhihu, url) {
 }
 
 // 首页的“猜你想答”。没登录知乎：就是热榜（personal 为 false，网页照实写“知乎热榜”）。
-// 登录了：取这个账号最近答过的题和收藏（开放接口只给标题和摘要，没有点赞和浏览记录），各拿两条去知乎搜相近的题，
-// 去掉已经答过的，不够的用热榜补。搜索走每天 5000 次的那个接口，不占“问题发现”的 100 次。
-// 一个账号六小时内只算一次：存在边缘缓存里，键是 OAuth Token 的摘要，不含 Token 本身。
+// 登录了：读这个账号点赞最多的回答、最近的回答、最近的收藏和公开的收藏夹（开放接口没有浏览记录），
+// 拿它们的标题去知乎搜相近的题，去掉已经答过的，不够的用热榜补。搜索走每天 5000 次的那个接口，不占“问题发现”的 100 次。
+// 每道自己的题带 why：它为什么在这里（网页可以直接显示）。mine 是作者点赞最多的几个回答和它们的数字，old 表示写了一年多，
+// 留给“更新旧回答”用。一个账号六小时内只算一次：存在边缘缓存里，键是 OAuth Token 的摘要，不含 Token 本身。
 // probe 是各个用户数据接口这次取到几条（或者报了什么错），给联调时核对用，只有登录的人自己看得到。
+const ZHIHU_RELINK_MS = 10 * 60e3;
 const GUESS_TTL = 6 * 3600;
+const DEFAULT_FAVLIST = /^(默认收藏夹|我的收藏|默认|收藏)$/;
 const guessMemo = new Map();
 async function guess(request, zhihu, url, login) {
   if (request.method !== "GET") return json({ error: "method not allowed" }, 405);
@@ -101,25 +104,37 @@ async function guess(request, zhihu, url, login) {
   if (hit) return json(await hit.json());
 
   const probe = {}, data = {};
-  for (const kind of ["contents", "collections", "followees"]) {
+  for (const kind of ["top", "contents", "collections", "favlists"]) {
     const rows = await soft(() => zhihu.userData(me.token, kind));
     data[kind] = rows instanceof ZhihuError ? [] : rows;
     probe[kind] = rows instanceof ZhihuError ? rows.message.slice(0, 120) : rows.length;
   }
-  const seen = new Set(data.contents.map(r => r.question_id).filter(Boolean)), personal = [];
-  const seeds = [...data.contents.slice(0, 2).map(r => ["answered", r.title]), ...data.collections.slice(0, 2).map(r => ["collected", r.title])];
-  for (const [kind, seed] of seeds) {
+  const seen = new Set([...data.top, ...data.contents].map(r => r.question_id).filter(Boolean)), personal = [];
+  // 最多五个种子：点赞最多的回答、最近的回答、最近的收藏、前两个收藏夹里最近收的一条（收藏夹没有内容就用它的名字）
+  const seeds = [];
+  const add = (kind, seed, why) => { if (seed && !seeds.some(x => x[1] === seed)) seeds.push([kind, seed, why]); };
+  if (data.top[0]) add("answered", data.top[0].title, "和你最受欢迎的回答相近");
+  if (data.contents[0]) add("answered", data.contents[0].title, "你回答过相近的提问");
+  if (data.collections[0]) add("collected", data.collections[0].title, "你收藏过相近的内容");
+  for (const f of data.favlists.slice(0, 2)) add("collected", (f.recent && f.recent[0]) || f.title, DEFAULT_FAVLIST.test(f.title) ? "你收藏过相近的内容" : `和你的收藏夹「${f.title}」相近`);
+  for (const [kind, seed, why] of seeds.slice(0, 5)) {
     const found = await soft(() => zhihu.search(seed.slice(0, 40)));
     if (found instanceof ZhihuError) { probe.search = found.message.slice(0, 120); continue; }
-    for (const q of found.questions.filter(q => !seen.has(q.question_id)).slice(0, 3)) { seen.add(q.question_id); personal.push({ title: q.title, url: q.url, kind }); }
+    for (const q of found.questions.filter(q => !seen.has(q.question_id)).slice(0, 3)) { seen.add(q.question_id); personal.push({ title: q.title, url: q.url, kind, why }); }
   }
+  const year = Date.now() - 365 * 864e5;
+  const mine = data.top.slice(0, 5).map(r => ({
+    title: r.title, ...(r.url ? { url: r.url } : {}),
+    ...Object.fromEntries(["likes", "comments", "favorites", "month"].filter(k => r[k] !== undefined).map(k => [k, r[k]])),
+    ...(r.month && Date.parse(r.month + "-01T00:00:00Z") < year ? { old: true } : {}),
+  }));
   const hotRows = await soft(() => hotList(zhihu, url));
   const rest = (hotRows instanceof ZhihuError ? [] : hotRows).filter(q => !personal.some(p => p.title === q.title)).map(q => ({ ...q, kind: "hot" }));
   // 两道自己的配一道热榜，一共十二道
   const questions = [];
   while (questions.length < 12 && (personal.length || rest.length)) questions.push(...personal.splice(0, 2), ...rest.splice(0, 1));
   if (!questions.length) return json({ error: "zhihu unavailable", probe }, 502);
-  const body = { personal: questions.some(q => q.kind !== "hot"), questions: questions.slice(0, 12), probe };
+  const body = { personal: questions.some(q => q.kind !== "hot"), questions: questions.slice(0, 12), ...(mine.length ? { mine } : {}), probe };
   // 一条自己的都没取到（空账号，或者接口出错）就少存一会儿
   const ttl = body.personal ? GUESS_TTL : 600;
   guessMemo.set(id, { at: Date.now() - (GUESS_TTL - ttl) * 1000, body });
@@ -130,7 +145,16 @@ async function guess(request, zhihu, url, login) {
 async function api(request, sessions, token, action, zhihu, url, notion, login) {
   if (!TOKEN.test(token)) return json({ error: "bad token" }, 400);
   const session = sessions(token);
-  if (!action && request.method === "GET") return json(await session.call("snapshot"));
+  if (!action && request.method === "GET") {
+    const snap = await session.call("snapshot");
+    // 这个浏览器登录了知乎：把登录绑到这次配对上（十分钟续一次），作者自己的 AI 经 list_connected_sources 才读得到他在知乎上的回答和收藏。
+    // Token 只在服务端之间传，快照里只有绑定的时间。没登录的（插件面板里拿不到登录 Cookie）不读登录
+    if (login && typeof session.saveZhihuAuthorization === "function" && !(snap.zhihu_linked_at > Date.now() - ZHIHU_RELINK_MS)) {
+      const me = await login().catch(() => null);
+      if (me && await session.saveZhihuAuthorization(me.token, me.expiresAt, me.user && me.user.uid)) snap.zhihu_linked_at = Date.now();
+    }
+    return json(snap);
+  }
   // 作者没接 AI、自己写了一句最近做的事：网页拿这句话直接搜知乎。只在作者提交时搜一次，结果由网页记着
   if (action === "find") {
     if (request.method !== "GET") return json({ error: "method not allowed" }, 405);
@@ -156,7 +180,7 @@ async function api(request, sessions, token, action, zhihu, url, notion, login) 
     if (!message || message.length > 2000 || !["topics", "writing"].includes(kind)) return json({ error: "请输入 1–2000 字。" }, 400);
     // 这个浏览器登录了知乎：把登录绑到这次配对上，知新才读得到作者在知乎上答过的题。Token 只在服务端之间传
     const me = login && typeof session.saveZhihuAuthorization === "function" ? await login().catch(() => null) : null;
-    if (me) await session.saveZhihuAuthorization(me.token, me.expiresAt);
+    if (me) await session.saveZhihuAuthorization(me.token, me.expiresAt, me.user && me.user.uid);
     const result = await session.startAgent({ message, kind });
     return result.error ? json({ error: result.error }, result.status) : json({ status: "queued" }, 202);
   }
@@ -306,6 +330,12 @@ async function rpc(method, params, ctx) {
 const text = (t, isError = false) => ({ content: [{ type: "text", text: t }], isError });
 const phaseName = { done: "有结果", half: "做到一半", open: "还在摸索" };
 const readerName = { peer: "同行", client: "服务对象", newbie: "新人" };
+const LENS_NAMES = { "老回答": "old", "讨论多": "talked" };
+const ZHIHU_NOTE = `zhihu 是用户自己的知乎账号：answers 是最近的回答，top_answers 是点赞最多的回答（likes 点赞、comments 评论、favorites 收藏、month 写的月份），collections 是最近的收藏，favlists 是公开的收藏夹。
+- 回答是用户亲手写过的，可以当整理经验的素材，出处写“知乎回答：问题标题”。找提问时避开这些已经答过的提问（看 question_id）。
+- 点赞、收藏多的回答说明读者认这个方向，找提问时可以往这边偏。
+- 收藏、收藏夹只反映兴趣，只用来想搜索词、挑提问，不能写进经验。
+- 用到了就把“知乎”写进 submit_experience_card 的 apps_read。`;
 
 export async function callTool(name, args, ctx) {
   const call = async (op, ...a) => {
@@ -327,7 +357,7 @@ export async function callTool(name, args, ctx) {
           ? `网页上现在有 ${now.card} 条经验${now.matches ? `和 ${now.matches} 个配好的提问` : "，还没有配好的提问"}。这次重新整理后再提交，会替换它们。`
           : "网页上现在是空的：没有经验卡，也没有配好的提问。以前的对话里提交过的都不算数，这次要重新整理、重新提交、重新搜。";
         const names = now.sources.map(id => APPS[id]);
-        const note = (names.length ? `\n\n${sourcesNote(names)}` : "") + (now.notion || now.files ? `\n\n${connectedNote(now)}` : "");
+        const note = (names.length ? `\n\n${sourcesNote(names)}` : "") + (now.notion || now.files || now.zhihu ? `\n\n${connectedNote(now)}` : "");
         return text(`当前状态：${status}${note}\n\n${GUIDE}`);
       }
 
@@ -339,8 +369,17 @@ export async function callTool(name, args, ctx) {
           try { out.notion_pages = await ctx.notion.recent(access.notion); await call("notePages", out.notion_pages); }
           catch (e) { out.notion_error = "Notion 暂时读不到。请用户回知新网页重新连接 Notion。"; }
         }
-        if (!out.files.length && !out.notion_pages && !out.notion_error) return text("用户没有在知新网页接入 Notion，也没有上传文件。只用对话和记忆整理。");
-        return text(JSON.stringify(out, null, 1) + "\n\n用 read_connected_source 读最相关的几项（最多 5 项）。出处写“Notion：页面标题”或“文件：文件名”。");
+        // 作者在知新网页登录了知乎：他在知乎上的回答（最近的、点赞最多的）、收藏和收藏夹，由服务端用他的登录取
+        if (access.zhihu && ctx.zhihu && typeof ctx.zhihu.userData === "function") {
+          const zhihu = {};
+          for (const [key, kind] of [["answers", "contents"], ["top_answers", "top"], ["collections", "collections"], ["favlists", "favlists"]]) {
+            try { zhihu[key] = (await ctx.zhihu.userData(access.zhihu, kind)).map(({ summary, ...row }) => kind === "favlists" ? { ...row, ...(summary ? { summary } : {}) } : { ...row, summary: String(summary || "").slice(0, 160) }); }
+            catch (e) { if (!(e instanceof ZhihuError)) throw e; zhihu.error = "知乎上的数据有一部分暂时读不到。"; }
+          }
+          out.zhihu = zhihu;
+        }
+        if (!out.files.length && !out.notion_pages && !out.notion_error && !out.zhihu) return text("用户没有在知新网页接入 Notion、上传文件或登录知乎。只用对话和记忆整理。");
+        return text(JSON.stringify(out, null, 1) + "\n\n用 read_connected_source 读最相关的几项（最多 5 项）。出处写“Notion：页面标题”或“文件：文件名”。" + (out.zhihu ? "\n\n" + ZHIHU_NOTE : ""));
       }
 
       case "read_connected_source": {
@@ -373,9 +412,18 @@ export async function callTool(name, args, ctx) {
         const seen = new Set();
         const fresh = (found, max) => found.filter(q => !seen.has(q.question_id) && seen.add(q.question_id)).slice(0, max);
         const results = [];
+        const lens = LENS_NAMES[args.lens];
         for (const query of queries) { // 接口有每秒频控，一条一条来
-          const found = await ctx.zhihu.search(query);
-          const entry = { query, from: "知乎搜索", questions: fresh(found.questions, 6) };
+          let found, from = lens ? LENSES[lens].from : "知乎搜索", fellBack = false;
+          try { found = await ctx.zhihu.search(query, lens); }
+          catch (err) { // 筛选的写法知乎不认（参数错误）时，退回不筛选，照实说
+            if (!lens || !(err instanceof ZhihuError) || !/10001/.test(err.message)) throw err;
+            found = await ctx.zhihu.search(query);
+            from = "知乎搜索";
+            fellBack = true;
+          }
+          const entry = { query, from, questions: fresh(found.questions, 6) };
+          if (fellBack) entry.lens_unavailable = "这种筛选知乎暂时不认，下面是没筛选的结果。";
           // 实测：偏门的说法常常只搜到专栏文章，文章不是题
           if (found.articles) entry.articles_skipped = found.articles;
           if (!found.questions.length) entry.hint = found.articles ? "这个查询搜到的都是文章，没有问题。换成读者提问的句式再搜，或者把主题词放进 topics。" : "没有搜到内容，换个说法。";
@@ -408,8 +456,12 @@ export async function callTool(name, args, ctx) {
         const task = await call("task");
         if (task.error) return text(task.error, true);
         const { match: m, experience: e } = task;
-        let answers = null;
+        let answers = null, changes = [];
         try { answers = (await ctx.zhihu.answers(m.id)).answers; } catch (err) { if (!(err instanceof ZhihuError)) throw err; } // 取不到就只用找提问时见过的
+        // 全网最近半年和这个提问有关的站外资料，只当“情况变了没有”的提醒；取不到就不给
+        if (typeof ctx.zhihu.recent === "function") {
+          try { changes = await ctx.zhihu.recent(m.title); } catch (err) { if (!(err instanceof ZhihuError)) throw err; }
+        }
         const voices = buildVoices(task.seen, answers);
         await call("setVoices", m.id, voices);
         const out = {
@@ -418,6 +470,7 @@ export async function callTool(name, args, ctx) {
           reader_voices: voices,
           // 这个提问下已有回答的摘要（知乎开放接口给的就是摘要）：用来看别人已经讲了什么
           existing_answers: (answers || (task.seen && task.seen.answer_excerpts) || []).slice(0, 10).map(a => String(a).replace(/\s+/g, " ").slice(0, 160)),
+          ...(changes.length ? { recent_changes: changes } : {}),
         };
         return text(JSON.stringify(out, null, 1) + "\n\n" + WRITE_RULES);
       }

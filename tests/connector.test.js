@@ -583,6 +583,97 @@ test('知乎客户端：回答列表、限流重试、各种错误', async () =>
   assert.equal(none.requests.length, 0, '没有凭证时不发请求');
 });
 
+test('知乎客户端：搜索可以按老回答、讨论多筛；作者的回答带数字；收藏夹；全网搜索只留站外最近的', async () => {
+  const now = Math.floor(Date.now() / 1000);
+  const m = mockFetch([SEARCH_OK]);
+  const client = zhihuClient({ ZHIHU_ACCESS_SECRET: 's' }, { fetch: m.fetch, gapMs: 0 });
+  await client.search('签证', 'old');
+  await client.search('签证', 'talked');
+  await client.search('签证');
+  const [old, talked, plain] = m.requests.map(r => r.url.searchParams.get('SortBy'));
+  const cut = Number(/^EditTime:none:\(,(\d+)\)$/.exec(old)[1]);
+  assert.ok(Math.abs(cut - (now - 365 * 86400)) < 60, '老回答：只看一年多没改过的');
+  assert.deepEqual([talked, plain], ['CommentCount:none:(10,)', null]);
+
+  const top = mockFetch([{ Code: 0, Data: { Items: [
+    { ContentType: 'answer', Url: 'https://www.zhihu.com/question/2081315796362474610/answer/2', CreatedAt: 1709251200, LikeCount: 320, CommentCount: 12, FavoriteCount: 40, Title: '代码审查为什么变慢', Summary: '<p>摘要</p>' },
+    { ContentType: 'article', Url: 'https://zhuanlan.zhihu.com/p/1', Title: '一篇文章' },
+  ], Paging: { IsEnd: true } } }]);
+  const rows = await zhihuClient({ ZHIHU_ACCESS_SECRET: 's' }, { fetch: top.fetch, gapMs: 0 }).userData('oauth-x', 'top');
+  const q = top.requests[0];
+  assert.equal(q.url.pathname, '/api/v1/user/contents');
+  assert.deepEqual(['ContentType', 'SortField', 'SortOrder', 'Limit'].map(k => q.url.searchParams.get(k)), ['answer', 'like_count', 'desc', '8']);
+  assert.equal(q.headers['X-OAuth-Token'], 'oauth-x');
+  assert.deepEqual(rows, [{ title: '代码审查为什么变慢', summary: '摘要', question_id: '2081315796362474610', url: 'https://www.zhihu.com/question/2081315796362474610/answer/2', likes: 320, comments: 12, favorites: 40, month: '2024-03' }], '只留回答，带点赞、评论、收藏数和月份');
+
+  const fav = mockFetch([
+    { Code: 0, Data: { Items: [{ UrlToken: 11, Title: '旅行', Description: '路线和攻略', IsPublic: true }, { UrlToken: 12, Title: '装修' }, { UrlToken: 13, Title: '第三个' }] } },
+    { Code: 0, Data: { Items: [{ Title: '旧的一条', FavTime: 100 }, { Title: '京都五天怎么安排', FavTime: 300 }, { Title: '', FavTime: 400 }] } },
+    { Code: 0, Data: { Items: [] } },
+  ]);
+  const lists = await zhihuClient({ ZHIHU_ACCESS_SECRET: 's' }, { fetch: fav.fetch, gapMs: 0 }).userData('oauth-x', 'favlists');
+  assert.deepEqual(fav.requests.map(r => [r.url.pathname, r.url.searchParams.get('FavlistUrlToken')]), [['/api/v1/user/favlists', null], ['/api/v1/user/favlist_contents', '11'], ['/api/v1/user/favlist_contents', '12']], '只看前两个收藏夹里的内容');
+  assert.deepEqual(lists, [
+    { title: '旅行', summary: '路线和攻略', recent: ['京都五天怎么安排', '旧的一条'] },
+    { title: '装修', summary: '', recent: [] },
+    { title: '第三个', summary: '' },
+  ]);
+  await assert.rejects(() => client.userData('oauth-x', 'views'), /知乎用户数据不可用/);
+
+  const web = mockFetch([{ Code: 0, Data: { Items: [
+    { Title: '知乎上的回答', Url: 'https://www.zhihu.com/question/1/answer/2', ContentText: '站内的', EditTime: now },
+    { Title: '专栏', Url: 'https://zhuanlan.zhihu.com/p/3', ContentText: '站内的', EditTime: now },
+    { Title: '签证预约方式调整的通知', Url: 'https://www.example.gov/notice?utm_source=x', ContentText: '<em>签证</em>改为线上预约', EditTime: 1762041600 },
+    { Title: '第二条', Url: 'https://news.example.com/a', ContentText: '' },
+    { Title: '第三条', Url: 'https://b.example.com/a', ContentText: '' },
+    { Title: '第四条', Url: 'https://c.example.com/a', ContentText: '' },
+  ] } }]);
+  const recent = await zhihuClient({ ZHIHU_ACCESS_SECRET: 's' }, { fetch: web.fetch, gapMs: 0 }).recent('签证怎么预约');
+  assert.equal(web.requests[0].url.pathname, '/api/v1/content/global_search');
+  const since = Number(/^publish_time>=(\d+)$/.exec(web.requests[0].url.searchParams.get('Filter'))[1]);
+  assert.ok(Math.abs(since - (now - 183 * 86400)) < 60, '只要最近半年的');
+  assert.deepEqual(recent.map(r => [r.title, r.source, r.month]), [['签证预约方式调整的通知', 'example.gov', '2025-11'], ['第二条', 'news.example.com', undefined], ['第三条', 'b.example.com', undefined]], '知乎站内的不要，最多 3 条');
+  assert.equal(recent[0].summary, '签证改为线上预约');
+});
+
+test('找提问可以用 lens 筛，知乎不认筛选时退回不筛；取细节时带上全网最近的变化，取不到也照常', async () => {
+  const lensCalls = [];
+  const base = fakeZhihu();
+  const s = stack(fakeZhihu({
+    async search(query, lens) {
+      lensCalls.push(lens);
+      if (lens === 'talked') throw new ZhihuError('知乎接口返回错误 10001：invalid SortBy（HTTP 200）');
+      return base.search(query);
+    },
+    async recent(query) { return [{ title: '审查工具今年改了收费', source: 'example.com', month: '2026-10', summary: '摘要', url: 'https://example.com/a', query }]; },
+  }));
+  const old = JSON.parse((await s.tool(MCP, 'find_zhihu_questions', { queries: ['代码审查 变慢'], lens: '老回答' })).content[0].text.split('\n\n挑提问的原则')[0]);
+  assert.match(old.results[0].from, /一年多没改过/);
+  assert.equal(old.results[0].questions[0].question_id, REVIEW);
+  const talked = JSON.parse((await s.tool(MCP, 'find_zhihu_questions', { queries: ['代码审查 变慢'], lens: '讨论多' })).content[0].text.split('\n\n挑提问的原则')[0]);
+  assert.equal(talked.results[0].from, '知乎搜索');
+  assert.match(talked.results[0].lens_unavailable, /暂时不认/);
+  await s.tool(MCP, 'find_zhihu_questions', { queries: ['代码审查 变慢'], lens: '随便写的' });
+  assert.deepEqual(lensCalls, ['old', 'talked', undefined, undefined], '不认识的 lens 当没写');
+
+  await s.tool(MCP, 'submit_experience_card', CARD);
+  await s.tool(MCP, 'submit_topic_matches', { matches: [{ experience_id: 'x1', question_id: REVIEW, why_you: '你把审查改成只看测试。' }] });
+  await s.post(`/api/s/${TOKEN}/pick`, { question_id: REVIEW });
+  const task = await s.tool(MCP, 'get_writing_task');
+  const data = JSON.parse(task.content[0].text.split('\n\n接下来')[0]);
+  assert.deepEqual(data.recent_changes.map(r => [r.title, r.query]), [['审查工具今年改了收费', '为什么团队引入 AI 编程助手后，代码审查反而变慢了？']], '用提问的标题去搜');
+  assert.match(task.content[0].text, /recent_changes 是全网最近半年/);
+
+  const quiet = stack(fakeZhihu({ async recent() { throw new ZhihuError('知乎接口今天的额度用完了'); } }));
+  await quiet.tool(MCP, 'find_zhihu_questions', { queries: ['代码审查'] });
+  await quiet.tool(MCP, 'submit_experience_card', CARD);
+  await quiet.tool(MCP, 'submit_topic_matches', { matches: [{ experience_id: 'x1', question_id: REVIEW, why_you: '你把审查改成只看测试。' }] });
+  await quiet.post(`/api/s/${TOKEN}/pick`, { question_id: REVIEW });
+  const calm = await quiet.tool(MCP, 'get_writing_task');
+  assert.equal(calm.isError, false);
+  assert.equal(JSON.parse(calm.content[0].text.split('\n\n接下来')[0]).recent_changes, undefined);
+});
+
 test('经验卡可以带原对话的编号：只认 UUID，别的不留', async () => {
   const s = stack();
   const id = '019b2f6e-1c2d-7e3f-8a4b-5c6d7e8f9a0b';

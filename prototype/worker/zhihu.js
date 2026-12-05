@@ -49,6 +49,34 @@ const pick = (o, ...keys) => { for (const k of keys) if (o && o[k] != null) retu
 const items = data => Array.isArray(data) ? data : (pick(data, "Items", "items", "Results", "List") || []);
 const title = s => clean(s, 140).replace(/\s*-\s*知乎$/, "").slice(0, 120); // 搜索结果的标题带着“ - 知乎”的尾巴
 const junk = c => c.length < 8 || /(私信|加我|VX|微信|公众号|http)/i.test(c);
+const DAY = 864e5;
+const secondsAgo = days => Math.floor((Date.now() - days * DAY) / 1000);
+const hostOf = url => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch (e) { return ""; } };
+const count = v => { const n = Number(v); return Number.isFinite(n) && n >= 0 ? Math.floor(n) : undefined; };
+const monthOfSeconds = v => { const n = Number(v); return Number.isFinite(n) && n > 1e9 ? monthOf(n < 1e11 ? n * 1000 : n) : undefined; };
+
+// 知乎搜索的筛选（接口的 SortBy，一次只能按一个字段筛）。不传就是按相关度
+//   old：只看一年多没改过的回答。搜到的提问，现有回答可能已经过时，作者的新做法正好补上
+//   talked：只看评论 10 条以上的回答。读者在评论里追问，说明有人在等
+export const LENSES = {
+  old: { sortBy: () => `EditTime:none:(,${secondsAgo(365)})`, from: "知乎搜索（只看一年多没改过的回答）" },
+  talked: { sortBy: () => "CommentCount:none:(10,)", from: "知乎搜索（只看评论 10 条以上的回答）" },
+};
+
+export const USER_KINDS = ["contents", "top", "collections", "followees", "favlists"];
+// 作者自己一条回答的数字：接口的 LikeCount 文档写作“点赞数”
+function answerStats(row) {
+  const out = { question_id: questionIdOf(pick(row, "Url", "url")) };
+  const url = String(pick(row, "Url", "url") || "");
+  if (/^https:\/\/(www\.)?zhihu\.com\//.test(url)) out.url = url;
+  for (const [key, field] of [["likes", "LikeCount"], ["comments", "CommentCount"], ["favorites", "FavoriteCount"]]) {
+    const n = count(pick(row, field));
+    if (n !== undefined) out[key] = n;
+  }
+  const month = monthOfSeconds(pick(row, "CreatedAt", "created_at"));
+  if (month) out.month = month;
+  return out;
+}
 
 // 搜索结果是一条条回答和文章：按问题归并，文章不是题，丢掉。
 // top_votes、last_answer 只按这次搜到的回答算（搜索排在前面的多是高赞回答，所以最高赞同大体可信；最近回答可能还有更新的没搜到）
@@ -114,7 +142,11 @@ export function zhihuClient(env, { fetch: doFetch = fetch, gapMs = 1100 } = {}) 
   }
 
   // 30001 分不清是限流还是额度用完：查一下额度（查询本身不耗额度）再告诉对方
-  const GROUP = { "/content/zhihu_search": "zhihu_search", "/content/question_answers": "question_discovery", "/user/question_recommendations": "question_discovery" };
+  const GROUP = {
+    "/content/zhihu_search": "zhihu_search", "/content/global_search": "global_search",
+    "/content/question_answers": "question_discovery", "/user/question_recommendations": "question_discovery",
+    "/user/contents": "user_data", "/user/collections": "user_data", "/user/followees": "user_data", "/user/favlists": "user_data", "/user/favlist_contents": "user_data",
+  };
   async function limited(path) {
     const id = GROUP[path];
     if (id) {
@@ -127,11 +159,26 @@ export function zhihuClient(env, { fetch: doFetch = fetch, gapMs = 1100 } = {}) 
     return "知乎接口限流了，过几秒再试。";
   }
 
+  // 收藏夹：名字比单条收藏更能说明长期关心什么。只有公开的收藏夹读得到
+  async function favlists(oauthToken) {
+    const lists = items(await call("/user/favlists", { Limit: 20 }, oauthToken)).map(f => ({
+      token: String(pick(f, "UrlToken", "url_token") ?? ""), title: clean(pick(f, "Title", "title"), 40), summary: clean(pick(f, "Description", "description"), 120),
+    })).filter(f => f.title).slice(0, 8);
+    for (const f of lists.slice(0, 2)) {
+      if (!/^\d+$/.test(f.token)) continue;
+      const rows = items(await call("/user/favlist_contents", { FavlistUrlToken: f.token, Limit: 5 }, oauthToken));
+      f.recent = rows.map(r => ({ title: title(pick(r, "Title", "title")), at: Number(pick(r, "FavTime")) || 0 })).filter(r => r.title)
+        .sort((a, b) => b.at - a.at).slice(0, 3).map(r => r.title);
+    }
+    return lists.map(({ token, ...f }) => f);
+  }
+
   return {
     configured: !!secret,
     // 知乎搜索：返回按问题归并的候选题，以及搜到了几条、其中几篇是文章（文章不是题）
-    async search(query) {
-      const list = items(await call("/content/zhihu_search", { Query: query, Count: 10 }));
+    // lens 见上面的 LENSES，不传就不筛
+    async search(query, lens) {
+      const list = items(await call("/content/zhihu_search", { Query: query, Count: 10, SortBy: LENSES[lens] ? LENSES[lens].sortBy() : undefined }));
       return { questions: groupByQuestion(list), total: list.length, articles: list.filter(r => !questionIdOf(pick(r, "Url", "url"))).length };
     },
     // 按主题推荐问题：只有题目和链接。主题要短（两三个词），整句话会跑题。和回答列表共用每天的“问题发现”额度
@@ -150,16 +197,34 @@ export function zhihuClient(env, { fetch: doFetch = fetch, gapMs = 1100 } = {}) 
         return { title: title(pick(r, "Title", "title")), url: id ? urlOf(id, traceOf(raw)) : raw, summary: clean(pick(r, "Summary", "summary"), 90) };
       }).filter(q => q.title && /^https:\/\/([a-z]+\.)?zhihu\.com\//.test(q.url));
     },
+    // 登录用户的知乎数据（OAuth），每类最多 8 条：
+    //   contents 最近的回答，top 点赞最多的回答（都带点赞、评论、收藏数和月份），collections 最近收藏，followees 关注，
+    //   favlists 公开的收藏夹（名字、描述，和前两个收藏夹里最近收的几条标题；每个收藏夹多调一次接口）
     async userData(oauthToken, kind) {
-      if (!oauthToken || !["contents", "collections", "followees"].includes(kind)) throw new ZhihuError("知乎用户数据不可用。");
-      const params = { Limit: 8, ...(kind === "contents" ? { ContentType: "answer", SortField: "ts" } : {}) };
-      const data = await call("/user/" + kind, params, oauthToken);
-      const rows = items(data).slice(0, 8);
-      return rows.filter(row => kind !== "contents" || !row.ContentType || /^answer$/i.test(row.ContentType)).map(row => ({
+      if (!oauthToken || !USER_KINDS.includes(kind)) throw new ZhihuError("知乎用户数据不可用。");
+      if (kind === "favlists") return favlists(oauthToken);
+      const answers = kind === "contents" || kind === "top";
+      const params = { Limit: 8, ...(answers ? { ContentType: "answer", SortField: kind === "top" ? "like_count" : "ts", SortOrder: "desc" } : {}) };
+      const rows = items(await call("/user/" + (answers ? "contents" : kind), params, oauthToken)).slice(0, 8);
+      return rows.filter(row => !answers || !row.ContentType || /^answer$/i.test(row.ContentType)).map(row => ({
         title: title(pick(row, "Title", "Name", "Fullname")),
         summary: clean(pick(row, "Summary", "Excerpt", "Headline", "Description"), 320),
-        ...(kind === "contents" ? { question_id: questionIdOf(pick(row, "Url", "url")) } : {}),
+        ...(answers ? answerStats(row) : {}),
       })).filter(row => row.title);
+    },
+    // 全网搜索最近半年的资料：只留知乎站外的（官方通知、新闻、别的站），最多 3 条。
+    // 取细节时用来提醒“情况变了没有”，不当作者的经历用
+    async recent(query, days = 183) {
+      const list = items(await call("/content/global_search", { Query: query, Count: 10, Filter: `publish_time>=${secondsAgo(days)}` }));
+      const out = [];
+      for (const r of list) {
+        const url = String(pick(r, "Url", "url") || ""), source = hostOf(url), name = title(pick(r, "Title", "title"));
+        if (!name || !/^https?:\/\//.test(url) || !source || /(^|\.)zhihu\.com$/.test(source)) continue;
+        const month = monthOfSeconds(pick(r, "EditTime", "PublishTime"));
+        out.push({ title: name, source, ...(month ? { month } : {}), summary: clean(pick(r, "ContentText", "Summary"), 120), url });
+        if (out.length === 3) break;
+      }
+      return out;
     },
     // 一道题下现有回答的摘要，和这道题一共有多少个回答
     async answers(questionId, limit = 20) {
