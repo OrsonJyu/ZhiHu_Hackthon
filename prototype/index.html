@@ -283,8 +283,9 @@ mark { background: linear-gradient(transparent 58%, var(--mark) 58%); color: inh
 .pick .quiet { margin-left: 6px; font-size: 13px; font-weight: 400; }
 .step .row { display: flex; align-items: center; gap: 12px; }
 .apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
-.app { display: flex; align-items: center; gap: 12px; height: 62px; padding: 0 12px; border-radius: 16px; border: 1px solid var(--line); font-size: 15px; font-weight: 500; }
+.app { display: flex; align-items: center; gap: 12px; min-height: 62px; padding: 8px 12px; border-radius: 16px; border: 1px solid var(--line); font-size: 15px; font-weight: 500; }
 .app > span:nth-child(2) { flex: 1; }
+.app > span:nth-child(2) em { display: block; margin-top: 2px; line-height: 1.35; }
 .dropz { display: grid; place-items: center; align-content: center; gap: 8px; width: 100%; min-height: 150px; border-radius: 18px; border: 1.5px dashed var(--line); background: var(--wash); color: var(--ink-2); font-size: 15px; transition: border-color .15s, background .15s; }
 .dropz:hover, .dropz.over { border-color: var(--ink-2); }
 .dropz.over { background: color-mix(in srgb, var(--mark) 22%, var(--wash)); }
@@ -1139,8 +1140,9 @@ function panel() {
         <div class="step ${ai ? "ok" : ""}"><b>${n(2)}粘贴地址</b>${copyBox(connectorUrl())}</div>
       </div></section>`;
   }
+  /* 飞书用的是自建应用，只有我们自己的飞书团队能授权（D030），所以标“仅演示” */
   if (S.panel === "app") return `<section class="panel of-app" id="panel"><div class="apps">${APPS.map(a => AUTHED.includes(a[0])
-      ? `<div class="app">${tile(a[0])}<span>${a[1]}</span>${R()[a[0] + "_connected"] ? cutter(a[0], "un" + a[0]) : `<button class="btn sm" data-do="${a[0]}">连接</button>`}</div>`
+      ? `<div class="app">${tile(a[0])}<span>${a[1]}${a[0] === "feishu" ? "<em>仅演示，即将支持开放</em>" : ""}</span>${R()[a[0] + "_connected"] ? cutter(a[0], "un" + a[0]) : `<button class="btn sm" data-do="${a[0]}">连接</button>`}</div>`
       : a[0] === "gdrive"
       ? `<div class="app">${tile(a[0])}<span>${a[1]}</span><button class="btn sm" data-do="gdrive">选择文件</button></div>`
       : `<div class="app off">${tile(a[0])}<span>${a[1]}</span><em>即将支持</em></div>`).join("")}</div></section>`;
