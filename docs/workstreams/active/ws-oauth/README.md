@@ -16,7 +16,7 @@ related: [hackathon-s3, ws-topic-selection]
 
 ## 现状
 
-12-05 已领到 App ID / App Key（项目只存了草稿、没发布就有）。登录接进了线上网页的 Cloudflare Worker：`prototype/worker/zhihu-login.js`，网页欢迎页、顶栏和设置面板都有入口，说明见 [prototype](../../../../prototype/README.md) 的“知乎登录”一节。回调地址定为 `https://zhihu.tanghao.space/auth/zhihu/callback`。Mock 和浏览器里点一遍都通过；还没部署，也还没和真实知乎联调。
+12-05 已领到 App ID / App Key（项目只存了草稿、没发布就有）。登录接进了线上网页的 Cloudflare Worker：`prototype/worker/zhihu-login.js`，网页欢迎页、顶栏和设置面板都有入口，说明见 [prototype](../../../../prototype/README.md) 的“知乎登录”一节。回调地址定为 `https://zhihu.tanghao.space/auth/zhihu/callback`。12-05 已部署到 zhihu.tanghao.space，用真实知乎账号联调登录成功（昵称、头像能显示）。
 
 `server/` 是最早写的 Node 版（为 AI Works 准备），协议和安全做法一样；网页改部署在 Cloudflare 后，线上用的是 Worker 版。
 
@@ -58,8 +58,9 @@ related: [hackathon-s3, ws-topic-selection]
 ## 待办
 
 - [x] 建队、建项目，领 App ID / App Key（12-05，草稿项目即可）。
-- [ ] 在项目编辑页「知乎登录回调地址」填 `https://zhihu.tanghao.space/auth/zhihu/callback`。
-- [ ] 用 `npx wrangler secret put` 配 `ZHIHU_OAUTH_APP_ID`、`ZHIHU_OAUTH_APP_KEY`，部署。
+- [x] 在项目编辑页「知乎登录回调地址」填 `https://zhihu.tanghao.space/auth/zhihu/callback`。
+- [x] 用 `npx wrangler secret put` 配 `ZHIHU_OAUTH_APP_ID`、`ZHIHU_OAUTH_APP_KEY`，部署。
+- [x] 用真实账号登录一次（12-05 成功）。
 - [ ] 准备绑定手机、完成实名认证的 OAuth 测试账号（不用个人主号）。
 - [ ] 用公网回调实际授权一次，测登录、退出、拒绝授权、过期；记录拒绝授权时知乎实际回什么参数。
 - [ ] 确认 AI Works 的 Node 版本、启动命令和环境变量注入方式。
@@ -71,3 +72,4 @@ related: [hackathon-s3, ws-topic-selection]
 - 2026-11-28：写好 OAuth 后端、假知乎和 26 个测试；本地 Mock 模式用浏览器走通登录、读创作列表、退出。还没有真实联调。
 - 2026-12-05：领到 App ID / App Key。把登录移植进 Cloudflare Worker（`prototype/worker/zhihu-login.js`），Token 存 Durable Object，网页加欢迎页登录、顶栏头像昵称和设置面板退出；不登录也能用。16 个 Mock 测试通过，`wrangler dev` 本机模拟授权在浏览器里走通登录、退出、拒绝授权、暂不登录和没配凭证五种情况。待配 Secret、部署后用真实账号联调。
 - 2026-12-05：部署（版本 813646cf）并配好 Secret 后实测，跳到知乎授权页正常，但回调换 Token 失败：Workers 里把 `fetch` 当成对象的方法调用会报 `TypeError: Illegal invocation`，Node 测试里不报所以没发现。已修，测试里的假 fetch 也改成同样会报错；用本机 workerd 加假知乎（走真实 `fetch`）跑通登录、读用户和退出。另外知乎出错时常是 HTTP 200 加 `{"code": 20001, "data": "说明"}`，日志现在会记下错误码和说明。
+- 2026-12-05：修好后重新部署，用户用真实知乎账号登录成功，顶栏显示头像和昵称。还没测：拒绝授权时知乎回什么、Token 一小时后过期的表现。
