@@ -481,6 +481,15 @@ button.item:hover { background: var(--wash); }
 .fact::before { content: ""; position: absolute; left: 9px; top: 13px; width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .45; }
 .fact:hover { background: var(--wash); color: var(--ink); }
 .fact.used { color: var(--mute); }
+/* 这一段主要来自另一条经历时，小标题下面写一行是哪条；可以附上的东西（作者做出来的文档、表格、截图）排在细节后面 */
+.part .via { margin-top: 2px; }
+.att { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 4px; font-size: 14px; line-height: 1.65; color: var(--ink-2); }
+.att li { display: flex; gap: 8px; align-items: baseline; }
+.att li::before { content: "附"; flex: none; padding: 0 5px; border-radius: 6px; background: var(--wash); font-size: 12px; color: var(--mute); }
+.att span { color: var(--mute); }
+.shead .fit { margin-top: 14px; gap: 12px; }
+.shead .fit .meta { margin-top: 2px; }
+.shead .fit .claim { background: none; -webkit-text-fill-color: currentColor; font-size: 15px; }
 .fact:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
 /* 写的地方：不套框，左边距里一道竖线标出这是自己写的，正文和上面的字对齐；正在写时竖线变深 */
 /* 每一段的小标题（就是写成文章后的小标题，可以改）和右边两个动作：折起来、忽略（作者自己加的段是删掉） */
@@ -790,14 +799,25 @@ const para = pts => pts.map(dot).join("");
 /* 经历的出处那一行：来源图标、时间、进展，后面可以再接几项 */
 const noteMeta = (n, more = [], lead = "") => `${n.icons ? `<span class="src">${n.icons}</span>` : ""}<span>${[lead, n.ph ? PHASE[n.ph] : "", ...more].filter(Boolean).join(" · ")}</span>${n.date ? `<time>${esc(n.date)}</time>` : ""}`;
 const cards = () => (R().card || {}).experiences || [];
-function notes() { return cards().map(shape); }
+/* 顺序：配到提问的经历在前，没配到的靠后（同一档里照 AI 排的）。最新交来的一批提问还没到时先不往后排，免得它们来回跳 */
+function notes() {
+  const list = cards(), ms = R().matches || [];
+  if (!ms.length) return list.map(shape);
+  const hit = new Set(ms.map(m => m.experience)), newest = Math.max(0, ...list.map(e => e.at || 0));
+  const pending = !ms.some(m => (m.at || 0) >= newest);
+  const back = e => hit.has(e.id) || (pending && (e.at || 0) === newest) ? 0 : 1;
+  return list.map((e, i) => [e, i]).sort((a, b) => back(a[0]) - back(b[0]) || a[1] - b[1]).map(x => shape(x[0]));
+}
 const asked = s => s ? `${s.slice(0, 4)}年${day(s)}` : "";
 /* 草稿一格一个键：提问编号加这一格的名字。开头那一格叫 free，其余用方面的小标题 */
 const dkey = (q, name) => (q.id || q) + "-" + String(name).replace(/["\\\s]/g, "");
 /* 回答分成哪几个方面：AI 回原对话取细节时按这个提问和这段经历定的，没取之前没有。facts 是这一方面作者自己的细节 */
-const partsOf = (qid, angles) => (angles || []).map(a => ({
+const titleOf = id => (cards().find(e => e.id === id) || {}).title || "";
+/* via：这一部分主要来自另一条经历时是那条的标题（和提问挂着的那条是同一条就不写）；attach：可以附上的东西 */
+const partsOf = (qid, angles, main) => (angles || []).map(a => ({
   key: dkey(qid, a.heading), name: a.heading, hl: a.highlight || "",
   facts: a.details && a.details.length ? a.details : a.yours ? [a.yours] : [], ask: a.ask || "",
+  via: a.experience && a.experience !== main ? titleOf(a.experience) : "", attach: a.attach || [],
 }));
 function questions() {
   return (R().matches || []).map(m => {
@@ -806,14 +826,16 @@ function questions() {
     /* 已有回答讲了哪几个方面、不必再写什么、作者的不同：取细节时 AI 看得更全，以那一次的为准 */
     const pickOf = k => (got && got[k] && got[k].length ? got[k] : m[k]) || null;
     const exist = { covered: pickOf("covered") || [], avoid: pickOf("avoid") || "", angle: pickOf("angle") || "" };
-    const parts = partsOf(m.id, detail);
+    const parts = partsOf(m.id, detail, m.experience);
+    /* 侧重面：这个提问的哪一面由哪条经历来答（配提问时定的）。via 同上 */
+    const facets = (m.facets || []).map(f => ({ side: f.side, why: f.why || "", via: f.experience !== m.experience ? titleOf(f.experience) : "" }));
     /* ai：细节取回来了。hits、todo 给列表里那张卡用：哪几个方面有细节，哪几个还要作者补 */
     return { id: m.id, note: m.experience, reader: m.reader, date: asked(m.asked), fit: m.fit || "",
       title: m.title, url: m.url, about: m.about || "", gap: m.gap || m.dots ? Object.assign({ text: m.gap }, m.dots) : null, mine: m.why,
       /* 帮作者判断值不值得答的几个数：回答总数（AI 查过这个提问的回答才有）、搜到的回答里最高的赞同数、最近一条回答的月份 */
       stats: { total: m.total || 0, votes: m.votes || 0, last: m.last || "" },
       related: m.related.map(r => [r.title, r.url]), say: `用知新继续回答知乎上“${short}”这个提问`,
-      exist, ai: !!detail, parts, hits: parts.filter(x => x.facts.length), todo: parts.filter(x => !x.facts.length).map(x => x.name) };
+      exist, facets, ai: !!detail, parts, hits: parts.filter(x => x.facts.length), todo: parts.filter(x => !x.facts.length).map(x => x.name) };
   });
 }
 const noteOf = id => notes().find(n => n.id === id) || { ph: null, when: "", title: "" };
@@ -864,11 +886,11 @@ function apply(snap) {
   const before = sig();
   if ((snap.candidates || 0) !== (R().candidates || 0)) S.candAt = Date.now();
   const again = P && landed && snap.started && snap.started !== R().started && stale(snap); /* 面板开着的时候 AI 开了新一轮 */
-  const renewed = !!R().card_at && !!snap.card_at && snap.card_at !== R().card_at; /* 换了一张新的经验卡：上一张上关掉的、划掉的都不算数 */
+  const renewed = !!R().card_at && !!snap.card_at && snap.card_at !== R().card_at; /* 又交来一批经历：只加不换，编号不变，所以关掉的、划掉的照旧；正在回答的提问还在就不打断 */
   const had = !!R().card && !stale(), wasLinked = !!R().connected, begun = R().started || null;
-  if (renewed) Object.assign(S, { keep: {}, gone: [], pick: null, ans: false, sel: S.sel === "connect" ? S.sel : null });
+  if (renewed && !(S.ans && (snap.matches || []).some(m => m.id === S.pick))) Object.assign(S, { pick: null, ans: false, byHand: false, sel: S.sel === "connect" ? S.sel : null });
   S.remote = snap;
-  if (again) Object.assign(S, { view: "home", tab: "mine", sel: "connect", keep: {}, gone: [], pick: null, ans: false });
+  if (again) Object.assign(S, { view: "home", tab: "mine", sel: "connect", pick: null, ans: false });
   /* AI 动手整理了：“用我的经历找提问”的面板收起，列表换到“我的经历”等它 */
   if (!P && snap.started && snap.started !== begun) { S.tab = "mine"; if (S.panel === "go") { S.panel = null; S.waiting = false; } }
   /* 经历一到，列表就换到“我的经历”，右边是第一条；提问由 AI 接着找，找到了出现在经历旁边 */
@@ -876,6 +898,8 @@ function apply(snap) {
     S.tab = "mine"; if (S.panel === "go") S.panel = null;
     if (S.sel === "connect" || !S.sel) { S.sel = (snap.card.experiences[0] || {}).id || null; S.waiting = false; }
   }
+  /* 作者没自己点过哪一条：选中的跟着排在最前的那条走（提问到了以后，配到提问的经历排到了前面） */
+  if (!S.byHand && !S.ans && S.sel && S.sel !== "connect") { const first = notes().find(n => keepOn(n.id)); if (first) S.sel = first.id; }
   /* 自己的 AI 刚连上：正开着“我的 AI”面板的话，换成“用我的经历找提问”的面板，里面是要对它说的那句话。连接断了，那个面板也收起 */
   if (!P && !wasLinked && snap.connected && !snap.card && S.panel === "agent") S.panel = "go";
   if (S.panel === "go" && !linked()) S.panel = null;
@@ -1437,17 +1461,19 @@ function block(b, last) {
   return `
     <section class="part${drop ? " dropped" : fold ? " folded" : ""}">
       <div class="phr"><input class="ph" data-head="${esc(k)}" value="${esc(name)}" placeholder="小标题" aria-label="小标题"${drop ? " disabled" : ""}>${acts}</div>
-      ${drop || fold ? "" : `${b.facts.length ? factList(k, b.facts, d) : ""}
+      ${drop || fold ? "" : `${b.via ? `<div class="meta via">${esc(b.via)}</div>` : ""}${b.facts.length ? factList(k, b.facts, d) : ""}${attachList(b.attach)}
       <textarea class="draft" rows="1" data-draft="${esc(k)}" aria-label="${esc(name || "这一段")}" placeholder="${esc(b.ask || "这一点你想怎么说")}">${esc(d)}</textarea>`}
     </section>${ins(k, last)}`;
 }
+/* 可以附上的东西：是什么、在哪、说明了什么。文件本身不在知新这里，作者自己截图或贴进回答 */
+const attachList = list => list && list.length ? `<ul class="att">${list.map(a => `<li><div>${esc(a.what)}${a.shows ? `：${esc(a.shows)}` : ""}${a.where ? ` <span>${esc(a.where)}</span>` : ""}</div></li>`).join("")}</ul>` : "";
 const ins = (after, end) => `<div class="ins${end ? " end" : ""}"><button class="quiet add" data-do="add" data-after="${esc(after)}">${UI.plus}加一段</button></div>`;
 function sheet(q) {
   const n = noteOf(q.note), free = dkey(q, "free");
   /* 细节还没取回来：经历卡上的要点连成一段，放在这段经历下面当参考；下面一整块直接写。
      取回来以后要点不再摆（各个方面里有更细的），开头那一格写过字才留着 */
   const skipped = (S.skip || []).includes(q.id);
-  const again = !q.ai && skipped && recallable() ? `<button class="quiet reopen" data-do="unskip" data-id="${q.id}">让 ${esc(tool().name)} 补细节</button>` : "";
+  const again = !q.ai && skipped && recallable(q) ? `<button class="quiet reopen" data-do="unskip" data-id="${q.id}">让 ${esc(tool().name)} 补细节</button>` : "";
   const first = !q.ai ? part(free, "", [], "从你最想说的那一点写起", again)
     : (S.drafts[free] || "").trim() ? part(free, "", [], "") : "";
   return `
@@ -1457,6 +1483,7 @@ function sheet(q) {
       <h2>${esc(n.title)}</h2>
       ${q.mine ? `<p class="claim">${esc(q.mine)}</p>` : ""}
       ${!q.ai && n.points && n.points.length ? `<p class="pts">${esc(para(n.points))}</p>` : ""}
+      ${!q.ai && q.facets.length > 1 ? `<ul class="fit">${q.facets.map(f => `<li><p class="claim">${esc(f.side)}</p>${f.why ? `<p>${esc(dot(f.why))}</p>` : ""}${f.via ? `<div class="meta">${esc(f.via)}</div>` : ""}</li>`).join("")}</ul>` : ""}
     </header>
     ${skipped && !detailing() && !agentWriting() ? "" : recall(q)}
     ${first}${q.ai ? (bs => ins("top") + bs.map((b, i) => block(b, i === bs.length - 1)).join(""))(blocks(q)) : ""}
@@ -1471,7 +1498,10 @@ const writeUrl = u => { const m = /^https:\/\/www\.zhihu\.com\/question\/\d+/.ex
    旁边留一个“新开对话”：新对话里 AI 要靠出处重新找到那段经历，取到的细节可能少一些。
    面板里 AI 就在旁边那段对话里，直接发；经历是知新整理的（来自 Notion 或文件），就请知新去取 */
 let recallHow = "paste";
-const recallable = () => R().card?.tool === "知新" ? agentAvailable() : true;
+/* 这条经历是谁整理的、在哪段对话里整理的：经历一批批加进来，各记各的；旧数据没记就看整张卡 */
+const madeBy = q => (cards().find(e => e.id === (q && q.note)) || {}).tool || R().card?.tool;
+const threadOf = q => (cards().find(e => e.id === (q && q.note)) || {}).thread || R().card?.thread;
+const recallable = q => madeBy(q) === "知新" ? agentAvailable() : true;
 /* “让 AI 补上细节”这一块：可选的一步，所以写明白它做什么（把一句话发回整理这段经历的那段对话，AI 回看当时的细节，按这个提问分好方面送到下面），
    也写明白可以不做、直接写（“直接写”收起这一块）。在等、在取的时候，这一块换成进度：做到哪一步、用了多久 */
 function recall(q) {
@@ -1479,7 +1509,7 @@ function recall(q) {
   const t = tool(), text = `data-text="${esc(q.say)}"`, skip = `<span class="grow"></span><button class="quiet" data-do="skip" data-id="${q.id}">直接写</button>`;
   const box = (who, title, body, rows) => `<section class="assist"><div class="assist-h">${who}<span>${title}</span></div>${body}${rows ? `<div class="row">${rows}</div>` : ""}</section>`;
   const doing = () => `<section class="assist"><div class="assist-h"><span class="doing">${whoIcon("writing")}${nowLine("writing")}</span></div></section>`;
-  if (R().card?.tool === "知新") {
+  if (madeBy(q) === "知新") {
     if (!agentAvailable()) return "";
     if (agentWriting()) return doing();
     const failed = agentError || (R().agent?.status === "error" && R().agent?.kind === "writing" ? "这一次没有取到细节，可以再试一次。" : "");
@@ -1491,7 +1521,7 @@ function recall(q) {
   if (P) return box(tile("chatgpt"), `让 ${esc(t.name)} 补上细节`, `<blockquote>${esc(q.say)}</blockquote>`, `<button class="btn sm" data-do="tell" ${text} data-then="deepin">发送</button>${skip}`);
   if (S.waiting) return box(whoIcon("writing"), late() ? `还没收到 ${esc(t.name)} 的回应` : recallHow === "new" ? `在 ${esc(t.name)} 里按下发送` : "在原来的对话里粘贴、发送",
     `<p>细节到了会出现在下面。</p>`, `<button class="quiet" data-do="recall" ${text}>再复制一次</button>${skip}`);
-  const thread = R().card?.thread;
+  const thread = threadOf(q);
   return box(tile("chatgpt"), `让 ${esc(t.name)} 补上细节`,
     `<p>把这句话发回原来那段对话，${esc(t.name)} 会把当时的细节补到下面。</p><blockquote>${esc(q.say)}</blockquote>`,
     `${thread
@@ -1741,7 +1771,7 @@ document.addEventListener("click", async ev => {
     /* 回答页上“让 AI 补上细节”那一块：直接写就收起它，写的地方拿到光标；想补的时候再打开 */
     case "skip": S.skip = (S.skip || []).filter(x => x !== id).concat(id); S.waiting = false; save(); render(true); { const ta = document.querySelector(".part.lead .draft"); if (ta) ta.focus(); } break;
     case "unskip": S.skip = (S.skip || []).filter(x => x !== id); save(); render(true); break;
-    case "select": Object.assign(S, { sel: id, tab: "mine", ans: false }); morph(); break;
+    case "select": Object.assign(S, { sel: id, tab: "mine", ans: false, byHand: true }); morph(); break;
     case "keep": S.keep[id] = !keepOn(id); if (S.sel === id) S.sel = null; morph(); break;
     case "gone": S.gone = S.gone.concat(id); morph(); break;
     case "undo": S.gone = S.gone.filter(x => x !== id); morph(); break;
