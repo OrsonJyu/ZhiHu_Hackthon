@@ -645,3 +645,17 @@ Client ID 和 client secret 在本文件夹用 `npx wrangler secret put GITHUB_C
 4. 「凭证与基础信息」里的 App ID 和 App Secret 存成 GitHub 仓库 Secret `FEISHU_APP_ID`、`FEISHU_APP_SECRET`（`gh secret set FEISHU_APP_ID`），再在 Actions → Deploy 点 Run workflow 发布一次，就随发布存进 Worker（D026 那条路）。也可以用 `npx wrangler secret put` 直接存。
 
 **验证到哪一步**：`npm test` 有一项用假的飞书走完授权（含换令牌的请求体）、列最近文档（文件夹被滤掉）、搜索（表格被滤掉）、没列过的不让读、令牌过期的提示（HTTP 200 但 `code` 是 99991677）、出处核对和断开。`wrangler deploy --dry-run` 打包通过。接口地址、请求和返回的字段、权限名都对照过飞书开放平台的文档（12-06 抓的）。还没用真的飞书账号走过。
+
+## flomo（2026-12-06，D033）
+
+“常用应用”里的 flomo 和飞书文档一样点“连接”：网页跳到 flomo 的授权页，作者点“继续”后回到知新，令牌存在服务端这次会话里，网页只知道连没连上。和 GitHub、飞书一样只由知新读，接了自己的 AI 时不经连接器交给它（作者的 AI 可以自己接 flomo 的 MCP）。flomo 那一行的名字下面写着小字“需要 flomo 会员”：flomo 的 MCP 只给 PRO 和 MAX 会员。
+
+- **经 flomo 官方的远程 MCP 读**（`https://flomoapp.com/mcp`）。flomo 没有读笔记的开放接口（API 只能写，每天 100 条），MCP 是唯一的官方读法。做法照 Google Drive（D029）：知新的 function tool 里转调 MCP，次数上限、出处核对、报错处理都还在 `agentTools()` 里管。
+- **授权不用配任何东西**。flomo 支持 MCP 标准里的动态注册：每次点“连接”，服务端先到 `flomoapp.com/oauth/register` 注册一个公开客户端（没有密钥，回调地址就是这次请求的站点加 `/api/flomo/callback`），再带 PKCE（S256）和 `scope=mcp`、`resource=https://flomoapp.com/mcp` 去授权页 `v.flomoapp.com/integration/grant`。客户端 id 和 PKCE 的 verifier 存在这次授权的待办记录里，回调时拿来换令牌。正式站、测试站、本地都能用，没有 Secret 要存。授权地址取自 `https://flomoapp.com/.well-known/oauth-authorization-server`（12-06 抓的）。
+- **知新的一个工具**：`flomo_search` 调 MCP 的 `memo_search`，`query` 传空串时列最近的笔记，传关键词时按关键词搜，一次最多 20 条，每条留日期、标签和最多 600 字正文（去掉 HTML），每轮最多搜 3 次。出处写“flomo：笔记日期”，核对时只认这一轮真搜到过 flomo。返回的结构官方没写：是笔记列表就整理，认不出来就把文字原样交给模型。
+- **只调只读的工具**。授权范围只有一个 `mcp`，写笔记、改标签的工具也在里面，知新的代码里只调 `memo_search`。每轮先 `initialize`，服务器给了 `Mcp-Session-Id` 就带着调工具。
+- **令牌**：只存访问令牌和客户端 id，不存 refresh token。flomo 没写令牌多久过期，过期（MCP 回 401）后知新请作者断开再连接。断开时先删我们这边的令牌，再请 flomo 作废（`/oauth/revoke`）。
+- 授权、回调和断开和 Notion、GitHub、飞书用同一段代码：`/api/s/<token>/flomo` 发起或断开，`/api/flomo/callback` 回调，Cookie 是 `zhixin_flomo_oauth`。为了 flomo，这段代码多了一个可选的 `prepare()`：连接前先做的事（注册客户端、生成 verifier），结果存进待办记录，换令牌时交回。
+- 工具名和参数（`memo_search` 的 `keywords`、`limit`）官方文档没写，来自第三方项目 [imjszhang/js-knowledge-flomo](https://github.com/imjszhang/js-knowledge-flomo) 的 `cli/lib/flomo-mcp-client.js`，只参考，没有用它的代码。图标：flomo 没找到有开源授权的官方图形，用自绘的便签线条图标。
+
+**验证到哪一步**：`npm test` 有一项用假的 flomo 走完动态注册（注册失败时网页提示稍后再试）、授权页参数、换令牌（verifier 对得上 challenge）、同一次授权不能用两次、MCP 握手一次后带会话号搜笔记（SSE 格式的返回）、只调 `memo_search`、令牌过期的提示、搜不到的提示、每轮 3 次的上限、出处核对和断开时作废令牌。`wrangler deploy --dry-run` 打包通过。12-06 拿真的 flomo 试过：动态注册返回 201 和 client_id，授权页能打开（要登录 flomo 才看得到下一步），没带令牌调 MCP 回 401；试完把这个测试客户端删掉了。还没用有会员的真实 flomo 账号走过授权和搜索，`memo_search` 的参数和返回结构要真连上才知道对不对。

@@ -7,6 +7,7 @@ import { notionClient } from "../prototype/worker/notion.js";
 import { gdriveClient } from "../prototype/worker/gdrive.js";
 import { githubClient } from "../prototype/worker/github.js";
 import { feishuClient } from "../prototype/worker/feishu.js";
+import { flomoClient } from "../prototype/worker/flomo.js";
 import { Invalid, SessionStore, TTL_MS } from "../prototype/worker/store.js";
 import { ZhihuError, zhihuClient } from "../prototype/worker/zhihu.js";
 
@@ -38,7 +39,7 @@ function storage() {
 }
 
 function fixture() {
-  const quota = storage(), all = new Map(), notionRequests = [], githubRequests = [], feishuRequests = [], zhihuRequests = [];
+  const quota = storage(), all = new Map(), notionRequests = [], githubRequests = [], feishuRequests = [], flomoRequests = [], zhihuRequests = [], flomoState = { down: false };
   const notion = notionClient({
     NOTION_CLIENT_ID: "fake-id", NOTION_CLIENT_SECRET: "fake-secret", NOTION_REDIRECT_URI: ORIGIN + CALLBACK,
   }, async (input, options) => {
@@ -88,6 +89,21 @@ function fixture() {
     if (url.pathname === "/open-apis/docx/v1/documents/doxOld/raw_content") return Response.json({ code: 99991677, msg: "token expired" });
     return Response.json({ code: 1770002, msg: "not found" }, { status: 404 });
   });
+  const flomo = flomoClient(ORIGIN, async (input, options) => {
+    const url = new URL(input), body = options.body && String(options.body);
+    flomoRequests.push({ url, options, body });
+    if (url.pathname === "/oauth/register") return flomoState.down ? new Response("down", { status: 503 }) : Response.json({ client_id: "flomo-client-1" }, { status: 201 });
+    if (url.pathname === "/oauth/token") return Response.json({ access_token: "fake-flomo-token", token_type: "Bearer", expires_in: 3600 });
+    if (url.pathname === "/oauth/revoke") return new Response(null, { status: 200 });
+    assert.equal(url.href, "https://flomoapp.com/mcp");
+    const msg = JSON.parse(body);
+    if (msg.method === "initialize") return Response.json({ jsonrpc: "2.0", id: msg.id, result: { protocolVersion: "2025-06-18", capabilities: { tools: {} } } }, { headers: { "Mcp-Session-Id": "sess-1" } });
+    if (msg.method === "notifications/initialized") return new Response(null, { status: 202 });
+    if (msg.params.arguments.keywords === "过期") return new Response("unauthorized", { status: 401 });
+    const memos = msg.params.arguments.keywords === "没有" ? [] : [{ id: "m1", content: "<p>每次先审测试。</p>", created_at: "2026-11-30 10:00:00", tags: ["工作"] }];
+    // 按 SSE 回
+    return new Response(`event: message\ndata: ${JSON.stringify({ jsonrpc: "2.0", id: msg.id, result: { content: [{ type: "text", text: JSON.stringify({ memos }) }] } })}\n\n`, { headers: { "Content-Type": "text/event-stream" } });
+  });
   const zhihu = {
     ...zhihuClient({ ZHIHU_ACCESS_SECRET: "fake-access-secret", ZHIHU_DEVELOPER_BASE: "https://zhihu.test" }, {
       gapMs: 0,
@@ -117,13 +133,13 @@ function fixture() {
     all.set(token, session);
     return session;
   }
-  const request = (path, init) => handle(new Request(ORIGIN + path, init), sessions, zhihu, null, notion, null, null, null, github, feishu);
+  const request = (path, init) => handle(new Request(ORIGIN + path, init), sessions, zhihu, null, notion, null, null, null, github, feishu, flomo);
   const post = (action, value, token = TOKEN, headers = {}) => request(`/api/s/${token}/${action}`, {
     method: "POST", body: JSON.stringify(value), headers: { Origin: ORIGIN, ...headers },
   });
   const snap = async (key = TOKEN) => (await request("/api/s/" + key)).json();
-  const alarm = run => sessionAlarm(sessions(TOKEN).s, ctx => run({ ...ctx, notion, github, feishu, zhihu }));
-  return { request, post, snap, alarm, sessions, notionRequests, githubRequests, feishuRequests, zhihuRequests, quota };
+  const alarm = run => sessionAlarm(sessions(TOKEN).s, ctx => run({ ...ctx, notion, github, feishu, flomo, zhihu }));
+  return { request, post, snap, alarm, sessions, notionRequests, githubRequests, feishuRequests, flomoRequests, flomoState, zhihuRequests, quota };
 }
 
 async function authorize(f) {
@@ -322,6 +338,67 @@ test("假飞书：授权、列最近文档和搜索、只读列出过的、出�
   assert.equal((await f.post("feishu", { disconnect: true })).status, 200);
   assert.equal(f.feishuRequests.length, sent, "飞书没有作废接口，断开只删我们这边的令牌");
   assert.equal((await f.snap()).feishu_connected, false);
+});
+
+test("假 flomo：动态注册加 PKCE 授权、经 MCP 搜笔记、只调 memo_search、出处核对、过期和断开", async () => {
+  const f = fixture();
+  f.flomoState.down = true;
+  const down = await f.post("flomo", {});
+  assert.equal(down.status, 502);
+  assert.match((await down.json()).error, /暂时连不上 flomo/);
+  f.flomoState.down = false;
+
+  const init = await f.post("flomo", {});
+  const cookie = init.headers.get("Set-Cookie").split(";")[0];
+  const authorizeUrl = new URL((await init.json()).url);
+  assert.equal(authorizeUrl.origin + authorizeUrl.pathname, "https://v.flomoapp.com/integration/grant");
+  assert.deepEqual(["response_type", "client_id", "redirect_uri", "scope", "code_challenge_method"].map(k => authorizeUrl.searchParams.get(k)),
+    ["code", "flomo-client-1", ORIGIN + "/api/flomo/callback", "mcp", "S256"]);
+  const register = JSON.parse(f.flomoRequests.at(-1).body);
+  assert.deepEqual([register.redirect_uris, register.token_endpoint_auth_method], [[ORIGIN + "/api/flomo/callback"], "none"]);
+  const state = authorizeUrl.searchParams.get("state");
+  assert.equal((await f.request("/api/feishu/callback?code=c&state=" + state, { headers: { Cookie: cookie } })).status, 400, "flomo 的授权不能拿去飞书的回调用");
+  const ok = await f.request("/api/flomo/callback?code=fake-code&state=" + state, { headers: { Cookie: cookie } });
+  assert.equal(ok.headers.get("Location"), `/#s=${TOKEN}&agent=flomo-ok`);
+  const exchange = new URLSearchParams(f.flomoRequests.find(r => r.url.pathname === "/oauth/token").body);
+  assert.deepEqual(["grant_type", "code", "client_id", "redirect_uri"].map(k => exchange.get(k)), ["authorization_code", "fake-code", "flomo-client-1", ORIGIN + "/api/flomo/callback"]);
+  const challenge = Buffer.from(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(exchange.get("code_verifier")))).toString("base64url");
+  assert.equal(challenge, authorizeUrl.searchParams.get("code_challenge"), "换令牌带的 verifier 对得上授权页的 challenge");
+  const replay = await f.request("/api/flomo/callback?code=fake-code&state=" + state, { headers: { Cookie: cookie } });
+  assert.equal(replay.headers.get("Location"), `/#s=${TOKEN}&agent=flomo-error`, "同一次授权不能用两次");
+  assert.equal(f.flomoRequests.filter(r => r.url.pathname === "/oauth/token").length, 1);
+  let snap = await f.snap();
+  assert.deepEqual([snap.flomo_connected, snap.feishu_connected], [true, false]);
+  assert.ok(!JSON.stringify(snap).includes("fake-flomo-token") && !JSON.stringify(snap).includes("flomo-client-1"));
+
+  assert.equal((await f.post("agent", { message: "读我的 flomo" })).status, 202);
+  await f.alarm(async context => {
+    const tools = new Map(agentTools(context).map(t => [t.name, t.execute]));
+    assert.deepEqual(JSON.parse(await tools.get("flomo_search")({ query: "" })), [{ date: "2026-11-30", tags: ["工作"], text: "每次先审测试。" }]);
+    assert.match(await tools.get("flomo_search")({ query: "过期" }), /授权已过期/);
+    assert.match(await tools.get("flomo_search")({ query: "没有" }), /没搜到/);
+    assert.match(await tools.get("flomo_search")({ query: "审查" }), /最多搜 3 次/);
+    assert.match(await tools.get("submit_experience_card")({
+      experiences: [{ title: "先审测试", situation: "审查积压", practice: "每次先审测试", confidence: "有结果", sources: [{ ref: "flomo：2026-11-30" }] }],
+    }), /已收到/);
+    return "已整理。";
+  });
+  snap = await f.snap();
+  assert.deepEqual(snap.card.apps_read, ["flomo"]);
+  assert.ok(snap.card.apps_missing.includes("Notion") && !snap.card.apps_missing.includes("flomo"));
+  const mcp = f.flomoRequests.filter(r => r.url.pathname === "/mcp").map(r => ({ headers: r.options.headers, msg: JSON.parse(r.body) }));
+  assert.equal(mcp.filter(r => r.msg.method === "initialize").length, 1, "一轮只握手一次");
+  const calls = mcp.filter(r => r.msg.method === "tools/call");
+  assert.deepEqual(calls.map(r => r.msg.params), [
+    { name: "memo_search", arguments: { limit: 20 } }, { name: "memo_search", arguments: { keywords: "过期", limit: 20 } }, { name: "memo_search", arguments: { keywords: "没有", limit: 20 } },
+  ]);
+  assert.ok(calls.every(r => r.headers["Mcp-Session-Id"] === "sess-1" && r.headers.Authorization === "Bearer fake-flomo-token"));
+
+  assert.equal((await f.post("flomo", { disconnect: true })).status, 200);
+  const revoke = f.flomoRequests.at(-1);
+  assert.equal(revoke.url.pathname, "/oauth/revoke");
+  assert.deepEqual(["token", "client_id"].map(k => new URLSearchParams(revoke.body).get(k)), ["fake-flomo-token", "flomo-client-1"]);
+  assert.equal((await f.snap()).flomo_connected, false);
 });
 
 test("拒绝非法请求，全站共享 UTC 每日额度", async () => {

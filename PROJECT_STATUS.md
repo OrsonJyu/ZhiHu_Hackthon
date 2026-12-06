@@ -1,7 +1,7 @@
 ---
 phase: 选题与报名
 updated: 2026-12-06
-next: 飞书文档（D031）已上正式站（PR 38，版本 29a29c6c）：用你自己的飞书账号在正式站点飞书文档的“连接”，让知新读一次，看经历里有没有“飞书文档：标题”的出处；飞书应用要已发布版本、开通 `docx:document:readonly`、`search:docs:read`、`space:document:retrieve`，重定向 URL 登记两个站；外部账号连不上是预期（只有本团队能授权）；GitHub 连接合成一步（D032）已上正式站（PR 39，版本 9dc2afc8，App 里已勾 “Request user authorization (OAuth) during installation”）：用真实 GitHub 账号点“连接”，在安装页选仓库、装好，看能不能直接回到知新并开始读，经历里有没有“GitHub：仓库/路径”的出处；12-07 和 Sam 讨论要不要申请 Google 的受限权限审核和安全评估（见“下一步”的待办）；在测试站用真实素材跑一次知新，看 Worker 日志里是不是先用 Gemini、出错时有没有 `model service failed, trying next`；没问题就合并 PR 29，正式站自动发布时存进两个 Key（D025、D026）；Eric 先在 OpenAI 平台单开项目、设 20 美元硬上限，再用这个项目建 Key；确认 Gemini 用哪个模型（现在写的是 gemini-3.5-flash-lite）；D024 已上正式站（PR 25，版本 8ae52d63）：拿同一份材料分别让正式站的知新和 Codex 经连接器整理，比经历和配的提问；不够好就看 Worker 日志里有没有 MaxTurnsExceededError；在线上看一眼 12-06 自动部署的版本（上传文件最多 10 个、Figma 第四五轮 D019、D020）；以后改动都从 main 开分支、开 PR，合进 main 自动上线，不再在 Mac mini 上部署正式站；给测试站配 ZHIHU_ACCESS_SECRET、MODEL_API_KEY、ZHIHU_OAUTH_APP_ID、ZHIHU_OAUTH_APP_KEY（要测 Notion 再配 Notion 两个并在集成里加测试站回调），Mac mini 上的克隆切到 main；部署后在 ChatGPT 桌面应用内置浏览器里看磨砂、平滑圆角和渐变文字、真实整理时进度那一行；用有回答的账号看 /api/guess 的 how 和 probe.themes、首次算要多久；在真实 ChatGPT 里重新整理一次，看新规则写出来的要点够不够通俗、9–10 月的旅行规划能不能出来、提问卡上的最高赞同有没有数；用有回答和收藏的真实账号看猜你想答、“老回答”筛选和取细节的 recent_changes；Notion 要有一个回调在 zhihu.tanghao.space 的公开集成并配两个 Secret；准备给评委的实名测试账号；写产品说明计划书
+next: flomo 接入（D033，分支 `claude/flomo-source`）开了 PR 等审：合进 main 后不用配任何 Secret，用有 PRO 或 MAX 会员的 flomo 账号在正式站点 flomo 的“连接”，授权后让知新读一次，看经历里有没有“flomo：日期”的出处；连不上或搜不到时看 Worker 日志里 `memo_search` 报什么，工具名和参数取自第三方项目，可能要改；飞书文档（D031）已上正式站（PR 38，版本 29a29c6c）：用你自己的飞书账号在正式站点飞书文档的“连接”，让知新读一次，看经历里有没有“飞书文档：标题”的出处；飞书应用要已发布版本、开通 `docx:document:readonly`、`search:docs:read`、`space:document:retrieve`，重定向 URL 登记两个站；外部账号连不上是预期（只有本团队能授权）；GitHub 连接合成一步（D032）已上正式站（PR 39，版本 9dc2afc8，App 里已勾 “Request user authorization (OAuth) during installation”）：用真实 GitHub 账号点“连接”，在安装页选仓库、装好，看能不能直接回到知新并开始读，经历里有没有“GitHub：仓库/路径”的出处；12-07 和 Sam 讨论要不要申请 Google 的受限权限审核和安全评估（见“下一步”的待办）；在测试站用真实素材跑一次知新，看 Worker 日志里是不是先用 Gemini、出错时有没有 `model service failed, trying next`；没问题就合并 PR 29，正式站自动发布时存进两个 Key（D025、D026）；Eric 先在 OpenAI 平台单开项目、设 20 美元硬上限，再用这个项目建 Key；确认 Gemini 用哪个模型（现在写的是 gemini-3.5-flash-lite）；D024 已上正式站（PR 25，版本 8ae52d63）：拿同一份材料分别让正式站的知新和 Codex 经连接器整理，比经历和配的提问；不够好就看 Worker 日志里有没有 MaxTurnsExceededError；在线上看一眼 12-06 自动部署的版本（上传文件最多 10 个、Figma 第四五轮 D019、D020）；以后改动都从 main 开分支、开 PR，合进 main 自动上线，不再在 Mac mini 上部署正式站；给测试站配 ZHIHU_ACCESS_SECRET、MODEL_API_KEY、ZHIHU_OAUTH_APP_ID、ZHIHU_OAUTH_APP_KEY（要测 Notion 再配 Notion 两个并在集成里加测试站回调），Mac mini 上的克隆切到 main；部署后在 ChatGPT 桌面应用内置浏览器里看磨砂、平滑圆角和渐变文字、真实整理时进度那一行；用有回答的账号看 /api/guess 的 how 和 probe.themes、首次算要多久；在真实 ChatGPT 里重新整理一次，看新规则写出来的要点够不够通俗、9–10 月的旅行规划能不能出来、提问卡上的最高赞同有没有数；用有回答和收藏的真实账号看猜你想答、“老回答”筛选和取细节的 recent_changes；Notion 要有一个回调在 zhihu.tanghao.space 的公开集成并配两个 Secret；准备给评委的实名测试账号；写产品说明计划书
 ---
 
 # 项目现状
@@ -18,6 +18,7 @@ next: 飞书文档（D031）已上正式站（PR 38，版本 29a29c6c）：用�
 
 ## 最近改动
 
+- 12-06 常用应用接上 flomo（D033，分支 `claude/flomo-source`）：经 flomo 官方的远程 MCP 读笔记，知新多一个 `flomo_search` 工具（调 `memo_search`，每轮最多 3 次），只调只读的工具。授权用 MCP 标准的动态注册加 PKCE，每次点“连接”先在 flomo 注册一个公开客户端，不用建应用、不用存 Secret。网页上那一行写“需要 flomo 会员”（MCP 只给 PRO、MAX 会员）；图标是自绘的便签线条。`npm test` 用假的 flomo 走完授权、搜索、过期和断开；真 flomo 只试过动态注册（201，试完删掉了），还没用会员账号走过授权和搜索。
 - 12-06 常用应用里飞书文档和 Google Drive 的小字统一成“仅演示账号，即将支持开放”：飞书只有本企业成员能授权（D031），Google Drive 只有测试用户能授权（D029）。面板从 620px 加宽到 700px，小字排一行。
 - 12-06 Google Drive（D029）在正式站实测通过：用户用测试用户 ohsingjyu@gmail.com 连上 Google Drive，知新读到了 Drive 里的文件。按用户说的删掉文件选择器留下的东西：Worker 上的 `GOOGLE_API_KEY`、`GOOGLE_APP_ID`（正式站和测试站），Google Cloud 里的 API Key“知新网页 Picker”和 OAuth 客户端“知新网页”（30 天内能在“已删除凭证”里恢复）。Google Drive API 留着，Drive MCP 要用它。
 - 12-06 GitHub 的“连接”合成一步（D032，分支 `claude/github-one-step`）：点“连接”先到 GitHub App 的安装页选仓库，装完 GitHub 接着授权、回到知新；这个浏览器连上过的以后直接授权。12-06 合进 main，发到正式站（PR 39，版本 9dc2afc8），线上第一次连接给安装页地址、连过的给授权地址；还没用真实账号走完。
@@ -82,7 +83,7 @@ next: 飞书文档（D031）已上正式站（PR 38，版本 29a29c6c）：用�
 - 选题方向：面向创作者（答主、发帖者）的 AI 创新。
 - 接法：主路线是网页 + 远程 MCP 连接器（D003）；只用一个主 agent，外部知识来源由它自己的连接器读（D004）。插件面板和网页自带工具是可选的加强。
 - 首页和域名：首页是“三个经历来源加列表”；接了自己的 AI 就由它整理并读 Notion 和文件，没接才用服务端 agent；提交用 zhihu.tanghao.space（D007）。
-- 知新 agent：服务端自己跑 agent 做兜底，第二期打通作者的 AI；应用由知新直接接的有 Notion（D005）、Google Drive（走 Drive MCP，D029）和 GitHub（GitHub App 授权，D030）；模型走 OpenAI 兼容接口，可用 Gemini 或开源模型（D006）；zhihu.tanghao.space 上用 OpenAI 的模型，走 Responses 接口（D008）。
+- 知新 agent：服务端自己跑 agent 做兜底，第二期打通作者的 AI；应用由知新直接接的有 Notion（D005）、Google Drive（走 Drive MCP，D029）、GitHub（GitHub App 授权，D030）、飞书文档（企业自建应用，D031）和 flomo（走 flomo 的 MCP，动态注册授权，D033）；模型走 OpenAI 兼容接口，可用 Gemini 或开源模型（D006）；zhihu.tanghao.space 上用 OpenAI 的模型，走 Responses 接口（D008）。
 - 代码和部署：main 就是线上版本，合进 main 自动部署到 zhihu.tanghao.space（D021）；没合进 main 的分支发到测试站 test.zhihu.tanghao.space（D022）。
 
 完整记录在 [DECISIONS](docs/DECISIONS.md)。

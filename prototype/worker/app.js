@@ -2,7 +2,7 @@
 // sessions(token) 返回一个带 call(方法名, ...参数) 的对象：线上是 Durable Object，测试里是内存实现。
 // zhihu 是知乎接口的客户端（search、answers），线上实时调用，测试里换成假的。
 // page() 取网页（index.html）的内容：插件的对话旁面板里放的就是这份网页。
-// notion、github、feishu 是 Notion、GitHub、飞书接口的客户端；login() 取这个浏览器当前登录的知乎账号（没登录是 null），只有线上的入口会传。
+// notion、github、feishu、flomo 是 Notion、GitHub、飞书、flomo 接口的客户端；login() 取这个浏览器当前登录的知乎账号（没登录是 null），只有线上的入口会传。
 // gdrive 是 Google Drive 的客户端（授权和 Drive MCP），线上的入口才传。
 import { INSTRUCTIONS, GUIDE, PICK_RULES, WRITE_RULES, TOOLS, sourcesNote, connectedNote } from "./guide.js";
 import { APPS, AUTH_STATE_MS, buildVoices } from "./store.js";
@@ -16,8 +16,8 @@ const VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const TOKEN = /^[a-z0-9]{16,40}$/;
 const MAX_BODY = 100 * 1024;
 const SERVER = { name: "zhihu-topics", title: "知新", version: "0.1.0" };
-// 在网页上授权接入的 Notion、GitHub、飞书文档：同一套连接、回调和断开（D030、D031）。Google Drive 的在下面单写（D029）
-const AUTH_APPS = { notion: "Notion", github: "GitHub", feishu: "飞书文档" };
+// 在网页上授权接入的 Notion、GitHub、飞书文档、flomo：同一套连接、回调和断开（D030、D031、D033）。Google Drive 的在下面单写（D029）
+const AUTH_APPS = { notion: "Notion", github: "GitHub", feishu: "飞书文档", flomo: "flomo" };
 const callbackOf = app => `/api/${app}/callback`;
 const cookieOf = app => `zhixin_${app}_oauth`;
 
@@ -41,7 +41,7 @@ async function readJson(request) {
   try { return { value: JSON.parse(text) }; } catch (e) { return { error: "parse" }; }
 }
 
-export async function handle(request, sessions, zhihu, page, notion, login, brain = null, gdrive = null, github = null, feishu = null) {
+export async function handle(request, sessions, zhihu, page, notion, login, brain = null, gdrive = null, github = null, feishu = null, flomo = null) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, "") || "/";
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
@@ -50,12 +50,12 @@ export async function handle(request, sessions, zhihu, page, notion, login, brai
   // /mcp/<令牌>/panel 是插件用的地址：同一套工具，多一个对话旁面板
   if ((m = /^\/mcp\/([^/]+)\/panel$/.exec(path))) return mcp(request, url, sessions, zhihu, m[1], page || true, notion);
   if ((m = /^\/mcp(?:\/([^/]+))?$/.exec(path))) return mcp(request, url, sessions, zhihu, m[1], false, notion);
-  const clients = { notion, github, feishu };
+  const clients = { notion, github, feishu, flomo };
   for (const app in AUTH_APPS) if (path === callbackOf(app)) return authCallback(request, sessions, url, app, clients[app]);
   if (path === GOOGLE_CALLBACK) return googleCallback(request, sessions, url, gdrive);
   if (path === "/api/hot") return hot(request, zhihu, url);
   if (path === "/api/guess") return guess(request, zhihu, url, login, brain);
-  if ((m = /^\/api\/s\/([^/]+)(?:\/(pick|reset|find|sources|agent|notion|google|github|feishu|files|link))?$/.exec(path))) return api(request, sessions, m[1], m[2], zhihu, url, clients, login, gdrive);
+  if ((m = /^\/api\/s\/([^/]+)(?:\/(pick|reset|find|sources|agent|notion|google|github|feishu|flomo|files|link))?$/.exec(path))) return api(request, sessions, m[1], m[2], zhihu, url, clients, login, gdrive);
   return json({ error: "not found" }, 404);
 }
 
@@ -219,13 +219,19 @@ async function api(request, sessions, token, action, zhihu, url, clients, login,
     // 断开：先删掉我们这边存的令牌，再请对方作废它（作废不成也算断开了，令牌已经不在）
     if (body.disconnect === true) {
       const old = await session.call("dropAuth", action);
-      if (old && typeof old === "string" && client?.configured && client.revoke) await client.revoke(old).catch(() => {});
+      if (old && client?.configured && client.revoke) await client.revoke(old).catch(() => {});
       return json({ ok: true });
     }
     if (!client?.configured || client.redirect !== url.origin + callbackOf(action)) return json({ error: `这一地址尚未配置 ${name} 授权。` }, 503);
+    // flomo 要先注册客户端、备好 PKCE 的 verifier（D033）：存在待授权记录里，回调换令牌时再用
+    let extra = null;
+    if (client.prepare) {
+      try { extra = await client.prepare(); }
+      catch (e) { console.error(e.message); return json({ error: `暂时连不上 ${name}，请稍后再试。` }, 502); }
+    }
     const state = crypto.randomUUID();
-    await session.call("beginAuth", action, state);
-    return json({ url: client.authorize(state, body.installed === true) }, 200, {
+    await session.call("beginAuth", action, state, extra);
+    return json({ url: await client.authorize(state, body.installed === true, extra) }, 200, {
       "Set-Cookie": authCookie(url, action, token + "." + state, AUTH_STATE_MS / 1000),
     });
   }
@@ -286,8 +292,9 @@ async function authCallback(request, sessions, url, app, client) {
   if (!ours || expected !== state) return json({ error: `${name} 授权已失效，请回到知新重试。` }, 400);
   const session = sessions(token);
   let connected = false;
-  if (await session.call("claimAuth", app, state) && code && !url.searchParams.has("error")) {
-    try { connected = await session.call("finishAuth", app, state, await client.exchange(code)); }
+  const pending = await session.call("claimAuth", app, state);
+  if (pending && code && !url.searchParams.has("error")) {
+    try { connected = await session.call("finishAuth", app, state, await client.exchange(code, pending.extra)); }
     catch (e) { console.error(e.message); /* 网页只拿通用状态；日志里只有状态码和错误码 */ }
   } else console.error(`${name} 授权未完成`, url.searchParams.get("error") || (code ? "state" : "no code"));
   return new Response(null, { status: 303, headers: {

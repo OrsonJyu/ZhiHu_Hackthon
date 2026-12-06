@@ -3,7 +3,7 @@
 import { askedFromId, urlOf } from "./zhihu.js";
 
 export const TTL_MS = 24 * 60 * 60 * 1000;
-// 在网页上授权接入一个应用（Notion、GitHub、飞书文档）：从点“连接”到授权回来，最多等这么久
+// 在网页上授权接入一个应用（Notion、GitHub、飞书文档、flomo）：从点“连接”到授权回来，最多等这么久
 export const AUTH_STATE_MS = 10 * 60 * 1000;
 export const APPS = { flomo: "flomo", notion: "Notion", feishu: "飞书文档", gdrive: "Google Drive", github: "GitHub" };
 // 上传的文件：只收 .md 和 .txt，一份最多留这么多字，一次配对最多几份。正文一份一个键，免得超过单个键的大小上限
@@ -12,7 +12,7 @@ const FILE_NAME = /\.(md|markdown|txt)$/i;
 // 重置时留下的：接好的来源和登录，和经历、题无关
 // 绑在这次配对上的知乎登录（OAuth Token）：没过期才算数
 const zhihuToken = auth => auth && typeof auth.token === "string" && auth.expiresAt > Date.now() ? auth.token : null;
-const KEEP = ["sources", "notionAccessToken", "notionPages", "githubAccessToken", "feishuAccessToken", "googleRefreshToken", "zhihuAuthorization", "files"];
+const KEEP = ["sources", "notionAccessToken", "notionPages", "githubAccessToken", "feishuAccessToken", "flomoAccessToken", "googleRefreshToken", "zhihuAuthorization", "files"];
 
 const PHASES = { "有结果": "done", "做到一半": "half", "还在摸索": "open", done: "done", half: "half", open: "open" };
 const READERS = { "同行": "peer", "服务对象": "client", "客户": "client", "新人": "newbie", "想入行的人": "newbie", peer: "peer", client: "client", newbie: "newbie" };
@@ -178,16 +178,17 @@ export class SessionStore {
   }
 
   async snapshot() {
-    const [m, card, matches, pick, details, seen, sources, agent, notion, github, feishu, files, zhihu, log, google] = await Promise.all(["meta", "card", "matches", "pick", "details", "seen", "sources", "agent", "notionAccessToken", "githubAccessToken", "feishuAccessToken", "files", "zhihuAuthorization", "log", "googleRefreshToken"].map(k => this.s.get(k)));
+    const [m, card, matches, pick, details, seen, sources, agent, notion, github, feishu, files, zhihu, log, google, flomo] = await Promise.all(["meta", "card", "matches", "pick", "details", "seen", "sources", "agent", "notionAccessToken", "githubAccessToken", "feishuAccessToken", "files", "zhihuAuthorization", "log", "googleRefreshToken", "flomoAccessToken"].map(k => this.s.get(k)));
     // candidates：这次找到过几道候选题。有候选却迟迟没有 matches，说明 AI 找完了没发过来，网页据此提醒
     // started：AI 取过规则的时间。取了规则却没有经验卡，多半是它整理完在等作者确认
     // card_at：经验卡发来的时间。比 started 早，说明 AI 又开了新一轮，这张卡是上一轮的
-    return { v: (m && m.v) || 0, started: (m && m.started) || null, card_at: (m && card && m.cardAt) || null, task: m && m.taskAt ? { id: m.taskFor, at: m.taskAt } : null, candidates: Object.keys(seen || {}).length, connected: !!(m && m.connected), cut: !!(m && m.cut), client: (m && m.client) || "", card: card ? { apps_read: [], apps_missing: [], ...card } : null, matches: matches || null, pick: pick || null, details: details || {}, sources: sources || [], notion_connected: !!notion, google_connected: !!google, github_connected: !!github, feishu_connected: !!feishu, files: files || [], zhihu_linked_at: zhihuToken(zhihu) ? zhihu.at || 0 : null, agent: agent ? { status: agent.status, kind: agent.kind, messages: agent.messages, at: agent.at || null } : null, log: log || [] };
+    return { v: (m && m.v) || 0, started: (m && m.started) || null, card_at: (m && card && m.cardAt) || null, task: m && m.taskAt ? { id: m.taskFor, at: m.taskAt } : null, candidates: Object.keys(seen || {}).length, connected: !!(m && m.connected), cut: !!(m && m.cut), client: (m && m.client) || "", card: card ? { apps_read: [], apps_missing: [], ...card } : null, matches: matches || null, pick: pick || null, details: details || {}, sources: sources || [], notion_connected: !!notion, google_connected: !!google, github_connected: !!github, feishu_connected: !!feishu, flomo_connected: !!flomo, files: files || [], zhihu_linked_at: zhihuToken(zhihu) ? zhihu.at || 0 : null, agent: agent ? { status: agent.status, kind: agent.kind, messages: agent.messages, at: agent.at || null } : null, log: log || [] };
   }
 
-  // 授权接入一个应用：app 是 "notion"、"github" 或 "feishu"，令牌存在 <app>AccessToken
-  async beginAuth(app, state) {
-    await this.s.put(app + "Pending", { state, expires: Date.now() + AUTH_STATE_MS, claimed: false });
+  // 授权接入一个应用：app 是 "notion"、"github"、"feishu" 或 "flomo"，令牌存在 <app>AccessToken。
+  // extra 是换令牌时要用的东西（flomo 的客户端 id 和 PKCE 的 verifier），claimAuth 原样交回
+  async beginAuth(app, state, extra = null) {
+    await this.s.put(app + "Pending", { state, expires: Date.now() + AUTH_STATE_MS, claimed: false, ...(extra ? { extra } : {}) });
     await this.bump();
   }
 
@@ -195,7 +196,7 @@ export class SessionStore {
     const pending = await this.s.get(app + "Pending");
     if (!pending || pending.state !== state || pending.claimed || pending.expires <= Date.now()) return false;
     await this.s.put(app + "Pending", { ...pending, claimed: true });
-    return true;
+    return { extra: pending.extra || null };
   }
 
   // 断开一个应用：删掉令牌（Notion 还有列过的页面）。返回原来的令牌，好让调用方请对方作废它
