@@ -699,3 +699,14 @@ Client ID 和 client secret 在本文件夹用 `npx wrangler secret put GITHUB_C
 原来只有作者自己的 AI 经连接器读资料时记“读了”这一步（`app.js` 的 `mark("read", { kind })`），知新自己整理时网页那行字一直是“知新正在读 Notion、……和 flomo”，只列接了哪些应用，看不出到底读到没有。现在 `agent.js` 里知新的读资料工具读到内容后也记一步 `read`（Notion、Google Drive、GitHub、飞书文档、flomo、上传文件，`kind` 和连接器那边一样），网页不用改，那行字就变成“知新读了Notion 2 页、flomo 笔记，正在整理经历”；取细节时是“翻了 N 份资料”。读到内容才记，列目录、搜不到、报错都不记；记步骤失败不影响读到的内容。知乎数据照旧不在这行里。`npm test` 里 Notion、GitHub、飞书、flomo 四项各加了一条断言，查快照的 `log` 里有对应的 `read`。
 
 上线后用户整理了一次，那行字还是没变：网页拿到新快照后只在 `sig()` 变了才重画，`sig()` 里没有 `log`，知新从开始到交来经历之间只有 `log` 在变，所以一直不重画。`sig()` 里加上 `log` 就好了。重画时正在写的回答格子会把光标放回去，输入法拼字时不重画。
+
+## 同步到 Figma（2026-12-06）
+
+网页改版后，用 `web-to-figma` skill 把 [知新 · 线上版还原](https://www.figma.com/design/ucx5pIlAuXDLJvMHDlf1EC) 里的 9 屏原位替换成新样子（可编辑图层，不是截图）。截图配置是 [figma/screens.config.mjs](figma/screens.config.mjs)：页面用仓库里的 `index.html`，接口全部返回虚构的示例数据，字体换成 Figma 里也有的 Inter 和 Noto Sans SC。
+
+```bash
+node ~/.claude/skills/web-to-figma/scripts/capture.mjs prototype/figma/screens.config.mjs <临时目录>/out-new/
+python3 ~/.claude/skills/web-to-figma/scripts/diff_screens.py <上次的 out>/ <临时目录>/out-new/
+```
+
+变了的屏按 skill 的第 4、5 步打包上传，builder 用 `MODE: "replace"`。12-06 各屏在 Figma 里的节点号：1-2 `9:2`、1-3 `9:131`、1-4 `9:310`、1-5 `9:468`、2-3 `10:2`、2-4 `10:182`、2-5 `10:299`、3-3 `10:443`，欢迎页 1-1 没变，仍是 `3:2`。屏变高了，把下面的说明框往下挪（屏底下空 48）。截图输出放临时目录，不进 Git。

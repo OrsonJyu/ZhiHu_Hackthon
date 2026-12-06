@@ -45,6 +45,7 @@ next: 取细节对齐已上正式站（PR 49，版本 443ad55a）：在正式站
 - 12-06 代码以 main 为准（D021）：线上用的 PR 12 合进 main，队友的 zhixin 分支（PR 21）也一起并入；新增 `.github/workflows/deploy.yml`，main 上 `prototype/` 有改动就由 GitHub Actions 发布到 zhihu.tanghao.space，PR 只打包检查。Worker 里的密钥不动。见 [prototype](prototype/README.md) 的“部署”一节。
 - 12-06 上传文件最多 10 个（原来 5 个）：网页一次最多选 10 个，服务端最多存 10 个；知新 agent 每轮最多读 10 个文件，作者自己的 AI 读接入资料的提示改成最多 10 项。
 - 12-06 把 claude/project-thread-zzhzbd 的新首页（f0b38b5，含上传文件最多 10 个）部署到 demo.orsonjyu.space（orsonjyu-demo，版本 79c2d75e）。用的是临时配置：域名和 Notion 回调用本站的，模型沿用 Gemini（gemini-3.5-flash-lite），没配知乎登录，首页不用登录就能进。之前的两栏对话版是版本 7fa0ff41。
+- 12-06 用 web-to-figma 把 Figma 里 9 屏中变了的 8 屏原位换成 12-06 线上版（flomo、上传 PDF/Word/PPT 和“清空”、回答页细节一条一点等），欢迎页没变；说明和图例跟着改了。截图配置放进仓库 [prototype/figma/screens.config.mjs](prototype/figma/screens.config.mjs)，以后直接用本地 `index.html` 截图，步骤见 [prototype](prototype/README.md) 的“同步到 Figma”。
 - 12-05 把线上 zhihu.tanghao.space 还原成 Figma 可编辑图层：[知新 · 线上版还原 12-05](https://www.figma.com/design/ucx5pIlAuXDLJvMHDlf1EC)，9 屏按主线和分支排版，数据全部虚构。字体用 Inter 和 Noto Sans SC，Figma 里没有苹方和 SF Pro。
 - 12-05 夜 Figma 第五轮 7 条评论（D020）：回答页细节一条一点、每段能折起和忽略、能自己加一段、小标题就是文章小标题；提问卡去掉“最近回答”；“你的不同”改成渐变边框。润色先不做。
 - 12-05 夜 Figma 第四轮 4 条评论（D019）：找提问的面板变窄；“你的不同”拆成几个渐变色文字的格子；回答页不再列读者评论。
