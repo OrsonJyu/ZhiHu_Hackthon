@@ -1455,6 +1455,8 @@ function doingLine(kind) {
     const doing = who === "知新" ? "正在回看资料里的细节" : "正在回看当时的细节";
     return esc(who + sp + (steps.length ? steps.join("，") + "，" : "") + doing);
   }
+  /* 再整理时 AI 可能不重交经历、直接去找提问：已经在搜、在看回答了，就不说“正在整理经历” */
+  if (kind === "topics" && steps.some(x => /提问/.test(x))) kind = "seek";
   if (kind === "seek") {
     const last = steps[steps.length - 1];
     return esc(who + sp + (last ? last + (/提问/.test(last) ? "，还在挑" : "，还在找提问") : "还在找提问"));
