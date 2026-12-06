@@ -13,6 +13,7 @@ Google Drive / 我的云端硬盘 / Zhihu Hackthon
 
 | 路径 | 内容 | 来源 / 怎么重新获得 |
 |---|---|---|
+| `library/localfiles/promo-video/` | 宣传视频的渲染结果和录屏原片（见 [ws-promo-video](workstreams/active/ws-promo-video/README.md)） | 渲染结果用 `outcomes/promo-video/` 里的源文件重新生成；录屏原片是用户录的，只有这一份 |
 
 ## localdata：调研数据和敏感资料
 

@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>知新 开场</title>
+<!-- 开场片：一颗知新的珠子变出界面，平面图形一路变形过渡。画面按网站的样式重画，数据是虚构的（和 tools/demo-server.mjs 同一份）。
+     渲染时由 tools/render.mjs 调 window.seek(秒) 逐帧截图；直接用浏览器打开会循环预览，地址后加 #t=秒 停在那一刻。 -->
+<style>
+  :root { --paper: #faf9f6; --surface: #fff; --ink: #1a1917; --ink-2: #55524c; --mute: #7f7b73; --line: #e6e3dc; --wash: #f4f2ec; --live: #3fa66b;
+    --claim: linear-gradient(90deg, #e9730c, #e64f6a 50%, #5b6bff); --shadow: 0 1.5px 3px rgba(0, 0, 0, .04), 0 18px 48px -24px rgba(0, 0, 0, .2);
+    --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", sans-serif; }
+  html, body { margin: 0; background: #000; }
+  #stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: var(--paper); font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: antialiased; }
+  .a { position: absolute; left: 0; top: 0; will-change: transform, opacity; }
+  .orb { width: 100%; height: 100%; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #ffd054, transparent 60%), radial-gradient(circle at 75% 35%, #ff9e8c, transparent 58%),
+    radial-gradient(circle at 40% 80%, #c8a2ff, transparent 60%), radial-gradient(circle at 80% 80%, #78b2ff, transparent 62%), #fff; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .06), 0 8px 30px -10px rgba(0, 0, 0, .25); }
+
+  .kick { font-size: 34px; font-weight: 600; letter-spacing: .02em; white-space: nowrap; }
+
+  /* 选 AI 的那一格（网站的 .slot，放大 1.5 倍） */
+  .chip { display: flex; align-items: center; overflow: hidden; border-radius: 33px; background: var(--surface); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .8), var(--shadow); }
+  .chip .fill { position: absolute; inset: 0; border-radius: inherit; }
+  .chip .in { display: flex; align-items: center; gap: 18px; padding: 0 26px 0 22px; white-space: nowrap; font-size: 25px; font-weight: 500; }
+  .ico { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: #fff; color: #111; box-shadow: inset 0 0 0 .75px rgba(0, 0, 0, .1), 0 1.5px 2px rgba(0, 0, 0, .1); overflow: hidden; }
+  .ico svg { width: 26px; height: 26px; }
+  .ico.full svg { width: 100%; height: 100%; }
+  .icos { display: flex; gap: 8px; }
+  .end { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--live); color: #fff; }
+  .end svg { width: 18px; height: 18px; }
+
+  /* 常用应用的图标 */
+  .app { width: 92px; height: 92px; border-radius: 26px; background: #fff; display: grid; place-items: center; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .07), 0 2px 3px rgba(0, 0, 0, .06), 0 16px 32px -18px rgba(0, 0, 0, .3); }
+  .app svg { width: 48px; height: 48px; color: #111; }
+
+  /* 经历卡（网站的 .item.note） */
+  .card { background: var(--surface); border: 1.5px solid var(--line); border-radius: 21px; box-shadow: var(--shadow); overflow: hidden; }
+  .note { width: 640px; box-sizing: border-box; padding: 24px 27px 22px; }
+  .note .t { font-size: 24px; font-weight: 600; line-height: 1.45; }
+  .note .pts { margin-top: 9px; font-size: 20px; line-height: 1.65; color: var(--ink-2); }
+  .note .n { display: flex; align-items: center; gap: 9px; margin-top: 12px; font-size: 18px; color: var(--mute); }
+  .note .n .ico { width: 30px; height: 30px; border-radius: 9px; }
+  .note .n .ico svg { width: 18px; height: 18px; }
+  .note .n i { flex: 1; }
+  .plainnote { border-color: transparent; background: transparent; box-shadow: none; }
+  .plainnote .pts { color: var(--mute); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+  /* 提问卡（网站的 .q.card.duo） */
+  .q { width: 880px; box-sizing: border-box; }
+  .q .ask { padding: 38px 44px 30px; }
+  .meta { display: flex; justify-content: space-between; font-size: 18px; color: var(--mute); }
+  .q h3 { margin: 8px 0 0; font-size: 28px; line-height: 1.45; font-weight: 600; min-height: 81px; }
+  .q .about { margin-top: 10px; font-size: 20px; line-height: 1.6; color: var(--ink-2); }
+  .sig { display: grid; grid-template-columns: 1fr 1fr; margin-top: 26px; }
+  .sig div { display: grid; gap: 9px; padding: 0 20px; }
+  .sig div:first-child { padding-left: 0; }
+  .sig div + div { border-left: 1.5px solid var(--line); }
+  .sig b { font-size: 30px; line-height: 1; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .sig b small { font-size: 19px; font-weight: 400; color: var(--mute); }
+  .sig span { font-size: 18px; color: var(--mute); }
+  .sig b span { font-size: inherit; color: inherit; }
+  .q .mine { position: relative; padding: 28px 44px 34px; overflow: hidden; box-sizing: border-box; }
+  .q .mine::before { content: ""; position: absolute; top: 0; left: 44px; right: 44px; height: 1.5px; background: var(--line); }
+  .claim { width: fit-content; font-weight: 600; background: var(--claim); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .mine .h { margin-top: 22px; }
+  .mine .h .claim { font-size: 23px; line-height: 1.5; }
+  .mine .h p { margin: 6px 0 0; font-size: 20px; line-height: 1.6; color: var(--ink); }
+
+  /* 写回答 */
+  .ask2 { width: 640px; box-sizing: border-box; padding: 34px 38px 34px; }
+  .ask2 h3 { margin: 8px 0 0; font-size: 26px; line-height: 1.45; font-weight: 600; }
+  .lbl { margin-top: 26px; font-size: 17px; color: var(--mute); }
+  .tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+  .tags span { font-size: 18px; padding: 6px 12px; border-radius: 9px; background: var(--wash); color: var(--ink-2); }
+  .tags.you span { background: #fff; color: var(--ink); box-shadow: inset 0 0 0 1.5px #e9730c; }
+  .tags.you span + span { box-shadow: inset 0 0 0 1.5px #5b6bff; }
+  .w { width: 880px; box-sizing: border-box; padding: 34px 44px 34px; }
+  .w h3 { margin: 8px 0 0; font-size: 27px; font-weight: 600; }
+  .w .claim { margin-top: 10px; font-size: 22px; line-height: 1.5; }
+  .w hr { border: 0; height: 1.5px; background: var(--line); margin: 26px 0 24px; }
+  .w h4 { margin: 0; font-size: 24px; font-weight: 600; }
+  .w ul { margin: 14px 0 0; padding: 0; list-style: none; }
+  .w li { position: relative; padding-left: 22px; margin-top: 10px; font-size: 21px; line-height: 1.55; color: var(--ink-2); }
+  .w li::before { content: ""; position: absolute; left: 3px; top: 13px; width: 7px; height: 7px; border-radius: 50%; background: #c9c5bc; }
+  .say { margin-top: 20px; padding: 6px 0 6px 20px; border-left: 3px solid var(--line); font-size: 22px; line-height: 1.6; min-height: 72px; color: var(--ink); }
+  .say .ph { color: #b9b5ad; }
+  .caret { display: inline-block; width: 2.5px; height: 1.1em; margin-left: 2px; vertical-align: -3px; background: var(--ink); }
+  .bar { display: flex; align-items: center; gap: 16px; }
+  .btn { display: inline-flex; align-items: center; height: 64px; padding: 0 32px; border-radius: 999px; font-size: 22px; font-weight: 600; white-space: nowrap; }
+  .btn.dark { background: var(--ink); color: var(--paper); }
+  .btn.line { background: #fff; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line); }
+  .cursor { width: 34px; height: 46px; }
+
+  .word { display: flex; align-items: center; gap: 34px; }
+  .word b { font-size: 150px; font-weight: 800; letter-spacing: .02em; line-height: 1; }
+  .sub { font-size: 36px; letter-spacing: .45em; color: var(--ink-2); white-space: nowrap; }
+  .tag { font-size: 30px; font-weight: 500; color: var(--ink-2); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <svg class="a" id="wire" width="1920" height="1080" style="overflow:visible"><path id="wirep" fill="none" stroke="#1a1917" stroke-width="2.5" stroke-linecap="round" /></svg>
+
+  <div class="a kick" id="k1">接上你的 AI</div>
+  <div class="a kick" id="k2">读你常用的应用</div>
+  <div class="a kick" id="k3">整理出你的经历</div>
+  <div class="a kick" id="k4">找到正等你来答的提问</div>
+  <div class="a kick" id="k5">细节备好，你来写</div>
+
+  <!-- 三个 AI；第一个后来变成经历卡 -->
+  <div class="a chip" id="c1"><div class="fill orb" id="c1f"></div><div class="in" id="c1i"><span class="icos"><span class="ico" data-i="chatgpt"></span><span class="ico full" data-i="codex"></span></span>ChatGPT · Codex<span class="end" id="c1e"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></div>
+    <div class="note" id="n1" style="position:absolute;left:0;top:0">
+      <div class="t">代码审查改成只审测试和接口</div>
+      <div class="pts">组里用上 AI 写代码后，提交量翻了一倍，审查排队要一周。改成人只审测试和接口，实现交给 AI 互审，再抽查。排队从一周降到两天，三个月里线上问题没有变多。</div>
+      <div class="n"><span class="ico" data-i="chatgpt"></span>有结果 · 2 个相关提问<i></i>11月18日</div>
+    </div>
+  </div>
+  <div class="a chip" id="c2"><div class="fill orb" id="c2f"></div><div class="in" id="c2i"><span class="ico full" data-i="workbuddy"></span>WorkBuddy</div></div>
+  <div class="a chip" id="c3"><div class="fill orb" id="c3f"></div><div class="in" id="c3i"><span class="ico full" data-i="doubao"></span>豆包工作</div></div>
+
+  <div class="a app" data-i="notion"></div>
+  <div class="a app" data-i="flomo"></div>
+  <div class="a app" data-i="feishu"></div>
+  <div class="a app" data-i="gdrive"></div>
+  <div class="a app" data-i="github"></div>
+  <div class="a app" id="upload"><svg viewBox="0 0 24 24" fill="none" stroke="#7f7b73" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V5M7.5 9.5L12 5l4.5 4.5M5 19h14"/></svg></div>
+
+  <div class="a card note plainnote" id="n2">
+    <div class="t">给新人定了“先讲思路再提交”</div>
+    <div class="pts">新人用 AI 写得很快，但说不清代码为什么这样写。规定提交前先用三句话讲思路，讲不清就先别提交。</div>
+    <div class="n"><span class="ico" data-i="chatgpt"></span>做到一半 · 1 个相关提问<i></i>10月21日</div>
+  </div>
+  <div class="a card note plainnote" id="n3">
+    <div class="t">按天气倒排京都五天的行程</div>
+    <div class="pts">出发前一周看天气，把下雨的两天排给博物馆和室内。寺庙都排在早上七点前，避开旅行团。</div>
+    <div class="n"><span class="ico" data-i="chatgpt"></span>有结果 · 1 个相关提问<i></i>10月2日</div>
+  </div>
+
+  <div class="a card q" id="q">
+    <div class="ask">
+      <div class="meta"><span>同行在问</span><span>2025年10月</span></div>
+      <h3 id="qt"></h3>
+      <div class="about" id="qa">可能想问：团队用上 AI 写代码后，审查排起了长队，想知道慢在哪、流程怎么改。</div>
+      <div class="sig" id="qs"><div><b><span id="qn">0</span><small> / 26</small></b><span>讲了亲历</span></div><div><b id="qv">0</b><span>最高赞同</span></div></div>
+    </div>
+    <div class="mine" id="qm">
+      <div class="meta"><span>我的经历 · 能直接回答</span><span>11月18日、11月28日</span></div>
+      <div class="h"><div class="claim">慢的其实是审查</div><p>六个人的后端小组，用 Codex 写代码三个月。</p></div>
+      <div class="h"><div class="claim">人只审测试和接口</div><p>人只看两件事：测试有没有覆盖需求，接口有没有变。</p></div>
+      <div class="h"><div class="claim">三个月以后</div><p>排队从一周降到两天。</p></div>
+    </div>
+  </div>
+
+  <div class="a card ask2" id="wa">
+    <div class="meta"><span>同行在问</span><span>2025年10月</span></div>
+    <h3>为什么团队引入 AI 编程助手后，代码审查反而变慢了？</h3>
+    <div class="sig"><div><b>3<small> / 26</small></b><span>讲了亲历</span></div><div><b>1320</b><span>最高赞同</span></div></div>
+    <div class="lbl">已有回答讲过</div>
+    <div class="tags"><span>改动太大看不过来</span><span>审查的人成了瓶颈</span></div>
+    <div class="lbl">你的不同</div>
+    <div class="tags you"><span>你真的改过流程</span><span>还有三个月的结果</span></div>
+  </div>
+  <div class="a card w" id="w">
+    <div class="meta"><span style="display:flex;align-items:center;gap:9px"><span class="ico" data-i="chatgpt" style="width:30px;height:30px;border-radius:9px"></span>对应经历 · 有结果</span><span>11月18日</span></div>
+    <h3>代码审查改成只审测试和接口</h3>
+    <div class="claim">你把审查改成只审测试和接口，排队从一周降到两天。</div>
+    <hr>
+    <h4>慢的其实是审查</h4>
+    <ul id="wl"><li>六个人的后端小组，用 Codex 写代码三个月。</li><li>提交量翻了一倍，审查排队从一天拉长到一周。</li><li>算了一下：写代码的时间少了一半，等审查的时间多了三倍。</li></ul>
+    <div class="say" id="say"><span class="ph" id="ph">这一点你想怎么说</span><span id="typed"></span><span class="caret" id="caret"></span></div>
+  </div>
+  <div class="a bar" id="bar"><span class="btn dark" id="go">复制并去知乎回答 ↗</span><span class="btn line">复制全文</span></div>
+  <svg class="a cursor" id="cursor" viewBox="0 0 24 32"><path d="M2 2l19 18h-9.5l5.5 10-4 2-5.5-10L2 28z" fill="#1a1917" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>
+
+  <div class="a" id="orb"><div class="orb"></div></div>
+  <div class="a word" id="word"><b id="wordt">知新</b></div>
+  <div class="a sub" id="sub">温故而知新</div>
+  <div class="a tag" id="tag">把知乎带进你的 AI</div>
+</div>
+<script src="icons.js"></script>
+<script>
+for (const el of document.querySelectorAll('[data-i]')) el.innerHTML = ICON[el.dataset.i];
+
+const DURATION = 36;
+const $ = id => document.getElementById(id);
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, k) => a + (b - a) * k;
+const eo = k => 1 - Math.pow(1 - k, 3);
+const eio = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+const back = k => { const c = 1.6; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
+// 从 a 秒到 b 秒的进度，0 到 1
+const p = (t, a, b, ease = eo) => ease(clamp((t - a) / (b - a)));
+// 在 [a, b] 里出现、淡出，进出各 d 秒
+const win = (t, a, b, d = .4) => p(t, a, a + d) * (1 - p(t, b - d, b));
+// top：按上边缘放（内容会往下长的卡片用），不给就按中心放
+function put(el, { x = 960, y = 540, s = 1, o = 1, w, h, r, top }) {
+  el.style.transform = top != null ? `translate(${x}px, ${top}px) translate(-50%, 0) scale(${s})` : `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${s})`;
+  el.style.opacity = o;
+  if (w != null) el.style.width = w + 'px';
+  if (h != null) el.style.height = h + 'px';
+  if (r != null) el.style.borderRadius = r + 'px';
+}
+const fade = (el, o, dy = 0) => { el.style.opacity = o; el.style.transform = dy ? `translateY(${dy}px)` : ''; };
+
+// 量好经历卡的高度：第一个 AI 那一格要变成它
+const N1H = $('n1').offsetHeight;
+const CHIPS = [{ el: $('c1'), w: 380, x: 666 }, { el: $('c2'), w: 280, x: 1016 }, { el: $('c3'), w: 260, x: 1306 }];
+const APPS = [...document.querySelectorAll('.app')];
+const QT = '为什么团队引入 AI 编程助手后，代码审查反而变慢了？';
+const TYPED = '我们组也试过限制每次提交的行数，大家把提交拆得更碎，反而更难看懂，第二周就停了。';
+const LISTX = 470, RIGHTX = 1330, Q_TOP = 190;
+
+function seek(t) {
+  // 收尾：除了标志，其余都往中间收
+  const out = p(t, 30.6, 31.5, eio);
+  const gone = 1 - out, shrink = lerp(1, .82, out);
+
+  // 珠子：出现、呼吸，分成三颗；最后回来变成标志
+  const born = p(t, .2, 1, back), split = p(t, 2.4, 3, eio);
+  const back2 = p(t, 31, 31.7, back), slide = p(t, 31.9, 33, eio);
+  let orbS = born * (1 + .04 * Math.sin(t * 3.2)) * (1 - split);
+  if (t > 30.9) orbS = back2;
+  put($('orb'), { x: 960 - 175 * slide, y: 540, s: 1, w: lerp(56, 150, slide) * Math.max(orbS, 0), h: lerp(56, 150, slide) * Math.max(orbS, 0), o: orbS > 0 ? 1 : 0 });
+
+  // 短标签
+  const kicks = [['k1', 2.9, 7.1], ['k2', 7.3, 9.4], ['k3', 10.4, 14.3], ['k4', 15.2, 21.5], ['k5', 22.6, 30.5]];
+  for (const [id, a, b] of kicks) { const o = win(t, a, b); put($(id), { x: 960, y: 150 + 14 * (1 - p(t, a, a + .5)), o }); }
+
+  // 三个 AI：从珠子里滑出来的三颗小点，变宽成三格
+  const grow = p(t, 2.6, 3.6, eio), txt = p(t, 3.3, 4.1);
+  const sel = p(t, 4.8, 5.3), leave = p(t, 6, 6.8, eio);
+  CHIPS.forEach((c, i) => {
+    const k = p(t, 2.45 + i * .12, 3.3 + i * .12, eio);
+    if (i === 0) return;
+    const o = (t < 2.45 ? 0 : 1) * lerp(1, .35, sel) * (1 - leave);
+    put(c.el, { x: lerp(960, c.x, k) + 40 * leave * (i === 1 ? 1 : 1.6), y: 540, w: lerp(26, c.w, grow), h: lerp(26, 96, grow), r: lerp(13, 33, grow), o });
+    $(`c${i + 1}f`).style.opacity = 1 - grow;
+    $(`c${i + 1}i`).style.opacity = txt;
+  });
+
+  // 第一格：选中，吸进应用，再变成经历卡
+  const k1 = p(t, 2.45, 3.3, eio), center = p(t, 6, 7, eio);
+  const pulse = Math.sin(Math.PI * clamp((t - 9) / .5)) * .05;
+  const morph = p(t, 9.6, 10.8, eio), up = p(t, 11.3, 12.3, eio), left = p(t, 14.4, 15.4, eio);
+  const chipX = lerp(lerp(960, CHIPS[0].x, k1), 960, center);
+  const toWrite = p(t, 21.6, 22.4, eio);
+  put($('c1'), { x: lerp(chipX, LISTX, left) - 120 * toWrite, y: lerp(540, 330, up), s: (1 + pulse) * shrink,
+    w: lerp(lerp(26, CHIPS[0].w, grow), 640, morph), h: lerp(lerp(26, 96, grow), N1H, morph), r: lerp(lerp(13, 33, grow), 21, morph),
+    o: (t < 2.45 ? 0 : 1) * (1 - toWrite) * gone });
+  $('c1f').style.opacity = 1 - grow;
+  $('c1i').style.opacity = txt * (1 - p(t, 9.6, 9.9));
+  $('c1').style.boxShadow = `0 0 0 ${3 * sel * (1 - morph)}px #1a1917, var(--shadow)`;
+  $('c1').style.border = morph > .5 ? '1.5px solid #e6e3dc' : '0';
+  $('c1e').style.transform = `scale(${lerp(.3, 1, p(t, 4.9, 5.4, back))})`;
+  $('c1e').style.opacity = p(t, 4.9, 5.1);
+  fade($('n1'), p(t, 10.3, 10.8), 10 * (1 - p(t, 10.3, 10.8)));
+
+  // 常用应用：弹出来，再飞进第一格
+  APPS.forEach((el, i) => {
+    const pop = p(t, 7.2 + i * .1, 7.8 + i * .1, back), fly = p(t, 8.4 + i * .06, 9.2 + i * .06, eio);
+    const ang = Math.PI * (1.15 - .3 * (i / (APPS.length - 1)) * 1), x0 = 960 + (i - 2.5) * 150, y0 = 760 - Math.abs(i - 2.5) * 18;
+    put(el, { x: lerp(x0, 960, fly), y: lerp(y0, 540, fly), s: pop * lerp(1, .25, fly), o: t < 7.2 ? 0 : 1 - p(t, 8.9 + i * .06, 9.2 + i * .06) });
+  });
+
+  // 另外两条经历排在下面
+  [$('n2'), $('n3')].forEach((el, i) => {
+    const k = p(t, 11.5 + i * .3, 12.4 + i * .3, eio);
+    put(el, { x: lerp(960, LISTX, left) - 120 * toWrite, y: 330 + N1H / 2 + 20 + 95 + i * 190 + 50 * (1 - k), o: k * (1 - toWrite) * gone, s: shrink });
+  });
+
+  // 连线和提问卡
+  const draw = p(t, 15, 15.9, eio), wireO = 1 - p(t, 21.4, 21.9);
+  const x1 = LISTX + 320, y1 = 330, x2 = RIGHTX - 440, y2 = Q_TOP + 70;
+  $('wirep').setAttribute('d', `M${x1} ${y1} C ${x1 + 50} ${y1}, ${x2 - 50} ${y2}, ${x2} ${y2}`);
+  const len = 200; $('wirep').style.strokeDasharray = len; $('wirep').style.strokeDashoffset = len * (1 - draw);
+  $('wire').style.opacity = draw > 0 ? wireO * gone : 0;
+  const qin = p(t, 15.4, 16.4, eio);
+  put($('q'), { x: RIGHTX + 80 * (1 - qin) - 300 * toWrite, top: Q_TOP, o: qin * (1 - toWrite) * gone, s: shrink });
+  $('qt').textContent = QT.slice(0, Math.round(QT.length * p(t, 16, 17.3, k => k)));
+  fade($('qa'), p(t, 17.3, 17.8), 8 * (1 - p(t, 17.3, 17.8)));
+  fade($('qs'), p(t, 17.8, 18.2));
+  $('qn').textContent = Math.round(3 * p(t, 18, 18.9));
+  $('qv').textContent = Math.round(1320 * p(t, 18, 19));
+  $('qm').style.opacity = p(t, 19, 19.4);
+  $('qm').style.maxHeight = 520 * p(t, 18.9, 20.6, eio) + 'px';
+  [...$('qm').querySelectorAll('.h')].forEach((h, i) => fade(h, p(t, 19.3 + i * .45, 19.8 + i * .45), 12 * (1 - p(t, 19.3 + i * .45, 19.8 + i * .45))));
+
+  // 写回答：左边是提问，右边是细节，自己写
+  const wa = p(t, 22, 22.8, eio), wr = p(t, 22.2, 23, eio);
+  put($('wa'), { x: LISTX - 60 * (1 - wa), y: 520, o: wa * gone, s: shrink });
+  put($('w'), { x: RIGHTX + 90 * (1 - wr), y: 470, o: wr * gone, s: shrink });
+  [...$('wl').children].forEach((li, i) => fade(li, p(t, 23.1 + i * .4, 23.6 + i * .4), 10 * (1 - p(t, 23.1 + i * .4, 23.6 + i * .4))));
+  const typed = Math.round(TYPED.length * p(t, 25, 28.2, k => k));
+  $('typed').textContent = TYPED.slice(0, typed);
+  $('ph').style.display = typed ? 'none' : '';
+  $('caret').style.opacity = t > 24.6 && (t > 25 && t < 28.2 || Math.floor(t * 2.4) % 2 === 0) ? 1 : 0;
+
+  // 去知乎回答
+  const barIn = p(t, 28.8, 29.4, eio), press = Math.sin(Math.PI * clamp((t - 30.15) / .3));
+  put($('bar'), { x: RIGHTX - 440 + 230, y: 990 + 40 * (1 - barIn), o: barIn * gone, s: shrink });
+  $('go').style.transform = `scale(${1 - .05 * press})`;
+  const cur = p(t, 29.3, 30.1, eio);
+  put($('cursor'), { x: lerp(1560, RIGHTX - 440 + 150, cur), y: lerp(1120, 1000, cur), o: t > 29.3 ? gone : 0, s: 1 - .1 * press });
+
+  // 标志
+  const wordIn = p(t, 32, 33, eio);
+  put($('word'), { x: 1060, y: 530, o: wordIn });
+  $('wordt').style.clipPath = `inset(0 ${100 - 100 * wordIn}% 0 0)`;
+  put($('sub'), { x: 960, y: 690, o: p(t, 32.6, 33.3) });
+  put($('tag'), { x: 960, y: 790, o: p(t, 33.6, 34.3), s: 1 });
+}
+window.seek = seek; window.DURATION = DURATION;
+
+const at = /#t=([\d.]+)/.exec(location.hash);
+if (at) seek(+at[1]);
+else if (!/render/.test(location.search)) { const t0 = performance.now(); (function loop(now) { seek(((now - t0) / 1000) % (DURATION + 1)); requestAnimationFrame(loop); })(t0); }
+</script>
+</body>
+</html>
