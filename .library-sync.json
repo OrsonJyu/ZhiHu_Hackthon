@@ -1,12 +1,13 @@
 {
   "outcomes": {
-    "cover/README.md": "9d9b7490ef1986b6d945c5c516930a1f23091b58",
-    "cover/src/banner.html": "66dee67afbb3728126086fe6e072dc2d44aac083",
+    "cover/README.md": "d735a4ff495c414bd8c343a67e037dd43b313709",
+    "cover/src/banner.html": "949d788ebc2520ff23cc9897b4baf71a434b944c",
     "cover/src/cover.html": "14fd43b3df1f44f5d4bdfb550711a6f2e154d648",
     "cover/src/icon.png": "90a530f24cf39e0ca631d92f32308907fddeb591",
     "cover/src/ui-home.jpg": "9834c8c9b577697718755f9a77a782d54b65cc55",
-    "cover/zhixin-banner-2000x400.png": "c84ec10725e09ce72a0f3e0a9554346738e90dd8",
+    "cover/zhixin-banner-2000x400.png": "22ccef1c9392ab5e739338df4e5f95c59d449478",
     "cover/zhixin-cover.png": "09c12af2431f7d931b2b77d85e1cb35b65560b07",
+    "cover/知新-icon-1024.png": "4e19ea432e14332bab22d1c042bd2976b7863658",
     "home-redesign-1205/home-mock.html": "b721fbe48b5dcfa990760e3315d5bdde0d954cef",
     "judge-sample/README.md": "66362f834a1814ed114f15df326e645779c38313",
     "judge-sample/src/build.sh": "2cd97843509478de0e7a5c029fa9d063c6102bf7",
