@@ -192,25 +192,24 @@ mark { background: linear-gradient(transparent 58%, var(--mark) 58%); color: inh
 .hero-copy > :nth-child(3) { animation-delay: 120ms; }
 .hero-copy > :nth-child(4) { animation-delay: 180ms; }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
-.art { position: relative; height: 400px; animation: rise .6s .15s cubic-bezier(.2, .8, .2, 1) both; }
-.art-card { position: absolute; width: 236px; padding: 22px 22px 24px; border-radius: 26px; corner-shape: superellipse(1.6); background: var(--glass-hi); backdrop-filter: blur(24px) saturate(1.6); -webkit-backdrop-filter: blur(24px) saturate(1.6); box-shadow: var(--glass-edge), 0 2px 6px rgba(0, 0, 0, .04), 0 30px 60px -28px rgba(0, 0, 0, .3); animation: float 7s ease-in-out infinite; }
-.art-card.gu { left: 0; top: 34px; }
-.art-card.xin { right: 18px; top: 204px; animation-delay: -3.5s; }
-.art-card.back { height: 132px; padding: 0; opacity: .5; box-shadow: var(--glass-edge), 0 20px 40px -28px rgba(0, 0, 0, .22); }
-.art-card.back.gu { left: 20px; top: 16px; animation-delay: -1.2s; }
-.art-card.back.xin { right: 0; top: 186px; height: 168px; animation-delay: -4.7s; }
+.art { position: relative; height: 440px; animation: rise .6s .15s cubic-bezier(.2, .8, .2, 1) both; }
+.art-card { position: absolute; width: 272px; padding: 26px 26px 28px; border-radius: 26px; corner-shape: superellipse(1.6); background: var(--glass-hi); backdrop-filter: blur(24px) saturate(1.6); -webkit-backdrop-filter: blur(24px) saturate(1.6); box-shadow: var(--glass-edge), 0 2px 6px rgba(0, 0, 0, .04), 0 30px 60px -28px rgba(0, 0, 0, .3); animation: float 7s ease-in-out infinite; }
+.art-card.gu { left: 0; top: 36px; }
+.art-card.xin { right: 18px; top: 240px; animation-delay: -3.5s; }
+.art-card.back { height: 152px; padding: 0; opacity: .5; box-shadow: var(--glass-edge), 0 20px 40px -28px rgba(0, 0, 0, .22); }
+.art-card.back.gu { left: 22px; top: 16px; animation-delay: -1.2s; }
+.art-card.back.xin { right: 0; top: 222px; height: 176px; animation-delay: -4.7s; }
 @keyframes float { 50% { transform: translateY(-8px); } }
-.art-card em { position: absolute; top: 18px; right: 20px; font-size: 44px; line-height: 1; font-weight: 700; font-style: normal; color: color-mix(in srgb, var(--ink) 8%, transparent); }
-.art-card .icos { margin-bottom: 18px; }
-.art-card .icos .ico { width: 26px; height: 26px; border-radius: 8px; }
-.art-card .icos .ico svg { width: 15px; height: 15px; }
+.art-card em { position: absolute; top: 20px; right: 24px; font-size: 52px; line-height: 1; font-weight: 700; font-style: normal; color: color-mix(in srgb, var(--ink) 8%, transparent); }
+.art-card .icos { margin-bottom: 20px; }
+.art-card .icos .ico { width: 32px; height: 32px; border-radius: 9px; }
+.art-card .icos .ico svg { width: 18px; height: 18px; }
 .art-card .icos .ico.full svg { width: 100%; height: 100%; }
-.art-card s { display: block; height: 9px; margin-top: 10px; border-radius: 5px; background: color-mix(in srgb, var(--ink) 11%, transparent); text-decoration: none; }
-.art-card s.t { height: 12px; width: 82%; margin-top: 0; background: color-mix(in srgb, var(--ink) 22%, transparent); }
-.art-card s.mk { width: 70%; height: 10px; background: var(--claim); opacity: .75; }
-.art-card .q { display: grid; place-items: center; width: 26px; height: 26px; margin-bottom: 18px; padding: 0; border-radius: 8px; background: var(--surface); color: var(--ink); box-shadow: var(--sh-ico); font-size: 14px; font-weight: 700; font-style: normal; }
-.art-card s.go { width: 62px; height: 22px; margin-top: 18px; border-radius: 11px; background: var(--btn); }
-.art .wire { position: absolute; left: 112px; top: 176px; width: calc(100% - 366px); height: 124px; color: color-mix(in srgb, var(--ink) 55%, transparent); }
+.art-card s { display: block; height: 10px; margin-top: 11px; border-radius: 5px; background: color-mix(in srgb, var(--ink) 11%, transparent); text-decoration: none; }
+.art-card s.t { height: 14px; width: 82%; margin-top: 0; background: color-mix(in srgb, var(--ink) 22%, transparent); }
+.art-card s.mk { width: 70%; height: 12px; background: var(--claim); opacity: .75; }
+.art-card .q { display: grid; place-items: center; width: 32px; height: 32px; margin-bottom: 20px; padding: 0; border-radius: 9px; background: var(--surface); color: var(--ink); box-shadow: var(--sh-ico); font-size: 16px; font-weight: 700; font-style: normal; }
+.art .wire { position: absolute; left: 128px; top: 200px; width: calc(100% - 418px); height: 130px; color: color-mix(in srgb, var(--ink) 55%, transparent); }
 
 /* 首页上半：问候语，一行“三个来源 → 一条线 → 找提问” */
 .hub { padding-top: 52px; }
@@ -291,19 +290,17 @@ button.pick:hover, .pick.next { background: color-mix(in srgb, var(--surface) 60
 .can-cut span + span { display: none; }
 .can-cut:hover span:first-of-type, .can-cut:focus-visible span:first-of-type { display: none; }
 .can-cut:hover span + span, .can-cut:focus-visible span + span { display: inline; color: var(--danger); }
-/* 断开、切换、清空前的确认：贴着那一格弹出的小气泡，一句问话、一句后果、取消和动作；不把那一行撑长，也不挪动旁边的东西 */
-.bub { position: absolute; z-index: 30; top: calc(100% + 10px); left: 0; display: grid; gap: 3px; min-width: 228px; padding: 16px 16px 14px 18px; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); background: var(--surface); box-shadow: 0 2px 6px rgba(0, 0, 0, .05), 0 18px 40px -16px rgba(0, 0, 0, .24); font-size: 13px; line-height: 1.5; font-weight: 400; color: var(--mute); white-space: nowrap; text-align: left; cursor: default; animation: drop .16s cubic-bezier(.2, .8, .2, 1); }
+/* 断开、切换、清空前的确认，和断开以后的“重新连接”：贴着那一格弹出的小气泡，和那一格一样宽（字多时再宽一点）；
+   一句问话、一句后果，下面动作在前、取消在后，都靠左和字对齐；不把那一行撑长，也不挪动旁边的东西 */
+.bub { position: absolute; z-index: 30; top: calc(100% + 8px); left: 0; box-sizing: border-box; display: grid; gap: 3px; min-width: 100%; padding: 16px 18px; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); background: var(--surface); box-shadow: 0 2px 6px rgba(0, 0, 0, .05), 0 18px 40px -16px rgba(0, 0, 0, .24); font-size: 13px; line-height: 1.5; font-weight: 400; color: var(--mute); white-space: nowrap; text-align: left; cursor: default; animation: drop .16s cubic-bezier(.2, .8, .2, 1); }
 .bub b { font-size: 14.5px; font-weight: 600; color: var(--ink); }
-.bub-b { display: flex; justify-content: flex-end; align-items: center; gap: 16px; margin-top: 12px; }
+.bub-b { display: flex; justify-content: flex-start; align-items: center; gap: 14px; margin-top: 12px; }
 .bub .btn.sm { height: 30px; padding: 0 16px; font-size: 13px; }
 .bub .quiet { font-size: 13px; }
-.bub.r { left: auto; right: 0; }
-.bub.up { top: auto; bottom: calc(100% + 10px); left: 50%; width: 228px; margin-left: -114px; }
+.bub.up { top: auto; bottom: calc(100% + 8px); left: 50%; min-width: 0; width: 228px; margin-left: -114px; }
 .conn.cutting { color: var(--danger); }
-/* “已断开 · 重新连接”：就在那一格里，一句话后面紧跟动作 */
-.sure { display: inline-flex; align-items: center; gap: 10px; flex: none; margin-left: 4px; font-size: 13px; font-weight: 400; color: var(--mute); white-space: nowrap; }
-.sure .btn.sm { height: 30px; padding: 0 14px; font-size: 13px; }
-.sure .quiet { font-size: 13px; }
+/* 已断开：那一格里只写“已断开”，鼠标移上去变成“重新连接”；点了弹出和断开时一样的小气泡 */
+.can-cut.re:hover span + span, .can-cut.re:focus-visible span + span { color: var(--ink); }
 .btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
 .btn.danger:hover { opacity: .9; }
 .steps { display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); gap: 14px; margin-top: 22px; }
@@ -511,11 +508,11 @@ button.item:hover { background: var(--wash); }
    下面五个部分，每个部分先是我自己的细节（点一下放进这一段），再是写的地方 */
 .exist { display: grid; gap: 20px; padding: 22px 32px 24px; }
 .exist p { margin-top: 6px; font-size: 15px; line-height: 1.7; }
-/* 已有回答讲过的：一行灰字，用间隔号隔开，不套色块。你的不同：一行一条，前面一个光晕色的小点，字是正文色 */
-.exist .said { font-size: 14px; line-height: 1.7; color: var(--ink-2); }
-.own { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 5px; }
-.own li { position: relative; padding-left: 17px; font-size: 14.5px; line-height: 1.6; font-weight: 500; color: var(--ink); }
-.own li::before { content: ""; position: absolute; left: 1px; top: .6em; width: 7px; height: 7px; border-radius: 50%; background: var(--claim); }
+/* 已有回答讲过的：灰底的小气泡。你的不同：不填底色、浅灰细边的小气泡，字用和经历卡上那句话一样的光晕渐变 */
+.tags { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.tags li { padding: 3px 12px; border-radius: 10px; border: 1px solid transparent; background: var(--wash); font-size: 13.5px; line-height: 1.6; color: var(--ink-2); }
+.tags.own li { border-color: var(--line); background: none; font-weight: 600; }
+.tags.own li span { background: var(--claim); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
 /* 右边那张纸：上面是这段经历（没取细节前，经历卡上的要点连成一段放在这里当参考）；
    接着是“让 AI 补上细节”那一块：可选，说清楚做什么、怎么做，也可以跳过直接写；
    再往下用一道分割线隔开，是写的地方：不套输入框，直接在纸上写。细节取回来以后分成几个方面，每个方面是小标题、我的细节、写的地方，挨得近；方面和方面之间留开 */
@@ -557,13 +554,13 @@ button.item:hover { background: var(--wash); }
 .part .via { margin-top: 2px; }
 /* 可以附上的东西：不是按钮，只是告诉你手上有什么能配进这一段，所以不套底色、不带动作图标。
    左边是它在哪的图标（Notion、GitHub、文件、表格、截图），中间是名字和它说明了什么，右边是具体在哪（图标已经说了来源，这里不再写一遍） */
-.att { list-style: none; margin: 12px 0 4px; padding: 0; display: grid; gap: 10px; }
-.attach { display: flex; align-items: center; gap: 12px; }
-.attach .ico { width: 30px; height: 30px; border-radius: 9px; }
-.attach > div { flex: 1; min-width: 0; display: grid; gap: 1px; }
-.attach b { font-size: 14px; font-weight: 600; line-height: 1.5; color: var(--ink); }
-.attach p { font-size: 13px; line-height: 1.5; color: var(--ink-2); }
-.attach > span { flex: none; max-width: 40%; font-size: 12.5px; color: var(--mute); text-align: right; }
+.att { list-style: none; margin: 2px 0 0 -8px; padding: 0; display: grid; gap: 1px; }
+.attach { display: flex; align-items: center; gap: 3px; padding: 2px 30px 2px 3px; font-size: 14px; line-height: 1.7; color: var(--mute); }
+.attach .ico { width: 16px; height: 16px; border-radius: 4px; box-shadow: none; background: none; color: var(--mute); }
+.attach .ico svg { width: 14px; height: 14px; }
+.attach .ico.full svg, .attach .ico.logo svg { width: 16px; height: 16px; }
+.attach > span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.attach b { font-weight: 500; }
 .shead .fit { margin-top: 14px; gap: 12px; }
 .shead .fit .meta { margin-top: 2px; }
 .shead .fit .claim { background: none; -webkit-text-fill-color: currentColor; font-size: 15px; }
@@ -575,16 +572,16 @@ button.item:hover { background: var(--wash); }
 .ph:focus { outline: none; box-shadow: 0 1.5px 0 var(--ink); }
 .ph::placeholder { color: var(--mute); font-weight: 500; }
 .phr .quiet { flex: none; font-size: 13px; color: var(--mute); }
-/* 右边两个图标：忽略（自己加的段是删掉）、拖动换顺序；收起细节的箭头在小标题前面 */
+/* 右边的图标：收起 / 展开这一部分的细节、忽略（自己加的段是删掉）、拖动换顺序 */
 .phr .act { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--mute); transition: background .15s, color .15s; }
 .phr .act:hover, .phr .act:focus-visible { background: var(--wash); color: var(--ink); }
 .phr .act svg { width: 16px; height: 16px; transition: transform .15s; }
 .phr .grip { cursor: grab; }
 .phr .grip svg { pointer-events: none; }
 .phr .grip:active { cursor: grabbing; }
-/* 收起 / 展开细节的箭头放在小标题前面的页边里：展开时朝下，收起时朝右；小标题还和正文左对齐 */
-.phr .turn { position: absolute; left: -29px; top: 50%; width: 24px; height: 24px; margin-top: -12px; }
-.part.folded .turn svg { transform: rotate(-90deg); }
+/* 收起 / 展开这一部分细节的箭头：展开时朝上，收起时朝下 */
+.phr .turn svg { transform: rotate(180deg); }
+.part.folded .turn svg { transform: none; }
 /* 拖着换顺序：拖起来的那段变淡，要放下的位置上下一道黑线 */
 .part.dragging { opacity: .35; }
 .part.drop-before::after, .part.drop-after::after { content: ""; position: absolute; left: 32px; right: 32px; height: 2px; border-radius: 2px; background: var(--ink); }
@@ -633,7 +630,7 @@ footer .wrap { display: flex; justify-content: center; gap: 16px; flex-wrap: wra
   .q { padding: 20px 22px 18px; }
   .shead, .part, .exist { padding: 20px 22px; }
   .q.duo .mine::before, .q.duo .more::before, .exist::before, .part::before { left: 22px; right: 22px; }
-  .phr .turn { left: -23px; width: 20px; } .q.duo .ask { padding: 20px 22px 18px; } .q.duo .mine { padding: 18px 22px 20px; } .q.duo .more { padding: 12px 22px 16px; }
+  .q.duo .ask { padding: 20px 22px 18px; } .q.duo .mine { padding: 18px 22px 20px; } .q.duo .more { padding: 12px 22px 16px; }
   .say { padding: 24px 22px 18px; }
 }
 @media (max-width: 640px) {
@@ -1376,8 +1373,8 @@ const connState = (state, text) => `<span class="conn ${state}">${text}</span>`;
 /* 已连接：鼠标移上去那两个字变成红色的“断开”；点了贴着这一格弹出一个小气泡问一句（ask()），再点“断开”才真的断开 */
 let cutAsk = "";
 const cutter = what => `<button class="conn ok can-cut" data-do="askcut" data-id="${what}" title="断开"><span>已连接</span><span>断开</span></button>`;
-/* 断开、切换、清空之前的确认：一个贴着那一格的小气泡。title 是问话，note 是后果，act 是动作按钮上的属性，danger 是红色，cls 是气泡往哪边开（r 靠右、up 往上） */
-const ask = (title, note, act, label, danger = true, cls = "") => `<span class="bub ${cls}" role="alertdialog" aria-label="${esc(title)}"><b>${esc(title)}</b>${note ? `<span>${esc(note)}</span>` : ""}<span class="bub-b"><button class="quiet" data-do="nocut">取消</button><button class="btn sm ${danger ? "danger" : ""}" ${act}>${label}</button></span></span>`;
+/* 断开、切换、清空之前的确认：一个贴着那一格的小气泡。title 是问话，note 是后果，act 是动作按钮上的属性，danger 是红色，cls 是 up 时往上开，no 是另一个按钮的字 */
+const ask = (title, note, act, label, danger = true, cls = "", no = "取消") => `<span class="bub ${cls}" role="alertdialog" aria-label="${esc(title)}"><b>${esc(title)}</b>${note ? `<span>${esc(note)}</span>` : ""}<span class="bub-b"><button class="btn sm ${danger ? "danger" : ""}" ${act}>${label}</button><button class="quiet" data-do="nocut">${no}</button></span></span>`;
 const asking = `<span class="conn cutting">断开</span>`;
 /* 名字夹在中文里：英文开头的前面空一格，英文结尾的后面空一格 */
 const sp = n => (/^[A-Za-z0-9]/.test(n) ? " " : "") + n, ps = n => n + (/[A-Za-z0-9]$/.test(n) ? " " : "");
@@ -1395,7 +1392,9 @@ function panel() {
     const rec = `<span class="rec-tag">推荐连接</span>`;
     const state = cutAsk === "agent" ? asking + ask(`断开${sp(t.label)}？`, "经历都留着", `data-do="unagent"`, "断开")
       : ai ? (R().connected ? cutter("agent") : connState("ok", "已连接"))
-      : cut ? `<span class="sure"><span>已断开</span><button class="btn sm" data-do="reagent">重新连接</button></span>` : aiId() === "chatgpt" ? rec : connState("live", "等待连接");
+      : cut ? (cutAsk === "re" ? `<span class="conn">已断开</span>` + ask(`已断开${sp(t.label)}`, "经历都留着", `data-do="reagent"`, "重新连接", false, "", "知道了")
+        : `<button class="conn can-cut re" data-do="askcut" data-id="re" title="重新连接"><span>已断开</span><span>重新连接</span></button>`)
+      : aiId() === "chatgpt" ? rec : connState("live", "等待连接");
     const icos = a => `<span class="icos">${a.icons.map(tile).join("")}</span>`;
     const pick = id => { const a = TOOLS[id];
       if (id === aiId()) return `<span class="pick on">${icos(a)}${a.label}${state}</span>`;
@@ -1411,7 +1410,7 @@ function panel() {
   const note = { feishu: "仅演示账号，即将支持开放", gdrive: "仅100位，后续支持开放", flomo: "需要 flomo 会员" };
   const off = Object.hasOwn(AUTHED, cutAsk) ? cutAsk : "";
   if (S.panel === "app") return `<section class="panel of-app" id="panel"><div class="apps">${APPS.map(a => Object.hasOwn(AUTHED, a[0])
-      ? `<div class="app">${tile(a[0])}<span>${a[1]}${note[a[0]] ? `<em>${note[a[0]]}</em>` : ""}</span>${off === a[0] ? asking + ask(`断开${sp(a[1])}？`, "经历都留着", `data-do="un${off}"`, "断开", true, "r") : R()[AUTHED[a[0]] + "_connected"] ? cutter(a[0]) : `<button class="btn sm" data-do="${a[0]}">连接</button>`}</div>`
+      ? `<div class="app">${tile(a[0])}<span>${a[1]}${note[a[0]] ? `<em>${note[a[0]]}</em>` : ""}</span>${off === a[0] ? asking + ask(`断开${sp(a[1])}？`, "经历都留着", `data-do="un${off}"`, "断开") : R()[AUTHED[a[0]] + "_connected"] ? cutter(a[0]) : `<button class="btn sm" data-do="${a[0]}">连接</button>`}</div>`
       : `<div class="app off">${tile(a[0])}<span>${a[1]}</span><em>即将支持</em></div>`).join("")}</div></section>`;
   /* 上传文件：没传时是一整块拖放区；传了以后排成格子，第一格继续添加，鼠标移到一个文件上右上角出现 ×；下面正中一个“清空”，点了先问一句 */
   const f = files(), chars = n => n >= 10000 ? (n / 10000).toFixed(1).replace(/\.0$/, "") + " 万字" : n + " 字";
@@ -1591,9 +1590,9 @@ const V = {
       </div>
       <div class="art" aria-hidden="true">
         <div class="art-card back gu"></div><div class="art-card back xin"></div>
-        <div class="art-card gu"><em>故</em><span class="icos">${tile("chatgpt")}${tile("codex")}${tile("notion")}<i class="ico plain">${UI.doc}</i></span><s class="t"></s><s style="width:92%"></s><s style="width:64%"></s></div>
+        <div class="art-card gu"><em>故</em><span class="icos">${tile("chatgpt")}${tile("notion")}<i class="ico plain">${UI.doc}</i></span><s class="t"></s><s style="width:92%"></s><s style="width:64%"></s></div>
         ${wireSvg("M10 2 C 8 36, 30 62, 70 66 C 98 69, 112 48, 98 40 C 84 32, 74 58, 96 76 C 116 92, 150 100, 196 100")}
-        <div class="art-card xin"><em>新</em><i class="q">?</i><s class="t"></s><s style="width:58%;height:12px;margin-top:8px;background:color-mix(in srgb,var(--ink) 22%,transparent)"></s><s class="mk" style="margin-top:16px"></s><s class="go"></s></div>
+        <div class="art-card xin"><em>新</em><i class="q">?</i><s class="t"></s><s style="width:58%;height:12px;margin-top:8px;background:color-mix(in srgb,var(--ink) 22%,transparent)"></s><s class="mk" style="margin-top:18px"></s></div>
       </div>
     </section>`,
 
@@ -1735,8 +1734,8 @@ function qside(q) {
   const x = q.exist;
   /* 已有回答讲过的几个方面，和由此不必再写的那句话，是一回事，放在一块里 */
   const exist = [
-    x.covered.length || x.avoid ? `<div><div class="meta">已有回答讲过</div>${x.covered.length ? `<p class="said">${x.covered.map(esc).join(" · ")}</p>` : x.avoid ? `<p>${esc(x.avoid)}</p>` : ""}</div>` : "",
-    x.angle ? `<div><div class="meta">你的不同</div><ul class="own">${bits(x.angle).map(c => `<li>${esc(c)}</li>`).join("")}</ul></div>` : "",
+    x.covered.length || x.avoid ? `<div><div class="meta">已有回答讲过</div>${x.covered.length ? `<ul class="tags">${x.covered.map(c => `<li>${esc(c)}</li>`).join("")}</ul>` : x.avoid ? `<p>${esc(x.avoid)}</p>` : ""}</div>` : "",
+    x.angle ? `<div><div class="meta">你的不同</div><ul class="tags own">${bits(x.angle).map(c => `<li><span>${esc(c)}</span></li>`).join("")}</ul></div>` : "",
   ].join("");
   return `
   <article class="q card duo">
@@ -1773,7 +1772,8 @@ function block(b, last) {
       <textarea class="draft" rows="1" data-draft="${esc(k)}" aria-label="${esc(name || "这一段")}" placeholder="${esc(b.ask || "这一点你想怎么说")}">${esc(d)}</textarea>`}
     </section>${ins(k, last)}`;
 }
-/* 可以附上的东西：是什么、在哪、说明了什么。文件本身不在知新这里，作者自己截图或贴进回答；这里只是摆出来提醒，不能点。
+/* 可以附上的东西：是什么、说明了什么、在哪，一行灰字，排在细节下面、和细节对齐，图标在小圆点的位置。
+   文件本身不在知新这里，作者自己截图或贴进回答；这里只是摆出来提醒，不能点。
    图标按出处认：写着 Notion、GitHub、飞书、flomo、Google Drive 的用它们的图标；其余按名字猜是表格、截图还是文档。
    图标已经说了来源，右边那行字里开头的来源名（“Notion：”“文件：”）就去掉 */
 const ATT_APPS = [["notion", "notion"], ["github", "github"], ["飞书", "feishu"], ["feishu", "feishu"], ["flomo", "flomo"], ["google drive", "gdrive"], ["drive", "gdrive"]];
@@ -1781,7 +1781,8 @@ const attHit = a => ATT_APPS.find(x => (a.where || "").toLowerCase().includes(x[
 const attIcon = a => { const hit = attHit(a), all = `${a.what} ${a.where || ""}`;
   return hit ? tile(hit[1]) : `<i class="ico plain">${/截图|照片|图片|\.(png|jpe?g|gif|webp)\b/i.test(all) ? UI.img : /表|清单|\.(xlsx?|csv)\b/i.test(all) ? UI.table : UI.doc}</i>`; };
 const attWhere = a => (a.where || "").replace(attHit(a) ? /^(notion|github|飞书文档|飞书|feishu|flomo|google\s*drive|drive)\s*[：:·—-]\s*/i : /^(本机文件|文件)\s*[：:·—-]\s*/, "").trim();
-const attachList = list => list && list.length ? `<ul class="att">${list.map(a => { const w = attWhere(a); return `<li class="attach">${attIcon(a)}<div><b>${esc(a.what)}</b>${a.shows ? `<p>${esc(a.shows)}</p>` : ""}</div>${w ? `<span>${esc(w)}</span>` : ""}</li>`; }).join("")}</ul>` : "";
+const attachList = list => list && list.length ? `<ul class="att">${list.map(a => { const w = attWhere(a), full = [a.what, a.shows, w].filter(Boolean).join(" · ");
+  return `<li class="attach" title="${esc(full)}">${attIcon(a)}<span><b>${esc(a.what)}</b>${a.shows ? `：${esc(a.shows)}` : ""}${w ? ` · ${esc(w)}` : ""}</span></li>`; }).join("")}</ul>` : "";
 const ins = (after, end) => `<div class="ins${end ? " end" : ""}"><button class="quiet add" data-do="add" data-after="${esc(after)}">${UI.plus}加一段</button></div>`;
 function sheet(q) {
   const n = noteOf(q.note), free = dkey(q, "free");
@@ -2105,7 +2106,7 @@ document.addEventListener("click", async ev => {
   /* 账号面板开着：点面板外面收起；点面板里的按钮，做完也收起 */
   if (menu && !(el && el.dataset.do === "menu") && !(ev.target.closest(".pop") && !el)) { menu = false; if (!el || !el.dataset.do) { render(true); return; } }
   /* 来源面板开着：点面板外面任何地方都收起它。点的是入口本身或“找提问”，交给下面照常处理（换一个面板或收起） */
-  if (cutAsk && !(el && ["askcut", "ai", "unagent", "unnotion", "ungdrive", "ungithub", "unfeishu", "unflomo", "unfiles"].includes(el.dataset.do)) && !(!el && ev.target.closest(".bub"))) { cutAsk = ""; if (!el || !el.dataset.do) { render(true); return; } }
+  if (cutAsk && !(el && ["askcut", "ai", "unagent", "reagent", "unnotion", "ungdrive", "ungithub", "unfeishu", "unflomo", "unfiles"].includes(el.dataset.do)) && !(!el && ev.target.closest(".bub"))) { cutAsk = ""; if (!el || !el.dataset.do) { render(true); return; } }
   if (S.panel && !ev.target.closest("#panel") && !(el && ["panel", "find"].includes(el.dataset.do))) {
     set({ panel: null }, true);
     if (!el || !el.dataset.do || el.closest("#area")) return;
@@ -2147,13 +2148,14 @@ document.addEventListener("click", async ev => {
       break; }
     /* 断开自己的 AI：从这一刻起它经连接器读不到也写不进；地址还留在它那边，重新连接点一下就行 */
     case "unagent": { cutAsk = ""; const r = await send("link", { disconnect: true });
-      if (r?.ok) { toast(`已断开，${nameIn(tool().name, false)}读不到这里的内容了`); await poll(true); } else toast("没有断开，请重试。");
+      /* 断开了：原位弹出同样的小气泡，写着已断开、经历都留着，可以马上重新连接 */
+      if (r?.ok) { cutAsk = "re"; await poll(true); } else toast("没有断开，请重试。");
       break; }
     /* 选另一个 AI：一次只连一个。服务端记下以后，原来那个 AI 的地址就读不到也写不进了；面板换成新 AI 的接法，等它来连 */
     case "ai": { cutAsk = ""; const r = await send("link", { ai: id });
       if (r?.ok) { S.waiting = false; save(); await poll(true); } else { toast("没有换成，请重试。"); render(true); }
       break; }
-    case "reagent": { const r = await send("link", { connect: true });
+    case "reagent": { cutAsk = ""; const r = await send("link", { connect: true });
       if (r?.ok) await poll(true); else toast("没有连上，请重试。");
       break; }
     case "reguess": loadGuess(); render(true); break;
