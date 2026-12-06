@@ -278,7 +278,7 @@ test("假 GitHub：先装再授权、只读装了 App 的仓库、出处核对�
     const before = f.githubRequests.length;
     assert.match(await tools.get("github_read")({ repo: "author/notes", path: "../../user" }), /没有这个路径/);
     assert.equal(f.githubRequests.length, before, "带 .. 的路径不发请求");
-    assert.match(await tools.get("github_read")({ repo: "author/notes", path: "expired.md" }), /授权已过期/);
+    assert.match(await tools.get("github_read")({ repo: "author/notes", path: "expired.md" }), /授权已失效/);
     assert.equal(JSON.parse(await tools.get("github_read")({ repo: "author/notes", path: "review.md" })).text, "每次先审测试。");
     assert.match(await tools.get("submit_experience_card")({
       experiences: [{ title: "先审测试", situation: "审查积压", practice: "每次先审测试", confidence: "有结果", sources: [{ ref: "GitHub：author/notes/review.md" }] }],

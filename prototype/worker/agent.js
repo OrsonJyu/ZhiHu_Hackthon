@@ -169,7 +169,7 @@ export function agentTools({ job, store, notion, notionToken, gdrive, googleRefr
           }
           return JSON.stringify(item);
         } catch (e) {
-          if (e.status === 401) return "GitHub 授权已过期（8 小时有效）。请作者在网页上断开 GitHub 再重新连接。";
+          if (e.status === 401) return "GitHub 授权已失效。请作者在网页上断开 GitHub 再重新连接。";
           if (e.status === 400 || e.status === 404) return "仓库里没有这个路径。先读上一级目录，用返回的 path。";
           throw e;
         }

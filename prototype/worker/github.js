@@ -14,7 +14,7 @@ export function githubClient(env, doFetch = fetch) {
       redirect: "manual",
       signal: AbortSignal.timeout(10000),
     });
-    // 只带状态码，不带凭证；401 多半是令牌过期（8 小时），调用方据此请作者重新连接
+    // 只带状态码，不带凭证；401 是令牌失效（作者撤销了授权或卸了 App），调用方据此请作者重新连接
     if (!r.ok) throw Object.assign(new Error(`GitHub 请求失败 ${r.status}`), { status: r.status });
     return r.status === 204 ? null : r.json();
   }
@@ -32,7 +32,7 @@ export function githubClient(env, doFetch = fetch) {
     authorize(state, installed = false) {
       return install && !installed ? install + "?" + new URLSearchParams({ state }) : oauth(state);
     },
-    // shortcut: 只存访问令牌，8 小时后过期就请作者重新连接；要无感续期再存 refresh_token
+    // App 设置里关掉了用户令牌过期（D036），只存访问令牌，不用 refresh_token
     async exchange(code) {
       const result = await request("https://github.com/login/oauth/access_token", {
         method: "POST",
