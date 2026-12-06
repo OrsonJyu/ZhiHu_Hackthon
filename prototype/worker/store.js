@@ -208,7 +208,7 @@ export function cleanDetails(input, task) {
     if (!heading) throw new Invalid(`第 ${i + 1} 个方面缺少 heading。`);
     if (used.has(heading)) continue;
     used.add(heading);
-    const details = (Array.isArray(a.details) ? a.details : []).map(d => str(d, 160)).filter(Boolean).slice(0, 4);
+    const details = (Array.isArray(a.details) ? a.details : []).map(d => str(d, 160)).filter(Boolean).slice(0, 5);
     const yours = str(a.yours, 300) || details.join(" "), ask = str(a.ask, 80);
     if (!yours && !ask) throw new Invalid(`第 ${i + 1} 个方面要么给 details（用户自己的细节），要么给 ask（请用户补的一句话）。`);
     const v = (task.voices || []).find(x => x.index === Number(a.reader_voice));

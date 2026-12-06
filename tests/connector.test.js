@@ -302,7 +302,7 @@ test('完整流程：取规则、发经验卡、找题、发配对、选题、�
   assert.deepEqual(angles.map(a => a.heading), ['我们改了什么', '为什么审查会变慢', '还没解决的'], '分成哪几个方面、什么顺序都照 AI 给的，不套固定的框架');
   assert.ok(angles.every(a => !('part' in a)), '旧的 part 不再用');
   assert.deepEqual(angles[1].details.slice(0, 2), ['6 人小组，10 月起都用上 AI 编程助手', '提交量翻倍，排队一周']);
-  assert.equal(angles[1].details.length, 4, '每个方面最多 4 条细节（规则是 2 到 4 条）');
+  assert.equal(angles[1].details.length, 5, '每个方面最多 5 条细节（规则是 3 到 5 条）');
   assert.match(angles[1].yours, /^6 人小组/, '旧的一段话写法由细节拼出来');
   assert.equal(angles[1].voice, voice.text, '读者原话由服务端按编号填，不能由 AI 编');
   assert.equal(angles[0].voice, undefined, '编号对不上的读者原话不收');

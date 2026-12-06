@@ -175,7 +175,10 @@ test('筛选和写法（12-06 用户定）：经历要有分量、别人轻易�
   }
   const plain = /说人话：短句，大白话.*先交代背景，再说做法.*不堆砌：.*不像任务记录：/s;
   for (const rules of [SHARED_RULES, PICK_RULES, WRITE_RULES]) assert.match(rules, plain);
-  assert.match(WRITE_RULES, /第一条先交代这一部分的背景：当时什么情况、为什么要这么做/);
+  // 12-06 用户定：每部分的小点按讲述的顺序排、颗粒度不变，“怎么做的”要带工具、方法、坑和取舍
+  assert.match(WRITE_RULES, /按讲给别人听的顺序排.*先是这一部分的背景（当时什么情况、为什么要这么做），再是他怎么做的，中间碰到的坑或改的主意，最后是结果/s);
+  assert.match(WRITE_RULES, /每条还是单独的一小点，不要连成一段/);
+  assert.match(WRITE_RULES, /用了什么工具或方法，关键的一步是什么，踩了什么坑、怎么绕过去的，在哪两个办法之间做了取舍/);
   const card = TOOLS.find(t => t.name === 'submit_experience_card').inputSchema.properties.experiences.items.properties;
   assert.match(card.points.description, /交代背景/);
   assert.match(card.situation.description, /为什么要做/);
