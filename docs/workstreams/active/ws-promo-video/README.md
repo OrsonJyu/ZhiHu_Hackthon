@@ -49,6 +49,14 @@ related: [hackathon-s3, ws-submission]
 
 配乐：像 GPT-5 那支，柔和的钢琴加轻电子节拍，没有人声。成片从 Pixabay 音乐库挑（可以商用，不用署名；存下载页链接和授权说明；个别曲子登记了 YouTube 版权识别，传 B站影响小），先挑 3 首给用户听；同时用代码合成一段临时配乐把节奏卡好，定曲后替换。音效自己合成：键盘声、删除、发送、数字滚动、按钮、标志叮一声。
 
+**第三版已做出（12-06）**：`outcomes/promo-video/v3.html`，成片 `library/localfiles/promo-video/opener-v3.mp4`（42.6 秒，带配乐和音效）。
+
+- 配乐：Pixabay 上 penguinmusic 的《Corporate Minimal Ambient》（https://pixabay.com/music/corporate-corporate-minimal-ambient-14189/ ，页面没标 Content ID）。111 拍每分钟，以 E 为主；前 17 秒安静，之后每 8 小节推上去一层。从曲子第 8.02 秒开始用，放在画面第 3 秒进来，这样曲子第一次推上去正好是“发送”，第二次是“细节备好”。另外两首备选和来源记在 `library/localfiles/promo-video/music/README.txt`。
+- 画面按曲子的小节切：第 n 小节从 1.489 + n × 2.162 秒开始。
+- 音效全部代码合成（`tools/sfx.mjs`）：键盘、全选、删除、发送、数字滚动、按钮、标志的钟声（E 和 B）。
+- 混音 `tools/mix.mjs`：发送以前曲子压低，让键盘声在前面；结尾三秒淡出；响度统一到 -16 LUFS。
+- 想换成自己作曲（比如交给 Antigravity）：按这张提示表写，画面不用改。111 拍每分钟，E 小调；0–3 秒只有键盘声，3 秒轻轻进来，12.30 秒（发送）推上去，14.46 秒第一句大字，29.60 秒（细节备好）再推一层，35.54 秒按钮，36.08 秒标志（落在主和弦上），42.60 秒结束。
+
 第二版（`opener.html`，珠子变出界面）和两种开头（`hook-chat.html`、`hook-type.html`）留着，第三版复用它们的卡片样式和渲染方式。
 
 ## B 实机录屏
@@ -147,3 +155,4 @@ WorkBuddy 和豆包工作已经在正式站上（PR 54），不算后续。草�
 - 12-06 用户否了第一版开场（旧的叙述文案），给了参考视频。在无头 Chrome 里打开两个 B站页面、每隔几秒截一帧看画面：OpenAI《The Intelligence Age》、《了不起的设计》。照这个方向写了第二版开场（`opener.html`、`tools/render.mjs`），渲染出 36 秒无配乐的预览。
 - 12-06 用户提了两种开头：和朋友的聊天（打趣地说烦恼，朋友甩来知新的链接）；输入框加“发布”按钮，打几句又删掉，打到“要是”时镜头穿过输入框。两种都做了（`hook-chat.html`、`hook-type.html`），结尾落到珠子上，接开场的第 2.4 秒；预览在 `library/localfiles/promo-video/preview-hook-chat.mp4`（47 秒）和 `preview-hook-type.mp4`（45 秒）。踩到一个坑：把画面放大 60 倍时，Chrome 每帧要画一张巨图，渲染卡死，放大倍数要控制在个位数。用户看了穿越镜头的做法，说太土，要像 Apple、Claude、GPT 的宣传片，给了参考视频，见下一条。
 - 12-06 逐帧看了《Introducing GPT-5》和《Introducing Claude Opus 5.5》，写了第三版计划和 11 张样张（`styleframes.html`）。查了 Pixabay 的授权：可以商用、不用署名，个别曲子有 YouTube 版权识别。
+- 12-06 用户同意第三版。在 Pixabay 筛了约 30 首，登记了 Content ID 的排除，剩下三首下载下来用 ffmpeg 和 numpy 量了响度起伏、拍速和调，选了 penguinmusic 那首。做出 `v3.html`、音效和混音脚本，渲染出带声音的成片。用户说也可以用有版权的歌（Downie 下载）或让 Antigravity 作曲；提醒了赛事检查表要求第三方素材符合授权，先用有授权的曲子。踩到的坑：ffmpeg 的 adelay 之后接 amix，输出的音轨会短一截，要在每一步把时间戳从 0 重排。
