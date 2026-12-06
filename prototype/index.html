@@ -183,8 +183,9 @@ mark { background: linear-gradient(transparent 58%, var(--mark) 58%); color: inh
    中间一根手绘的线把两张卡连起来。图里只有形状，没有编的内容。每张卡后面再垫一张淡一点的，意思是不止一条经历、不止一个提问 */
 .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); align-items: center; gap: 56px; padding-block: 24px; }
 .hero h1 { font-size: clamp(72px, 10vw, 112px); line-height: 1; letter-spacing: -.03em; font-weight: 700; }
-.hero .sub { margin-top: 18px; font-size: clamp(20px, 2.6vw, 26px); line-height: 1.3; font-weight: 500; color: var(--ink-2); letter-spacing: .12em; }
-.hero .sub b { color: var(--ink); font-weight: 600; }
+/* 温故而知新：故、新两个字深而粗，其余三个字浅而细，一眼看出“故”和“新” */
+.hero .sub { margin-top: 18px; font-size: clamp(20px, 2.6vw, 26px); line-height: 1.3; font-weight: 400; color: var(--mute); letter-spacing: .12em; }
+.hero .sub b { color: var(--ink); font-weight: 700; }
 .hero .lead { margin-top: 26px; max-width: 24em; font-size: 17px; line-height: 1.75; color: var(--ink-2); text-wrap: pretty; }
 .hero .btn { margin-top: 36px; height: 52px; padding: 0 32px; font-size: 16.5px; }
 .hero-copy > * { animation: rise .45s cubic-bezier(.2, .8, .2, 1) both; }
@@ -511,7 +512,7 @@ button.item:hover { background: var(--wash); }
 /* 已有回答讲过的：灰底的小气泡。你的不同：不填底色、浅灰细边的小气泡，字用和经历卡上那句话一样的光晕渐变 */
 .tags { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .tags li { padding: 3px 12px; border-radius: 10px; border: 1px solid transparent; background: var(--wash); font-size: 13.5px; line-height: 1.6; color: var(--ink-2); }
-.tags.own li { border-color: var(--line); background: none; font-weight: 600; }
+.tags.own li { border-color: var(--line); background: none; }
 .tags.own li span { background: var(--claim); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
 /* 右边那张纸：上面是这段经历（没取细节前，经历卡上的要点连成一段放在这里当参考）；
    接着是“让 AI 补上细节”那一块：可选，说清楚做什么、怎么做，也可以跳过直接写；
@@ -531,7 +532,8 @@ button.item:hover { background: var(--wash); }
 .assist-h .ico svg { width: 15px; height: 15px; }
 .assist > p { margin-top: 8px; font-size: 14px; line-height: 1.65; color: var(--ink-2); }
 .assist blockquote { margin: 12px 0 4px; padding: 10px 14px; border-radius: 12px; background: var(--wash); font-size: 14.5px; line-height: 1.6; font-weight: 500; }
-.assist .doing { font-size: 14.5px; }
+/* 正在取细节时的进度是状态，用浅灰、正常粗细，不和标题抢 */
+.assist .doing { font-size: 14.5px; font-weight: 400; color: var(--mute); }
 .reopen { float: right; margin: -4px 0 0 12px; }
 .part { padding: 22px 32px 22px; }
 /* 卡片里的分割线不碰到卡片两边，左右各留出和内容一样的边距 */
@@ -554,8 +556,8 @@ button.item:hover { background: var(--wash); }
 .part .via { margin-top: 2px; }
 /* 可以附上的东西：不是按钮，只是告诉你手上有什么能配进这一段，所以不套底色、不带动作图标。
    左边是它在哪的图标（Notion、GitHub、文件、表格、截图），中间是名字和它说明了什么，右边是具体在哪（图标已经说了来源，这里不再写一遍） */
-.att { list-style: none; margin: 2px 0 0 -8px; padding: 0; display: grid; gap: 1px; }
-.attach { display: flex; align-items: center; gap: 3px; padding: 2px 30px 2px 3px; font-size: 14px; line-height: 1.7; color: var(--mute); }
+.att { list-style: none; margin: 8px 0 0 -12px; padding: 0; display: grid; justify-items: start; gap: 6px; }
+.attach { display: flex; align-items: center; gap: 3px; max-width: 100%; padding: 3px 12px 3px 7px; border-radius: 8px; background: var(--wash); font-size: 14px; line-height: 1.7; color: var(--mute); }
 .attach .ico { width: 16px; height: 16px; border-radius: 4px; box-shadow: none; background: none; color: var(--mute); }
 .attach .ico svg { width: 14px; height: 14px; }
 .attach .ico.full svg, .attach .ico.logo svg { width: 16px; height: 16px; }
@@ -1772,7 +1774,7 @@ function block(b, last) {
       <textarea class="draft" rows="1" data-draft="${esc(k)}" aria-label="${esc(name || "这一段")}" placeholder="${esc(b.ask || "这一点你想怎么说")}">${esc(d)}</textarea>`}
     </section>${ins(k, last)}`;
 }
-/* 可以附上的东西：是什么、说明了什么、在哪，一行灰字，排在细节下面、和细节对齐，图标在小圆点的位置。
+/* 可以附上的东西：是什么、说明了什么、在哪，一行灰字垫一层浅灰底，排在细节下面、和细节对齐，图标在小圆点的位置。
    文件本身不在知新这里，作者自己截图或贴进回答；这里只是摆出来提醒，不能点。
    图标按出处认：写着 Notion、GitHub、飞书、flomo、Google Drive 的用它们的图标；其余按名字猜是表格、截图还是文档。
    图标已经说了来源，右边那行字里开头的来源名（“Notion：”“文件：”）就去掉 */
