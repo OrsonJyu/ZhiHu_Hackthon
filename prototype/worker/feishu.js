@@ -51,10 +51,10 @@ export function feishuClient(env, doFetch = fetch) {
       return (data?.files || []).filter(f => DOC_TYPES.includes(f.type)).slice(0, 8)
         .map(f => doc(f.token, f.name, f.modified_time && new Date(Number(f.modified_time) * 1000).toISOString()));
     },
-    async read(token, id) {
+    async read(token, id, max = 4000) {
       const { data } = await request(`/docx/v1/documents/${encodeURIComponent(id)}/raw_content`, token);
       const text = String(data?.content || "");
-      return { text: text.slice(0, 4000), truncated: text.length > 4000 };
+      return { text: text.slice(0, max), truncated: text.length > max };
     },
   };
 }

@@ -1170,8 +1170,8 @@ function go() {
 /* 上面一排图标：对谁说（自己的 AI），细线后面是它会经知新一起读到的应用和文件 */
 function tellBody(text) {
   const t = tool(), on = S.waiting, slow = on && late();
-  /* Google Drive、GitHub、飞书文档只由知新读（D029、D030、D031），不经连接器交给自己的 AI */
-  const also = [R().notion_connected ? tile("notion") : "", files().length ? `<i class="ico plain">${UI.doc}</i>` : ""].join("");
+  /* 网页上接好的应用（Notion、Google Drive、GitHub、飞书文档）和传的文件，自己的 AI 经连接器都读得到（D035） */
+  const also = [...authed().map(id => tile(id)), files().length ? `<i class="ico plain">${UI.doc}</i>` : ""].join("");
   return `<span class="icos" role="img" aria-label="对 ${esc(t.name)} 说">${tile("chatgpt")}${tile("codex")}${also ? `<i class="sep"></i>${also}` : ""}</span>
     <blockquote>${esc(text)}</blockquote>
     ${on ? `<div class="wait ${slow ? "off" : "live"}"><span>${slow ? `还没收到 ${esc(t.name)} 的回应` : `在 ${esc(t.name)} 里按下发送`}</span></div>` : ""}
@@ -1303,9 +1303,10 @@ function progress(kind) {
     if (t) steps.push(`读了 ${(t.n && t.n.answers) || 0} 个回答${t.n && t.n.voices ? `和 ${t.n.voices} 条读者评论` : ""}`);
     if (count("read")) steps.push(`翻了 ${count("read")} 份资料`);
   } else {
-    const notion = recent.filter(x => x.s === "read" && x.n && x.n.kind === "notion").length, file = recent.filter(x => x.s === "read" && x.n && x.n.kind === "file").length;
+    const reads = kind => recent.filter(x => x.s === "read" && x.n && x.n.kind === kind).length;
+    const notion = reads("notion"), file = reads("file"), drive = reads("gdrive"), github = reads("github"), feishu = reads("feishu");
     if (count("start") && R().card?.tool !== "知新" && !agentSorting()) steps.push("开始回看对话");
-    if (notion || file) steps.push("读了" + [notion ? `Notion ${notion} 页` : "", file ? `文件 ${file} 个` : ""].filter(Boolean).join("、"));
+    if (notion || file || drive || github || feishu) steps.push("读了" + [notion ? `Notion ${notion} 页` : "", drive ? `Google Drive ${drive} 个文件` : "", github ? `GitHub ${github} 处` : "", feishu ? `飞书文档 ${feishu} 篇` : "", file ? `文件 ${file} 个` : ""].filter(Boolean).join("、"));
     const card = recent.find(x => x.s === "card");
     if (card && kind === "seek") steps.length = 0;
     if (card) steps.push(`写下 ${(card.n && card.n.experiences) || 0} 条经历`);

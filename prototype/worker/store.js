@@ -28,6 +28,7 @@ const replaced = (o, round) => !!round && !!o.round && o.round !== round && fami
 // 侧重面的来源：提问本身问的、读者在评论里追问过的、作者的经历能补上的
 const FACET_FROM = { "提问问的": "asked", "读者追问过": "reader", "你的经历能补的": "yours", asked: "asked", reader: "reader", yours: "yours" };
 const CACHE_MS = 24 * 60 * 60 * 1000;
+const LISTED_KINDS = ["gdrive", "github", "feishu"];
 
 const PHASE_KEEP = { done: 2, half: 1, open: 0 };
 const PHASES = { "有结果": "done", "做到一半": "half", "还在摸索": "open", done: "done", half: "half", open: "open" };
@@ -252,7 +253,8 @@ export class SessionStore {
       const point = (e.points && e.points[0]) || e.worth || "";
       return { id: e.id, title: e.title, ...(e.theme ? { theme: e.theme } : {}), ...(point ? { point } : {}) };
     }) : [];
-    return { card: have.length, have, matches: matches ? matches.length : 0, sources: sources || [], notion: !!notion, files: (files || []).length, zhihu: !!zhihuToken(zhihu) };
+    const [gdrive, github, feishu] = await Promise.all(["googleRefreshToken", "githubAccessToken", "feishuAccessToken"].map(k => this.s.get(k)));
+    return { card: have.length, have, matches: matches ? matches.length : 0, sources: sources || [], notion: !!notion, gdrive: !!gdrive, github: !!github, feishu: !!feishu, files: (files || []).length, zhihu: !!zhihuToken(zhihu) };
   }
 
   // 作者的 AI（或知新）调过哪些工具：网页据此用一行小字说做到哪一步（读了几页资料、写下几条经历、搜了几次……）。只留最近 24 步
@@ -286,7 +288,7 @@ export class SessionStore {
   // 断开一个应用：删掉令牌（Notion 还有列过的页面）。返回原来的令牌，好让调用方请对方作废它
   async dropAuth(app) {
     const token = await this.s.get(app + "AccessToken");
-    await this.s.delete([app + "AccessToken", app + "Pending", ...(app === "notion" ? ["notionPages"] : [])]);
+    await this.s.delete([app + "AccessToken", app + "Pending", ...(app === "notion" ? ["notionPages"] : ["listed:" + app])]);
     if (token) await this.bump();
     return token || null;
   }
@@ -317,7 +319,7 @@ export class SessionStore {
     const [pending, m] = await Promise.all([this.s.get("googlePending"), this.meta()]);
     if (!pending?.claimed || pending.state !== state || pending.expires <= Date.now() || m.created + TTL_MS <= Date.now()) return false;
     await this.s.put("googleRefreshToken", refreshToken);
-    await this.s.delete("googlePending");
+    await this.s.delete(["googlePending", "googleAccess"]);
     await this.bump();
     return true;
   }
@@ -325,7 +327,7 @@ export class SessionStore {
   // 断开 Google Drive：返回原来的刷新令牌，好让调用方请 Google 作废它
   async dropGoogle() {
     const token = await this.s.get("googleRefreshToken");
-    await this.s.delete(["googleRefreshToken", "googlePending"]);
+    await this.s.delete(["googleRefreshToken", "googlePending", "googleAccess", "listed:gdrive"]);
     if (token) await this.bump();
     return token || null;
   }
@@ -380,11 +382,29 @@ export class SessionStore {
     return { name: f.name, text: text.slice(0, max), truncated: text.length > max };
   }
 
-  // 读接入的来源时用。Notion、GitHub、飞书的令牌只在服务端的代码之间传，不进任何工具的返回，也不到网页
+  // 读接入的来源时用。Notion、GitHub、飞书、Google 的令牌只在服务端的代码之间传，不进任何工具的返回，也不到网页
   async access() {
-    const [notion, github, feishu, files, zhihu] = await Promise.all(["notionAccessToken", "githubAccessToken", "feishuAccessToken", "files", "zhihuAuthorization"].map(k => this.s.get(k)));
-    return { notion: notion || null, github: github || null, feishu: feishu || null, files: files || [], zhihu: zhihuToken(zhihu) };
+    const [notion, github, feishu, google, files, zhihu] = await Promise.all(["notionAccessToken", "githubAccessToken", "feishuAccessToken", "googleRefreshToken", "files", "zhihuAuthorization"].map(k => this.s.get(k)));
+    return { notion: notion || null, github: github || null, feishu: feishu || null, google: google || null, files: files || [], zhihu: zhihuToken(zhihu) };
   }
+
+  // Google Drive 的访问令牌一小时有效：作者自己的 AI 经连接器读 Drive 时一次调用换一个太慢，换到的存 50 分钟
+  async driveAccess() {
+    const hit = await this.s.get("googleAccess");
+    return hit && hit.until > Date.now() ? hit.token : null;
+  }
+  async saveDriveAccess(token) {
+    if (typeof token === "string" && token && await this.s.get("googleRefreshToken")) await this.s.put("googleAccess", { token, until: Date.now() + 50 * 60e3 });
+  }
+
+  // 记下列给作者的 AI 看过的 Google Drive 文件、GitHub 仓库、飞书文档（kind 是 gdrive、github、feishu）：之后只让它读这里面的，出处的标题也从这里取。
+  // 按线索词搜到的加进来，不顶掉先前列的
+  async noteListed(kind, items) {
+    if (!LISTED_KINDS.includes(kind)) return;
+    const now = (Array.isArray(items) ? items : []).map(x => ({ id: String(x.id), title: str(x.title, 160) })).filter(x => x.id), ids = new Set(now.map(x => x.id));
+    await this.s.put("listed:" + kind, [...now, ...(await this.listed(kind)).filter(x => !ids.has(x.id))].slice(0, 60));
+  }
+  async listed(kind) { return (LISTED_KINDS.includes(kind) && await this.s.get("listed:" + kind)) || []; }
 
   // 记下列给作者的 AI 看过的 Notion 页面：之后只让它读这里面的。按线索词搜到的加进来，不顶掉最近的页面
   async notePages(pages) {
