@@ -631,6 +631,7 @@ test('豆包工作和 WorkBuddy 同一类（能读本机文件夹）：有自己
   const via = async (method, params) => (await (await s.post(`${MCP}/doubao`, { jsonrpc: '2.0', id: ++n, method, params })).json()).result;
   const tool = (name, args = {}) => via('tools/call', { name, arguments: args });
   assert.match(GUIDE, /你自己的记忆和以前的任务有就先看（用户从别的地方导进来的对话和记忆也算你自己的）/);
+  assert.match(GUIDE, /任务记录再多也不要停在这里，文件夹一定要看.*名额先留给文件夹里的项目，不要让任务记录占满/);
   assert.match(GUIDE, /在云电脑上跑、读不到用户电脑上的文件时，请用户把任务换成在“本地电脑”上跑/);
 
   const refused = await tool('submit_experience_card', { experiences: [exp('不该写进去')] });
