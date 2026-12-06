@@ -53,7 +53,8 @@
     // 测试站开始的登录，回调先到这里，再转给测试站（见 worker/zhihu-login.js 开头）。只认本域名的子域名。
     "ZHIHU_OAUTH_RELAY_TO": "https://test.zhihu.tanghao.space"
   },
-  "assets": { "directory": ".", "binding": "ASSETS" },
+  // /video/* 先进 Worker：静态资源不支持按段读取（Range），Safari 放视频和拖进度条要用，由 worker/video.js 处理。测试站继承这一项。
+  "assets": { "directory": ".", "binding": "ASSETS", "run_worker_first": ["/video/*"] },
   "durable_objects": { "bindings": [
     // 一个配对令牌对应一个 Session 对象，存经验卡、配好的题和写作角度，24 小时后清掉
     { "name": "SESSIONS", "class_name": "Session" },

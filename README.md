@@ -7,7 +7,7 @@
 为什么做、给谁用、和知乎社区怎么契合，写在产品说明计划书里。这份 README 讲代码：它怎么工作、怎么组织、怎么跑起来。
 
 - 体验：https://zhihu.tanghao.space （电脑上的 Chrome，用自己的知乎账号登录）
-- 演示视频：【视频链接】
+- 演示视频：https://zhihu.tanghao.space/video （3 分 29 秒）
 - 产品说明计划书：【知乎项目页链接】
 
 ![知新首页：左边是整理好的经历，右边是为它配好的提问卡（人物和内容为虚构示例）](docs/images/home.png)
@@ -118,7 +118,7 @@ npx wrangler dev --local-upstream localhost:8787
 | gilbarbara/logos | 1.2.21 | CC0 1.0 | Google Drive 图标 |
 | homarr-labs/dashboard-icons | — | Apache-2.0 | 飞书图标 |
 
-豆包和 flomo 的图标取自它们的官方应用。各家图标的商标归各自所有，这里只用来标明接的是哪一家。演示用的作者和经历，以及 README 首页截图上的人物和内容，都是虚构的；知乎上的提问、回答和评论都经知乎开放接口取得，只用摘要。
+演示视频（`prototype/video/demo.mp4`）的配乐用 Flow Music 生成，音效取自 Pixabay、Kenney 等音效库，来源和授权记在宣传视频的 workstream（分支 `OrsonJyu/promo-video-final`）。豆包和 flomo 的图标取自它们的官方应用。各家图标的商标归各自所有，这里只用来标明接的是哪一家。演示用的作者和经历，以及 README 首页截图上的人物和内容，都是虚构的；知乎上的提问、回答和评论都经知乎开放接口取得，只用摘要。
 
 ## 维护这个仓库
 

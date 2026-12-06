@@ -1,4 +1,4 @@
-// Cloudflare Worker 入口：/mcp、/api 和知乎登录（/auth/zhihu）走这里，其余路径由静态资源（index.html）直接响应。
+// Cloudflare Worker 入口：/mcp、/api、知乎登录（/auth/zhihu）和演示视频（/video/，按段读取）走这里，其余路径由静态资源（index.html）直接响应。
 import { DurableObject } from "cloudflare:workers";
 import { handle, SHARED_CACHE } from "./app.js";
 import { handleZhihuLogin, currentZhihuLogin } from "./zhihu-login.js";
@@ -12,6 +12,7 @@ import { gdriveClient } from "./gdrive.js";
 import { enqueueAgent, reserveAgentRun, sessionAlarm } from "./agent-session.js";
 import { modelServices, runAgent } from "./agent.js";
 import { guessModel } from "./guess-model.js";
+import { serveVideo } from "./video.js";
 
 // 哪个知乎 Access Secret 今天额度用完了、鉴权失败了：同一个 Worker 实例里的请求共用这份记录，用完的不再去撞，直接用备用的（见 worker/zhihu.js 开头）
 const zhihuBench = new Map();
@@ -74,6 +75,9 @@ export class ZhihuLogin extends DurableObject {
 
 export default {
   async fetch(request, env) {
+    // 演示视频按段读取（Safari 播放和拖进度条要用），见 worker/video.js
+    const video = await serveVideo(request, env.ASSETS).catch(() => env.ASSETS.fetch(request));
+    if (video) return video;
     const sessions = token => env.SESSIONS.get(env.SESSIONS.idFromName(token));
     // 插件面板里放的就是网页：从静态资源里取 index.html
     const page = async () => {
