@@ -692,7 +692,7 @@ Client ID 和 client secret 在本文件夹用 `npx wrangler secret put GITHUB_C
 - 授权、回调和断开和 Notion、GitHub、飞书用同一段代码：`/api/s/<token>/flomo` 发起或断开，`/api/flomo/callback` 回调，Cookie 是 `zhixin_flomo_oauth`。为了 flomo，这段代码多了一个可选的 `prepare()`：连接前先做的事（注册客户端、生成 verifier），结果存进待办记录，换令牌时交回。
 - 工具名和参数（`memo_search` 的 `keywords`、`limit`）官方文档没写，来自第三方项目 [imjszhang/js-knowledge-flomo](https://github.com/imjszhang/js-knowledge-flomo) 的 `cli/lib/flomo-mcp-client.js`，只参考，没有用它的代码。图标是 flomo 官方的绿色图形，来源见上面“第三方素材”。
 
-**验证到哪一步**：`npm test` 有一项用假的 flomo 走完动态注册（注册失败时网页提示稍后再试）、授权页参数、换令牌（verifier 对得上 challenge）、同一次授权不能用两次、MCP 握手一次后带会话号搜笔记（SSE 格式的返回）、只调 `memo_search`、令牌过期的提示、搜不到的提示、每轮 3 次的上限、出处核对和断开时作废令牌。`wrangler deploy --dry-run` 打包通过。12-06 拿真的 flomo 试过：动态注册返回 201 和 client_id，授权页能打开（要登录 flomo 才看得到下一步），没带令牌调 MCP 回 401；试完把这个测试客户端删掉了。还没用有会员的真实 flomo 账号走过授权和搜索，`memo_search` 的参数和返回结构要真连上才知道对不对。
+**验证到哪一步**：`npm test` 有一项用假的 flomo 走完动态注册（注册失败时网页提示稍后再试）、授权页参数、换令牌（verifier 对得上 challenge）、同一次授权不能用两次、MCP 握手一次后带会话号搜笔记（SSE 格式的返回）、只调 `memo_search`、令牌过期的提示、搜不到的提示、每轮 3 次的上限、出处核对和断开时作废令牌。`wrangler deploy --dry-run` 打包通过。12-06 拿真的 flomo 试过：动态注册返回 201 和 client_id，授权页能打开（要登录 flomo 才看得到下一步），没带令牌调 MCP 回 401；试完把这个测试客户端删掉了。12-06 用户用有会员的 flomo 账号在正式站连上，让知新整理一次，进度那行显示“读了……flomo 笔记”：授权走通，`memo_search` 的名字和参数对，搜到了内容。返回的是笔记列表还是一段文字没细看，两种都算读到。
 
 ## 知新读资料也记进进度（2026-12-06）
 
