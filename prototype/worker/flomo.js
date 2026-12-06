@@ -8,6 +8,17 @@ const MCP = BASE + "/mcp";
 const AUTHORIZE = "https://v.flomoapp.com/integration/grant";
 export const FLOMO_CALLBACK = "/api/flomo/callback";
 
+// memo_search 返回的结构官方没写：是笔记列表就整理成日期、标签和正文；认不出来就把文字原样给出去（raw）
+export function flomoMemos(found) {
+  const list = [found, found?.memos, found?.data, found?.items, found?.results].find(Array.isArray) || [];
+  const memos = list.map(m => ({
+    date: String(m?.created_at || m?.createdAt || "").slice(0, 10),
+    ...(Array.isArray(m?.tags) && m.tags.length ? { tags: m.tags.slice(0, 5) } : {}),
+    text: String(m?.content ?? m?.text ?? "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 600),
+  })).filter(m => m.text).slice(0, 20);
+  return { memos, raw: memos.length ? "" : String(found?.text || "").trim().slice(0, 6000) };
+}
+
 const base64url = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
 // origin 是这次请求的站点：回调地址跟着站点走，测试站、正式站、本地都不用另外配。在闹钟里跑 agent 时不传，只用 call

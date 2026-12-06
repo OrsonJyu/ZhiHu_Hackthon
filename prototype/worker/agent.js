@@ -2,6 +2,7 @@ import { callTool } from "./app.js";
 import { MATERIAL_PICK, SHARED_RULES, TOOLS, WRITE_RULES, spanNote } from "./guide.js";
 import { FILE_CHARS, Invalid, MAX_FILES } from "./store.js";
 import { PAGE_CHARS_FULL } from "./notion.js";
+import { flomoMemos } from "./flomo.js";
 import { USER_KINDS, ZhihuError } from "./zhihu.js";
 
 // 一轮最多几轮模型往返、几次工具调用、找几次提问、读几个提问的回答、读几个 Notion 页面
@@ -210,18 +211,12 @@ export function agentTools({ job, store, notion, notionToken, gdrive, googleRefr
           throw e;
         }
         if (found.error) return found.error;
-        // 返回的结构官方没写：是笔记列表就整理成日期、标签和正文，认不出来就把文字原样给模型
-        const list = [found, found.memos, found.data, found.items, found.results].find(Array.isArray) || [];
-        const memos = list.map(m => ({
-          date: String(m?.created_at || m?.createdAt || "").slice(0, 10),
-          ...(Array.isArray(m?.tags) && m.tags.length ? { tags: m.tags.slice(0, 5) } : {}),
-          text: String(m?.content ?? m?.text ?? "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 600),
-        })).filter(m => m.text).slice(0, 20);
-        const raw = memos.length ? "" : String(found.text || "").trim();
+        // 是笔记列表就整理成日期、标签和正文，认不出来就把文字原样给模型
+        const { memos, raw } = flomoMemos(found);
         if (!memos.length && !raw) return query ? "没搜到相关的 flomo 笔记。换个关键词，或者 query 传空串看最近的笔记。" : "作者的 flomo 里没有笔记。";
         appsRead.add("flomo");
         readRefs.add("flomo");
-        return memos.length ? JSON.stringify(memos) : raw.slice(0, 6000);
+        return memos.length ? JSON.stringify(memos) : raw;
       }
       if (name === "uploaded_files") {
         const { files } = await store.access();

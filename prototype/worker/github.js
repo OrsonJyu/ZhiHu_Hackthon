@@ -61,7 +61,8 @@ export function githubClient(env, doFetch = fetch) {
         .map(r => ({ repo: r.full_name, description: String(r.description || "").slice(0, 160), pushed: r.pushed_at }));
     },
     // 读仓库里的一个目录或文件。path 是空串时读根目录
-    async read(token, repo, path) {
+    // max：文件正文最多给多少字。整理经历时读开头一段，取细节时给大一些
+    async read(token, repo, path, max = 4000) {
       const parts = [...repo.split("/"), ...(path ? path.split("/") : [])];
       if (!parts.every(p => SEGMENT.test(p))) throw Object.assign(new Error("bad path"), { status: 400 });
       const [owner, name, ...rest] = parts.map(encodeURIComponent);
@@ -72,7 +73,7 @@ export function githubClient(env, doFetch = fetch) {
       let text;
       try { text = new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(atob(item.content.replace(/\s/g, "")), c => c.charCodeAt(0))); }
       catch (e) { return { type: "file", text: "" }; }
-      return { type: "file", text: text.slice(0, 4000), truncated: text.length > 4000 };
+      return { type: "file", text: text.slice(0, max), truncated: text.length > max };
     },
   };
 }
