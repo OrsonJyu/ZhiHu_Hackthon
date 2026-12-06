@@ -7,11 +7,12 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* 布局：一条顶栏（左边知新，右边账号和设置）；首页是问候语、一行“三个来源 → 找提问”，下面一块列表区，按有没有经历来源换内容。
-   回答不换页：还在列表区，左边换成那个提问，右边是这段经历拆成的五个部分，边看边写。
+   回答不换页：还在列表区，左边换成那个提问，右边是这段经历按背景、做法、结果分成的几部分，边看边写。
    光晕是页面最底下的一朵云：四种颜色叠在一起混成一片渐变，慢慢流动；鼠标停在哪个来源或按钮上、点开了哪个面板，整朵云滑过去，对应的颜色涨大 */
 :root {
   --paper: #faf9f6; --surface: #ffffff; --ink: #1a1917; --ink-2: #55524c; --mute: #7f7b73;
-  --line: #e6e3dc; --wash: #f4f2ec; --mark: #ffe56b; --claim: linear-gradient(90deg, #e9730c, #e64f6a 50%, #5b6bff); --btn: #1a1917; --on-btn: #faf9f6; --live: #3fa66b;
+  --line: #e6e3dc; --wash: #f5f4f2; --hover: rgba(26, 25, 23, .04); --mark: #ffe56b; --claim: linear-gradient(90deg, #e9730c, #e64f6a 50%, #5b6bff); --btn: #1a1917; --on-btn: #faf9f6; --live: #3fa66b; --danger: #c8362b;
+  --tint: linear-gradient(90deg, rgba(233, 115, 12, .11), rgba(230, 79, 106, .09) 50%, rgba(91, 107, 255, .11));
   --g1: rgba(255, 208, 84, .62); --g2: rgba(255, 158, 140, .44); --g3: rgba(200, 162, 255, .46); --g4: rgba(120, 178, 255, .52);
   --shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 12px 32px -16px rgba(0, 0, 0, .16); --sh-ico: inset 0 0 0 .5px rgba(0, 0, 0, .1), 0 1px 1.5px rgba(0, 0, 0, .1);
   --glass: rgba(255, 255, 255, .62); --glass-hi: rgba(255, 255, 255, .8); --glass-edge: inset 0 0 0 1px rgba(255, 255, 255, .75), inset 0 1px 0 rgba(255, 255, 255, .9);
@@ -21,14 +22,16 @@
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --paper: #141413; --surface: #1c1c1a; --ink: #eceae4; --ink-2: #b5b1a8; --mute: #8b8880;
-  --line: #2f2e2b; --wash: #272725; --mark: rgba(255, 214, 64, .3); --claim: linear-gradient(90deg, #ffc94d, #ff8f80 50%, #8fb4ff); --btn: #eceae4; --on-btn: #141413; --live: #5cc98a;
+  --line: #2f2e2b; --wash: #272725; --hover: rgba(236, 234, 228, .06); --mark: rgba(255, 214, 64, .3); --claim: linear-gradient(90deg, #ffc94d, #ff8f80 50%, #8fb4ff); --btn: #eceae4; --on-btn: #141413; --live: #5cc98a; --danger: #e5574b;
+  --tint: linear-gradient(90deg, rgba(255, 201, 77, .15), rgba(255, 143, 128, .12) 50%, rgba(143, 180, 255, .15));
   --g1: rgba(255, 208, 84, .17); --g2: rgba(255, 158, 140, .14); --g3: rgba(200, 162, 255, .18); --g4: rgba(120, 178, 255, .22);
   --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 14px 36px -14px rgba(0, 0, 0, .7); --sh-ico: inset 0 0 0 .5px rgba(255, 255, 255, .16), 0 1px 1.5px rgba(0, 0, 0, .5); color-scheme: dark;
   --glass: rgba(40, 40, 38, .6); --glass-hi: rgba(48, 48, 46, .75); --glass-edge: inset 0 0 0 1px rgba(255, 255, 255, .07);
 } }
 :root[data-theme="dark"] {
   --paper: #141413; --surface: #1c1c1a; --ink: #eceae4; --ink-2: #b5b1a8; --mute: #8b8880;
-  --line: #2f2e2b; --wash: #272725; --mark: rgba(255, 214, 64, .3); --claim: linear-gradient(90deg, #ffc94d, #ff8f80 50%, #8fb4ff); --btn: #eceae4; --on-btn: #141413; --live: #5cc98a;
+  --line: #2f2e2b; --wash: #272725; --hover: rgba(236, 234, 228, .06); --mark: rgba(255, 214, 64, .3); --claim: linear-gradient(90deg, #ffc94d, #ff8f80 50%, #8fb4ff); --btn: #eceae4; --on-btn: #141413; --live: #5cc98a; --danger: #e5574b;
+  --tint: linear-gradient(90deg, rgba(255, 201, 77, .15), rgba(255, 143, 128, .12) 50%, rgba(143, 180, 255, .15));
   --g1: rgba(255, 208, 84, .17); --g2: rgba(255, 158, 140, .14); --g3: rgba(200, 162, 255, .18); --g4: rgba(120, 178, 255, .22);
   --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 14px 36px -14px rgba(0, 0, 0, .7); --sh-ico: inset 0 0 0 .5px rgba(255, 255, 255, .16), 0 1px 1.5px rgba(0, 0, 0, .5); color-scheme: dark;
   --glass: rgba(40, 40, 38, .6); --glass-hi: rgba(48, 48, 46, .75); --glass-edge: inset 0 0 0 1px rgba(255, 255, 255, .07);
@@ -155,14 +158,34 @@ footer { position: relative; z-index: 1; }
 details[open] > .fold::after { transform: translateY(1px) rotate(-135deg); }
 .spin { flex: none; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--ink); animation: spin .8s linear infinite; }
 .sk { border-radius: 14px; background: linear-gradient(100deg, var(--wash) 30%, color-mix(in srgb, var(--wash) 40%, var(--surface)) 50%, var(--wash) 70%) 0 0 / 300% 100%; animation: flow 1.6s linear infinite; }
+/* 加载中的占位：照着真的卡片画出标题、几行字、数字和按钮的位置，一条条细条慢慢扫过一道光。左右两栏底边对齐 */
+.skc { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 18px 20px; border-radius: 14px; background: color-mix(in srgb, var(--surface) 72%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line) 60%, transparent); animation: in .4s ease both; }
+.skc s { display: block; flex: none; height: 9px; border-radius: 5px; text-decoration: none; background: linear-gradient(100deg, var(--wash) 30%, color-mix(in srgb, var(--wash) 25%, var(--surface)) 50%, var(--wash) 70%) 0 0 / 300% 100%; animation: flow 1.8s linear infinite; }
+.skc s.t { height: 13px; width: 64%; }
+.skc s.m { height: 8px; width: 38%; }
+.skc s.end { margin-top: auto; }
+.skc s.hl { height: 11px; width: 58%; background: var(--tint); animation: pulse 2.4s ease-in-out infinite; }
+.skc s.b { width: 92px; height: 34px; border-radius: 999px; }
+.skc .nums { display: flex; gap: 28px; margin: 6px 0 4px; }
+.skc .nums s { width: 48px; height: 22px; border-radius: 6px; }
+.skc hr { width: 100%; height: 1px; margin: 8px 0; border: 0; background: var(--line); }
+.skc.big { padding: 28px 32px; gap: 12px; border-radius: 18px; }
+.panes.sk-panes { align-items: stretch; }
+.sk-panes .side { position: static; display: flex; flex-direction: column; gap: 12px; max-height: none; overflow: visible; }
+.sk-panes .side .skc { flex: 1; }
+.sk-panes .side .skc:nth-child(2) { animation-delay: 60ms; } .sk-panes .side .skc:nth-child(3) { animation-delay: 120ms; }
+.sk-panes .main { display: flex; flex-direction: column; }
+.sk-panes .main .skc { flex: 1; }
+.rec.skr { display: flex; flex-direction: column; gap: 10px; border-color: transparent; background: color-mix(in srgb, var(--surface) 72%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line) 60%, transparent); }
 mark { background: linear-gradient(transparent 58%, var(--mark) 58%); color: inherit; padding: 0 1px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 
 /* 欢迎页：左边一句话说清知新做什么，右边一张小图把“知新”拆开讲：故是你做过的事（来自你的 AI、应用、文件），新是知乎上正在被问的提问，
-   中间一根手绘的线把两张卡连起来。图里只有形状，没有编的内容 */
+   中间一根手绘的线把两张卡连起来。图里只有形状，没有编的内容。每张卡后面再垫一张淡一点的，意思是不止一条经历、不止一个提问 */
 .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); align-items: center; gap: 56px; padding-block: 24px; }
 .hero h1 { font-size: clamp(72px, 10vw, 112px); line-height: 1; letter-spacing: -.03em; font-weight: 700; }
-.hero .sub { margin-top: 18px; font-size: clamp(20px, 2.6vw, 26px); line-height: 1.3; font-weight: 500; color: var(--ink-2); letter-spacing: .12em; }
-.hero .sub b { color: var(--ink); font-weight: 600; }
+/* 温故而知新：故、新两个字深而粗，其余三个字浅而细，一眼看出“故”和“新” */
+.hero .sub { margin-top: 18px; font-size: clamp(20px, 2.6vw, 26px); line-height: 1.3; font-weight: 400; color: var(--mute); letter-spacing: .12em; }
+.hero .sub b { color: var(--ink); font-weight: 700; }
 .hero .lead { margin-top: 26px; max-width: 24em; font-size: 17px; line-height: 1.75; color: var(--ink-2); text-wrap: pretty; }
 .hero .btn { margin-top: 36px; height: 52px; padding: 0 32px; font-size: 16.5px; }
 .hero-copy > * { animation: rise .45s cubic-bezier(.2, .8, .2, 1) both; }
@@ -170,23 +193,24 @@ mark { background: linear-gradient(transparent 58%, var(--mark) 58%); color: inh
 .hero-copy > :nth-child(3) { animation-delay: 120ms; }
 .hero-copy > :nth-child(4) { animation-delay: 180ms; }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
-.art { position: relative; height: 380px; animation: rise .6s .15s cubic-bezier(.2, .8, .2, 1) both; }
-.art-card { position: absolute; width: 214px; padding: 20px 20px 22px; border-radius: 26px; corner-shape: superellipse(1.6); background: var(--glass-hi); backdrop-filter: blur(24px) saturate(1.6); -webkit-backdrop-filter: blur(24px) saturate(1.6); box-shadow: var(--glass-edge), 0 2px 6px rgba(0, 0, 0, .04), 0 30px 60px -28px rgba(0, 0, 0, .3); animation: float 7s ease-in-out infinite; }
-.art-card.gu { left: 0; top: 24px; }
-.art-card.xin { right: 0; top: 196px; animation-delay: -3.5s; }
+.art { position: relative; height: 440px; animation: rise .6s .15s cubic-bezier(.2, .8, .2, 1) both; }
+.art-card { position: absolute; width: 272px; padding: 26px 26px 28px; border-radius: 26px; corner-shape: superellipse(1.6); background: var(--glass-hi); backdrop-filter: blur(24px) saturate(1.6); -webkit-backdrop-filter: blur(24px) saturate(1.6); box-shadow: var(--glass-edge), 0 2px 6px rgba(0, 0, 0, .04), 0 30px 60px -28px rgba(0, 0, 0, .3); animation: float 7s ease-in-out infinite; }
+.art-card.gu { left: 0; top: 36px; }
+.art-card.xin { right: 18px; top: 240px; animation-delay: -3.5s; }
+.art-card.back { height: 152px; padding: 0; opacity: .5; box-shadow: var(--glass-edge), 0 20px 40px -28px rgba(0, 0, 0, .22); }
+.art-card.back.gu { left: 22px; top: 16px; animation-delay: -1.2s; }
+.art-card.back.xin { right: 0; top: 222px; height: 176px; animation-delay: -4.7s; }
 @keyframes float { 50% { transform: translateY(-8px); } }
-.art-card em { position: absolute; top: 12px; right: 18px; font-size: 56px; line-height: 1; font-weight: 700; color: color-mix(in srgb, var(--ink) 9%, transparent); }
-.art-card .icos { margin-bottom: 18px; }
-.art-card .icos .ico { width: 26px; height: 26px; border-radius: 8px; }
-.art-card .icos .ico svg { width: 15px; height: 15px; }
+.art-card em { position: absolute; top: 20px; right: 24px; font-size: 52px; line-height: 1; font-weight: 700; font-style: normal; color: color-mix(in srgb, var(--ink) 8%, transparent); }
+.art-card .icos { margin-bottom: 20px; }
+.art-card .icos .ico { width: 32px; height: 32px; border-radius: 9px; }
+.art-card .icos .ico svg { width: 18px; height: 18px; }
 .art-card .icos .ico.full svg { width: 100%; height: 100%; }
-.art-card s { display: block; height: 9px; margin-top: 10px; border-radius: 5px; background: color-mix(in srgb, var(--ink) 11%, transparent); text-decoration: none; }
-.art-card s.t { height: 12px; width: 82%; margin-top: 0; background: color-mix(in srgb, var(--ink) 22%, transparent); }
-.art-card s.mk { width: 70%; height: 10px; background: var(--claim); opacity: .75; }
-.art-card .q { display: grid; place-items: center; width: 26px; height: 26px; margin-bottom: 18px; padding: 0; border-radius: 50%; background: var(--ink); color: var(--on-btn); font-size: 14px; font-weight: 700; }
-.art-card .nums { display: flex; gap: 14px; margin-top: 18px; }
-.art-card .nums s { flex: 1; height: 18px; margin: 0; border-radius: 6px; background: color-mix(in srgb, var(--ink) 7%, transparent); }
-.art .wire { position: absolute; left: 104px; top: 164px; width: calc(100% - 318px); height: 120px; color: color-mix(in srgb, var(--ink) 55%, transparent); }
+.art-card s { display: block; height: 10px; margin-top: 11px; border-radius: 5px; background: color-mix(in srgb, var(--ink) 11%, transparent); text-decoration: none; }
+.art-card s.t { height: 14px; width: 82%; margin-top: 0; background: color-mix(in srgb, var(--ink) 22%, transparent); }
+.art-card s.mk { width: 70%; height: 12px; background: var(--claim); opacity: .75; }
+.art-card .q { display: grid; place-items: center; width: 32px; height: 32px; margin-bottom: 20px; padding: 0; border-radius: 9px; background: var(--surface); color: var(--ink); box-shadow: var(--sh-ico); font-size: 16px; font-weight: 700; font-style: normal; }
+.art .wire { position: absolute; left: 128px; top: 200px; width: calc(100% - 418px); height: 130px; color: color-mix(in srgb, var(--ink) 55%, transparent); }
 
 /* 首页上半：问候语，一行“三个来源 → 一条线 → 找提问” */
 .hub { padding-top: 52px; }
@@ -215,7 +239,8 @@ mark { background: linear-gradient(transparent 58%, var(--mark) 58%); color: inh
 .ico.logo svg { width: 20px; height: 20px; }
 .ico.full { background: #fff; overflow: hidden; }
 .ico.full svg { width: 100%; height: 100%; }
-.ico.plain { background: var(--wash); color: var(--mute); }
+/* 豆包的图标是一张圆头像：底板跟着是圆的，不在方块里再套一个圆 */
+.ico.plain { background: #fff; color: #55524c; }
 /* 几个官方图标并排放，不叠在一起：叠着会盖掉标志的一部分 */
 .icos { gap: 5px; }
 .icos .ico { width: 30px; height: 30px; border-radius: 9px; }
@@ -247,67 +272,80 @@ mark { background: linear-gradient(transparent 58%, var(--mark) 58%); color: inh
 .panel.tell .wait { margin: -6px 0 18px; }
 .panel.tell .icos { align-items: center; }
 .icos .sep { width: 1px; height: 18px; margin: 0 6px; background: var(--line); }
-.picks { display: flex; gap: 10px; flex-wrap: wrap; }
-.pick { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 8px; padding-right: 16px; border-radius: 16px; border: 1px solid var(--line); font-size: 14.5px; font-weight: 500; }
-button.pick { background: transparent; transition: border-color .15s, background .15s; }
-button.pick:hover { border-color: var(--ink-2); background: var(--wash); }
-.pick.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); padding-right: 8px; }
-.pick.asking { padding-right: 8px; }
-.pick.on .conn, .pick.asking .conn { margin-left: 6px; }
+/* 选哪个 AI：一条浅灰的轨道，选中的那一格是浮起来的白块（和页签一个意思），不用黑色描边 */
+.picks { display: inline-flex; gap: 4px; padding: 4px; border-radius: 18px; background: var(--wash); flex-wrap: wrap; max-width: 100%; }
+.pick { position: relative; display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 16px 0 8px; border-radius: 14px; border: 0; font-size: 14.5px; font-weight: 500; color: var(--ink-2); }
+button.pick { background: transparent; transition: background .15s, color .15s; }
+button.pick:hover, .pick.next { background: color-mix(in srgb, var(--surface) 60%, transparent); color: var(--ink); }
+.pick.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 4px 12px -4px rgba(0, 0, 0, .1); }
+.pick .icos .ico { width: 28px; height: 28px; border-radius: 8px; }
+.pick .conn, .pick .rec-tag { margin-left: 4px; }
 .pick .btn.sm { height: 30px; padding: 0 14px; font-size: 13px; }
+/* 推荐连接：ChatGPT · Codex 那一格上一行灰字 */
+.rec-tag { flex: none; font-size: 13px; font-weight: 400; color: var(--mute); white-space: nowrap; }
 .pick.off, .app.off { color: var(--mute); }
 .pick.off .ico, .app.off .ico { opacity: .55; }
 .pick em, .app em { font-size: 12px; font-weight: 400; color: var(--mute); }
-/* 断开：描边的小按钮，悬停变红，看得见但不抢眼 */
-.cut { height: 30px; padding: 0 14px; border-radius: 999px; border: 0; background: #c8362b; font-size: 13px; font-weight: 500; color: #fff; transition: background .15s; }
-.cut:hover { background: #ad2c22; }
+/* 已连接：只有两个字，鼠标移上去变成红色的“断开”；点了贴着这一格弹出一个小气泡再问一句 */
 .can-cut { border: 0; background: none; padding: 4px 0; cursor: pointer; }
 .can-cut span + span { display: none; }
 .can-cut:hover span:first-of-type, .can-cut:focus-visible span:first-of-type { display: none; }
-.can-cut:hover span + span, .can-cut:focus-visible span + span { display: inline; color: #c8362b; }
-.conn.can-cut:hover i, .conn.can-cut:focus-visible i { background: #c8362b; }
-.conn.sure { color: var(--ink-2); }
+.can-cut:hover span + span, .can-cut:focus-visible span + span { display: inline; color: var(--danger); }
+/* 断开、切换、清空前的确认，和断开以后的“重新连接”：贴着那一格弹出的小气泡，和那一格一样宽（字多时再宽一点）；
+   一句问话、一句后果，下面动作在前、取消在后，都靠左和字对齐；不把那一行撑长，也不挪动旁边的东西 */
+.bub { position: absolute; z-index: 30; top: calc(100% + 8px); left: 0; box-sizing: border-box; display: grid; gap: 3px; min-width: 100%; padding: 16px 18px; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); background: var(--surface); box-shadow: 0 2px 6px rgba(0, 0, 0, .05), 0 18px 40px -16px rgba(0, 0, 0, .24); font-size: 13px; line-height: 1.5; font-weight: 400; color: var(--mute); white-space: nowrap; text-align: left; cursor: default; animation: drop .16s cubic-bezier(.2, .8, .2, 1); }
+.bub b { font-size: 14.5px; font-weight: 600; color: var(--ink); }
+.bub-b { display: flex; justify-content: flex-start; align-items: center; gap: 14px; margin-top: 12px; }
+.bub .btn.sm { height: 30px; padding: 0 16px; font-size: 13px; }
+.bub .quiet { font-size: 13px; }
+.bub.up { top: auto; bottom: calc(100% + 8px); left: 50%; min-width: 0; width: 228px; margin-left: -114px; }
+.conn.cutting { color: var(--danger); }
+/* 已断开：那一格里只写“已断开”，鼠标移上去变成“重新连接”；点了弹出和断开时一样的小气泡 */
+.can-cut.re:hover span + span, .can-cut.re:focus-visible span + span { color: var(--ink); }
+.btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+.btn.danger:hover { opacity: .9; }
 .steps { display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); gap: 14px; margin-top: 22px; }
-.step { display: grid; align-content: start; justify-items: start; gap: 10px; padding: 18px 20px 20px; border-radius: 14px; background: var(--wash); min-width: 0; transition: opacity .2s; }
+.step { display: grid; align-content: start; justify-items: start; gap: 10px; padding: 18px 20px 20px; border-radius: 14px; border: 1px solid var(--line); min-width: 0; transition: opacity .2s; }
 .step.later { opacity: .45; }
 .step > b { display: flex; align-items: center; gap: 9px; font-size: 14.5px; font-weight: 600; }
-.step .num { border: 0; background: var(--surface); box-shadow: var(--sh-ico); }
+.step .num { border: 0; background: var(--wash); }
 .step.ok .num { background: var(--live); color: #fff; box-shadow: none; }
 .step .num svg { width: 12px; height: 12px; }
 .step p { font-size: 14px; line-height: 1.6; color: var(--ink-2); }
 .step .words { font-size: 15.5px; line-height: 1.55; font-weight: 500; color: var(--ink); }
-.step .copy { width: 100%; margin-top: 0; background: var(--surface); box-shadow: var(--sh-ico); }
+.step .copy { width: 100%; margin-top: 0; }
 .step .copy code { overflow: hidden; text-overflow: ellipsis; }
 .step .btn { height: 38px; padding: 0 18px; }
-.conn { display: inline-flex; align-items: center; gap: 8px; flex: none; font-size: 13px; color: var(--mute); }
-.conn i { width: 7px; height: 7px; border-radius: 50%; background: var(--mute); animation: pulse 1.4s ease-in-out infinite; }
-.conn.ok { color: var(--live); } .conn.ok i { background: var(--live); animation: none; }
-.conn.off i { animation: none; }
-.conn.sure i { display: none; }
+/* 连接状态：只有字，不加小圆点。还在等的时候字慢慢明暗 */
+.conn { display: inline-flex; align-items: center; flex: none; font-size: 13px; font-weight: 500; color: var(--mute); }
+.conn.live { animation: pulse 1.6s ease-in-out infinite; }
+.conn.ok { color: var(--live); }
 .pick .quiet { margin-left: 6px; font-size: 13px; font-weight: 400; }
 .step .row { display: flex; align-items: center; gap: 12px; }
 .apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
-.app { display: flex; align-items: center; gap: 12px; min-height: 62px; padding: 8px 12px; border-radius: 16px; border: 1px solid var(--line); font-size: 15px; font-weight: 500; }
+.app { position: relative; display: flex; align-items: center; gap: 12px; min-height: 62px; padding: 8px 14px 8px 12px; border-radius: 14px; border: 1px solid var(--line); font-size: 15px; font-weight: 500; }
 .app > span:nth-child(2) { flex: 1; }
 .app > span:nth-child(2) em { display: block; margin-top: 2px; line-height: 1.35; }
-.dropz { display: grid; place-items: center; align-content: center; gap: 8px; width: 100%; min-height: 150px; border-radius: 18px; border: 1.5px dashed var(--line); background: var(--wash); color: var(--ink-2); font-size: 15px; transition: border-color .15s, background .15s; }
+.dropz { display: grid; place-items: center; align-content: center; gap: 8px; width: 100%; min-height: 150px; border-radius: 14px; border: 1.5px dashed var(--line); background: transparent; color: var(--ink-2); font-size: 15px; transition: border-color .15s, background .15s; }
 .dropz:hover, .dropz.over { border-color: var(--ink-2); }
-.dropz.over { background: color-mix(in srgb, var(--mark) 22%, var(--wash)); }
+.dropz.over { background: color-mix(in srgb, var(--mark) 22%, transparent); }
 .dropz svg { width: 26px; height: 26px; }
 .dropz small { font: 12.5px var(--mono); color: var(--mute); white-space: pre; }
 /* 传好的文件排成一格一格：第一格是继续添加，后面每个文件一格，悬停时右上角可以移除 */
 .files { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .files .dropz { min-height: 0; height: 100%; aspect-ratio: auto; gap: 6px; font-size: 13.5px; }
 .files .dropz svg { width: 22px; height: 22px; }
-.ftile { position: relative; display: flex; flex-direction: column; gap: 10px; min-width: 0; height: 132px; padding: 16px; border-radius: 18px; background: var(--wash); }
+.ftile { position: relative; display: flex; flex-direction: column; gap: 10px; min-width: 0; height: 132px; padding: 16px; border-radius: 14px; border: 1px solid var(--line); transition: background .15s; }
+.ftile:hover { background: var(--hover); }
 .ftile > svg { width: 26px; height: 26px; color: var(--ink-2); }
 .ftile b { margin-top: auto; font-size: 14px; font-weight: 500; line-height: 1.4; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .ftile span { font-size: 12px; color: var(--mute); }
 .ftile .fx { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: var(--surface); color: var(--ink-2); box-shadow: var(--sh-ico); opacity: 0; transition: opacity .15s, color .15s; }
 .ftile .fx svg { width: 13px; height: 13px; }
 .ftile:hover .fx, .ftile .fx:focus-visible { opacity: 1; }
-.ftile .fx:hover { color: #c8362b; }
-.fbar { display: flex; justify-content: flex-end; align-items: center; gap: 10px; min-height: 30px; margin-top: 14px; }
+.ftile .fx:hover { color: var(--danger); }
+.fbar { position: relative; display: flex; justify-content: center; align-items: center; gap: 10px; min-height: 30px; margin-top: 12px; }
+.panel.of-file:has(.fbar) { padding-bottom: 12px; }
 
 /* 列表区。标题：只有一种内容时是一行字；有经历来源以后是两段切换；整理时是一行进度 */
 .area { position: relative; margin-top: 56px; min-height: calc(100vh - 60px); transition: opacity .25s; }
@@ -324,8 +362,8 @@ button.pick:hover { border-color: var(--ink-2); background: var(--wash); }
 .seg button.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: 4px; height: 2px; border-radius: 2px; background: var(--ink); }
 .seg i { font-size: 13px; font-weight: 400; color: var(--mute); }
 .seg .spin { width: 12px; height: 12px; border-width: 1.5px; }
-.doing { display: inline-flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 500; }
-.doing { color: var(--ink); }
+/* 进度（谁在做什么、用了多久）是状态：处处浅灰、正常粗细，不和内容抢 */
+.doing { display: inline-flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 400; color: var(--mute); }
 .who { flex: none; display: inline-flex; animation: breathe 1.8s ease-in-out infinite; }
 .doing .who .ico { width: 24px; height: 24px; border-radius: 7px; }
 .doing .who .ico svg { width: 14px; height: 14px; }
@@ -336,10 +374,10 @@ button.pick:hover { border-color: var(--ink-2); background: var(--wash); }
 /* 猜你想答：双列，高低不齐 */
 .cols { columns: 2; column-gap: 20px; }
 .rec { position: relative; break-inside: avoid; margin-bottom: 20px; padding: 24px 28px 22px; border-radius: 18px; border: 1px solid var(--line); background: var(--surface); transition: transform .18s cubic-bezier(.2, .8, .2, 1), box-shadow .18s, border-color .18s; }
-.rec:not(.sk):hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--ink-2) 40%, var(--line)); box-shadow: var(--shadow); }
+.rec:not(.sk):not(.skr):hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--ink-2) 40%, var(--line)); box-shadow: var(--shadow); }
 .rec.sk { border: 0; }
-.why { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--mute); }
-.why svg { width: 14px; height: 14px; }
+.why { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--mute); }
+.why svg { width: 16px; height: 16px; }
 .rec h3 { margin-top: 10px; font-size: 17.5px; line-height: 1.5; text-wrap: pretty; }
 .rec h3 a { text-decoration: none; }
 .rec h3 a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
@@ -359,6 +397,8 @@ button.pick:hover { border-color: var(--ink-2); background: var(--wash); }
 /* 左边一列停在顶栏下面，自己滚：经历多、右边提问也多时，往下翻提问，选中的经历一直看得见 */
 .side { position: sticky; top: calc(76px + env(safe-area-inset-top, 0px)); max-height: calc(100vh - 92px); overflow-y: auto; scrollbar-width: thin; display: grid; gap: 6px; padding: 1px; min-width: 0; }
 .main { display: grid; gap: 16px; min-width: 0; padding-top: 1px; }
+/* 经历列表不自己滚：和右边的提问一起跟着整页滚，长了也不会被窗口底部截掉（回答时左边的提问卡还是贴在上面） */
+.panes.list > .side { position: static; max-height: none; overflow: visible; }
 .under { display: grid; gap: 16px; margin: 4px 0 12px 8px; padding-left: 16px; border-left: 1.5px solid var(--ink); min-width: 0; }
 .after { padding-left: 4px; }
 .crumb { display: flex; align-items: center; min-height: 44px; margin-bottom: 22px; }
@@ -374,11 +414,19 @@ button.item:hover { background: var(--wash); }
 /* 一条经历：标题，要点连成一段（没选中时最多两行），最下面一行是来源图标、时间、进展和对得上几个提问 */
 .item.note { flex-direction: column; align-items: stretch; gap: 6px; padding: 16px 18px 15px; }
 .item.note .pts { font-size: 14px; line-height: 1.65; color: var(--mute); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.item.note.on .pts { color: var(--ink-2); -webkit-line-clamp: unset; display: block; }
+.item.note.on .pts { color: var(--ink-2); -webkit-line-clamp: 3; }
+/* 这条经历下有提问已经写了一半：标题后面一个浅色的“· 接着写” */
+.item .t .cont { margin-left: 6px; font-size: 13px; font-weight: 500; color: var(--ink-2); white-space: nowrap; }
+.item .t .cont.ok, .okmark { color: var(--live); }
+/* 已回答：一个对勾两个字 */
+.okmark { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; white-space: nowrap; }
+.okmark svg { width: 15px; height: 15px; }
 .item.note .n { display: flex; align-items: center; gap: 6px; margin-top: 3px; }
 .item.note.gap { margin-top: 14px; }
-.heads .doing { font-size: 13.5px; gap: 8px; color: var(--ink-2); }
-.heads .doing .who .ico { width: 18px; height: 18px; border-radius: 5px; }
+/* 重新整理时这一轮做到哪一步：页签下面一行小字（右边已经在说进度时不摆，免得说两遍） */
+.lhead .doing.sub { margin-top: 2px; font-size: 13.5px; gap: 8px; }
+.lhead .doing.sub .who .ico { width: 18px; height: 18px; border-radius: 5px; }
+.lhead .doing.sub .who .ico svg { width: 11px; height: 11px; }
 .item.note.was:not(:hover) { opacity: .5; }
 .item.off { border: 1px solid var(--line); color: var(--mute); }
 .item.off .t { font-weight: 400; }
@@ -387,8 +435,6 @@ button.item:hover { background: var(--wash); }
 .src .ico { width: 18px; height: 18px; border-radius: 5px; }
 .src .ico svg, .src .ico.logo svg { width: 12px; height: 12px; }
 .src .ico.full svg { width: 100%; height: 100%; }
-/* 来自上传文件的经历：文件图标和旁边的应用图标一样是白底，不然在深色底上像是缺了图标 */
-.src .ico.plain { background: #fff; color: #111; }
 .src .ico.plain svg { width: 12px; height: 12px; }
 
 /* 一个提问（白底卡片）：上半张是提问，下半张是我对得上的经历 */
@@ -398,13 +444,13 @@ button.item:hover { background: var(--wash); }
 .q h3 a:hover { text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; }
 .q.duo { padding: 0; overflow: hidden; }
 .q.duo .ask { padding: 28px 32px 24px; }
-.q.duo .mine { padding: 22px 32px 26px; }
-.q.duo .more { margin: 0; padding: 16px 32px 18px; border-top: 0; }
+.q.duo .mine { padding: 20px 32px 20px; }
+.q.duo .more { margin: 0; padding: 14px 32px 16px; border-top: 0; }
 .about { margin-top: 6px; font-size: 15px; line-height: 1.75; color: var(--ink-2); }
 /* 一个提问值不值得答，看这几个数：一共多少回答（多不多人抢）、读过的回答里几个讲了亲历（你的经历有没有位置）、
    最高赞同（有没有人看）、最近一条回答（还有没有人在答）。等宽的几格，数字一样大，名字都只有一行，中间细线隔开 */
-.sig { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); margin-top: 20px; }
-.sig div { display: grid; gap: 7px; align-content: start; min-width: 0; padding: 0 14px; }
+.sig { display: flex; flex-wrap: wrap; row-gap: 12px; margin-top: 18px; }
+.sig div { display: grid; gap: 6px; align-content: start; min-width: 0; padding: 0 24px; }
 .sig div:first-child { padding-left: 0; }
 .sig div + div { border-left: 1px solid var(--line); }
 .sig b { font-size: 19px; line-height: 1; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -420,15 +466,22 @@ button.item:hover { background: var(--wash); }
 .claim { width: fit-content; max-width: 100%; margin: 0; font-size: 15.5px; line-height: 1.7; font-weight: 600; color: var(--ink); background: var(--claim); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
 .fit p:not(.claim) { margin: 4px 0 0; font-size: 14.5px; line-height: 1.7; color: var(--ink-2); }
 .mine .todo { margin: 18px 0 0; font-size: 13.5px; color: var(--mute); }
-.mine .row { margin-top: 22px; }
+.mine .row { margin-top: 18px; }
 .q .row { margin-top: 18px; }
 .more { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
 .more a { display: block; margin-top: 8px; font-size: 14.5px; line-height: 1.6; text-decoration: none; color: var(--ink-2); }
 .more a:hover { color: var(--ink); }
+/* 回答页：写完的这一篇也可以贴到相近的提问下。点一下复制全文，打开那个提问的写回答 */
+.more a.rel { display: flex; align-items: baseline; gap: 12px; }
+.more a.rel span { flex: 1; min-width: 0; }
+.more a.rel i { flex: none; font-size: 13px; color: var(--mute); opacity: 0; transition: opacity .15s; }
+.more a.rel:hover i, .more a.rel:focus-visible i, .more.next a.rel i { opacity: 1; }
+.more.next a.rel i { color: var(--ink-2); }
+.more a.rel i.ok { opacity: 1; color: var(--live); }
 .q.gone { padding: 14px 24px; display: flex; justify-content: space-between; gap: 12px; color: var(--mute); font-size: 14px; background: transparent; border-style: dashed; }
 .status { min-height: 160px; display: grid; place-content: center; justify-items: center; gap: 8px; padding: 24px; text-align: center; border: 1px solid var(--line); border-radius: 18px; corner-shape: superellipse(1.6); color: var(--mute); }
 .status p { display: flex; align-items: center; gap: 9px; }
-.status.live p::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ink); animation: pulse 1.2s ease-in-out infinite; }
+
 
 /* 对 AI 说的那句话；连接器地址 */
 .copy { display: flex; align-items: center; gap: 10px; background: var(--wash); border-radius: 10px; padding: 8px 8px 8px 14px; margin-top: 8px; min-width: 0; }
@@ -438,6 +491,8 @@ button.item:hover { background: var(--wash); }
 .say { padding: 32px 32px 22px; border-radius: 20px; }
 .say.solo { max-width: 640px; margin-inline: auto; box-shadow: var(--shadow); }
 .say .to { font-size: 13px; color: var(--mute); }
+/* 知新自己说的话：前面是知新的光晕圆点，和列表上面那条回话、取细节的框一样 */
+.say .to.zx { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; color: var(--ink-2); }
 .say .who { display: block; color: var(--ink-2); }
 .say .who svg { display: block; width: 26px; height: 26px; margin-left: -3px; }
 .say blockquote { margin: 20px 0 32px; font-size: clamp(19px, 3.4vw, 24px); line-height: 1.5; font-weight: 600; text-wrap: pretty; }
@@ -445,26 +500,24 @@ button.item:hover { background: var(--wash); }
 .say .reply { margin: 10px 0 20px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink-2); }
 .say form .draft { margin: 0 0 14px; background: transparent; }
 /* 知新这一轮的回话（列表上面的一条）：这一轮没给网页添东西，或者没跑完 */
-.heard { display: flex; align-items: flex-start; gap: 12px; margin: 0 0 18px; padding: 14px 18px; border-radius: 16px; background: var(--wash); font-size: 14px; line-height: 1.65; color: var(--ink-2); }
+.heard { display: flex; align-items: flex-start; gap: 12px; margin: 0 0 18px; padding: 14px 18px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); font-size: 14px; line-height: 1.65; color: var(--ink-2); }
 .heard .orb { margin-top: 3px; }
 .heard p { flex: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .heard .btn, .heard .quiet { flex: none; }
 .wait { display: flex; align-items: center; gap: 9px; margin: 0 0 20px; font-size: 14px; color: var(--ink-2); }
-.wait.off::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; border: 1.5px solid var(--mute); }
 .wait.off { color: var(--ink); }
-.wait.live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ink); animation: pulse 1.2s ease-in-out infinite; }
 .seek { text-align: center; }
 .seek p { font-size: clamp(18px, 3.2vw, 22px); line-height: 1.5; font-weight: 500; min-height: 1.5em; }
 
 /* 回答。左边那张提问卡下面多一段读者在这个提问下说的话；右边是一张纸：最上面是这段经历和“细节从哪来”，
-   下面五个部分，每个部分先是我自己的细节（点一下放进这一段），再是写的地方 */
+   下面几个部分（AI 按讲述顺序分，三到五个），每个部分先是我自己的细节（点一下放进这一段），再是写的地方 */
 .exist { display: grid; gap: 20px; padding: 22px 32px 24px; }
 .exist p { margin-top: 6px; font-size: 15px; line-height: 1.7; }
-.exist .tags + p { margin-top: 10px; font-size: 14px; line-height: 1.65; color: var(--ink-2); }
+/* 已有回答讲过的：灰底的小气泡。你的不同：不填底色、浅灰细边的小气泡，字用和经历卡上那句话一样的光晕渐变 */
 .tags { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-.tags li { padding: 3px 12px; border-radius: 10px; background: var(--wash); font-size: 13.5px; color: var(--ink-2); }
-/* 你的不同：和上面一样一格一个短语；白底、黑字，边框用渐变色 */
-.tags.own li { padding: 1.5px 10.5px; border: 1.5px solid transparent; background: linear-gradient(var(--surface), var(--surface)) padding-box, var(--claim) border-box; color: var(--ink); font-weight: 500; }
+.tags li { padding: 3px 12px; border-radius: 10px; border: 1px solid transparent; background: var(--wash); font-size: 13.5px; line-height: 1.6; color: var(--ink-2); }
+.tags.own li { border-color: var(--line); background: none; }
+.tags.own li span { background: var(--claim); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
 /* 右边那张纸：上面是这段经历（没取细节前，经历卡上的要点连成一段放在这里当参考）；
    接着是“让 AI 补上细节”那一块：可选，说清楚做什么、怎么做，也可以跳过直接写；
    再往下用一道分割线隔开，是写的地方：不套输入框，直接在纸上写。细节取回来以后分成几个方面，每个方面是小标题、我的细节、写的地方，挨得近；方面和方面之间留开 */
@@ -475,13 +528,15 @@ button.item:hover { background: var(--wash); }
 .shead > p { margin-top: 12px; font-size: 15px; line-height: 1.7; }
 .shead > p.claim { font-size: 15px; }
 .shead > .pts { margin-top: 8px; padding-left: 0; font-size: 14px; line-height: 1.7; color: var(--mute); }
-.assist { margin: 0 32px 26px; padding: 18px 20px 18px; border-radius: 18px; background: var(--wash); }
-.assist-h { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; }
+.assist { margin: 0 32px 26px; padding: 14px 16px 14px 18px; border-radius: 18px; border: 1px solid var(--line); }
+.assist-h .orb { width: 20px; height: 20px; margin: 0 3px; }
+.assist-h { display: flex; align-items: center; gap: 10px; min-height: 32px; font-size: 15px; font-weight: 600; }
+.assist-h > span:not(.grow) { min-width: 0; }
 .assist-h .ico { width: 26px; height: 26px; border-radius: 8px; }
 .assist-h .ico svg { width: 15px; height: 15px; }
 .assist > p { margin-top: 8px; font-size: 14px; line-height: 1.65; color: var(--ink-2); }
-.assist blockquote { margin: 14px 0 0; padding: 10px 14px; border-radius: 12px; background: var(--surface); box-shadow: var(--sh-ico); font-size: 14.5px; line-height: 1.6; font-weight: 500; }
-.assist .row { margin-top: 14px; gap: 10px 16px; }
+.assist blockquote { margin: 12px 0 4px; padding: 10px 14px; border-radius: 12px; background: var(--wash); font-size: 14.5px; line-height: 1.6; font-weight: 500; }
+/* 正在取细节时的进度是状态，用浅灰、正常粗细，不和标题抢 */
 .assist .doing { font-size: 14.5px; }
 .reopen { float: right; margin: -4px 0 0 12px; }
 .part { padding: 22px 32px 22px; }
@@ -494,46 +549,75 @@ button.item:hover { background: var(--wash); }
 /* 这个方面我自己的细节：连成一两行话，不分点；每一句点一下就放进下面写的地方 */
 /* 取回的细节：一条一点，点一条放进这一段 */
 .facts { list-style: none; margin: 8px 0 0 -8px; padding: 0; display: grid; gap: 1px; font-size: 15px; line-height: 1.7; color: var(--ink-2); }
-.fact { position: relative; padding: 2px 8px 2px 22px; border-radius: 8px; cursor: pointer; transition: background .15s, color .15s; }
-.fact::before { content: ""; position: absolute; left: 9px; top: 13px; width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .45; }
-.fact:hover { background: var(--wash); color: var(--ink); }
+.fact { position: relative; padding: 2px 30px 2px 22px; border-radius: 8px; text-wrap: pretty; cursor: pointer; transition: background .15s, color .15s; }
+.fact::before { content: ""; position: absolute; left: 9px; top: 13px; width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .45; transition: opacity .15s; }
+/* 鼠标移上去：底色很淡地亮一下，右边出现 +，点一下放进这一段 */
+.fact > svg { position: absolute; right: 8px; top: 50%; width: 14px; height: 14px; margin-top: -7px; stroke-width: 2.2; color: var(--ink-2); opacity: 0; transition: opacity .15s; }
+.fact:hover > svg, .fact:focus-visible > svg { opacity: 1; }
+.fact:hover, .fact:focus-visible { background: var(--hover); color: var(--ink); }
 .fact.used { color: var(--mute); }
+/* 已回答：细节只是摆着看，点不了 */
+.fact.ro { cursor: default; }
+.fact.ro:hover { background: none; color: inherit; }
+.fact.ro.used { color: var(--mute); }
 /* 这一段主要来自另一条经历时，小标题下面写一行是哪条；可以附上的东西（作者做出来的文档、表格、截图）排在细节后面 */
 .part .via { margin-top: 2px; }
-.att { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 4px; font-size: 14px; line-height: 1.65; color: var(--ink-2); }
-.att li { display: flex; gap: 8px; align-items: baseline; }
-.att li::before { content: "附"; flex: none; padding: 0 5px; border-radius: 6px; background: var(--wash); font-size: 12px; color: var(--mute); }
-.att span { color: var(--mute); }
+/* 可以附上的东西：不是按钮，只是告诉你手上有什么能配进这一段，所以不套底色、不带动作图标。
+   左边是它在哪的图标（Notion、GitHub、文件、表格、截图），中间是名字和它说明了什么，右边是具体在哪（图标已经说了来源，这里不再写一遍） */
+.att { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 6px; }
+.attach { box-sizing: border-box; display: flex; align-items: center; gap: 7px; max-width: 100%; padding: 3px 12px 3px 5px; border-radius: 8px; background: var(--wash); font-size: 14px; line-height: 1.7; color: var(--ink-2); }
+/* 图标照常：白底小方块、各家自己的颜色，和来源入口里的一样，只是小一号 */
+.attach .ico { width: 20px; height: 20px; border-radius: 6px; }
+.attach .ico svg { width: 12px; height: 12px; }
+.attach .ico.full svg { width: 100%; height: 100%; }
+.attach > span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.attach b { font-weight: 500; }
 .shead .fit { margin-top: 14px; gap: 12px; }
 .shead .fit .meta { margin-top: 2px; }
 .shead .fit .claim { background: none; -webkit-text-fill-color: currentColor; font-size: 15px; }
 .fact:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
 /* 写的地方：不套框，左边距里一道竖线标出这是自己写的，正文和上面的字对齐；正在写时竖线变深 */
-/* 每一段的小标题（就是写成文章后的小标题，可以改）和右边两个动作：折起来、忽略（作者自己加的段是删掉） */
-.phr { display: flex; align-items: center; gap: 6px; }
+/* 每一段的小标题（就是写成文章后的小标题，可以改）和右边的动作：收起这一段、忽略（作者自己加的段是删掉）、拖动 */
+.phr { position: relative; display: flex; align-items: center; gap: 6px; }
 .ph { flex: 1; min-width: 0; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--ink); font: 600 16.5px/1.5 var(--sans); }
 .ph:focus { outline: none; box-shadow: 0 1.5px 0 var(--ink); }
+.ph[readonly]:focus { box-shadow: none; }
 .ph::placeholder { color: var(--mute); font-weight: 500; }
 .phr .quiet { flex: none; font-size: 13px; color: var(--mute); }
-.phr .turn { display: inline-flex; width: 26px; height: 26px; align-items: center; justify-content: center; border-radius: 8px; }
-.phr .turn svg { width: 15px; height: 15px; transition: transform .15s; }
-.part.folded .turn svg { transform: rotate(-90deg); }
-.part.folded, .part.dropped { padding-bottom: 18px; }
+/* 右边的图标：收起 / 展开这一段、忽略（自己加的段是删掉）、拖动换顺序 */
+.phr .act { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--mute); transition: background .15s, color .15s; }
+.phr .act:hover, .phr .act:focus-visible { background: var(--wash); color: var(--ink); }
+.phr .act svg { width: 16px; height: 16px; transition: transform .15s; }
+.phr .grip { cursor: grab; }
+.phr .grip svg { pointer-events: none; }
+.phr .grip:active { cursor: grabbing; }
+/* 收起 / 展开这一段的箭头：展开时朝上，收起时朝下 */
+.phr .turn svg { transform: rotate(180deg); }
+.part.folded .turn svg { transform: none; }
+/* 拖着换顺序：拖起来的那段变淡，要放下的位置上下一道黑线 */
+.part.dragging { opacity: .35; }
+.part.drop-before::after, .part.drop-after::after { content: ""; position: absolute; left: 32px; right: 32px; height: 2px; border-radius: 2px; background: var(--ink); }
+.part.drop-before::after { top: -1px; } .part.drop-after::after { bottom: -1px; }
+/* 收起的段和忽略的段一样只剩小标题那一行：细节、可以附的东西、自己写的字都收进去（写的字还在，复制全文照常带上） */
+.part.dropped, .part.folded { padding-bottom: 18px; }
 .part.dropped .ph { color: var(--mute); text-decoration: line-through; }
 /* 在两段之间插一段：鼠标移到上一段或分割线上才出现；最后一个一直在 */
 .ins { position: relative; z-index: 2; height: 0; display: flex; justify-content: center; }
-.ins .add { position: absolute; top: -14px; display: inline-flex; align-items: center; gap: 4px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font-size: 13px; color: var(--ink-2); opacity: 0; transition: opacity .15s; }
+.ins .add { position: absolute; top: -14px; display: inline-flex; align-items: center; gap: 4px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font-size: 13px; color: var(--ink-2); opacity: 0; transition: opacity .15s, border-color .15s, color .15s; }
 .ins .add svg { width: 13px; height: 13px; }
 .ins .add:hover, .ins .add:focus-visible, .part:hover + .ins .add { opacity: 1; }
-.ins.end { height: auto; justify-content: flex-start; padding: 0 32px 24px; }
-.ins.end .add { position: static; opacity: 1; padding: 0; border: 0; background: none; color: var(--mute); }
-.ins.end .add:hover { color: var(--ink); }
+.ins .add:hover { border-color: var(--ink-2); color: var(--ink); }
+/* 最后一个“加一段”和两段之间那个长得一样，一直露着 */
+.ins.end { height: auto; padding: 6px 32px 28px; }
+.ins.end .add { position: static; opacity: 1; }
 .draft { display: block; width: 100%; margin: 12px 0 0; border: 0; border-left: 2px solid var(--line); border-radius: 0; background: transparent; color: var(--ink); font: 15.5px/1.8 var(--sans); padding: 0 0 0 14px; resize: none; min-height: 30px; overflow: hidden; transition: border-color .15s; }
 .draft:focus { outline: none; border-left-color: var(--ink); }
 .draft::placeholder { color: color-mix(in srgb, var(--mute) 80%, transparent); }
 .part.lead .draft { margin-top: 0; min-height: 180px; font-size: 16px; }
 .dock { position: sticky; bottom: 0; padding: 14px 0 calc(14px + env(safe-area-inset-bottom, 0px)); background: color-mix(in srgb, var(--paper) 88%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .dock #count { margin-left: auto; }
+.dock .okmark { height: 42px; padding-right: 2px; }
+.dock .btn svg { width: 15px; height: 15px; margin-left: -3px; }
 
 footer { padding-block: 22px calc(22px + env(safe-area-inset-bottom, 0px)); font-size: 12px; color: var(--mute); }
 footer .wrap { display: flex; justify-content: center; gap: 16px; flex-wrap: wrap; text-align: center; }
@@ -597,7 +681,7 @@ const connectorUrl = (ai = aiId()) => (API || location.origin) + "/mcp/" + S.tok
 const ICON = {
   chatgpt: '<svg fill="currentColor" fill-rule="evenodd" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.205 8.658v-2.26c0-.19.072-.333.238-.428l4.543-2.616c.619-.357 1.356-.523 2.117-.523 2.854 0 4.662 2.212 4.662 4.566 0 .167 0 .357-.024.547l-4.71-2.759a.797.797 0 00-.856 0l-5.97 3.473zm10.609 8.8V12.06c0-.333-.143-.57-.429-.737l-5.97-3.473 1.95-1.118a.433.433 0 01.476 0l4.543 2.617c1.309.76 2.189 2.378 2.189 3.948 0 1.808-1.07 3.473-2.76 4.163zM7.802 12.703l-1.95-1.142c-.167-.095-.239-.238-.239-.428V5.899c0-2.545 1.95-4.472 4.591-4.472 1 0 1.927.333 2.712.928L8.23 5.067c-.285.166-.428.404-.428.737v6.898zM12 15.128l-2.795-1.57v-3.33L12 8.658l2.795 1.57v3.33L12 15.128zm1.796 7.23c-1 0-1.927-.332-2.712-.927l4.686-2.712c.285-.166.428-.404.428-.737v-6.898l1.974 1.142c.167.095.238.238.238.428v5.233c0 2.545-1.974 4.472-4.614 4.472zm-5.637-5.303l-4.544-2.617c-1.308-.761-2.188-2.378-2.188-3.948A4.482 4.482 0 014.21 6.327v5.423c0 .333.143.571.428.738l5.947 3.449-1.95 1.118a.432.432 0 01-.476 0zm-.262 3.9c-2.688 0-4.662-2.021-4.662-4.519 0-.19.024-.38.047-.57l4.686 2.71c.286.167.571.167.856 0l5.97-3.448v2.26c0 .19-.07.333-.237.428l-4.543 2.616c-.619.357-1.356.523-2.117.523zm5.899 2.83a5.947 5.947 0 005.827-4.756C22.287 18.339 24 15.84 24 13.296c0-1.665-.713-3.282-1.998-4.448.119-.5.19-.999.19-1.498 0-3.401-2.759-5.947-5.946-5.947-.642 0-1.26.095-1.88.31A5.962 5.962 0 0010.205 0a5.947 5.947 0 00-5.827 4.757C1.713 5.447 0 7.945 0 10.49c0 1.666.713 3.283 1.998 4.448-.119.5-.19 1-.19 1.499 0 3.401 2.759 5.946 5.946 5.946.642 0 1.26-.095 1.88-.309a5.96 5.96 0 004.162 1.713z"></path></svg>',
   codex: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.503 0H4.496A4.496 4.496 0 000 4.496v15.007A4.496 4.496 0 004.496 24h15.007A4.496 4.496 0 0024 19.503V4.496A4.496 4.496 0 0019.503 0z" fill="#fff"></path><path d="M9.064 3.344a4.578 4.578 0 012.285-.312c1 .115 1.891.54 2.673 1.275.01.01.024.017.037.021a.09.09 0 00.043 0 4.55 4.55 0 013.046.275l.047.022.116.057a4.581 4.581 0 012.188 2.399c.209.51.313 1.041.315 1.595a4.24 4.24 0 01-.134 1.223.123.123 0 00.03.115c.594.607.988 1.33 1.183 2.17.289 1.425-.007 2.71-.887 3.854l-.136.166a4.548 4.548 0 01-2.201 1.388.123.123 0 00-.081.076c-.191.551-.383 1.023-.74 1.494-.9 1.187-2.222 1.846-3.711 1.838-1.187-.006-2.239-.44-3.157-1.302a.107.107 0 00-.105-.024c-.388.125-.78.143-1.204.138a4.441 4.441 0 01-1.945-.466 4.544 4.544 0 01-1.61-1.335c-.152-.202-.303-.392-.414-.617a5.81 5.81 0 01-.37-.961 4.582 4.582 0 01-.014-2.298.124.124 0 00.006-.056.085.085 0 00-.027-.048 4.467 4.467 0 01-1.034-1.651 3.896 3.896 0 01-.251-1.192 5.189 5.189 0 01.141-1.6c.337-1.112.982-1.985 1.933-2.618.212-.141.413-.251.601-.33.215-.089.43-.164.646-.227a.098.098 0 00.065-.066 4.51 4.51 0 01.829-1.615 4.535 4.535 0 011.837-1.388zm3.482 10.565a.637.637 0 000 1.272h3.636a.637.637 0 100-1.272h-3.636zM8.462 9.23a.637.637 0 00-1.106.631l1.272 2.224-1.266 2.136a.636.636 0 101.095.649l1.454-2.455a.636.636 0 00.005-.64L8.462 9.23z" fill="url(#ic-lobe-icons-codex-_R_0_)"></path><defs><linearGradient gradientUnits="userSpaceOnUse" id="ic-lobe-icons-codex-_R_0_" x1="12" x2="12" y1="3" y2="21"><stop stop-color="#B1A7FF"></stop><stop offset=".5" stop-color="#7A9DFF"></stop><stop offset="1" stop-color="#3941FF"></stop></linearGradient></defs></svg>',
-  doubao: '<svg viewBox="0 0 96 96" aria-hidden="true"><image width="96" height="96" href="data:image/webp;base64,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"/></svg>',
+  doubao: '<svg viewBox="0 0 96 96" aria-hidden="true"><image width="96" height="96" href="data:image/webp;base64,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"/></svg>',
   workbuddy: '<svg viewBox="0 0 24 24" aria-hidden="true"><g clip-path="url(#iw-lobe-icons-work-buddy-0-_R_0_)"><mask height="24" id="iw-lobe-icons-work-buddy-1-_R_0_" maskUnits="userSpaceOnUse" style="mask-type:luminance" width="24" x="0" y="0"><path d="M18.821 0H5.179A5.18 5.18 0 0 0 0 5.179v13.642A5.18 5.18 0 0 0 5.179 24h13.642A5.18 5.18 0 0 0 24 18.821V5.179A5.18 5.18 0 0 0 18.821 0" fill="#fff"></path></mask><g mask="url(#iw-lobe-icons-work-buddy-1-_R_0_)"><path d="M18.821 0H5.179A5.18 5.18 0 0 0 0 5.179v13.642A5.18 5.18 0 0 0 5.179 24h13.642A5.18 5.18 0 0 0 24 18.821V5.179A5.18 5.18 0 0 0 18.821 0" fill="url(#iw-lobe-icons-work-buddy-2-_R_0_)"></path><g filter="url(#iw-lobe-icons-work-buddy-3-_R_0_)"><path d="M18.804 33.894a7.722 7.722 0 1 0 0-15.445 7.722 7.722 0 0 0 0 15.445" fill="#ffe355" fill-opacity=".49"></path></g><path d="M18.456 2.031c.235-.21.25-.219.422-.23.28-.02.535.115.971.512 1.019.925 2.437 2.827 3.318 4.452l.34.63.482.24c.464.235 1.226.715 1.544.973.144.12.165.122.315.064.675-.263 1.642.086 2.495.904.768.736 1.504 1.994 1.786 3.044.041.17.096.533.116.803.064.95-.24 1.708-.827 2.052-.12.069-.128.088-.125.386.027 1.423-.356 2.842-1.126 4.227-.87 1.555-2.418 3.163-4.513 4.679-1.126.819-3.788 2.37-4.991 2.915-2.884 1.298-5.196 1.795-7.204 1.55-1.197-.146-2.553-.613-3.355-1.156-.211-.146-.245-.155-.406-.109-.859.247-1.983-.26-2.938-1.32-.381-.424-.996-1.465-1.196-2.022-.461-1.303-.37-2.48.245-3.182.159-.181.164-.189.129-.493a12 12 0 0 1-.057-1.71l.02-.445-.666-1.18c-1.033-1.838-1.69-3.381-1.943-4.56-.133-.647-.125-.934.039-1.146.1-.128.428-.261.823-.335.994-.174 3.162-.016 5.575.41l.25.044.551-.488c.914-.81 1.522-1.263 2.642-1.962 1.166-.73 2.483-1.33 3.967-1.806l.475-.152.262-.687c.937-2.473 1.896-4.295 2.58-4.902m-7.845 12.67c-1.059.61-1.588.916-1.977 1.259a5.21 5.21 0 0 0-1.494 5.57c.165.491.47 1.02 1.082 2.08.61 1.058.917 1.587 1.26 1.976a5.21 5.21 0 0 0 5.571 1.493c.491-.165 1.02-.471 2.079-1.082l6.09-3.516c1.058-.611 1.587-.916 1.976-1.259a5.21 5.21 0 0 0 1.492-5.572c-.165-.491-.47-1.02-1.082-2.079-.611-1.058-.916-1.588-1.259-1.976a5.21 5.21 0 0 0-5.571-1.493c-.491.165-1.02.47-2.08 1.082z" fill="url(#iw-lobe-icons-work-buddy-4-_R_0_)"></path><path d="M13.882 18.795a1.203 1.203 0 0 0-2.083 1.203l1.295 2.243a1.203 1.203 0 1 0 2.083-1.203zm6.49-3.747a1.203 1.203 0 1 0-2.083 1.203l1.295 2.243a1.203 1.203 0 0 0 2.083-1.203z" fill="#fff"></path></g></g><defs><linearGradient gradientUnits="userSpaceOnUse" id="iw-lobe-icons-work-buddy-2-_R_0_" x1="12" x2="12" y1="0" y2="24"><stop stop-color="#0ec8a9"></stop><stop offset="1" stop-color="#01c886"></stop></linearGradient><linearGradient gradientUnits="userSpaceOnUse" id="iw-lobe-icons-work-buddy-4-_R_0_" x1="10.098" x2="21.325" y1="6.802" y2="26.248"><stop stop-color="#fff" stop-opacity=".8"></stop><stop offset=".438" stop-color="#fff"></stop></linearGradient><clipPath id="iw-lobe-icons-work-buddy-0-_R_0_"><path d="M0 0h24v24H0z" fill="#fff"></path></clipPath><filter color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse" height="37.445" id="iw-lobe-icons-work-buddy-3-_R_0_" width="37.446" x=".082" y="7.449"><feFlood flood-opacity="0" result="BackgroundImageFix"></feFlood><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"></feBlend><feGaussianBlur result="effect1_foregroundBlur_726_24" stdDeviation="5.5"></feGaussianBlur></filter></defs></svg>',
   notion: '<svg fill="currentColor" fill-rule="evenodd" viewBox="0 0 24 24" aria-hidden="true"><path clip-rule="evenodd" d="M15.257.055l-13.31.98C.874 1.128.5 1.83.5 2.667v14.559c0 .654.233 1.213.794 1.96l3.129 4.06c.513.653.98.794 1.962.745l15.457-.932c1.307-.093 1.681-.7 1.681-1.727V4.954c0-.53-.21-.684-.829-1.135l-.106-.078L18.34.755c-1.027-.746-1.45-.84-3.083-.7zm-8.521 4.63c-1.263.086-1.549.105-2.266-.477L2.647 2.76c-.186-.187-.092-.42.375-.466l12.796-.933c1.074-.094 1.634.28 2.054.606l2.195 1.587c.093.047.326.326.047.326l-13.216.794-.162.01zM5.263 21.193V7.287c0-.606.187-.886.748-.933l15.176-.886c.515-.047.748.28.748.886v13.81c0 .609-.093 1.122-.934 1.168l-14.523.84c-.842.047-1.215-.232-1.215-.98zm14.338-13.16c.093.422 0 .842-.422.89l-.699.139v10.264c-.608.327-1.168.513-1.635.513-.747 0-.934-.232-1.495-.932l-4.576-7.185v6.952l1.448.327s0 .84-1.169.84l-3.221.186c-.094-.187 0-.654.327-.747l.84-.232V9.853L7.832 9.76c-.093-.42.14-1.026.794-1.073l3.456-.232 4.763 7.279v-6.44l-1.214-.14c-.094-.513.28-.887.747-.933l3.223-.187z"></path></svg>',
   github: '<svg fill="currentColor" fill-rule="evenodd" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0c6.63 0 12 5.276 12 11.79-.001 5.067-3.29 9.567-8.175 11.187-.6.118-.825-.25-.825-.56 0-.398.015-1.665.015-3.242 0-1.105-.375-1.813-.81-2.181 2.67-.295 5.475-1.297 5.475-5.822 0-1.297-.465-2.344-1.23-3.169.12-.295.54-1.503-.12-3.125 0 0-1.005-.324-3.3 1.209a11.32 11.32 0 00-3-.398c-1.02 0-2.04.133-3 .398-2.295-1.518-3.3-1.209-3.3-1.209-.66 1.622-.24 2.83-.12 3.125-.765.825-1.23 1.887-1.23 3.169 0 4.51 2.79 5.527 5.46 5.822-.345.294-.66.81-.765 1.577-.69.31-2.415.81-3.495-.973-.225-.354-.9-1.223-1.845-1.209-1.005.015-.405.56.015.781.51.28 1.095 1.327 1.23 1.666.24.663 1.02 1.93 4.035 1.385 0 .988.015 1.916.015 2.196 0 .31-.225.664-.825.56C3.303 21.374-.003 16.867 0 11.791 0 5.276 5.37 0 12 0z"></path></svg>',
@@ -609,7 +693,7 @@ const ICON = {
 const FULL = ["codex", "workbuddy", "doubao"];
 const tile = id => `<i class="ico ${FULL.includes(id) ? "full" : "logo"}">${ICON[id]}</i>`;
 /* 常用应用：id 和服务端 store.js 的 APPS 一致。都在网页上授权连接 */
-const APPS = [["notion", "Notion"], ["feishu", "飞书文档"], ["flomo", "flomo"], ["gdrive", "Google Drive"], ["github", "GitHub"]];
+const APPS = [["notion", "Notion"], ["github", "GitHub"], ["feishu", "飞书文档"], ["flomo", "flomo"], ["gdrive", "Google Drive"]];
 /* 在网页上授权接入的应用：图标 id → 服务端的接口名（快照里是 <接口名>_connected） */
 const AUTHED = { notion: "notion", gdrive: "google", github: "github", feishu: "feishu", flomo: "flomo" };
 const appName = id => APPS.find(a => a[0] === id)[1];
@@ -623,7 +707,6 @@ const UI = {
   plus: svg('<path d="M12 5v14M5 12h14"/>', 2),
   ok: svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>', 3),
   x: svg('<path d="m6 6 12 12M18 6 6 18"/>'),
-  spark: svg('<path d="M12 3.5 13.9 9l5.6 1.9-5.6 1.9L12 18.5l-1.9-5.7-5.6-1.9L10.1 9 12 3.5ZM19 16.5v4m-2-2h4"/>', 2),
   redo: svg('<path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4.5h-4.5"/>', 2),
   star: svg('<path d="m12 4 2.4 5 5.5.8-4 3.9.9 5.5-4.8-2.6-4.8 2.6.9-5.5-4-3.9 5.5-.8L12 4Z"/>'),
   pen: svg('<path d="m14.5 5.5 4 4M4 20l1-4.5L16 4.500a2.100 2.100 0 0 1 3 3L8 18.500 4 20Z"/>'),
@@ -634,6 +717,12 @@ const UI = {
   user: svg('<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.6-3.600 3.400-5.500 7-5.500s6.400 1.900 7 5.500"/>'),
   link: svg('<path d="M10 14l4-4M11.500 7l2-2a4 4 0 0 1 5.500 5.500l-2 2M12.500 17l-2 2A4 4 0 0 1 5 13.500l2-2"/>'),
   find: svg('<circle cx="11" cy="11" r="6.500"/><path d="m16 16 4 4"/>'),
+  grip: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6.5" r="1.5"/><circle cx="15" cy="6.5" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="17.5" r="1.5"/><circle cx="15" cy="17.5" r="1.5"/></svg>',
+  hide: svg('<path d="M3.5 3.5l17 17M10.6 5.1A9.6 9.6 0 0 1 12 5c5 0 8.5 4.5 9.5 7-.4 1-1.2 2.3-2.4 3.5M6.6 6.6C4.6 7.9 3.2 9.9 2.5 12c1 2.5 4.5 7 9.5 7 1.8 0 3.4-.6 4.8-1.4M9.9 9.9a3 3 0 0 0 4.2 4.2"/>'),
+  show: svg('<path d="M2.5 12C3.5 9.5 7 5 12 5s8.5 4.5 9.5 7c-1 2.5-4.5 7-9.5 7s-8.5-4.5-9.5-7Z"/><circle cx="12" cy="12" r="3"/>'),
+  img: svg('<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="m5 17 4.5-4 3 2.5 3-3L20 16"/>'),
+  table: svg('<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M3.5 10h17M3.5 14.5h17M9.5 10v9"/>'),
+  bin: svg('<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 12.5h9l1-12.5M10.5 11v5m3-5v5"/>'),
 };
 /* 作者自己的 AI，一次只连一个（D037）。ChatGPT 和 Codex 是一家：同一个连接器地址，命令行里多一条添加命令。
    app 是唤起桌面应用并填好那句话的链接（codex://new?prompt= 见 ChatGPT 桌面应用自己的链接校验），url 是网页版；没有 app 的（WorkBuddy）只能复制那句话。
@@ -670,7 +759,7 @@ const ASK = "用知新看看我最近的经历，能回答知乎上的哪些提�
    auto：刚接上应用，等取到快照后自动请知新整理。runCard：请知新整理时网页上那张卡的时间，用来认出新卡 */
 function newToken() { return Array.from(crypto.getRandomValues(new Uint8Array(20)), b => "abcdefghijklmnopqrstuvwxyz0123456789"[b % 36]).join(""); }
 const fresh = () => ({ view: P ? "home" : "welcome", tool: "chatgpt", token: P ? P.token : newToken(), owner: null, remote: null, keep: {},
-  panel: null, tab: null, auto: false, runCard: null, sel: null, gone: [], pick: null, ans: false, drafts: {}, skip: [], waiting: false, extra: {}, fold: {}, drop: {}, heads: {} });
+  panel: null, tab: null, auto: false, runCard: null, sel: null, gone: [], pick: null, ans: false, drafts: {}, skip: [], waiting: false, extra: {}, fold: {}, drop: {}, heads: {}, order: {}, copied: {}, done: {}, posted: {} });
 const slot = () => P ? "jxt-4:panel" : "jxt-4:chatgpt";
 function read(key) {
   try {
@@ -716,8 +805,17 @@ function set(patch, keepScroll) { Object.assign(S, patch); save(); if (!keepScro
 /* 同一页里换了内容（换一条经历、划掉一个提问）：平滑换过去，不整页重新淡入 */
 function morph(after) {
   save();
-  const go = () => { render(true); if (after) after(); };
-  if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(go); else go();
+  const go = () => { render(true); if (after) after(); unseen(); };
+  if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) { unseen(); document.startViewTransition(go); } else go();
+}
+/* 过渡时带名字的元素画在最上层，不受顶栏和窗口边的遮挡：不完整露在窗口里的（滚出去的、躲在顶栏下面的）不带名字，
+   免得点一条经历时，滚出视野的那几条在动画里叠到页面上 */
+function unseen() {
+  const top = (document.querySelector("body > header") || {}).offsetHeight || 0;
+  document.querySelectorAll("#main [style*='view-transition-name']").forEach(el => {
+    const r = el.getBoundingClientRect();
+    if (r.top < top || r.bottom > innerHeight) el.style.viewTransitionName = "none";
+  });
 }
 /* 进入回答、从回答退回：只平移页签以下的部分（#below）。问候语、来源那一行和页签留在原地。
    旧内容留一份影子（放在列表区里，跟着页面滚），往一边滑出去，新内容从另一边跟着进来，两份一直挨着。dir 是 1（进去，往左走）或 -1（回来，往右走）。
@@ -934,13 +1032,26 @@ const questionsOf = id => questions().filter(q => q.note === id);
 /* 正在回答哪个提问（没有就是 null） */
 const answering = () => (S.view === "home" && S.ans && qOf(S.pick)) || null;
 /* 回答的几段：AI 分的方面，加上作者自己插进来的段（S.extra[提问id]，after 是跟在哪一段后面，"top" 是最前面）。
-   S.drop 里是作者忽略的方面，S.fold 里是折起来的，S.heads 是改过的小标题 */
+   S.drop 里是作者忽略的方面，S.fold 里是收起来的段，S.heads 是改过的小标题 */
 function blocks(q) {
   const ex = (S.extra || {})[q.id] || [], out = [];
   const after = key => ex.filter(e => e.after === key).forEach(e => { const k = dkey(q, e.id); out.push({ key: k, name: e.name || "", own: e.id, facts: [], ask: "想写什么都可以" }); after(k); });
   after("top");
   q.parts.forEach(p => { out.push(p); after(p.key); });
-  return out;
+  /* 作者拖过顺序（S.order[提问id] 是各段的键）：照它排；后来新加的段放在它前面那一段的后面 */
+  const ord = (S.order || {})[q.id];
+  if (!ord) return out;
+  const by = new Map(out.map(b => [b.key, b])), res = ord.filter(k => by.has(k)).map(k => by.get(k));
+  out.forEach((b, i) => { if (ord.includes(b.key)) return; const at = i ? res.indexOf(out[i - 1]) + 1 : 0; res.splice(at, 0, b); });
+  return res;
+}
+/* 把一段挪到另一段的前面或后面 */
+function moveBlock(k, to, before) {
+  const q = qOf(S.pick); if (!q || k === to) return;
+  const keys = blocks(q).map(b => b.key).filter(x => x !== k), i = keys.indexOf(to);
+  if (i < 0) return;
+  keys.splice(before ? i : i + 1, 0, k);
+  S.order = Object.assign({}, S.order, { [q.id]: keys }); save(); render(true);
 }
 const headOf = b => b.own ? b.name : ((S.heads || {})[b.key] ?? b.name);
 /* 写好的文章：每一段前面是它的小标题（开头那一格没有），忽略的段不算 */
@@ -956,6 +1067,9 @@ const fullText = q => article(q).map(b => (b.h ? b.h + "\n\n" : "") + b.text).jo
 const fullHtml = q => article(q).map(b => (b.h ? `<h2>${esc(b.h)}</h2>` : "") + b.text.split(/\n{2,}/).map(x => `<p>${esc(x).replace(/\n/g, "<br>")}</p>`).join("")).join("");
 /* 写过字，或者细节已经取回来：这个提问算开了头 */
 const started = q => q.ai || !!fullText(q);
+/* 作者自己标的：这个提问已经答过了（S.done）；复制过全文（S.copied）以后才摆出“完成回答”；相近的提问里去回答过哪几个（S.posted，记的是提问地址） */
+const answered = q => !!(q && (S.done || {})[q.id]);
+const copied = q => !!(q && (S.copied || {})[q.id]);
 /* 过渡动画用的名字：同一张卡在换内容前后叫同一个名字，它就会滑过去 */
 const vt = (kind, id) => kind + "-" + String(id).replace(/[^\w-]/g, "");
 
@@ -1250,7 +1364,7 @@ function slots() {
   return one("agent", ai, (ai ? tool().icons : ["chatgpt", "codex", "workbuddy", "doubao"]).map(tile).join(""), ai ? tool().label : "我的 AI")
     // 接上以后只摆图标：接得多了名字太长，名字放进 title
     + one("app", app, (app ? authed() : APPS.map(a => a[0])).map(tile).join(""), app ? "" : "常用应用", app ? authed().map(appName).join(" · ") : "")
-    + one("file", f.length > 0, `<i class="ico plain">${f.length ? UI.doc : UI.up}</i>`, f.length ? esc(f[0].name) + (f.length > 1 ? ` 等 ${f.length} 个` : "") : "上传文件");
+    + one("file", f.length > 0, `<i class="ico plain">${f.length ? UI.doc : UI.up}</i>`, f.length ? `${f.length} 个文件` : "上传文件", f.length ? f.map(d => esc(d.name)).join("、") : "");
 }
 /* 右边的按钮。一个来源都没有时是虚线，点了打开“我的 AI”；有来源是黑底；整理完缩成“重新整理”。
    接了自己的 AI 时，点它在下面展开一个面板：要对 AI 说的那句话和“放入输入框”；只接了应用或文件时，点了就请知新直接读，不用面板 */
@@ -1274,13 +1388,16 @@ function tellBody(text) {
       ${t.app ? `<button class="quiet" data-do="copy" data-text="${esc(text)}" data-then="notesin">复制</button>` : ""}
       ${slow ? `<span class="grow"></span><button class="quiet" data-do="panel" data-id="agent">检查连接</button>` : ""}</div>`;
 }
-/* 连接状态：一个点加两个字，放在面板最上面那一排（自己的 AI 那一格、Notion 那一格）里 */
-const connState = (state, text) => `<span class="conn ${state}"><i></i>${text}</span>`;
-/* 已连接：鼠标移上去那两个字变成红色的“断开”；点了先问一句，再点“断开”才真的断开 */
+/* 连接状态：只有两个字，放在选中的那一格（自己的 AI、Notion 那一格）里。live 是还在等，字慢慢明暗 */
+const connState = (state, text) => `<span class="conn ${state}">${text}</span>`;
+/* 已连接：鼠标移上去那两个字变成红色的“断开”；点了贴着这一格弹出一个小气泡问一句（ask()），再点“断开”才真的断开 */
 let cutAsk = "";
-const cutter = (what, act) => cutAsk === what
-  ? `<span class="conn sure">确定断开？</span><button class="cut" data-do="${act}">断开</button><button class="quiet" data-do="nocut">取消</button>`
-  : `<button class="conn ok can-cut" data-do="askcut" data-id="${what}" title="断开"><i></i><span>已连接</span><span>断开</span></button>`;
+const cutter = what => `<button class="conn ok can-cut" data-do="askcut" data-id="${what}" title="断开"><span>已连接</span><span>断开</span></button>`;
+/* 断开、切换、清空之前的确认：一个贴着那一格的小气泡。title 是问话，note 是后果，act 是动作按钮上的属性，danger 是红色，cls 是 up 时往上开，no 是另一个按钮的字 */
+const ask = (title, note, act, label, danger = true, cls = "", no = "取消") => `<span class="bub ${cls}" role="alertdialog" aria-label="${esc(title)}"><b>${esc(title)}</b>${note ? `<span>${esc(note)}</span>` : ""}<span class="bub-b"><button class="btn sm ${danger ? "danger" : ""}" ${act}>${label}</button><button class="quiet" data-do="nocut">${no}</button></span></span>`;
+const asking = `<span class="conn cutting">断开</span>`;
+/* 名字夹在中文里：英文开头的前面空一格，英文结尾的后面空一格 */
+const sp = n => (/^[A-Za-z0-9]/.test(n) ? " " : "") + n, ps = n => n + (/[A-Za-z0-9]$/.test(n) ? " " : "");
 function panel() {
   if (!S.panel) return "";
   const ai = linked();
@@ -1291,13 +1408,19 @@ function panel() {
        连接状态和断开都在选中的那一格里。断开以后地址还在作者的 ChatGPT 里，但经它读不到也写不进，
        那一格变成“已断开”和“重新连接”。还没连上时是一个在跳的点：加好以后它自己变成“已连接” */
     const t = tool(), n = i => `<i class="num">${ai ? UI.ok : i}</i>`, cut = !ai && !!R().cut;
-    const state = ai ? (R().connected ? cutter("agent", "unagent") : connState("ok", "已连接"))
-      : cut ? connState("off", "已断开") + `<button class="btn sm" data-do="reagent">重新连接</button>` : connState("", "等待连接");
+    /* ChatGPT · Codex 能把话直接放进输入框、取细节时回得去原来那段对话，体验最好：没连上它时，那一格上标“推荐连接” */
+    const rec = `<span class="rec-tag">推荐连接</span>`;
+    const state = cutAsk === "agent" ? asking + ask(`断开${sp(t.label)}？`, "经历都留着", `data-do="unagent"`, "断开")
+      : ai ? (R().connected ? cutter("agent") : connState("ok", "已连接"))
+      : cut ? (cutAsk === "re" ? `<span class="conn">已断开</span>` + ask(`已断开${sp(t.label)}`, "经历都留着", `data-do="reagent"`, "重新连接", false, "", "知道了")
+        : `<button class="conn can-cut re" data-do="askcut" data-id="re" title="重新连接"><span>已断开</span><span>重新连接</span></button>`)
+      : aiId() === "chatgpt" ? rec : connState("live", "等待连接");
     const icos = a => `<span class="icos">${a.icons.map(tile).join("")}</span>`;
     const pick = id => { const a = TOOLS[id];
       if (id === aiId()) return `<span class="pick on">${icos(a)}${a.label}${state}</span>`;
-      if (cutAsk === "ai:" + id) return `<span class="pick asking">${icos(a)}${a.label}<span class="conn sure">换成它？</span><button class="btn sm" data-do="ai" data-id="${id}">切换</button><button class="quiet" data-do="nocut">取消</button></span>`;
-      return `<button class="pick" data-do="${ai ? "askcut" : "ai"}" data-id="${ai ? "ai:" + id : id}">${icos(a)}${a.label}</button>`; };
+      /* 要换成的那一格：贴着它问一句 */
+      if (cutAsk === "ai:" + id) return `<span class="pick next">${icos(a)}${a.label}${ask(`换成${sp(a.label)}？`, `${ps(t.label)}会断开，经历都留着`, `data-do="ai" data-id="${id}"`, "切换", false)}</span>`;
+      return `<button class="pick" data-do="${ai ? "askcut" : "ai"}" data-id="${ai ? "ai:" + id : id}">${icos(a)}${a.label}${id === "chatgpt" ? rec : ""}</button>`; };
     const steps = t.steps(connectorUrl());
     return `<section class="panel of-agent" id="panel">
       <div class="picks">${AI_OPEN.map(pick).join("")}</div>
@@ -1305,16 +1428,15 @@ function panel() {
   }
   /* 飞书是自建应用，只有我们自己的飞书团队能授权（D031）；Google Drive 没过 Google 审核，最多 100 个用户（D029）；flomo 的 MCP 只给 PRO 和 MAX 会员（D035） */
   const note = { feishu: "仅演示账号，即将支持开放", gdrive: "仅100位，后续支持开放", flomo: "需要 flomo 会员" };
+  const off = Object.hasOwn(AUTHED, cutAsk) ? cutAsk : "";
   if (S.panel === "app") return `<section class="panel of-app" id="panel"><div class="apps">${APPS.map(a => Object.hasOwn(AUTHED, a[0])
-      ? `<div class="app">${tile(a[0])}<span>${a[1]}${note[a[0]] ? `<em>${note[a[0]]}</em>` : ""}</span>${R()[AUTHED[a[0]] + "_connected"] ? cutter(a[0], "un" + a[0]) : `<button class="btn sm" data-do="${a[0]}">连接</button>`}</div>`
+      ? `<div class="app">${tile(a[0])}<span>${a[1]}${note[a[0]] ? `<em>${note[a[0]]}</em>` : ""}</span>${off === a[0] ? asking + ask(`断开${sp(a[1])}？`, "经历都留着", `data-do="un${off}"`, "断开") : R()[AUTHED[a[0]] + "_connected"] ? cutter(a[0]) : `<button class="btn sm" data-do="${a[0]}">连接</button>`}</div>`
       : `<div class="app off">${tile(a[0])}<span>${a[1]}</span><em>即将支持</em></div>`).join("")}</div></section>`;
-  /* 上传文件：没传时是一整块拖放区；传了以后排成格子，第一格继续添加，下面一个“清空”，点了先问一句 */
+  /* 上传文件：没传时是一整块拖放区；传了以后排成格子，第一格继续添加，鼠标移到一个文件上右上角出现 ×；下面正中一个“清空”，点了先问一句 */
   const f = files(), chars = n => n >= 10000 ? (n / 10000).toFixed(1).replace(/\.0$/, "") + " 万字" : n + " 字";
-  const clear = cutAsk === "files"
-    ? `<span class="conn sure">确定清空全部文件？</span><button class="cut" data-do="unfiles">清空</button><button class="quiet" data-do="nocut">取消</button>`
-    : `<button class="quiet" data-do="askcut" data-id="files">清空</button>`;
+  const clear = `<div class="fbar"><button class="quiet" data-do="askcut" data-id="files">清空</button>${cutAsk === "files" ? ask("清空全部文件？", "经历都留着", `data-do="unfiles"`, "清空", true, "up") : ""}</div>`;
   return `<section class="panel of-file" id="panel">${f.length
-    ? `<ul class="files"><li><button class="dropz" data-do="choose">${UI.plus}<span>添加文件</span></button></li>${f.map(d => `<li class="ftile">${UI.doc}<b>${esc(d.name)}</b>${d.chars ? `<span>${chars(d.chars)}</span>` : ""}<button class="fx" data-do="unfile" data-id="${esc(d.id)}" aria-label="移除 ${esc(d.name)}" title="移除">${UI.x}</button></li>`).join("")}</ul><div class="fbar">${clear}</div>`
+    ? `<ul class="files"><li><button class="dropz" data-do="choose">${UI.plus}<span>添加文件</span></button></li>${f.map(d => `<li class="ftile">${UI.doc}<b>${esc(d.name)}</b>${d.chars ? `<span>${chars(d.chars)}</span>` : ""}<button class="fx" data-do="unfile" data-id="${esc(d.id)}" aria-label="移除 ${esc(d.name)}" title="移除">${UI.x}</button></li>`).join("")}</ul>${clear}`
     : `<button class="dropz" data-do="choose">${UI.up}<span>把文件拖到这里，或点一下选择</span><small>.md  .txt  .pdf  .docx  .pptx</small></button>`}</section>`;
 }
 
@@ -1336,7 +1458,7 @@ const guessTitle = () => "猜你想答";
 /* 每张卡为什么在这里：服务端按这个账号算出的理由（q.why，比如“和你的收藏夹「旅行」相近”）优先，没有就按种类给一句 */
 const WHY = { answered: ["pen", "你回答过相近的提问"], collected: ["star", "你收藏过相近的内容"], hot: ["fire", "知乎热榜"] };
 function guess() {
-  if (G.state !== "ok" && G.state !== "fail") return `<div class="cols">${[104, 168, 132, 104, 168, 104].map(h => `<div class="rec sk" style="height:${h}px"></div>`).join("")}</div>`;
+  if (G.state !== "ok" && G.state !== "fail") return `<div class="cols">${[1, 3, 2, 1, 3, 1].map(n => `<div class="rec skc skr"><s class="m"></s><s class="t" style="width:84%"></s>${n > 1 ? `<s style="width:96%"></s>` : ""}${n > 2 ? `<s style="width:66%"></s>` : ""}</div>`).join("")}</div>`;
   if (G.state === "fail") return hint("暂时取不到知乎上的提问", false, `<button class="btn line sm" data-do="reguess">再试一次</button>`);
   const list = G.list;
   /* 有经历来源时，每个提问多一个入口：拿它去对经历。接了自己的 AI 是放进它的输入框，否则请知新去对 */
@@ -1354,13 +1476,16 @@ function curNote() {
   return list.find(n => n.id === S.sel) || (narrow() ? null : list[0] || null);
 }
 const under = (on, detail) => on && narrow() && detail ? `<div class="under">${detail}</div>` : "";
-const skeleton = () => `<div class="panes"><div class="side">${[92, 92, 92].map(h => `<div class="sk" style="height:${h}px"></div>`).join("")}</div>${narrow() ? "" : `<div class="main"><div class="sk" style="height:300px;border-radius:18px"></div></div>`}</div>`;
+/* 整理中的占位：左边三条经历、右边一张提问卡，形状照着真的画，两栏底边对齐 */
+const SK_ITEM = `<div class="skc"><s class="t"></s><s></s><s style="width:78%"></s><s class="m end"></s></div>`;
+const SK_CARD = `<div class="skc big"><s class="m" style="width:22%"></s><s class="t" style="width:86%"></s><s class="t" style="width:48%"></s><s style="margin-top:6px"></s><s style="width:72%"></s><span class="nums"><s></s><s></s><s></s></span><hr><s class="m" style="width:16%"></s><s class="hl"></s><s class="b end"></s></div>`;
+const skeleton = () => `<div class="panes sk-panes"><div class="side">${SK_ITEM.repeat(3)}</div>${narrow() ? "" : `<div class="main">${SK_CARD}</div>`}</div>`;
 /* 只接了应用或文件、知新这一轮没整理出经历：把它的话放出来，可以补一句接着来；出错了就给一个再试的按钮 */
 function agentCard() {
   const last = [...(R().agent?.messages || [])].reverse().find(m => m.role === "assistant");
   const failed = agentError || (R().agent?.status === "error" ? "这一轮没有完成，可以再试一次。" : "");
   if (last && !failed) return `
-    <section class="say card solo"><div class="to">知新</div><p class="reply">${esc(last.text)}</p>
+    <section class="say card solo"><div class="to zx"><i class="orb"></i>知新</div><p class="reply">${esc(last.text)}</p>
       <form data-agent-form><textarea class="draft" id="agent-message" rows="2" maxlength="2000" placeholder="补充一句，知新接着整理" required>${esc(agentDraft)}</textarea>
       <div class="row"><button class="btn">发送</button></div></form>
     </section>`;
@@ -1385,10 +1510,10 @@ function mine() {
   if (showNotes()) {
     const cur = curNote(), at = cur && cur.id, n = cur ? questionsOf(cur.id).filter(q => !S.gone.includes(q.id)).length : 0;
     const detail = cur ? forNote(cur) : "", kept = notes().filter(x => keepOn(x.id)).length;
-    /* 重新整理时旧的经历留着（只加不换），左边标题换成这一轮做到哪一步：经历还没交来是“正在整理经历”，交来了是“还在找提问” */
-    const head = rerun() ? `<span class="doing">${whoIcon("topics")}${nowLine(roundKind())}</span>` : `<h3>我的经历${kept ? `<i>${kept}</i>` : ""}</h3>`;
+    /* 重新整理时旧的经历留着（只加不换）；这一轮做到哪一步写在页签的位置（listHead），这里还是“我的经历”和条数 */
+    const head = `<h3>我的经历${kept ? `<i>${kept}</i>` : ""}</h3>`;
     return `${agentNote()}<div class="heads"><div>${head}</div><div><h3>相关提问${n ? `<i>${n}</i>` : ""}</h3></div></div>
-      <div class="panes"><aside class="side">${notes().map(n => noteItem(n, at) + under(at === n.id, detail)).join("")}</aside>${detail && !narrow() ? `<section class="main">${detail}</section>` : ""}</div>`;
+      <div class="panes list"><aside class="side">${notes().map(n => noteItem(n, at) + under(at === n.id, detail)).join("")}</aside>${detail && !narrow() ? `<section class="main">${detail}</section>` : ""}</div>`;
   }
   if (P) return say(ASK);
   if (working()) return skeleton();
@@ -1398,11 +1523,19 @@ function listHead() {
   const t = tab(), busy = working() && !showNotes();
   if (!hasMine()) return `<h2>${guessTitle()}</h2>`;
   if (busy && t === "mine") return `<span class="doing">${whoIcon("topics")}${nowLine("topics")}</span>`;
+  /* 重新整理时也和第一次整理一样：页签的位置只摆这一轮的进度，整理完再换回页签。
+     右边已经在说进度（选中的经历还在等提问）时不重复，页签照常 */
+  if (t === "mine" && !answering() && rerun() && !rightBusy()) return `<span class="doing">${whoIcon("topics")}${nowLine(roundKind())}</span>`;
   return segTabs();
 }
+/* 右边这一栏是不是已经在说这一轮的进度（选中的经历还没有提问，右边是“还在找提问”或催一句的话） */
+function rightBusy() {
+  const cur = curNote();
+  return !!cur && !questionsOf(cur.id).some(q => !S.gone.includes(q.id)) && (stalled() || idle() || seeking() || awaiting().has(cur.id));
+}
 function segTabs() {
-  const t = tab(), busy = (working() && !showNotes()) || rerun(), n = notes().length;
-  return `<div class="seg" role="tablist"><button role="tab" aria-selected="${t === "mine"}" class="${t === "mine" ? "on" : ""}" data-do="tab" data-id="mine">我的经历${busy ? `<i class="spin"></i>` : n ? `<i>${n}</i>` : ""}</button><button role="tab" aria-selected="${t === "guess"}" class="${t === "guess" ? "on" : ""}" data-do="tab" data-id="guess">${guessTitle()}</button></div>`;
+  const t = tab(), n = notes().length;
+  return `<div class="seg" role="tablist"><button role="tab" aria-selected="${t === "mine"}" class="${t === "mine" ? "on" : ""}" data-do="tab" data-id="mine">我的经历${n ? `<i>${n}</i>` : ""}</button><button role="tab" aria-selected="${t === "guess"}" class="${t === "guess" ? "on" : ""}" data-do="tab" data-id="guess">${guessTitle()}</button></div>`;
 }
 /* 刚开始那一步怎么说：WorkBuddy 读的是关联的文件夹，不是对话 */
 const LOOK = () => aiId() === "workbuddy" ? "开始读文件" : "开始回看对话";
@@ -1479,9 +1612,10 @@ const V = {
         ${ZH && (!meKnown || ME.configured) ? `<button class="btn lg" data-do="zhihu">用知乎登录</button>` : `<button class="btn lg" data-do="login">开始探索</button>`}
       </div>
       <div class="art" aria-hidden="true">
-        <div class="art-card gu"><em>故</em><span class="icos">${tile("chatgpt")}${tile("codex")}${tile("notion")}<i class="ico plain">${UI.doc}</i></span><s class="t"></s><s style="width:92%"></s><s style="width:64%"></s></div>
+        <div class="art-card back gu"></div><div class="art-card back xin"></div>
+        <div class="art-card gu"><em>故</em><span class="icos">${tile("chatgpt")}${tile("notion")}<i class="ico plain">${UI.doc}</i></span><s class="t"></s><s style="width:92%"></s><s style="width:64%"></s></div>
         ${wireSvg("M10 2 C 8 36, 30 62, 70 66 C 98 69, 112 48, 98 40 C 84 32, 74 58, 96 76 C 116 92, 150 100, 196 100")}
-        <div class="art-card xin"><em>新</em><i class="q">?</i><s class="t"></s><s style="width:58%;height:12px;margin-top:8px;background:color-mix(in srgb,var(--ink) 22%,transparent)"></s><s class="mk" style="margin-top:16px"></s><span class="nums"><s></s><s></s><s></s></span></div>
+        <div class="art-card xin"><em>新</em><i class="q">?</i><s class="t"></s><s style="width:58%;height:12px;margin-top:8px;background:color-mix(in srgb,var(--ink) 22%,transparent)"></s><s class="mk" style="margin-top:18px"></s></div>
       </div>
     </section>`,
 
@@ -1547,8 +1681,8 @@ function say(text) {
 /* 左边的一条经历：这件事是什么，下面 1 到 3 个要点连成一小段（背景、做法、结果） */
 function noteItem(n, at) {
   if (!keepOn(n.id)) return `<div class="item off"><span class="t">${esc(n.title)}</span><button class="quiet" data-do="keep" data-id="${n.id}">恢复</button></div>`;
-  const count = questionsOf(n.id).filter(q => !S.gone.includes(q.id)).length, on = at === n.id;
-  return `<button class="item note ${on ? "on" : ""} ${n.gap ? "gap" : ""} ${n.was ? "was" : ""}" style="view-transition-name:${vt("n", n.id)}" aria-pressed="${on}" data-do="select" data-id="${n.id}"><span class="t">${esc(n.title)}</span>${n.points.length ? `<span class="pts">${esc(para(n.points))}</span>` : ""}<span class="n">${noteMeta(n, [count ? `${count} 个相关提问` : ""])}</span></button>`;
+  const qs = questionsOf(n.id).filter(q => !S.gone.includes(q.id)), count = qs.length, on = at === n.id, going = qs.some(q => !answered(q) && fullText(q)), did = qs.some(answered);
+  return `<button class="item note ${on ? "on" : ""} ${n.gap ? "gap" : ""} ${n.was ? "was" : ""}" style="view-transition-name:${vt("n", n.id)}" aria-pressed="${on}" data-do="select" data-id="${n.id}"><span class="t">${esc(n.title)}${going ? `<i class="cont">· 接着写</i>` : did ? `<i class="cont ok">· 已回答</i>` : ""}</span>${n.points.length ? `<span class="pts">${esc(para(n.points))}</span>` : ""}<span class="n">${noteMeta(n, [count ? `${count} 个相关提问` : ""])}</span></button>`;
 }
 /* 选中的这条经历对得上的提问：能直接回答的排在只能回答一部分的前面。提问还没到时，说清在等什么 */
 function forNote(n) {
@@ -1582,7 +1716,13 @@ function qhead(q, extra) {
   const meta = [q.reader ? READER[q.reader] + "在问" : "", extra].filter(Boolean).join(" · ");
   return `${meta || q.date ? `<div class="meta mrow"><span>${meta}</span>${q.date ? `<time>${esc(q.date)}</time>` : ""}</div>` : ""}<h3><a href="${esc(q.url)}" target="_blank" rel="noopener">${esc(q.title)}</a></h3>${q.about ? `<p class="about">可能想问：${esc(maybe(q.about))}</p>` : ""}${signals(q)}`;
 }
-const alsoAnswers = q => q.related.length ? `<details class="more"><summary class="fold">写一篇，还能回答 ${q.related.length} 个相近的提问</summary>${q.related.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join("")}</details>` : "";
+/* 相近的提问：列表里点开是去知乎看看；回答页里是这一篇写完也能贴过去，点一下复制全文、打开那个提问的写回答。
+   复制过全文或标了“完成回答”以后，这就是下一步：自己摊开，每一行的“复制并去回答”一直露着，去过的打勾 */
+const alsoAnswers = (q, write) => { if (!q.related.length) return "";
+  const next = write && (copied(q) || answered(q)), n = q.related.length;
+  return `<details class="more${next ? " next" : ""}"${next ? " open" : ""}><summary class="fold">${next ? `这一篇还能贴到 ${n} 个相近的提问下` : write ? `写完也能贴到 ${n} 个相近的提问下` : `写一篇，还能回答 ${n} 个相近的提问`}</summary>${q.related.map(([t, u]) => write
+    ? `<a class="rel" href="${esc(writeUrl(u))}" target="_blank" rel="noopener" data-do="tozhihu" data-u="${esc(u)}" title="复制全文，去这个提问下回答"><span>${esc(t)}</span>${(S.posted || {})[u] ? `<i class="ok">已去回答</i>` : `<i>复制并去回答 ↗</i>`}</a>`
+    : `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join("")}</details>`; };
 /* 列表里的一个提问。上半张是提问；下半张是我：对得上多少，和一句“为什么是你”（细节取回来以后，换成每个方面的小标题和一条细节） */
 function qcard(q) {
   if (S.gone.includes(q.id)) return `<div class="q card gone"><span>已移除</span><button class="quiet" data-do="undo" data-id="${q.id}">撤销</button></div>`;
@@ -1591,11 +1731,12 @@ function qcard(q) {
     : q.mine ? `<ul class="fit"><li><p class="claim">${esc(q.mine)}</p></li></ul>` : "";
   return `
   <article class="q card duo" style="view-transition-name:${vt("q", q.id)}">
-    <div class="ask">${qhead(q, q.related.length ? `另有 ${q.related.length} 个相近的提问` : "")}</div>
+    <div class="ask">${qhead(q)}</div>
     <div class="mine">
-      ${mine ? (n => `<div class="meta mrow"><span>${["我的经历", FIT[q.fit], n.from].filter(Boolean).join(" · ")}</span>${n.days ? `<time>${esc(n.days)}</time>` : ""}</div>`)(noteOf(q.note)) : ""}
+      ${mine ? `<div class="meta">我的经历</div>` : ""}
       ${mine}
-      <div class="row"><button class="btn" data-do="pick" data-id="${q.id}">${started(q) ? "接着写" : "写回答"}</button><button class="quiet" data-do="gone" data-id="${q.id}">不是我的经历</button></div>
+      <div class="row">${answered(q) ? `<button class="btn line" data-do="pick" data-id="${q.id}">看回答</button><span class="okmark">${UI.ok}已回答</span>`
+        : `<button class="btn" data-do="pick" data-id="${q.id}">${started(q) ? "接着写" : "写回答"}</button><button class="quiet" data-do="gone" data-id="${q.id}">不是我的经历</button>`}</div>
     </div>
     ${alsoAnswers(q)}
   </article>`;
@@ -1617,13 +1758,13 @@ function qside(q) {
   /* 已有回答讲过的几个方面，和由此不必再写的那句话，是一回事，放在一块里 */
   const exist = [
     x.covered.length || x.avoid ? `<div><div class="meta">已有回答讲过</div>${x.covered.length ? `<ul class="tags">${x.covered.map(c => `<li>${esc(c)}</li>`).join("")}</ul>` : x.avoid ? `<p>${esc(x.avoid)}</p>` : ""}</div>` : "",
-    x.angle ? `<div><div class="meta">你的不同</div><ul class="tags own">${bits(x.angle).map(c => `<li>${esc(c)}</li>`).join("")}</ul></div>` : "",
+    x.angle ? `<div><div class="meta">你的不同</div><ul class="tags own">${bits(x.angle).map(c => `<li><span>${esc(c)}</span></li>`).join("")}</ul></div>` : "",
   ].join("");
   return `
   <article class="q card duo">
     <div class="ask">${qhead(q)}</div>
     ${exist ? `<div class="exist">${exist}</div>` : ""}
-    ${alsoAnswers(q)}
+    ${alsoAnswers(q, true)}
   </article>`;
 }
 /* 开头那一格：没有小标题和细节，只有写的地方 */
@@ -1633,32 +1774,52 @@ function part(k, name, facts, ask, lead) {
     <section class="part ${lead ? "lead" : ""}">
       ${lead || ""}${name ? `<h3>${esc(name)}</h3>` : ""}
       ${facts.length ? factList(k, facts, d) : ""}
-      <textarea class="draft" rows="1" data-draft="${esc(k)}" aria-label="${esc(name || "回答")}" placeholder="${esc(ask)}">${esc(d)}</textarea>
+      <textarea class="draft" rows="1" data-draft="${esc(k)}" aria-label="${esc(name || "回答")}" placeholder="${LOCK ? "" : esc(ask)}"${LOCK ? " readonly" : ""}>${esc(d)}</textarea>
     </section>`;
 }
-const factList = (k, facts, d) => `<ul class="facts">${facts.map(f => `<li class="fact ${d.includes(f) ? "used" : ""}" role="button" tabindex="0" data-do="use" data-k="${esc(k)}" data-text="${esc(f)}" title="放进这一段">${esc(dot(f))}</li>`).join("")}</ul>`;
-/* 一段：小标题（可以改，复制全文时就是文章里的小标题）、折起来 / 忽略、取回的细节、写的地方。下面是插一段的地方 */
+const factList = (k, facts, d) => `<ul class="facts">${facts.map(f => LOCK ? `<li class="fact ro ${d.includes(f) ? "used" : ""}">${esc(dot(f))}</li>`
+  : `<li class="fact ${d.includes(f) ? "used" : ""}" role="button" tabindex="0" data-do="use" data-k="${esc(k)}" data-text="${esc(f)}" title="放进这一段">${UI.plus}${esc(dot(f))}</li>`).join("")}</ul>`;
+/* 一段：小标题（可以改，复制全文时就是文章里的小标题）、收起 / 忽略、取回的细节、写的地方。下面是插一段的地方 */
 function block(b, last) {
+  /* 收起是收整段：只留小标题那一行，细节、可以附的东西和自己写的字都收进去；每一段都能收（自己加的段也是） */
   const k = b.key, d = S.drafts[k] || "", drop = (S.drop || {})[k], fold = !drop && (S.fold || {})[k], name = headOf(b);
-  const acts = drop ? `<button class="quiet" data-do="undrop" data-k="${esc(k)}">恢复</button>`
-    : `<button class="quiet turn" data-do="fold" data-k="${esc(k)}" title="${fold ? "展开" : "折起来"}" aria-expanded="${!fold}">${UI.chev}</button>`
-      + (b.own ? `<button class="quiet" data-do="unadd" data-k="${esc(k)}">删掉</button>` : `<button class="quiet" data-do="drop" data-k="${esc(k)}">忽略</button>`);
+  /* 已回答：忽略的段不在回答里，不摆；没写字的段只摆细节，不留空的写字框 */
+  if (LOCK && drop) return "";
+  const acts = LOCK ? (drop ? "" : `<button class="act turn" data-do="fold" data-k="${esc(k)}" title="${fold ? "展开" : "收起"}" aria-label="${fold ? "展开这一段" : "收起这一段"}" aria-expanded="${!fold}">${UI.chev}</button>`)
+    : (drop ? `<button class="act" data-do="undrop" data-k="${esc(k)}" title="恢复" aria-label="恢复">${UI.show}</button>`
+    : `<button class="act turn" data-do="fold" data-k="${esc(k)}" title="${fold ? "展开" : "收起"}" aria-label="${fold ? "展开这一段" : "收起这一段"}" aria-expanded="${!fold}">${UI.chev}</button>`
+      + (b.own ? `<button class="act" data-do="unadd" data-k="${esc(k)}" title="删掉这一段" aria-label="删掉这一段">${UI.bin}</button>` : `<button class="act" data-do="drop" data-k="${esc(k)}" title="忽略这一段" aria-label="忽略这一段">${UI.hide}</button>`))
+    /* 拖动柄用 span 不用 button：Firefox 里 button 拖不起来 */
+    + `<span class="act grip" role="button" tabindex="0" draggable="true" data-grip="${esc(k)}" title="拖动换顺序（也可以按上下方向键）" aria-label="拖动换顺序">${UI.grip}</span>`;
   return `
-    <section class="part${drop ? " dropped" : fold ? " folded" : ""}">
-      <div class="phr"><input class="ph" data-head="${esc(k)}" value="${esc(name)}" placeholder="小标题" aria-label="小标题"${drop ? " disabled" : ""}>${acts}</div>
+    <section class="part${drop ? " dropped" : fold ? " folded" : ""}" data-part="${esc(k)}">
+      <div class="phr"><input class="ph" data-head="${esc(k)}" value="${esc(name)}" placeholder="小标题" aria-label="小标题"${drop ? " disabled" : LOCK ? " readonly" : ""}>${acts}</div>
       ${drop || fold ? "" : `${b.via ? `<div class="meta via">${esc(b.via)}</div>` : ""}${b.facts.length ? factList(k, b.facts, d) : ""}${attachList(b.attach)}
-      <textarea class="draft" rows="1" data-draft="${esc(k)}" aria-label="${esc(name || "这一段")}" placeholder="${esc(b.ask || "这一点你想怎么说")}">${esc(d)}</textarea>`}
-    </section>${ins(k, last)}`;
+      ${LOCK && !d.trim() ? "" : `<textarea class="draft" rows="1" data-draft="${esc(k)}" aria-label="${esc(name || "这一段")}" placeholder="${LOCK ? "" : esc(b.ask || "这一点你想怎么说")}"${LOCK ? " readonly" : ""}>${esc(d)}</textarea>`}`}
+    </section>${LOCK ? "" : ins(k, last)}`;
 }
-/* 可以附上的东西：是什么、在哪、说明了什么。文件本身不在知新这里，作者自己截图或贴进回答 */
-const attachList = list => list && list.length ? `<ul class="att">${list.map(a => `<li><div>${esc(a.what)}${a.shows ? `：${esc(a.shows)}` : ""}${a.where ? ` <span>${esc(a.where)}</span>` : ""}</div></li>`).join("")}</ul>` : "";
+/* 可以附上的东西：是什么、说明了什么、在哪，一行字垫一层浅灰底，排在细节下面，左边和小标题、细节的小圆点对齐，字的颜色和细节一样。
+   文件本身不在知新这里，作者自己截图或贴进回答；这里只是摆出来提醒，不能点。
+   图标按出处认：写着 Notion、GitHub、飞书、flomo、Google Drive 的用它们的图标；其余按名字猜是表格、截图还是文档。
+   图标已经说了来源，右边那行字里开头的来源名（“Notion：”“文件：”）就去掉 */
+const ATT_APPS = [["notion", "notion"], ["github", "github"], ["飞书", "feishu"], ["feishu", "feishu"], ["flomo", "flomo"], ["google drive", "gdrive"], ["drive", "gdrive"]];
+const attHit = a => ATT_APPS.find(x => (a.where || "").toLowerCase().includes(x[0]));
+const attIcon = a => { const hit = attHit(a), all = `${a.what} ${a.where || ""}`;
+  return hit ? tile(hit[1]) : `<i class="ico plain">${/截图|照片|图片|\.(png|jpe?g|gif|webp)\b/i.test(all) ? UI.img : /表|清单|\.(xlsx?|csv)\b/i.test(all) ? UI.table : UI.doc}</i>`; };
+const attWhere = a => (a.where || "").replace(attHit(a) ? /^(notion|github|飞书文档|飞书|feishu|flomo|google\s*drive|drive)\s*[：:·—-]\s*/i : /^(本机文件|文件)\s*[：:·—-]\s*/, "").trim();
+const attachList = list => list && list.length ? `<ul class="att">${list.map(a => { const w = attWhere(a), full = [a.what, a.shows, w].filter(Boolean).join(" · ");
+  return `<li class="attach" title="${esc(full)}">${attIcon(a)}<span><b>${esc(a.what)}</b>${a.shows ? `：${esc(a.shows)}` : ""}${w ? ` · ${esc(w)}` : ""}</span></li>`; }).join("")}</ul>` : "";
 const ins = (after, end) => `<div class="ins${end ? " end" : ""}"><button class="quiet add" data-do="add" data-after="${esc(after)}">${UI.plus}加一段</button></div>`;
+/* 标了“完成回答”的提问，回答只能看不能改：写的框只读，细节点不了，小标题、忽略、拖动、加一段都收起来；撤销以后照常能改。
+   sheet() 画这一页时设好，block()、part()、factList() 照着画 */
+let LOCK = false;
 function sheet(q) {
+  LOCK = answered(q);
   const n = noteOf(q.note), free = dkey(q, "free");
   /* 细节还没取回来：经历卡上的要点连成一段，放在这段经历下面当参考；下面一整块直接写。
      取回来以后要点不再摆（各个方面里有更细的），开头那一格写过字才留着 */
   const skipped = (S.skip || []).includes(q.id);
-  const again = !q.ai && skipped && recallable(q) ? `<button class="quiet reopen" data-do="unskip" data-id="${q.id}">让${nameIn(tool().name)}补细节</button>` : "";
+  const again = !LOCK && !q.ai && skipped && recallable(q) ? `<button class="quiet reopen" data-do="unskip" data-id="${q.id}">让${nameIn(tool().name)}补细节</button>` : "";
   const first = !q.ai ? part(free, "", [], "从你最想说的那一点写起", again)
     : (S.drafts[free] || "").trim() ? part(free, "", [], "") : "";
   return `
@@ -1670,10 +1831,17 @@ function sheet(q) {
       ${!q.ai && n.points && n.points.length ? `<p class="pts">${esc(para(n.points))}</p>` : ""}
       ${!q.ai && q.facets.length > 1 ? `<ul class="fit">${q.facets.map(f => `<li><p class="claim">${esc(f.side)}</p>${f.why ? `<p>${esc(dot(f.why))}</p>` : ""}${f.via ? `<div class="meta">${esc(f.via)}</div>` : ""}</li>`).join("")}</ul>` : ""}
     </header>
-    ${skipped && !detailing() && !agentWriting() ? "" : recall(q)}
-    ${first}${q.ai ? (bs => ins("top") + bs.map((b, i) => block(b, i === bs.length - 1)).join(""))(blocks(q)) : ""}
+    ${LOCK || (skipped && !detailing() && !agentWriting()) ? "" : recall(q)}
+    ${first}${q.ai ? (bs => (LOCK ? "" : ins("top")) + bs.map((b, i) => block(b, i === bs.length - 1)).join(""))(blocks(q)) : ""}
   </article>
-  <div class="dock"><a class="btn" href="${esc(writeUrl(q.url))}" target="_blank" rel="noopener" data-do="tozhihu">复制并去知乎回答 ↗</a><button class="btn line" data-do="copyall">复制全文</button><span class="meta" id="count">${words(q)} 字</span></div>`;
+  ${dock(q)}`;
+}
+/* 最下面一排。知乎没有替作者发布回答的接口，发没发只有作者知道：复制过全文以后多一个“完成回答”，点了这个提问就标成已回答
+   （列表里那张卡和那条经历也跟着标），可以撤销 */
+function dock(q) {
+  const go = `<a class="btn${copied(q) || answered(q) ? " line" : ""}" href="${esc(writeUrl(q.url))}" target="_blank" rel="noopener" data-do="tozhihu">复制并去知乎回答 ↗</a>`, copy = `<button class="btn line" data-do="copyall">复制全文</button>`, count = `<span class="meta" id="count">${words(q)} 字</span>`;
+  if (answered(q)) return `<div class="dock"><span class="okmark">${UI.ok}已回答</span><button class="quiet" data-do="undone">撤销</button><span class="grow"></span>${count}</div>`;
+  return `<div class="dock">${go}${copy}${copied(q) ? `<button class="btn" data-do="done">${UI.ok}完成回答</button>` : ""}${count}</div>`;
 }
 /* 知乎没有替作者发布回答的接口：复制全文，再打开这个提问的“写回答”，作者粘贴、发布 */
 const writeUrl = u => { const m = /^https:\/\/www\.zhihu\.com\/question\/\d+/.exec(u || ""); return m ? m[0] + "/write" : u; };
@@ -1695,8 +1863,8 @@ const moved = q => madeBy(q) !== "知新" && aiOf(q) !== aiId();
    也写明白可以不做、直接写（“直接写”收起这一块）。在等、在取的时候，这一块换成进度：做到哪一步、用了多久 */
 function recall(q) {
   if (q.ai) return "";
-  const t = tool(), text = `data-text="${esc(q.say)}"`, skip = `<span class="grow"></span><button class="quiet" data-do="skip" data-id="${q.id}">直接写</button>`;
-  const box = (who, title, body, rows) => `<section class="assist"><div class="assist-h">${who}<span>${title}</span></div>${body}${rows ? `<div class="row">${rows}</div>` : ""}</section>`;
+  const t = tool(), text = `data-text="${esc(q.say)}"`;
+  const box = (who, title, body, rows) => `<section class="assist"><div class="assist-h">${who}<span>${title}</span>${rows ? `<span class="grow"></span>${rows}` : ""}</div>${body}</section>`;
   const doing = () => `<section class="assist"><div class="assist-h"><span class="doing">${whoIcon("writing")}${nowLine("writing")}</span></div></section>`;
   if (madeBy(q) === "知新") {
     if (!agentAvailable()) return "";
@@ -1705,20 +1873,18 @@ function recall(q) {
     const failed = agentError || (a?.status === "error" && mineRun ? "这一次没有取到细节，可以再试一次。" : "");
     /* 跑完了却没有细节交来（多半是资料里找不到，它在回话里说了缺什么）：把回话放出来，不是原样再摆一遍“请知新补细节” */
     const said = !failed && a?.status === "done" && mineRun && a.question ? ([...(a.messages || [])].reverse().find(m => m.role === "assistant") || {}).text : "";
-    return box(`<i class="ico plain">${UI.spark}</i>`, "让知新补上细节",
-      `<p>${esc(failed || said || "知新回到你的资料里，把当时的细节补到下面。")}</p>`,
-      `<button class="btn sm" data-do="agent-writing" ${text}>${failed || said ? "再试一次" : "请知新补细节"}</button>${skip}`);
+    return box(`<i class="orb"></i>`, "让知新补上细节", failed || said ? `<p>${esc(failed || said)}</p>` : "",
+      `<button class="btn sm" data-do="agent-writing" ${text}>${failed || said ? "再试一次" : "开始"}</button>`);
   }
   if (detailing() || (P && busy("deepin"))) return doing();
-  if (P) return box(tile("chatgpt"), `让${nameIn(t.name)}补上细节`, `<blockquote>${esc(q.say)}</blockquote>`, `<button class="btn sm" data-do="tell" ${text} data-then="deepin">发送</button>${skip}`);
+  if (P) return box(tile("chatgpt"), `让${nameIn(t.name)}补上细节`, `<blockquote>${esc(q.say)}</blockquote>`, `<button class="btn sm" data-do="tell" ${text} data-then="deepin">发送</button>`);
   if (S.waiting) return box(whoIcon("writing"), late() ? noReply(t) : recallHow === "new" ? `在${nameIn(t.name)}里按下发送` : recallHow === "copy" ? `在${nameIn(t.name)}里粘贴、发送` : "在原来的对话里粘贴、发送",
-    `<p>细节到了会出现在下面。</p>`, `<button class="quiet" data-do="recall" data-how="${recallHow === "paste" ? "paste" : "copy"}" ${text}>再复制一次</button>${skip}`);
+    "", `<button class="btn line sm" data-do="recall" data-how="${recallHow === "paste" ? "paste" : "copy"}" ${text}>再复制一次</button>`);
   /* 只复制，不替作者打开对话：codex://threads/<编号> 会先弹一个“打开 ChatGPT？”，打开的也不一定是原来那段，话更填不进去（12-06 用户在 Codex 里实测） */
   if (moved(q)) return box(tile(t.icons[0]), `让${nameIn(t.name)}补上细节`, `<blockquote>${esc(q.say)}</blockquote>`,
-    (t.app ? `<a class="btn sm" href="${esc(t.app(q.say))}" data-do="opened" data-then="deepin">放入输入框</a>` : `<button class="btn sm" data-do="recall" data-how="copy" ${text}>复制</button>`) + skip);
-  return box(tile(t.icons[0]), `让${nameIn(t.name)}补上细节`,
-    `<p>把这句话发回原来那段对话，${nameIn(t.name, false)}会把当时的细节补到下面。</p><blockquote>${esc(q.say)}</blockquote>`,
-    `<button class="btn sm" data-do="recall" ${text}>复制，回原对话粘贴</button>${skip}`);
+    t.app ? `<a class="btn sm" href="${esc(t.app(q.say))}" data-do="opened" data-then="deepin">放入输入框</a>` : `<button class="btn sm" data-do="recall" data-how="copy" ${text}>复制</button>`);
+  return box(tile(t.icons[0]), `回原对话，让${nameIn(t.name)}补上细节`, `<blockquote>${esc(q.say)}</blockquote>`,
+    `<button class="btn sm" data-do="recall" ${text}>复制</button>`);
 }
 
 /* 话放进了作者的 AI（或者复制好了）：等轮询取到它发来的数据 */
@@ -1934,6 +2100,30 @@ document.getElementById("pickfile").addEventListener("change", ev => { upload(ev
 document.addEventListener("dragover", ev => { const z = ev.target.closest && ev.target.closest(".dropz"); if (z) { ev.preventDefault(); z.classList.add("over"); } });
 document.addEventListener("dragleave", ev => { const z = ev.target.closest && ev.target.closest(".dropz"); if (z) z.classList.remove("over"); });
 document.addEventListener("drop", ev => { const z = ev.target.closest && ev.target.closest(".dropz"); if (z) { ev.preventDefault(); z.classList.remove("over"); upload(ev.dataTransfer.files); } });
+/* 回答里拖动一段换顺序：按住右边的拖动图标拖到别的段上，落在那一段的上半是放到它前面，下半是放到它后面 */
+let dragKey = "";
+const dropMarks = () => document.querySelectorAll(".part.drop-before, .part.drop-after").forEach(e => e.classList.remove("drop-before", "drop-after"));
+document.addEventListener("dragstart", ev => {
+  const g = ev.target.closest && ev.target.closest("[data-grip]"); if (!g) return;
+  dragKey = g.dataset.grip; ev.dataTransfer.effectAllowed = "move"; ev.dataTransfer.setData("text/plain", dragKey);
+  const sec = g.closest(".part"); if (sec) { ev.dataTransfer.setDragImage(sec, sec.offsetWidth - 40, 28); requestAnimationFrame(() => sec.classList.add("dragging")); }
+});
+document.addEventListener("dragover", ev => {
+  if (!dragKey) return;
+  const sec = ev.target.closest && ev.target.closest(".part[data-part]"); if (!sec) return;
+  ev.preventDefault(); ev.dataTransfer.dropEffect = "move";
+  const r = sec.getBoundingClientRect(), before = ev.clientY < r.top + r.height / 2;
+  if (!sec.classList.contains(before ? "drop-before" : "drop-after")) { dropMarks(); if (sec.dataset.part !== dragKey) sec.classList.add(before ? "drop-before" : "drop-after"); }
+});
+document.addEventListener("drop", ev => {
+  if (!dragKey) return;
+  const sec = ev.target.closest && ev.target.closest(".part[data-part]"), k = dragKey; dragKey = "";
+  if (!sec) return;
+  ev.preventDefault();
+  const r = sec.getBoundingClientRect();
+  moveBlock(k, sec.dataset.part, ev.clientY < r.top + r.height / 2);
+});
+document.addEventListener("dragend", () => { dragKey = ""; dropMarks(); document.querySelectorAll(".part.dragging").forEach(e => e.classList.remove("dragging")); });
 
 document.addEventListener("submit", ev => {
   if (!ev.target.matches("[data-agent-form]")) return;
@@ -1946,7 +2136,7 @@ document.addEventListener("click", async ev => {
   /* 账号面板开着：点面板外面收起；点面板里的按钮，做完也收起 */
   if (menu && !(el && el.dataset.do === "menu") && !(ev.target.closest(".pop") && !el)) { menu = false; if (!el || !el.dataset.do) { render(true); return; } }
   /* 来源面板开着：点面板外面任何地方都收起它。点的是入口本身或“找提问”，交给下面照常处理（换一个面板或收起） */
-  if (cutAsk && !(el && ["askcut", "ai", "unagent", "unnotion", "ungdrive", "ungithub", "unfeishu", "unflomo", "unfiles"].includes(el.dataset.do))) { cutAsk = ""; if (!el || !el.dataset.do) { render(true); return; } }
+  if (cutAsk && !(el && ["askcut", "ai", "unagent", "reagent", "unnotion", "ungdrive", "ungithub", "unfeishu", "unflomo", "unfiles"].includes(el.dataset.do)) && !(!el && ev.target.closest(".bub"))) { cutAsk = ""; if (!el || !el.dataset.do) { render(true); return; } }
   if (S.panel && !ev.target.closest("#panel") && !(el && ["panel", "find"].includes(el.dataset.do))) {
     set({ panel: null }, true);
     if (!el || !el.dataset.do || el.closest("#area")) return;
@@ -1988,13 +2178,14 @@ document.addEventListener("click", async ev => {
       break; }
     /* 断开自己的 AI：从这一刻起它经连接器读不到也写不进；地址还留在它那边，重新连接点一下就行 */
     case "unagent": { cutAsk = ""; const r = await send("link", { disconnect: true });
-      if (r?.ok) { toast(`已断开，${nameIn(tool().name, false)}读不到这里的内容了`); await poll(true); } else toast("没有断开，请重试。");
+      /* 断开了：原位弹出同样的小气泡，写着已断开、经历都留着，可以马上重新连接 */
+      if (r?.ok) { cutAsk = "re"; await poll(true); } else toast("没有断开，请重试。");
       break; }
     /* 选另一个 AI：一次只连一个。服务端记下以后，原来那个 AI 的地址就读不到也写不进了；面板换成新 AI 的接法，等它来连 */
     case "ai": { cutAsk = ""; const r = await send("link", { ai: id });
       if (r?.ok) { S.waiting = false; save(); await poll(true); } else { toast("没有换成，请重试。"); render(true); }
       break; }
-    case "reagent": { const r = await send("link", { connect: true });
+    case "reagent": { cutAsk = ""; const r = await send("link", { connect: true });
       if (r?.ok) await poll(true); else toast("没有连上，请重试。");
       break; }
     case "reguess": loadGuess(); render(true); break;
@@ -2021,7 +2212,6 @@ document.addEventListener("click", async ev => {
     /* 回原对话取细节：复制那句话（按钮是链接时，它同时把原对话打开），然后等 AI 把细节发来 */
     case "recall": recallHow = el.dataset.how === "copy" ? "copy" : "paste"; copy(el.dataset.text, recallHow === "copy" ? `已复制，到${nameIn(tool().name)}里粘贴、发送` : "已复制，回到整理经历的那段对话里粘贴"); awaitAI("deepin"); break;
     /* 回答页上“让 AI 补上细节”那一块：直接写就收起它，写的地方拿到光标；想补的时候再打开 */
-    case "skip": S.skip = (S.skip || []).filter(x => x !== id).concat(id); S.waiting = false; save(); render(true); { const ta = document.querySelector(".part.lead .draft"); if (ta) ta.focus(); } break;
     case "unskip": S.skip = (S.skip || []).filter(x => x !== id); save(); render(true); break;
     /* 选另一条经历：左边一列留在原来滚到的地方（见 render）。右边换成它的提问，从第一个看起 */
     case "select": Object.assign(S, { sel: id, tab: "mine", ans: false, byHand: true }); morph(() => {
@@ -2079,15 +2269,30 @@ document.addEventListener("click", async ev => {
     }
     case "copyall": case "tozhihu": {
       const q = qOf(S.pick), text = q ? fullText(q) : "";
-      if (text) copyText(text, el.dataset.do === "tozhihu" ? "已复制全文，到知乎的回答框里粘贴" : "已复制全文", fullHtml(q));
-      else if (el.dataset.do === "copyall") toast("还没有写内容");
+      if (text) {
+        copyText(text, el.dataset.do === "tozhihu" ? "已复制全文，到知乎的回答框里粘贴" : "已复制全文", fullHtml(q));
+        /* 复制过了：下面多一个“完成回答”，左边相近的提问摊开。等链接的默认动作先走完再重画 */
+        const first = !copied(q), u = el.dataset.u;
+        S.copied = Object.assign({}, S.copied, { [q.id]: true }); if (u) S.posted = Object.assign({}, S.posted, { [u]: true }); save();
+        if (first || u) setTimeout(() => render(true));
+      } else if (el.dataset.do === "copyall") toast("还没有写内容");
       break;
     }
+    case "done": { const q = qOf(S.pick); if (!q) break; S.done = Object.assign({}, S.done, { [q.id]: Date.now() }); save(); render(true); break; }
+    case "undone": { const q = qOf(S.pick); if (!q) break; S.done = Object.assign({}, S.done); delete S.done[q.id]; save(); render(true); break; }
   }
 });
 /* 回答时按 Esc 退回列表（正在写字时不算） */
 document.addEventListener("keydown", ev => {
-  if ((ev.key === "Enter" || ev.key === " ") && ev.target.classList && ev.target.classList.contains("fact")) { ev.preventDefault(); ev.target.click(); return; }
+  if ((ev.key === "Enter" || ev.key === " ") && ev.target.classList && (ev.target.classList.contains("fact") || ev.target.classList.contains("attach"))) { ev.preventDefault(); ev.target.click(); return; }
+  /* 拖动图标拿着焦点时，上下方向键把这一段往前、往后挪一格 */
+  const g = ev.target.dataset && ev.target.dataset.grip;
+  if (g && (ev.key === "ArrowUp" || ev.key === "ArrowDown")) {
+    ev.preventDefault();
+    const q = qOf(S.pick), keys = q ? blocks(q).map(b => b.key) : [], i = keys.indexOf(g), j = i + (ev.key === "ArrowUp" ? -1 : 1);
+    if (i >= 0 && j >= 0 && j < keys.length) { moveBlock(g, keys[j], ev.key === "ArrowUp"); const el = document.querySelector(`[data-grip="${CSS.escape(g)}"]`); if (el) el.focus(); }
+    return;
+  }
   if (ev.key !== "Escape" || menu || /^(TEXTAREA|INPUT)$/.test(ev.target.tagName)) return;
   if (cutAsk) { cutAsk = ""; render(true); return; }
   if (S.panel) { set({ panel: null }, true); return; }
