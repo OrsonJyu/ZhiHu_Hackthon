@@ -113,7 +113,8 @@ async function me({ request, config, logins, now }) {
     return json({ configured: true, user: null }, 200, { "Set-Cookie": cookie(SESSION_COOKIE, "", 0, "/", config.secure) });
   }
   const { name, avatar, headline } = record.user;
-  return json({ configured: true, user: { name, avatar, headline } });
+  // key：这个知乎账号的一个短指纹（uid 的哈希，不可逆）。网页用它认出“这个浏览器换了一个知乎账号”，给新账号开一个新的会话
+  return json({ configured: true, user: { name, avatar, headline, key: await accountKey(record.user) } });
 }
 
 async function start({ url, config, logins, now }) {
@@ -229,6 +230,13 @@ async function exchangeCode(ctx, code) {
   if (!p) throw new ZhihuAuthError(why("/access_token", status, body));
   const expiresIn = Number(p.expires_in);
   return { accessToken: p.access_token, expiresIn: Number.isFinite(expiresIn) && expiresIn > 0 ? expiresIn : DEFAULT_EXPIRES_IN };
+}
+
+export async function accountKey(user) {
+  const id = (user && (user.uid || user.hashId)) || "";
+  if (!id) return "";
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("zhixin-account:" + id));
+  return [...new Uint8Array(digest)].slice(0, 8).map(b => b.toString(16).padStart(2, "0")).join("");
 }
 
 async function fetchUser(ctx, accessToken) {

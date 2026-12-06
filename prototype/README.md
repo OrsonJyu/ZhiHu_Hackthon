@@ -664,6 +664,8 @@ Client ID 和 client secret 在本文件夹用 `npx wrangler secret put GITHUB_C
 
 **服务端 agent 的上限**（`agent.js`、`agent-session.js`）：一轮 30 轮往返；工具调用两个来源以内 48 次，每多接一个来源加 4 次；找提问 4 次、读 5 个提问的回答、读 8 个 Notion 页面、搜 3 次 Notion、10 分钟。
 
+**会话是谁的（D034）**：经历、接好的应用、文件、AI 连接器都挂在浏览器本地的随机会话号下面。`/api/zhihu/me` 返回账号的短指纹 `key`（uid 的哈希），网页把它记在本地状态的 `owner` 里；登录的账号变了就换一个全新的会话号（`index.html` 的 `loadMe`）。服务端的会话记下第一次绑上的知乎账号（`meta.owner`），别的账号的登录绑不上来（`store.js` 的 `saveZhihuAuthorization`）。
+
 再整理一次时，交给 AI 的已有经历清单每条带编号、标题、主题和第一条要点（`store.js` 的 `start()`、`agent.js` 的 `runAgent`），并写明“同一件事换了标题也不要当成新的交”：服务端只按标题比，标题差得远认不出，这一道靠 AI 自己认。
 
 服务端 agent 的盘点规则（`MATERIAL_PICK`）按“本次已连接”的来源逐个列，每个来源至少列一次、挑一两份细读，经历尽量来自不同的来源和项目。作者自己的 AI 那条路还读不到 Google Drive、GitHub、飞书文档（`list_connected_sources` 只给 Notion、上传的文件和知乎）。

@@ -329,8 +329,10 @@ export class SessionStore {
     if (m.created + TTL_MS <= Date.now()) return false;
     const old = await this.s.get("zhihuAuthorization");
     if (zhihuToken(old) && old.uid && uid && String(uid) !== old.uid) return false;
+    // owner：这个会话第一次绑的知乎账号。之后只认它：登录过期了，别的账号也绑不上来
+    if (m.owner && uid && String(uid) !== m.owner) return false;
     await this.s.put("zhihuAuthorization", { token, expiresAt, at: Date.now(), ...(uid ? { uid: String(uid) } : {}) });
-    await this.bump();
+    await this.bump(uid && !m.owner ? { owner: String(uid) } : {});
     return true;
   }
 
@@ -579,6 +581,6 @@ export class SessionStore {
     for (const [i, k] of KEEP.entries()) if (kept[i] != null) await this.s.put(k, kept[i]);
     for (const [i, f] of files.entries()) if (texts[i] != null) await this.s.put("file:" + f.id, texts[i]);
     const personal = kept.some((v, i) => v != null && KEEP[i] !== "sources");
-    if (m.connected || m.cut || kept.some(v => v != null)) await this.bump({ created: personal ? m.created : Date.now(), v: m.v, connected: m.connected, client: m.client, ...(m.cut ? { cut: true } : {}) });
+    if (m.connected || m.cut || kept.some(v => v != null)) await this.bump({ created: personal ? m.created : Date.now(), v: m.v, connected: m.connected, client: m.client, ...(m.cut ? { cut: true } : {}), ...(m.owner ? { owner: m.owner } : {}) });
   }
 }

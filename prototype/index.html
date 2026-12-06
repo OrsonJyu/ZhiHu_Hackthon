@@ -636,7 +636,7 @@ const ASK = "用知新看看我最近的经历，能回答知乎上的哪些提�
    sel：我的经历里选中的那一条（"connect" 只在对话旁的面板里用：那里是“对 ChatGPT 说”）。
    auto：刚接上应用，等取到快照后自动请知新整理。runCard：请知新整理时网页上那张卡的时间，用来认出新卡 */
 function newToken() { return Array.from(crypto.getRandomValues(new Uint8Array(20)), b => "abcdefghijklmnopqrstuvwxyz0123456789"[b % 36]).join(""); }
-const fresh = () => ({ view: P ? "home" : "welcome", tool: "chatgpt", token: P ? P.token : newToken(), remote: null, keep: {},
+const fresh = () => ({ view: P ? "home" : "welcome", tool: "chatgpt", token: P ? P.token : newToken(), owner: null, remote: null, keep: {},
   panel: null, tab: null, auto: false, runCard: null, sel: null, gone: [], pick: null, ans: false, drafts: {}, skip: [], waiting: false, extra: {}, fold: {}, drop: {}, heads: {} });
 const slot = () => P ? "jxt-4:panel" : "jxt-4:chatgpt";
 function read(key) {
@@ -962,6 +962,11 @@ function loadMe() {
     if (d) ME = { configured: !!d.configured, user: d.user || null };
     /* 换了人：猜你想答重新取。第一次问到是谁不算，那时已经在取了，服务端认的是同一个登录 */
     if (meKnown && (ME.user && ME.user.name) !== who) G = { state: "idle", personal: false, list: [] };
+    /* 这个浏览器里的会话记着是哪个知乎账号的。换了一个账号登录：给他一个全新的会话，上一个人的经历、接好的应用、文件和 AI 连接都不带过来
+       （上一个人的那份还在服务端，满 24 小时清掉；他再在这个浏览器登录，也是从新的开始） */
+    const key = !P && ME.user && ME.user.key;
+    if (key && S.owner && S.owner !== key) { S = Object.assign(fresh(), { owner: key, view: "home" }); save(); G = { state: "idle", personal: false, list: [] }; poll(true); }
+    else if (key && !S.owner) { S.owner = key; save(); }
     meKnown = true;
     if (gated() && S.view !== "welcome") { menu = false; set({ view: "welcome", panel: null, ans: false }); }
     else if (ME.user && S.view === "welcome") { set({ view: "home" }); poll(true); }
@@ -975,7 +980,7 @@ async function loginZhihu() {
   if (ME.configured && !ME.user) { location.href = "/auth/zhihu/login?return_to=" + encodeURIComponent(location.pathname); return; }
   set({ view: "home" }); poll(true);
 }
-/* 退出后回到欢迎页。经历和接好的来源还在这个浏览器里，再登录就回来 */
+/* 退出后回到欢迎页。经历和接好的来源还在这个浏览器里，同一个账号再登录就回来；换一个账号登录是全新的（见 loadMe） */
 async function logoutZhihu() {
   try { await fetch("/auth/zhihu/logout", { method: "POST" }); } catch (e) {}
   ME = { configured: ME.configured, user: null };

@@ -186,6 +186,18 @@ test('盘点核对：一轮里第一次交的经历（3 条以上）全出自同
   assert.deepEqual(TOOLS.find(t => t.name === 'submit_topic_matches').inputSchema.properties.matches.items.required, ['experience_id', 'why_you', 'about']);
 });
 
+test('会话只认第一次绑上的知乎账号：别的账号绑不上来，原来那个账号的登录过期了也一样；清空经历后还认', async () => {
+  const store = new SessionStore(memoryStorage());
+  const soon = Date.now() + 3600e3;
+  assert.equal(await store.saveZhihuAuthorization('token-a', soon, '1001'), true);
+  assert.equal(await store.saveZhihuAuthorization('token-b', soon, '2002'), false, '另一个账号绑不上');
+  await store.s.put('zhihuAuthorization', { token: 'token-a', expiresAt: Date.now() - 1, at: Date.now() - 10, uid: '1001' });
+  assert.equal(await store.saveZhihuAuthorization('token-b', soon, '2002'), false, '原来的登录过期了，别的账号还是绑不上');
+  assert.equal(await store.saveZhihuAuthorization('token-a2', soon, '1001'), true, '同一个账号可以续上');
+  await store.reset();
+  assert.equal(await store.saveZhihuAuthorization('token-b', soon, '2002'), false, '清空经历和提问不改这个会话是谁的');
+});
+
 test('超过上限时留哪些：这次交的都留；以前的先去掉还在摸索的，再去掉做到一半的，同一档里先去掉早的；配到提问的留到最后', async () => {
   const store = new SessionStore(memoryStorage());
   const names = n => Array.from({ length: n }, (_, i) => `第${'一二三四五六七八九十甲乙丙丁戊己庚辛壬癸子丑寅卯'[i]}件完全不同的事${i * 7919}`);
