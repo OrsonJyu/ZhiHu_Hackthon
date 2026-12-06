@@ -278,6 +278,21 @@ export function zhihuClient(env, { fetch: doFetch = fetch, gapMs = 1100, bench =
 
   return {
     configured: secrets.length > 0,
+    // 每个 Secret 今天各类额度还剩多少（查询本身不耗额度）。给 /api/quota 看主、备用各用了多少；不返回 Secret 本身
+    async quota(ids = [...SWITCHABLE, "user_data"]) {
+      const out = [];
+      for (const [i, secret] of secrets.entries()) {
+        const which = i === 0 ? "main" : "backup";
+        try {
+          const rows = await once(secret, "/quota", { APIIDs: ids.join(",") });
+          out.push({ which, quota: (Array.isArray(rows) ? rows : []).map(r => ({ id: r.APIID, name: r.APIName, total: r.TotalQuota, used: r.TotalUsed, left: r.RemainingQuota })) });
+        } catch (e) {
+          if (!(e instanceof Refused) && !(e instanceof ZhihuError)) throw e;
+          out.push({ which, error: e.message });
+        }
+      }
+      return out;
+    },
     // 知乎搜索：返回按问题归并的候选题，以及搜到了几条、其中几篇是文章（文章不是题）
     // lens 见上面的 LENSES，不传就不筛
     async search(query, lens) {

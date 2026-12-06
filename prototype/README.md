@@ -237,7 +237,7 @@ npx wrangler deploy --dry-run --outdir /tmp/zhixin-worker-dry-run
 | `FEISHU_REDIRECT_URI` | Wrangler var，须与飞书应用「安全设置」里的重定向 URL 一致，现在是 `https://zhihu.tanghao.space/api/feishu/callback` |
 | `GITHUB_REDIRECT_URI`、`GITHUB_APP_SLUG` | Wrangler vars。回调地址须在 GitHub App 里登记，现在是 `https://zhihu.tanghao.space/api/github/callback`；短名是 `github.com/apps/<短名>` 那一段，现在是 `zhixin-zhihu` |
 | `ZHIHU_ACCESS_SECRET` | 知乎搜索和用户数据接口的 Wrangler secret |
-| `ZHIHU_ACCESS_SECRET_2` | 备用的 Access Secret（D041），可以不配，要是**另一个知乎账号**的（额度按账号算，同一账号的几个 Secret 共用）。主的某类额度当天用完（30001 且查额度剩 0，或 30002）或鉴权失败时，知乎搜索、全网搜索、热榜、问题发现换它重发；限流、风控、参数错误不换；带知乎登录 Token 的用户数据只用主的。用完的记到北京时间零点、最多一小时，记在 Worker 实例的内存里。见 `worker/zhihu.js` 开头 |
+| `ZHIHU_ACCESS_SECRET_2` | 备用的 Access Secret（D041），可以不配，要是**另一个知乎账号**的（额度按账号算，同一账号的几个 Secret 共用）。主的某类额度当天用完（30001 且查额度剩 0，或 30002）或鉴权失败时，知乎搜索、全网搜索、热榜、问题发现换它重发；限流、风控、参数错误不换；带知乎登录 Token 的用户数据只用主的。用完的记到北京时间零点、最多一小时，记在 Worker 实例的内存里。登录知乎后打开 `/api/quota` 看两个账号今天各类额度用了多少（`main` 主、`backup` 备用；不耗额度、不返回 Secret）。见 `worker/zhihu.js` 开头 |
 
 知新通过 Agents SDK 运行，模型按 `MODEL_API` 用 Chat Completions 或 Responses 接口，SDK tracing 关闭。换下一家模型服务时，日志里有一行 `model service failed, trying next` 加前缀和状态码。走 Responses 时，OpenAI 默认会把请求和回复保存 30 天。运行失败时网页只显示出错，`npx wrangler tail` 里有一行 `agent run failed` 加状态码和模型服务的报错（不含素材）。函数工具直接调用会话存储与接口客户端。Notion 令牌存入当前会话，快照只返回是否已连接。授权码只兑换一次。工具最多列出 8 个最近编辑的授权页面，每轮最多读取 5 页，每页最多 4,000 字符；Google Drive 每次列出或搜到最多 8 个文件，每轮最多读 5 个，每个最多 6,000 字符；上传的文件每轮最多读 10 个，每个最多 8,000 字符。GitHub 最多列 8 个装了 App 的仓库，每轮最多读 8 次目录或文件，每个文件最多 4,000 字符。Notion 页面和 GitHub 文件的素材可交给所配置的模型服务。
 

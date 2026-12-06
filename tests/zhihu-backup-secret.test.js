@@ -21,9 +21,9 @@ function fakeZhihu(states) {
     const state = states[secret] || 'auth';
     const group = u.searchParams.get('APIIDs');
     let body;
-    if (u.pathname.endsWith('/quota')) body = quota(group, state === 'used' ? 0 : 40);
+    if (state === 'auth') body = { Code: 20001, Message: 'Authorization failed' };
+    else if (u.pathname.endsWith('/quota')) body = quota(group, state === 'used' ? 0 : 40);
     else if (state === 'used' || state === 'limit') body = { Code: 30001, Message: 'limit' };
-    else if (state === 'auth') body = { Code: 20001, Message: 'Authorization failed' };
     else if (state === 'cap') body = { Code: 30002, Message: 'quota exhausted' };
     else if (u.pathname.endsWith('/question_recommendations')) body = OK.recommend;
     else if (u.pathname.endsWith('/question_answers')) body = OK.answers;
@@ -184,4 +184,24 @@ test('北京时间零点', () => {
   assert.equal(new Date(nextBeijingMidnight(Date.UTC(2026, 11, 6, 10, 46))).toISOString(), '2026-12-06T16:00:00.000Z');
   assert.equal(new Date(nextBeijingMidnight(Date.UTC(2026, 11, 6, 16, 0))).toISOString(), '2026-12-07T16:00:00.000Z');
   assert.equal(new Date(nextBeijingMidnight(Date.UTC(2026, 11, 6, 15, 59))).toISOString(), '2026-12-06T16:00:00.000Z');
+});
+
+test('查两个 Secret 今天的额度：只给登录了的人看，不返回 Secret，一个查不到不影响另一个', async () => {
+  const { handle } = await import('../prototype/worker/app.js');
+  const z = fakeZhihu({ main: 'used', spare: 'auth' });
+  const client = zhihuClient(env, { fetch: z.fetch, gapMs: 0 });
+  const req = () => new Request('https://zhihu.test/api/quota');
+  const out = await handle(req(), () => null, client, null, null, async () => null);
+  assert.equal(out.status, 401);
+  assert.equal(z.requests.length, 0);
+
+  const res = await handle(req(), () => null, client, null, null, async () => ({ token: 'oauth-x' }));
+  assert.equal(res.status, 200);
+  const body = await res.text();
+  assert.doesNotMatch(body, /spare|Bearer/, '不带 Secret');
+  const { secrets } = JSON.parse(body);
+  assert.deepEqual(secrets.map(s => s.which), ['main', 'backup']);
+  assert.deepEqual(secrets[0].quota.map(r => r.left), [0]);
+  assert.match(secrets[1].error, /鉴权失败/);
+  assert.ok(z.requests.every(r => r.path === '/quota'), '只查额度，不调业务接口');
 });
