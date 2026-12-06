@@ -1,6 +1,18 @@
 {
   "outcomes": {
     "home-redesign-1205/home-mock.html": "b721fbe48b5dcfa990760e3315d5bdde0d954cef",
+    "plan-figures/README.md": "32bae3678ab44edb06b7014b61d8d24020d852ac",
+    "plan-figures/fig1.png": "3502323224997cf76aa737b62fae500cad4fb335",
+    "plan-figures/fig2.png": "15d18dac64d1f4321d1fa8ecf69222e3ff163488",
+    "plan-figures/fig3.png": "6e95963abacec4b9e56d373bb4425b3c2f99b797",
+    "plan-figures/fig4.png": "ed40955c375d3a09d6ab73eb88f8b8f5a6b72500",
+    "plan-figures/fig5.png": "58ea6693e75946ad522ad176cc312b8e76cd45cf",
+    "plan-figures/fig6.png": "4203323fa56dcd3cfed8fbface16687cc2c0e487",
+    "plan-figures/src/base.css": "383fbe17b2bf96fdef71771cda80741531759fca",
+    "plan-figures/src/fig2.html": "0dd1ac219fcc0bbacf0f67faa71723280b58cd1d",
+    "plan-figures/src/fig3.html": "c8e8ceeed92f06bacdcd05dba1ec50124902a50d",
+    "plan-figures/src/fig5.html": "0805dcc3135da3eb034ff43a83c299947f0edb3d",
+    "plan-figures/src/fig6.html": "1e84654aada5dd330207bfc95657ef01490d8c43",
     "zhihu-idea-post/01-cover.html": "62422e4f5c5a66dd0b9af56fe393a9da3071f2d4",
     "zhihu-idea-post/01-cover.png": "79b05159f062e811d81e3610d72ffcdcda4c75fd",
     "zhihu-idea-post/02-storyboard.html": "1e3796506293c2f45351be4f5b242cd4504afcd3",
