@@ -8,7 +8,7 @@ related: [D004, D005, D006, D007, D008, D029, D030, D032, ws-topic-selection, ws
 
 # 知新 Agent：用 Agents SDK 做兜底，并和作者的 Codex 打通
 
-更新：2026-12-05。分支：`orsonjyu/zhixin-to-codex`（从 `orsonjyu/demo-deploy` 的 ce4a95c 分出）。
+更新：2026-12-06。分支：`orsonjyu/zhixin-to-codex`（从 `orsonjyu/demo-deploy` 的 ce4a95c 分出）。
 
 ## 目标
 
@@ -69,6 +69,17 @@ related: [D004, D005, D006, D007, D008, D029, D030, D032, ws-topic-selection, ws
 ## 限制
 
 - **Notion 里的图片读不懂。** `prototype/worker/notion.js` 把页面读成 Markdown，图片只剩 `![说明](链接)`；Chat Completions 的工具结果也只能是文字。所以模型只看到图片说明和链接，看不到截图、图表、白板照片的内容。用户 12-05 决定第一期不做。以后要做：Worker 下载图片（Notion 的图片链接一小时后失效），作为图片消息交给能看图的模型，或先单独调一次模型把图转成文字说明；费用和耗时都会增加。
+
+## 待改（12-06 确认，还没做）
+
+### 取细节时读得和作者自己的 AI 一样多
+
+用户 12-06 对比了知新和作者自己的 AI 读资料的流程，确认只对齐取细节这一步，整理经历不动。原因是多读进来的字之后每一轮都要再发给模型一次；整理经历读的份数多，对齐后费用涨得多，好处却小。用户还在讨论，这一节可能再改。
+
+1. 取细节时，知新读 Google Drive、GitHub、飞书文档改成读全文，和连接器带 `full` 时一样用 `PAGE_CHARS_FULL`（2 万字）。现在 Drive 固定读 6000 字（`prototype/worker/agent.js` 的 `drive_read_file`），GitHub 和飞书用默认的 4000 字（`github_read`、`feishu_read_doc`）。上传文件和 Notion 已经读全文，不用改。
+2. `WRITE_RULES` 第 3 步写的是连接器的工具名（`read_connected_source` 带 `full`、`list_connected_sources` 带 `query`）。知新服务端也收到这段话，但它没有这两个工具；同一段里还有“手上没有读这个来源的工具时跳过它”，知新可能因此跳过。改成两边都适用的写法。
+
+保持不变：整理经历时，上传文件知新读 8000 字、作者自己的 AI 读 12000 字；GitHub、飞书知新读 4000 字、作者自己的 AI 读 6000 字。知新现在不记录每次用了多少 token，对齐后费用涨多少还说不出具体数。
 
 ## 分工
 
@@ -141,3 +152,6 @@ related: [D004, D005, D006, D007, D008, D029, D030, D032, ws-topic-selection, ws
 - 2026-12-06：用户要合并 PR 42 上正式站。main 已经往前走（PR 35 用掉了 D033、D034，PR 41 改了 Google Drive 的小字），PR 42 有冲突。把 main 合进 `claude/flomo-source`：代码按 main 的版本，再把 flomo 加回去（`agentTools` 的参数和工具调用上限 `maxCalls` 的来源数、`KEEP`、出处类型 `SOURCE_KINDS`、网页小字表 `note` 加 `flomo: "需要 flomo 会员"`）；`guide.js` 新的盘点和取细节规则里也加上 flomo（盘点“最近的笔记”，取细节按线索词搜笔记，出处类型枚举加 flomo）。flomo 的决定改号成 D035。合并后 `npm test` 130 项全过。
 - 2026-12-06：PR 42 的检查（check、test、Build check）都通过后合进 main（746a4bc），Deploy 发到正式站，版本 a82c356b。线上首页 200，页面里有 flomo 那一行、绿色图标和“需要 flomo 会员”；用一个临时令牌请求 `/api/s/<令牌>/flomo` 返回 200、种下 `zhixin_flomo_oauth` Cookie，给的地址是 `v.flomoapp.com/integration/grant`，带 client_id、S256 的 code_challenge、`scope=mcp`、`resource` 和正式站的回调。这两次请求在 flomo 那边各注册了一个客户端，服务端不留注册凭证，删不掉。随后队友的 PR 43（80ee4a0）合进 main，flomo 的代码都在。还没用有会员的账号走完授权和搜索。
 - 2026-12-06：PR 35 按用户要求合进 main（a151095），正式站自动发布成功。随后用户确认：作者在网页上接的三方应用，接了自己的 AI 时也应该能被这个 AI 读到（合并时 flomo 已用掉 D035，这条是 D036）。原来 Google Drive、GitHub、飞书文档只有知新服务端能读。Fable 从 main 重开分支实现：连接器的两个读资料工具加上这三个来源，规则里“接了资料”的说明对齐（每个来源都看、出处写法），网页“对 AI 说”那排图标和进度那一行跟着改。`npm test` 130 项通过。没实测：真实的 Drive、GitHub、飞书授权下经 ChatGPT 或 Codex 读一遍。
+- 2026-12-06：用户问正式站上作者自己的 AI 和知新读文件的流程是不是一致。Claude 读了 main（668aa82，已在正式站）的代码：上传的文件存在同一处；整理经历第二到五节、配提问、取细节的规则是同一份；第一节“盘点”和知新的出处核对是有意不同；每次读多少字两边不一样（见“待改”一节）。用户接着问对齐对费用的影响，决定只对齐取细节，顺便改 `WRITE_RULES` 里的工具名，先记下来，还没改代码。
+- 2026-12-06：用户问上传的文件先用 MarkItDown 转成 Markdown 再读会不会更好。Claude 用 Chrome 生成一份带标题、列表、表格的中文 PDF 对比：MarkItDown 把表格拆成一列一列（“京都 3 / 大阪 2 / 4100 / 1900”），“⼤阪”这类康熙部首没换回来；网页现在的 pdf.js 取法每行完整（“京都 3 4100”），部首也换回来了；两边都不标出标题。结论是 PDF 不用换，MarkItDown 的长处在 Word、PPT、Excel。用户问能不能支持更多格式、花费如何，决定先做 Word 和 PPT，在网页里转，先记下来（见“待改”一节），还没改代码。想在本机试 mammoth.js 时被权限拦下，没测。
+- 2026-12-06：用户定 .docx、.pptx 和 PDF 一样每个 20MB 以内，让开始做。Word 没用原先记的 mammoth.js，和 PPT 一样用 JSZip：两种文件都是压缩包加 XML，一个库就够，也不用另外处理 mammoth 纯文字模式把表格拆成一格一段的问题。Word 读 `word/document.xml`，一段一行，表格一行拼成一行，文本框在 `mc:Fallback` 里多存的一份去掉；PPT 按 `ppt/slides/slideN.xml` 的编号排页，每页前面标“第几页”，没字的页跳过（作者挪过页时顺序可能不对，代码里留了 shortcut 注释）。JSZip 用到时才从 cdnjs 载入，载入失败下次再试。服务端只把 `FILE_NAME` 放开这两种；知新和作者自己的 AI 读的仍是同一份文字，服务端和模型的花费不变。验证：`npm test` 131 项通过（上传测试改成 `.doc` 被拒、`.docx`、`.pptx` 能存）；把 `index.html` 里的取文字代码抠出来在无头 Chrome 里跑，手写的 Word（三行表格、文本框、一段拆成两截）取出“京都  3  4100”这样的整行，文本框只出现一次；手写的 PPT（slide1、空的 slide2、slide10）顺序对、空页跳过；坏文件报错，网页提示“读不出来”。textutil 转出的 Word 不带表格（每格存成一段），所以表格改用手写的文件测。还没在线上传过 Word 或 PowerPoint 存出来的真文件。

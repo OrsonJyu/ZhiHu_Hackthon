@@ -56,9 +56,9 @@ const fakeNotion = (calls = []) => ({
   async read(token, id) { calls.push(['read', token, id]); return { text: '每次先审测试，再看接口。', truncated: false }; },
 });
 
-test('上传文件：只收 .md、.txt 和 .pdf，同名替换，最多十份，能一次清空；快照里只有名字和字数', async () => {
+test('上传文件：只收 .md、.txt、.pdf、.docx 和 .pptx，同名替换，最多十份，能一次清空；快照里只有名字和字数', async () => {
   const s = stack();
-  assert.equal((await s.post(`${API}/files`, { name: '周记.docx', text: '内容' })).status, 400);
+  assert.equal((await s.post(`${API}/files`, { name: '周记.doc', text: '内容' })).status, 400);
   assert.equal((await s.post(`${API}/files`, { name: '空的.md', text: '   ' })).status, 400);
   assert.equal((await s.post(`${API}/files`, 'x'.repeat(8))).status, 400);
 
@@ -70,7 +70,9 @@ test('上传文件：只收 .md、.txt 和 .pdf，同名替换，最多十份，
   assert.deepEqual(snap.files, [{ id: 'f1', name: '.. 选型记录.md', chars: 7 }, { id: 'f2', name: 'notes.TXT', chars: FILE_CHARS }]);
   assert.ok(!JSON.stringify(snap).includes('换成新的一版'), '正文不进快照');
 
-  for (let i = 3; i <= MAX_FILES; i++) assert.equal((await s.post(`${API}/files`, { name: `第${i}份.md`, text: '内容' })).status, 200);
+  assert.equal((await s.post(`${API}/files`, { name: '复盘.docx', text: '网页从 Word 读出的文字' })).status, 200);
+  assert.equal((await s.post(`${API}/files`, { name: '分享.PPTX', text: '网页从 PPT 读出的文字' })).status, 200);
+  for (let i = 5; i <= MAX_FILES; i++) assert.equal((await s.post(`${API}/files`, { name: `第${i}份.md`, text: '内容' })).status, 200);
   const full = await s.post(`${API}/files`, { name: '多一份.md', text: '内容' });
   assert.equal(full.status, 400);
   assert.match((await full.json()).error, new RegExp(`最多放 ${MAX_FILES} 个文件`));
