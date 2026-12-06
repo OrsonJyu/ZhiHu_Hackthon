@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>社区循环</title>
+<link rel="stylesheet" href="base.css">
+<style>
+.stage{position:relative;height:640px}
+.row{display:grid;grid-template-columns:400px 64px 300px 64px 300px 64px 280px;height:500px;align-items:center}
+.people{display:flex;flex-direction:column;gap:22px;height:500px}
+.who{height:152px;padding:20px 22px;display:flex;flex-direction:column;justify-content:center}
+.who b{font-size:19px;font-weight:650}
+.who b i{font-style:normal;font-weight:400;font-size:14px;color:var(--mute);margin-left:6px}
+.who p{font-size:15px;color:var(--ink2);margin-top:6px;line-height:1.5}
+.who .gain{margin-top:10px;font-size:15px;font-weight:600}
+.who.reader{border:1.5px solid #c9d3ff;background:linear-gradient(180deg,#f6f8ff,#fff)}
+.node{padding:26px 24px}
+.node h3{font-size:21px;font-weight:650;display:flex;align-items:center;gap:10px}
+.node p{font-size:15.5px;color:var(--ink2);margin-top:10px;line-height:1.6}
+.node.zx{border:1.5px solid #f3c9a0;background:linear-gradient(180deg,#fffaf4,#fff 60%)}
+.gap svg{width:64px;height:500px;display:block}
+.gap.s svg{height:40px}
+.back{position:absolute;left:0;top:0;width:1472px;height:640px;pointer-events:none}
+.backlab{position:absolute;left:0;right:0;top:597px;text-align:center;font-size:17px;color:var(--ink)}
+.backlab span{background:var(--paper);padding:0 16px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:30px}
+.top .t{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:600}
+.top .s{font-size:16px;color:var(--ink2)}
+.colhead{display:grid;grid-template-columns:400px 64px 300px 64px 300px 64px 280px;font-size:14px;color:var(--mute);margin-bottom:14px}
+</style></head><body>
+<div id="fig">
+  <div class="blob a"></div><div class="blob c"></div><div class="blob b"></div>
+  <div class="rel">
+    <div class="top"><div class="t"><span class="orb"></span>让经历更容易来到知乎</div><div class="s">三类人走向知乎，新回答再带出下一位作者</div></div>
+    <div class="colhead"><div>谁 · 现在卡在哪 · 给知乎带来什么</div><div></div><div>知新做什么</div><div></div><div>作者做什么</div><div></div><div>知乎得到什么</div></div>
+    <div class="stage">
+      <svg class="back" viewBox="0 0 1472 640">
+        <defs><marker id="h" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1l8 4-8 4" fill="none" stroke="#7d8ff0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+        <path d="M1332 340 V560 Q1332 610 1282 610 H250 Q200 610 200 560 V506" fill="none" stroke="#7d8ff0" stroke-width="2.2" stroke-dasharray="7 7" marker-end="url(#h)"/>
+      </svg>
+      <div class="backlab"><span>读到的人想起自己也做过类似的事，成为下一位作者</span></div>
+      <div class="row">
+        <div class="people">
+          <div class="who card"><b>其他平台的创作者</b><p>内容写过一遍，搬来知乎要重新找题</p><div class="gain claim">带着现成的经验来，新作者流入</div></div>
+          <div class="who card"><b>知乎已有的创作者</b><p>找题、读回答、翻资料都靠自己，写 1000 字要四五十分钟</p><div class="gain claim">写得更勤</div></div>
+          <div class="who card reader"><b>知乎的读者<i>常看，少答</i></b><p>觉得经历不够格，不知从哪开口</p><div class="gain claim">从读到答，第一次开口</div></div>
+        </div>
+        <div class="gap"><svg viewBox="0 0 64 500"><g fill="none" stroke="#b5b0a6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 76 C34 76 30 250 58 250"/><path d="M4 250 H58"/><path d="M4 424 C34 424 30 250 58 250"/><path d="M50 243l8 7-8 7"/></g></svg></div>
+        <div class="node card zx"><h3><span class="orb"></span>知新</h3><p>把 AI 对话、笔记和复盘整理成经历，摆到正等着它的提问前面，写清为什么该你答</p></div>
+        <div class="gap s"><svg viewBox="0 0 64 40"><path d="M6 20h50m-8-7 8 7-8 7" fill="none" stroke="#b5b0a6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="node card"><h3>在知乎写回答</h3><p>文字是作者自己的，经历有出处、可追溯；数据走知乎开放平台，回答发在知乎</p></div>
+        <div class="gap s"><svg viewBox="0 0 64 40"><path d="M6 20h50m-8-7 8 7-8 7" fill="none" stroke="#b5b0a6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="node card"><h3>长尾提问有了好回答</h3><p>补上做法、洞察和后续这类一手经验，正是 AI 写不出、只有本人能讲的部分</p></div>
+      </div>
+    </div>
+  </div>
+</div>
+</body></html>
