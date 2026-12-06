@@ -7,7 +7,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* 布局：一条顶栏（左边知新，右边账号和设置）；首页是问候语、一行“三个来源 → 找提问”，下面一块列表区，按有没有经历来源换内容。
-   回答不换页：还在列表区，左边换成那个提问，右边是这段经历拆成的五个部分，边看边写。
+   回答不换页：还在列表区，左边换成那个提问，右边是这段经历按背景、做法、结果分成的几部分，边看边写。
    光晕是页面最底下的一朵云：四种颜色叠在一起混成一片渐变，慢慢流动；鼠标停在哪个来源或按钮上、点开了哪个面板，整朵云滑过去，对应的颜色涨大 */
 :root {
   --paper: #faf9f6; --surface: #ffffff; --ink: #1a1917; --ink-2: #55524c; --mute: #7f7b73;
@@ -362,8 +362,8 @@ button.pick:hover, .pick.next { background: color-mix(in srgb, var(--surface) 60
 .seg button.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: 4px; height: 2px; border-radius: 2px; background: var(--ink); }
 .seg i { font-size: 13px; font-weight: 400; color: var(--mute); }
 .seg .spin { width: 12px; height: 12px; border-width: 1.5px; }
-.doing { display: inline-flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 500; }
-.doing { color: var(--ink); }
+/* 进度（谁在做什么、用了多久）是状态：处处浅灰、正常粗细，不和内容抢 */
+.doing { display: inline-flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 400; color: var(--mute); }
 .who { flex: none; display: inline-flex; animation: breathe 1.8s ease-in-out infinite; }
 .doing .who .ico { width: 24px; height: 24px; border-radius: 7px; }
 .doing .who .ico svg { width: 14px; height: 14px; }
@@ -422,7 +422,7 @@ button.item:hover { background: var(--wash); }
 .item.note .n { display: flex; align-items: center; gap: 6px; margin-top: 3px; }
 .item.note.gap { margin-top: 14px; }
 /* 重新整理时这一轮做到哪一步：页签下面一行小字（右边已经在说进度时不摆，免得说两遍） */
-.lhead .doing.sub { margin-top: 2px; font-size: 13.5px; font-weight: 400; gap: 8px; color: var(--ink-2); }
+.lhead .doing.sub { margin-top: 2px; font-size: 13.5px; gap: 8px; }
 .lhead .doing.sub .who .ico { width: 18px; height: 18px; border-radius: 5px; }
 .lhead .doing.sub .who .ico svg { width: 11px; height: 11px; }
 .item.note.was:not(:hover) { opacity: .5; }
@@ -489,6 +489,8 @@ button.item:hover { background: var(--wash); }
 .say { padding: 32px 32px 22px; border-radius: 20px; }
 .say.solo { max-width: 640px; margin-inline: auto; box-shadow: var(--shadow); }
 .say .to { font-size: 13px; color: var(--mute); }
+/* 知新自己说的话：前面是知新的光晕圆点，和列表上面那条回话、取细节的框一样 */
+.say .to.zx { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; color: var(--ink-2); }
 .say .who { display: block; color: var(--ink-2); }
 .say .who svg { display: block; width: 26px; height: 26px; margin-left: -3px; }
 .say blockquote { margin: 20px 0 32px; font-size: clamp(19px, 3.4vw, 24px); line-height: 1.5; font-weight: 600; text-wrap: pretty; }
@@ -506,7 +508,7 @@ button.item:hover { background: var(--wash); }
 .seek p { font-size: clamp(18px, 3.2vw, 22px); line-height: 1.5; font-weight: 500; min-height: 1.5em; }
 
 /* 回答。左边那张提问卡下面多一段读者在这个提问下说的话；右边是一张纸：最上面是这段经历和“细节从哪来”，
-   下面五个部分，每个部分先是我自己的细节（点一下放进这一段），再是写的地方 */
+   下面几个部分（AI 按讲述顺序分，三到五个），每个部分先是我自己的细节（点一下放进这一段），再是写的地方 */
 .exist { display: grid; gap: 20px; padding: 22px 32px 24px; }
 .exist p { margin-top: 6px; font-size: 15px; line-height: 1.7; }
 /* 已有回答讲过的：灰底的小气泡。你的不同：不填底色、浅灰细边的小气泡，字用和经历卡上那句话一样的光晕渐变 */
@@ -533,7 +535,7 @@ button.item:hover { background: var(--wash); }
 .assist > p { margin-top: 8px; font-size: 14px; line-height: 1.65; color: var(--ink-2); }
 .assist blockquote { margin: 12px 0 4px; padding: 10px 14px; border-radius: 12px; background: var(--wash); font-size: 14.5px; line-height: 1.6; font-weight: 500; }
 /* 正在取细节时的进度是状态，用浅灰、正常粗细，不和标题抢 */
-.assist .doing { font-size: 14.5px; font-weight: 400; color: var(--mute); }
+.assist .doing { font-size: 14.5px; }
 .reopen { float: right; margin: -4px 0 0 12px; }
 .part { padding: 22px 32px 22px; }
 /* 卡片里的分割线不碰到卡片两边，左右各留出和内容一样的边距 */
@@ -1468,7 +1470,7 @@ function agentCard() {
   const last = [...(R().agent?.messages || [])].reverse().find(m => m.role === "assistant");
   const failed = agentError || (R().agent?.status === "error" ? "这一轮没有完成，可以再试一次。" : "");
   if (last && !failed) return `
-    <section class="say card solo"><div class="to">知新</div><p class="reply">${esc(last.text)}</p>
+    <section class="say card solo"><div class="to zx"><i class="orb"></i>知新</div><p class="reply">${esc(last.text)}</p>
       <form data-agent-form><textarea class="draft" id="agent-message" rows="2" maxlength="2000" placeholder="补充一句，知新接着整理" required>${esc(agentDraft)}</textarea>
       <div class="row"><button class="btn">发送</button></div></form>
     </section>`;
