@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>三段策略</title>
+<link rel="stylesheet" href="base.css">
+<style>
+.cols{display:grid;grid-template-columns:1fr 44px 1fr 44px 1fr;align-items:stretch}
+.stage{padding:30px 30px 26px;display:flex;flex-direction:column}
+.stage header{display:flex;gap:14px;align-items:flex-start;margin-bottom:24px}
+.n{flex:none;width:34px;height:34px;border-radius:50%;background:var(--ink);color:#fff;font-size:17px;font-weight:600;display:grid;place-items:center;margin-top:2px}
+h2{font-size:26px;font-weight:650;letter-spacing:.01em}
+header p{font-size:16px;color:var(--ink2);margin-top:4px;line-height:1.5}
+.src{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px;background:#fcfbf9}
+.src b{font-size:16px;font-weight:600}
+.src em{display:block;font-style:normal;font-size:14px;color:var(--mute);margin-top:2px}
+.src p{font-size:15px;color:var(--ink2);margin-top:4px;line-height:1.5}
+ul{list-style:none;margin:6px 0 4px}
+li{font-size:16px;line-height:1.55;color:var(--ink);padding-left:16px;position:relative;margin-bottom:7px}
+li::before{content:"";position:absolute;left:2px;top:.68em;width:5px;height:5px;border-radius:50%;background:#c9c4ba}
+.sec{margin-top:18px}
+.out{margin:18px 0 22px;padding:14px 16px;border-radius:14px;background:linear-gradient(90deg,rgba(233,115,12,.07),rgba(230,79,106,.07) 50%,rgba(91,107,255,.07));font-size:16px;line-height:1.55}
+.out span{display:block;font-size:14px;margin-bottom:4px;font-weight:600}
+.zh{margin-top:auto;padding-top:20px;border-top:1px dashed var(--line)}
+.zh .lab{margin-top:18px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip.z{background:#eef3ff;color:#2f4fd6}
+.chip.z i{font-style:normal;color:#6b7fd9;font-size:13px}
+.arrow{display:flex;align-items:center;justify-content:center}
+.arrow svg{width:40px;height:40px}
+.rule{margin-top:22px;padding:20px 26px;display:flex;align-items:center;gap:22px}
+.rule b{flex:none;font-size:17px;font-weight:650}
+.rule .chips .chip{background:var(--wash);font-size:15px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:26px}
+.top .t{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:600}
+.top .s{font-size:16px;color:var(--ink2)}
+</style></head><body>
+<div id="fig">
+  <div class="blob a"></div><div class="blob c"></div><div class="blob b"></div>
+  <div class="rel">
+    <div class="top"><div class="t"><span class="orb"></span>知新的三段策略</div><div class="s">AI 只找和问，作者只管写；模型判断，代码把关</div></div>
+    <div class="cols">
+      <section class="stage card">
+        <header><span class="n">1</span><div><h2>收集经历</h2><p>从你最近做过的事里，挑出值得讲的</p></div></header>
+        <div class="lab">先看手上有什么：来源分三类</div>
+        <div class="src"><b>能读本机会话</b><em>Codex</em><p>列出半年的会话，按项目归拢再细读</p></div>
+        <div class="src"><b>只能凭记忆回想</b><em>ChatGPT</em><p>逐月、按做过的东西、按知乎上写过和收藏过的方向，分几次回想</p></div>
+        <div class="src"><b>能读文件和应用</b><em>WorkBuddy · 豆包工作 · 常用应用 · 上传文件</em><p>先读总览，再按日期拼出来龙去脉；一份文件不算一件事</p></div>
+        <div class="sec lab">怎么收</div>
+        <ul>
+          <li>一件事一条，先交代背景</li>
+          <li>过三关：自己做的、有分量、别人轻易得不到</li>
+          <li>几件事里反复出现的做法，单独成条</li>
+          <li>记下出处和两三个当时用过的原词</li>
+        </ul>
+        <div class="out"><span class="claim">交出</span>经历：一句标题，加一到三个要点</div>
+        <div class="zh"><div class="lab">用到的知乎数据</div>
+          <div class="chips"><span class="chip z">你的回答、文章和想法</span><span class="chip z">写过、收藏过的方向 <i>帮 AI 回想</i></span></div>
+        </div>
+      </section>
+      <div class="arrow"><svg viewBox="0 0 40 40"><path d="M8 20h22m-7-7 7 7-7 7" fill="none" stroke="#b5b0a6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <section class="stage card">
+        <header><span class="n">2</span><div><h2>配提问</h2><p>到知乎上找正等着这段经历的提问</p></div></header>
+        <div class="lab">怎么找</div>
+        <ul>
+          <li>把作者的话换成读者的问法，用知乎搜索</li>
+          <li>按主题词，用问题推荐补上搜不到的新提问</li>
+          <li>读回答摘要和评论，把提问拆成几个侧重面：提问问的、读者追问的、作者经历能补的，分给最能回答的经历</li>
+        </ul>
+        <div class="sec lab">怎么排</div>
+        <ul>
+          <li>先看对不对得上</li>
+          <li>再看有没有人关注：提问时间、最近回答、最高赞同、热榜</li>
+          <li>最后看这个角度是不是还没人讲</li>
+        </ul>
+        <div class="out"><span class="claim">交出</span>提问卡：可能想问 · 现有回答缺什么 · 你和他们不一样在哪 · 为什么该你答</div>
+        <div class="zh"><div class="lab">用到的知乎数据</div>
+          <div class="chips"><span class="chip z">知乎搜索 <i>提问、回答摘要、评论</i></span><span class="chip z">问题发现 · 问题推荐</span><span class="chip z">问题发现 · 回答摘要</span><span class="chip z">知乎热榜</span><span class="chip z">你答过的提问 <i>直接去掉</i></span></div>
+        </div>
+      </section>
+      <div class="arrow"><svg viewBox="0 0 40 40"><path d="M8 20h22m-7-7 7 7-7 7" fill="none" stroke="#b5b0a6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <section class="stage card">
+        <header><span class="n">3</span><div><h2>取细节</h2><p>选好提问后，把写回答要用的细节找回来</p></div></header>
+        <div class="lab">怎么取</div>
+        <ul>
+          <li>按经历定回答分几部分</li>
+          <li>凭出处和原词，回到原始对话和资料</li>
+          <li>按讲述顺序排好背景、做法、取舍和结果</li>
+          <li>同主题的另一次经历也可以引来</li>
+          <li>能附上的文档、表格一并列出</li>
+          <li>缺的细节留一个问题，请作者补</li>
+        </ul>
+        <div class="out"><span class="claim">交出</span>分好部分的细节；作者补一句、删一段，回答自己写</div>
+        <div class="zh"><div class="lab">用到的知乎数据</div>
+          <div class="chips"><span class="chip z">全网搜索 <i>最近半年情况变了没有</i></span></div>
+        </div>
+      </section>
+    </div>
+    <div class="rule card">
+      <b>服务端逐条核对</b>
+      <div class="chips">
+        <span class="chip">一次最多 12 条经历，每条一到三个要点</span>
+        <span class="chip">找提问每次最多 8 个问句</span>
+        <span class="chip">没读过回答，不收“现有回答缺什么”</span>
+        <span class="chip">引不出评论原话，不写“读者追问过”</span>
+        <span class="chip">知新自己整理时，出处要对得上读到的材料</span>
+      </div>
+    </div>
+  </div>
+</div>
+</body></html>

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>并排示意</title>
+<link rel="stylesheet" href="base.css">
+<style>
+.wrap{display:grid;grid-template-columns:560px 52px 860px;align-items:center}
+.win{background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,.04),0 24px 60px rgba(26,25,23,.10)}
+.bar{height:44px;display:flex;align-items:center;gap:8px;padding:0 16px;border-bottom:1px solid #efede8;background:#fbfaf8}
+.dot{width:11px;height:11px;border-radius:50%;background:#e2ded6}
+.bar .name{margin-left:10px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:7px}
+.bar .name svg{width:16px;height:16px}
+.bar .tag{margin-left:auto;font-size:12.5px;color:#2f8a57;background:#e8f5ee;padding:3px 9px;border-radius:999px}
+.url{margin-left:14px;flex:1;height:26px;border-radius:8px;background:#f0eee9;font-size:13px;color:var(--ink2);display:flex;align-items:center;padding:0 12px}
+.chat{height:700px;padding:24px 24px 0;display:flex;flex-direction:column}
+.me{align-self:flex-end;max-width:84%;background:#f1f0ec;border-radius:18px;padding:11px 16px;font-size:15.5px;line-height:1.55}
+.steps{margin-top:22px;border-left:2px solid #eceae4;padding-left:14px;display:flex;flex-direction:column;gap:9px}
+.step{font-size:13.5px;color:var(--mute);display:flex;align-items:baseline;gap:8px}
+.step code{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12.5px;color:var(--ink2);background:#f5f4f1;padding:1px 6px;border-radius:6px}
+.step .z{display:inline-flex;align-items:center;gap:5px;color:var(--ink2)}
+.step .z .orb{width:13px;height:13px}
+.ans{margin-top:20px;font-size:15.5px;line-height:1.7;color:var(--ink)}
+.ans b{font-weight:600}
+.input{margin-top:auto;margin-bottom:20px;border:1px solid var(--line);border-radius:22px;height:52px;display:flex;align-items:center;padding:0 8px 0 18px;font-size:14.5px;color:#a8a49b}
+.input i{margin-left:auto;width:34px;height:34px;border-radius:50%;background:var(--ink);display:grid;place-items:center}
+.shot{height:700px;overflow:hidden;position:relative;background:var(--paper)}
+.shot img{width:860px;display:block}
+.ring{position:absolute;left:52px;top:333px;width:308px;height:126px;border-radius:14px;box-shadow:0 0 0 3px rgba(91,107,255,.55),0 0 0 9px rgba(91,107,255,.12)}
+.sync{display:flex;flex-direction:column;align-items:center;gap:8px}
+.sync svg{width:52px;height:24px}
+.sync span{writing-mode:vertical-rl;font-size:14px;color:#4b5bd6;letter-spacing:.2em}
+.call{position:absolute;left:378px;top:372px;background:#4b5bd6;color:#fff;font-size:13.5px;padding:6px 12px;border-radius:999px;box-shadow:0 4px 14px rgba(75,91,214,.3)}
+.call::before{content:"";position:absolute;left:-6px;top:50%;margin-top:-6px;border:6px solid transparent;border-left:0;border-right-color:#4b5bd6}
+.note{margin-top:22px;font-size:14px;color:var(--mute);text-align:center}
+</style></head><body>
+<div id="fig">
+  <div class="blob a"></div><div class="blob c"></div><div class="blob b"></div>
+  <div class="rel">
+    <div class="wrap">
+      <div class="win">
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="name"><svg fill="currentColor" fill-rule="evenodd" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.205 8.658v-2.26c0-.19.072-.333.238-.428l4.543-2.616c.619-.357 1.356-.523 2.117-.523 2.854 0 4.662 2.212 4.662 4.566 0 .167 0 .357-.024.547l-4.71-2.759a.797.797 0 00-.856 0l-5.97 3.473zm10.609 8.8V12.06c0-.333-.143-.57-.429-.737l-5.97-3.473 1.95-1.118a.433.433 0 01.476 0l4.543 2.617c1.309.76 2.189 2.378 2.189 3.948 0 1.808-1.07 3.473-2.76 4.163zM7.802 12.703l-1.95-1.142c-.167-.095-.239-.238-.239-.428V5.899c0-2.545 1.95-4.472 4.591-4.472 1 0 1.927.333 2.712.928L8.23 5.067c-.285.166-.428.404-.428.737v6.898zM12 15.128l-2.795-1.57v-3.33L12 8.658l2.795 1.57v3.33L12 15.128zm1.796 7.23c-1 0-1.927-.332-2.712-.927l4.686-2.712c.285-.166.428-.404.428-.737v-6.898l1.974 1.142c.167.095.238.238.238.428v5.233c0 2.545-1.974 4.472-4.614 4.472zm-5.637-5.303l-4.544-2.617c-1.308-.761-2.188-2.378-2.188-3.948A4.482 4.482 0 014.21 6.327v5.423c0 .333.143.571.428.738l5.947 3.449-1.95 1.118a.432.432 0 01-.476 0zm-.262 3.9c-2.688 0-4.662-2.021-4.662-4.519 0-.19.024-.38.047-.57l4.686 2.71c.286.167.571.167.856 0l5.97-3.448v2.26c0 .19-.07.333-.237.428l-4.543 2.616c-.619.357-1.356.523-2.117.523zm5.899 2.83a5.947 5.947 0 005.827-4.756C22.287 18.339 24 15.84 24 13.296c0-1.665-.713-3.282-1.998-4.448.119-.5.19-.999.19-1.498 0-3.401-2.759-5.947-5.946-5.947-.642 0-1.26.095-1.88.31A5.962 5.962 0 0010.205 0a5.947 5.947 0 00-5.827 4.757C1.713 5.447 0 7.945 0 10.49c0 1.666.713 3.283 1.998 4.448-.119.5-.19 1-.19 1.499 0 3.401 2.759 5.946 5.946 5.946.642 0 1.26-.095 1.88-.309a5.96 5.96 0 004.162 1.713z"></path></svg>ChatGPT</span><span class="tag">已连接 知新</span></div>
+        <div class="chat">
+          <div class="me">用知新看看我最近的经历，能回答知乎上的哪些提问</div>
+          <div class="steps">
+            <div class="step"><span class="z"><span class="orb"></span>知新</span><code>start_topic_search</code></div>
+            <div class="step">回看最近半年的对话和记忆</div>
+            <div class="step"><span class="z"><span class="orb"></span>知新</span><code>submit_experience_card</code>交了 3 条经历</div>
+            <div class="step"><span class="z"><span class="orb"></span>知新</span><code>find_zhihu_questions</code>搜了 4 个问句</div>
+            <div class="step"><span class="z"><span class="orb"></span>知新</span><code>get_question_answers</code>读了现有回答</div>
+            <div class="step"><span class="z"><span class="orb"></span>知新</span><code>submit_topic_matches</code>配好 4 个提问</div>
+          </div>
+          <div class="ans">整理好了，3 条经历已经出现在知新网页上。<br><br>最值得写的是<b>“代码审查改成只审测试和接口”</b>。知乎上有人问“为什么团队引入 AI 编程助手后，代码审查反而变慢了？”，26 个回答里只有 3 个讲了自己怎么做，你有改流程后三个月的结果。<br><br>挑一个想答的，我再回到那几段对话，把细节找回来。</div>
+          <div class="input">发消息<i><svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 13V3m-4.5 4.5L8 3l4.5 4.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></i></div>
+        </div>
+      </div>
+      <div class="sync"><svg viewBox="0 0 52 24"><path d="M6 12h38m-7-7 7 7-7 7" fill="none" stroke="#4b5bd6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>同步出现</span></div>
+      <div class="win">
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="url">zhihu.tanghao.space</span></div>
+        <div class="shot"><img src="../fig1.png"><div class="ring"></div></div>
+      </div>
+    </div>
+    <div class="note">示意图：左侧对话界面为示意，右侧为知新网页；人物和内容均为虚构</div>
+  </div>
+</div>
+</body></html>
