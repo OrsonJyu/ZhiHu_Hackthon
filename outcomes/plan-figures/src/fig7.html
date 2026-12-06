@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>具体链路</title>
+<link rel="stylesheet" href="base.css">
+<style>
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:26px}
+.top .t{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:600}
+.top .s{font-size:16px;color:var(--ink2)}
+#seq{position:relative}
+#seq>*{position:absolute}
+/* 四个角色 */
+.head{transform:translateX(-50%);padding:11px 14px 12px;border-radius:16px;text-align:center;white-space:nowrap}
+.head b{display:flex;justify-content:center;align-items:center;gap:8px;font-size:18px;font-weight:650}
+.head span{display:block;font-size:13.5px;color:var(--mute);margin-top:3px}
+.head .orb{width:18px;height:18px}
+.head.cf{border:1.5px solid #f3c9a0;background:linear-gradient(180deg,#fffaf4,#fff 70%)}
+.head.zh b{color:#2f4fd6}
+/* 三段 */
+.stage{left:0;right:0}
+.st{left:26px;width:150px}
+.st .n{width:34px;height:34px;border-radius:50%;background:var(--ink);color:#fff;font-size:17px;font-weight:600;display:grid;place-items:center}
+.st h2{font-size:24px;font-weight:650;letter-spacing:.01em;margin-top:12px}
+.st p{font-size:14.5px;color:var(--ink2);margin-top:5px;line-height:1.5}
+svg{left:0;top:0;width:100%;height:100%;overflow:visible;z-index:1}
+.life{stroke:#d3cec4;stroke-width:1.5;stroke-dasharray:4 6;stroke-linecap:round}
+.ar{fill:none;stroke:#b5b0a6;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ar.z{stroke:#9fb1f1}
+.bar{fill:var(--ink)}
+/* 箭头上面一句话，下面是工具名或知乎接口 */
+.lb,.sub,.zc{z-index:2;transform:translateX(-50%);white-space:nowrap;text-align:center}
+.lb{font-size:15px;font-weight:500;line-height:1.3;margin-top:-29px}
+.sub{font-size:13px;color:var(--mute);line-height:1.3;margin-top:8px}
+.sub.m{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12.5px}
+.zc{display:flex;gap:6px;margin-top:9px}
+.zc .chip{font-size:13px;padding:3px 9px;background:#eef3ff;color:#2f4fd6}
+.zc .chip.n{background:var(--wash);color:var(--ink2)}
+/* 用户的 AI 自己做的事 */
+.mod{z-index:2;border:1px solid var(--line);border-radius:14px;padding:13px 16px 12px;background:#fcfbf9}
+.mod b{font-size:16px;font-weight:600}
+.mod ol{list-style:none;margin-top:6px}
+.mod li{font-size:14px;line-height:1.5;color:var(--ink2);padding-left:14px;position:relative;margin-top:3px;white-space:nowrap}
+.mod li::before{content:"";position:absolute;left:1px;top:.66em;width:5px;height:5px;border-radius:50%;background:#c9c4ba}
+/* 服务端的代码把关 */
+.chk{z-index:2;border-radius:14px;padding:10px 14px 11px;background:linear-gradient(90deg,rgba(233,115,12,.07),rgba(230,79,106,.07) 50%,rgba(91,107,255,.07)),#fff;font-size:13.5px;line-height:1.55;color:var(--ink);white-space:nowrap}
+.chk span{display:block;font-size:13px;font-weight:600;margin-bottom:2px;width:max-content}
+</style></head><body>
+<div id="fig">
+  <div class="blob a"></div><div class="blob c"></div><div class="blob b"></div>
+  <div class="rel">
+    <div class="top"><div class="t"><span class="orb"></span>收集、配提问、取细节的具体链路</div><div class="s">从上到下按先后；箭头下面是调用的工具和用到的知乎数据</div></div>
+    <div id="seq"></div>
+  </div>
+</div>
+<script>
+// 四条竖线的位置（相对 #seq，内容宽 1472）
+const X = { web: 272, ai: 632, srv: 1032, zh: 1362 };
+const HEADS = [
+  ['web', '', '<span class="orb"></span>知新网页', '作者在这里看、选、写'],
+  ['ai', '', '用户的 AI', '没接时换成知新内置的整理程序'],
+  ['srv', 'cf', '知新服务端', '连接器的 9 个工具 · 代码把关'],
+  ['zh', 'zh', '知乎开放平台', '只读，不代你发布'],
+];
+// 一行一个箭头。f → to；both：调用并取回；m：工具名；zh：[一句话, 知乎接口…]；chk：服务端把关
+const STAGES = [
+  { t: '收集经历', p: '把最近半年做过的事<br>整理成经历', rows: [
+    { f: 'web', to: 'ai', t: '点「用我的经历找提问」，一句话放进输入框' },
+    { f: 'ai', to: 'srv', both: 1, t: '取规则：按 AI 的类型给盘点方法', m: 'start_topic_search' },
+    { f: 'ai', to: 'srv', both: 1, t: '读网页上接入的资料，最多 10 项', m: 'list_connected_sources · read_connected_source', zh: ['你的回答、收藏和收藏夹', '用户数据（知乎登录）'] },
+    { f: 'ai', to: 'srv', t: '交经历：脱敏，只含摘要', m: 'submit_experience_card', chk: '一次最多 12 条，每条 1 到 3 个要点<br>已有的经历留着，只加不换<br>知新自己整理时，出处要对得上读到的材料' },
+    { f: 'srv', to: 'web', t: '「我的经历」里出现经历', s: '网页每 2 秒取一次最新状态' },
+  ], card: { r: [1, 3], t: '盘点最近半年，整理成经历', l: ['按能力盘点：读会话、逐月回想或读文件夹', '归成主题，同一件事合成一条', '过三关：自己的、有分量、别人轻易得不到', '脱敏：公司、人名、代码一律去掉', '记下出处和两三个当时用过的原词'] } },
+  { t: '配提问', p: '到知乎找正等着<br>这段经历的提问', rows: [
+    { f: 'ai', to: 'srv', both: 1, t: '找提问：最多 8 个处境问句、3 个主题词', m: 'find_zhihu_questions', zh: ['实时找候选提问', '知乎搜索', '问题推荐', '知乎热榜'] },
+    { f: 'ai', to: 'srv', both: 1, t: '最想推的三五个，读回答摘要', m: 'get_question_answers', zh: ['前 20 条回答摘要', '问题发现 · 回答摘要', '~全站共用缓存'] },
+    { f: 'ai', to: 'srv', t: '交配好的提问和侧重面', m: 'submit_topic_matches', chk: '没读过回答，不收“现有回答缺什么”<br>引不出评论原话，不算“读者追问过”<br>作者答过的提问去掉；一次最多 12 个' },
+    { f: 'srv', to: 'web', t: '经历右边出现提问卡', s: '可能想问 · 现有回答缺什么 · 为什么该你答' },
+  ], card: { r: [0, 2], t: '想读者会怎么问，再挑提问', l: ['把作者的话换成读者的问法', '过门槛：对得上、处境相近、有人看', '拆侧重面，一个提问最多挂 3 条经历', '查一查这个角度有没有人讲过', '排序：契合度、近期关注、角度没人讲'] } },
+  { t: '取细节', p: '选好提问后，把写回答<br>要用的细节找回来', rows: [
+    { f: 'web', to: 'ai', t: '选一个提问，带一句话回到对话' },
+    { f: 'ai', to: 'srv', both: 1, t: '取写作任务：提问、侧重面、经历和出处', m: 'get_writing_task', zh: ['已有回答，最近半年的站外变化', '问题发现 · 回答摘要', '全网搜索'] },
+    { f: 'ai', to: 'srv', both: 1, t: '接入的资料按出处读全文、按原词搜', m: 'read_connected_source · list_connected_sources' },
+    { f: 'ai', to: 'srv', t: '交细节：只交作者自己的，不写正文', m: 'submit_writing_details', chk: '最多 5 部分<br>每部分最多 5 条细节、3 个附件' },
+    { f: 'srv', to: 'web', t: '回答页出现分好部分的细节', s: '作者自己写正文，复制后去知乎回答' },
+  ], card: { r: [1, 3], t: '顺着出处回去挖', l: ['按侧重面把回答分成 2 到 5 部分', '凭出处和原词回到原对话、会话或文件', '每部分 3 到 5 条，按讲述顺序排', '能附上的文档、表格一并列出', '找不到的不编，留一句问题请作者补'] } },
+];
+const seq = document.getElementById('seq'), NS = 'http://www.w3.org/2000/svg';
+const add = (cls, style, html) => { const e = document.createElement('div'); e.className = cls; e.style.cssText = style; e.innerHTML = html; seq.appendChild(e); return e; };
+const HEAD_H = 68, RH = 67, PT = 46, PB = 14, GAP = 18;
+for (const [k, cls, t, s] of HEADS) add('head card ' + cls, `left:${X[k]}px;top:0`, `<b>${t}</b><span>${s}</span>`);
+let y = HEAD_H + 20, paths = '';
+const arrow = (x1, x2, ry, both, cls = '') => {
+  const d = Math.sign(x2 - x1), a = x1 + d * 10, b = x2 - d * 10;
+  const tip = (x, dir) => `M${x - dir * 9} ${ry - 6}L${x} ${ry}L${x - dir * 9} ${ry + 6}`;
+  paths += `<path class="ar ${cls}" d="M${a} ${ry}H${b}${tip(b, d)}${both ? tip(a, -d) : ''}"/>`;
+};
+STAGES.forEach((S, si) => {
+  const y0 = y, rowY = i => y0 + PT + RH * i, h = PT + RH * S.rows.length - 20 + PB;
+  add('stage card', `top:${y0}px;height:${h}px`, '');
+  add('st', `top:${y0 + 24}px;z-index:2`, `<div class="n">${si + 1}</div><h2>${S.t}</h2><p>${S.p}</p>`);
+  S.rows.forEach((r, i) => {
+    const ry = rowY(i), x1 = X[r.f], x2 = X[r.to];
+    arrow(x1, x2, ry, r.both);
+    // 服务端 → 网页的箭头跨两格，字放在网页和 AI 之间
+    const mid = r.f === 'srv' ? (X.web + X.ai) / 2 : (x1 + x2) / 2;
+    add('lb', `left:${mid}px;top:${ry}px`, r.t).dataset.gap = Math.min(Math.abs(x2 - x1), X.ai - X.web);
+    if (r.m) add('sub m', `left:${mid}px;top:${ry}px`, r.m).dataset.gap = Math.abs(x2 - x1);
+    if (r.s) add('sub', `left:${mid}px;top:${ry}px`, r.s).dataset.gap = X.ai - X.web;
+    if (r.zh) {
+      const zm = (X.srv + X.zh) / 2;
+      arrow(X.srv, X.zh, ry, 1, 'z');
+      add('lb', `left:${zm}px;top:${ry}px`, r.zh[0]).dataset.gap = X.zh - X.srv;
+      add('zc', `left:${zm}px;top:${ry}px`, r.zh.slice(1).map(c => c[0] === '~' ? `<span class="chip n">${c.slice(1)}</span>` : `<span class="chip">${c}</span>`).join('')).dataset.gap = X.zh - X.srv;
+    }
+    if (r.chk) add('chk', `left:${X.srv + 20}px;top:${ry - 22}px`, `<span class="claim">代码把关</span>${r.chk}`).dataset.gap = 1472 - X.srv - 20 + 24;
+  });
+  const c = S.card, cy0 = rowY(c.r[0]) - 32, cy1 = rowY(c.r[1]) + 28;
+  add('mod', `left:${X.web + 24}px;top:${cy0}px;width:${X.ai - X.web - 42}px;height:${cy1 - cy0}px`, `<b>${c.t}</b><ol>${c.l.map(l => `<li>${l}</li>`).join('')}</ol>`);
+  paths += `<rect class="bar" x="${X.ai - 3.5}" y="${cy0}" width="7" height="${cy1 - cy0}" rx="3.5"/>`;
+  y = y0 + h + GAP;
+});
+const H = y - GAP;
+seq.style.height = H + 'px';
+const svg = document.createElementNS(NS, 'svg');
+svg.innerHTML = Object.values(X).map(x => `<line class="life" x1="${x}" x2="${x}" y1="${HEAD_H + 4}" y2="${H - 14}"/>`).join('') + paths;
+seq.appendChild(svg);
+// 自查：字比它所在的那一格宽、或者框里的字溢出来的，列出来（换了字体以后看一眼）
+window.__check = () => [...seq.querySelectorAll('[data-gap]')].filter(e => e.offsetWidth > e.dataset.gap - 24).map(e => e.textContent.slice(0, 16) + ' ' + e.offsetWidth + '>' + (e.dataset.gap - 24))
+  .concat([...seq.querySelectorAll('.mod')].filter(e => e.scrollHeight > e.clientHeight + 1 || [...e.querySelectorAll('li')].some(l => l.scrollWidth > l.clientWidth + 1)).map(e => '框里放不下：' + e.textContent.slice(0, 12)));
+</script>
+</body></html>
