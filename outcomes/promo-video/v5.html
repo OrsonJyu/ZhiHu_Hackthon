@@ -123,7 +123,8 @@ const LINES = [['其实我有一个想法', .6, .1], ['我觉得这件事情应�
 const LAST = typed('要是……', 6.9, .2, 40);
 const WIPE = 8.9, FLIP = WIPE + 1.2;          // 白色从 WIPE 开始推，FLIP 时整屏变白
 const AI = typed('用知新看看我最近的经历，能回答知乎上的哪些提问', FLIP + .65, .068, 60), SEND = AI.end + .4;
-SFX.push({ t: WIPE, kind: 'push' }, { t: WIPE + .75, kind: 'push2' }, { t: FLIP, kind: 'hit' }, { t: SEND, kind: 'send' });
+SFX.push({ t: WIPE, kind: 'push' }, { t: WIPE + .35, kind: 'stall' }, { t: WIPE + .75, kind: 'push2' }, { t: FLIP, kind: 'hit' }, { t: SEND, kind: 'send' });
+for (const d of [0, .95, 1.9]) SFX.push({ t: SC.S.a + d, kind: 'tick' });
 const DEL = .03;
 function darkText(t) {
   if (t >= LAST.at[0]) return [LAST.chars.slice(0, count(LAST, t)).join(''), busy(LAST, t)];
@@ -230,6 +231,7 @@ const PAIR = [0, 1, 2].map(i => [F + 1.35 + i * .85, F + 1.65 + i * .85]), LASTR
 for (const [a, b] of PAIR) SFX.push({ t: a, kind: 'mark' }, { t: b, kind: 'mark2' });
 const MARK = (k, fade) => `linear-gradient(rgba(255, 229, 107, ${.8 - .45 * fade}), rgba(255, 229, 107, ${.8 - .45 * fade})) no-repeat 0 100% / ${k * 100}% 88%`;
 SFX.push({ t: GO, kind: 'click' });
+for (const d of [.05, .55, .9, 1.5, 3.3]) SFX.push({ t: P + d + .3, kind: 'tok' });
 // 写：点三条要点，补一句，下拉；路过第二段再点两条；到底，按“复制并去知乎回答”
 const PICK = [[0, W + 1.75], [1, W + 2.1], [2, W + 2.45], [3, W + 6.15], [4, W + 6.5]];
 for (const [, at] of PICK) SFX.push({ t: at, kind: 'pick' });

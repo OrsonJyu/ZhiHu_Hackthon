@@ -1,14 +1,17 @@
 // 按页面里的 window.SFX（音效时间表）合成音效轨，写成 48kHz 单声道 WAV。声音全部用代码合成，没有外部素材。
-// 用法：node tools/sfx.mjs <页面.html> <输出.wav>
+// 用法：node tools/sfx.mjs <页面.html 或 http 地址> <输出.wav> [主音的频率，默认 329.63（E）]
+//       有音高的音效（划线、点要点、钟声）都按主音算，换了曲子把主音改成曲子的调。
 
 import { chromium } from 'playwright-core';
 import { writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
-const [pageFile, out] = process.argv.slice(2);
+const [pageFile, out, tonic_] = process.argv.slice(2);
+const TONIC = Number(tonic_ || 329.63);
 const browser = await chromium.launch({ channel: 'chrome' });
 const page = await browser.newPage();
-await page.goto('file://' + resolve(pageFile) + '?render');
+await page.goto(/^https?:/.test(pageFile) ? pageFile + '?render' : 'file://' + resolve(pageFile) + '?render');
+await page.evaluate(() => window.READY);
 const { events, duration } = await page.evaluate(() => ({ events: window.SFX, duration: window.DURATION }));
 await browser.close();
 
@@ -41,13 +44,36 @@ const SOUNDS = {
   tick: t0 => add(t0, .02, t => .05 * Math.sin(2 * Math.PI * 2600 * t) * Math.exp(-t * 250)),
   // 按下按钮
   click: t0 => { const lp = lowpass(.4); add(t0, .05, t => .22 * (lp(noise()) * Math.exp(-t * 220) + .5 * Math.sin(2 * Math.PI * 900 * t) * Math.exp(-t * 120))); },
-  // 标志：E 和 B 的钟声（曲子以 E 为主）
+  // 标志：主音和五度的钟声
   chime: t0 => add(t0, 3, t => {
     const env = Math.exp(-t * 1.6) * Math.min(1, t * 400);
-    return .12 * env * (Math.sin(2 * Math.PI * 659.25 * t) + .6 * Math.sin(2 * Math.PI * 987.77 * t) + .35 * Math.sin(2 * Math.PI * 1318.5 * t) * Math.exp(-t * 2));
+    return .12 * env * (Math.sin(2 * Math.PI * TONIC * 2 * t) + .6 * Math.sin(2 * Math.PI * TONIC * 3 * t) + .35 * Math.sin(2 * Math.PI * TONIC * 4 * t) * Math.exp(-t * 2));
   }),
+  // 白色推进来：往上冲的气声，冲到头突然收住
+  push: t0 => whoosh(t0, .35, .3),
+  // 卡住：一下闷响
+  stall: t0 => add(t0, .25, t => .3 * Math.sin(2 * Math.PI * (75 - 60 * t) * t) * Math.exp(-t * 22)),
+  // 再推过去：更长更响，直接撞上
+  push2: t0 => whoosh(t0, .45, .42),
+  // 撞到底：往下掉的低音，加一下短的气声
+  hit: t0 => { const lp = lowpass(.25); let ph = 0;
+    add(t0, 1.1, t => { ph += 2 * Math.PI * (48 + 70 * Math.exp(-t * 18)) / SR; return .5 * Math.sin(ph) * Math.exp(-t * 4.5) * Math.min(1, t * 900) + .3 * lp(noise()) * Math.exp(-t * 30); }); },
+  // 划线：笔扫过去的气声，加一个轻的音。三次一次比一次高；mark 是问，mark2 是答
+  mark: (t0, i) => { swipe(t0, .3); bell(t0 + .04, TONIC * 2 * PENTA[i % 3], .07, 5); },
+  mark2: (t0, i) => { swipe(t0, .36); bell(t0 + .04, TONIC * 2 * PENTA[i % 3 + 2] , .09, 4); },
+  // 点一条要点：一下“啵”，音一下比一下高
+  pick: (t0, i) => { add(t0, .04, t => .16 * Math.sin(2 * Math.PI * 500 * t) * Math.exp(-t * 150)); bell(t0, TONIC * 2 * PENTA[i % 5], .1, 7); },
+  // 零件落下：很轻的一下“嗒”
+  tok: t0 => add(t0, .06, t => .07 * Math.sin(2 * Math.PI * 420 * t) * Math.exp(-t * 90)),
 };
-for (const e of events) (SOUNDS[e.kind] || (() => { throw new Error('没有这种音效：' + e.kind); }))(e.t);
+// 大调五声音阶，从主音往上
+const PENTA = [1, 9 / 8, 5 / 4, 3 / 2, 5 / 3];
+function bell(t0, f, amp, decay) { add(t0, 1.4, t => amp * Math.min(1, t * 600) * Math.exp(-t * decay) * (Math.sin(2 * Math.PI * f * t) + .3 * Math.sin(2 * Math.PI * f * 2 * t) * Math.exp(-t * 6))); }
+function swipe(t0, len) { const lp = lowpass(.5), lp2 = lowpass(.08); add(t0, len, t => { const n = noise(); return .05 * (lp(n) - lp2(n)) * Math.sin(Math.PI * t / len) ** 2; }); }
+// 气声越来越响、越来越亮，到头就断
+function whoosh(t0, len, amp) { let y = 0; add(t0, len, t => { const k = t / len; y += (.03 + .5 * k * k) * (noise() - y); return amp * y * k * k * Math.min(1, (len - t) * 250); }); }
+const nth = {};
+for (const e of events) { const i = nth[e.kind] = (nth[e.kind] ?? -1) + 1; (SOUNDS[e.kind] || (() => { throw new Error('没有这种音效：' + e.kind); }))(e.t, i); }
 
 // 写 16 位 PCM 的 WAV
 const pcm = Buffer.alloc(buf.length * 2);
