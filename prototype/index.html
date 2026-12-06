@@ -1161,10 +1161,11 @@ const wireSvg = (d = WIRE) => d === WIRE
   : `<svg class="wire" viewBox="0 0 200 120" preserveAspectRatio="none" aria-hidden="true"><path d="${d}"/></svg>`;
 
 function slots() {
-  const one = (id, on, icons, name) => `<button class="slot ${on ? "on" : ""} ${S.panel === id ? "open" : ""}" data-do="panel" data-id="${id}" data-aim="${id}" aria-expanded="${S.panel === id}"><span class="icos">${icons}</span><span class="nm">${name}</span><i class="end">${on ? UI.ok : UI.plus}</i></button>`;
+  const one = (id, on, icons, name, title) => `<button class="slot ${on ? "on" : ""} ${S.panel === id ? "open" : ""}" data-do="panel" data-id="${id}" data-aim="${id}" aria-expanded="${S.panel === id}"${title ? ` title="${title}"` : ""}><span class="icos">${icons}</span>${name ? `<span class="nm">${name}</span>` : ""}<i class="end">${on ? UI.ok : UI.plus}</i></button>`;
   const ai = linked(), app = hasApp(), f = files();
   return one("agent", ai, (ai ? ["chatgpt", "codex"] : ["chatgpt", "codex", "deepseek", "workbuddy"]).map(tile).join(""), ai ? "ChatGPT · Codex" : "我的 AI")
-    + one("app", app, (app ? authed() : APPS.map(a => a[0])).map(tile).join(""), app ? authed().map(appName).join(" · ") : "常用应用")
+    // 接上以后只摆图标：接得多了名字太长，名字放进 title
+    + one("app", app, (app ? authed() : APPS.map(a => a[0])).map(tile).join(""), app ? "" : "常用应用", app ? authed().map(appName).join(" · ") : "")
     + one("file", f.length > 0, `<i class="ico plain">${f.length ? UI.doc : UI.up}</i>`, f.length ? esc(f[0].name) + (f.length > 1 ? ` 等 ${f.length} 个` : "") : "上传文件");
 }
 /* 右边的按钮。一个来源都没有时是虚线，点了打开“我的 AI”；有来源是黑底；整理完缩成“重新整理”。
