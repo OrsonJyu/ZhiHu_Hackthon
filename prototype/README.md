@@ -352,7 +352,7 @@ Worker 用的 Secret 用 `npx wrangler secret put <名字>` 配，不进 Git，�
 
 回调地址要和登记的逐字一致：知乎项目里的 `https://zhihu.tanghao.space/auth/zhihu/callback`，Notion 集成里的 `https://zhihu.tanghao.space/api/notion/callback`，GitHub App 里的 `https://zhihu.tanghao.space/api/github/callback`。
 
-`wrangler.jsonc` 把 `index.html` 作为静态页面发布，`worker/` 处理 `/mcp`、`/api` 和 `/auth/zhihu`，并绑定自定义域名；`.assetsignore` 排除配置、说明、服务端代码和本地凭证文件。本地联调用 `npx wrangler dev`，网页和连接器都在 `http://localhost:8787`。
+`wrangler.jsonc` 把 `index.html` 作为静态页面发布，`worker/` 处理 `/mcp`、`/api` 和 `/auth/zhihu`，并绑定自定义域名；演示视频放在 `video/demo.mp4`（静态资源单个文件不能超过 25 MiB），播放页是 `video/index.html`；`/video/*` 先进 Worker（`assets.run_worker_first`），由 `worker/video.js` 给 `.mp4` 按 Range 回 206（播放页照常由静态资源响应），因为静态资源本身不支持按段读取，Safari 放视频和拖进度条都要用；`.assetsignore` 排除配置、说明、服务端代码和本地凭证文件。本地联调用 `npx wrangler dev`，网页和连接器都在 `http://localhost:8787`。
 
 ## 首页（2026-12-05 新框架）
 
