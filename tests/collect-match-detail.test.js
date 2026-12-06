@@ -134,6 +134,27 @@ test('收集：主题清单和出处的类型、编号、线索词存下来；�
   assert.ok(!('want' in card.experiences[0]));
 });
 
+test('能读本机文件夹的 AI（WorkBuddy）：规则有第三类，只读关联的文件夹和自己接的腾讯文档、ima，不读邮箱和别的 AI 的记录；这几种出处存得下', async () => {
+  assert.match(GUIDE, /你能读用户电脑上关联给你的文件夹（WorkBuddy 这类办公助手）/);
+  assert.match(GUIDE, /你自己的记忆和以前的任务有就先看，是空的就直接跳过，不要硬想/);
+  assert.match(GUIDE, /不要出这些文件夹，也不要去翻别的 AI 的记录/);
+  assert.match(GUIDE, /你自己接好了腾讯文档、ima 知识库的.*邮箱不读/);
+  assert.match(GUIDE, /ref 写“本机文件：文件在关联文件夹里的相对路径”，id 也填这个相对路径，不写用户名和完整路径/);
+  assert.match(WRITE_RULES, /你能读用户电脑上关联给你的文件夹（WorkBuddy 这类办公助手）：出处是“本机文件：”开头的，按 id 里的相对路径把那份文件整份读完/);
+  assert.ok(WRITE_RULES.indexOf('出处是“本机文件：”') < WRITE_RULES.indexOf('经历带着 from_other_ai 的'), '本机文件的读法排在“别的 AI 整理的经历”前面');
+  const kinds = TOOLS.find(t => t.name === 'submit_experience_card').inputSchema.properties.experiences.items.properties.sources.items.properties.kind.enum;
+  for (const k of ['WorkBuddy 任务', '本机文件', '腾讯文档', 'ima 笔记']) assert.ok(kinds.includes(k), k);
+  const s = stack();
+  await s.tool('submit_experience_card', { tool: 'WorkBuddy', experiences: [exp('周报改成先写结论', { sources: [
+    { ref: '本机文件：周报/2026-11.md', date: '2026-11-20', kind: '本机文件', id: '周报/2026-11.md', clues: ['先写结论'] },
+    { ref: '腾讯文档：团队周报模板', date: '2026-11-10', kind: '腾讯文档' },
+    { ref: 'ima：读书会笔记', date: '2026-10-08', kind: 'ima 笔记' },
+  ] })] });
+  const { card } = await s.get(API);
+  assert.deepEqual(card.experiences[0].sources.map(x => x.kind), ['本机文件', '腾讯文档', 'ima 笔记']);
+  assert.equal(card.experiences[0].sources[0].id, '周报/2026-11.md');
+});
+
 test('只加不换：带编号或标题对得上的改写原来那条，别的加在前面；没填的栏位留旧的；超过上限先去掉没配上提问的旧经历', async () => {
   assert.equal(sameThing('代码审查改成只看测试和接口', '代码审查改成只看测试和接口。'), true);
   assert.equal(sameThing('代码审查改成只看测试和接口', '把代码审查改成只看测试和接口'), true);
