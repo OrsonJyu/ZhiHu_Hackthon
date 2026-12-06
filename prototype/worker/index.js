@@ -13,6 +13,10 @@ import { enqueueAgent, reserveAgentRun, sessionAlarm } from "./agent-session.js"
 import { modelServices, runAgent } from "./agent.js";
 import { guessModel } from "./guess-model.js";
 
+// 哪个知乎 Access Secret 今天额度用完了、鉴权失败了：同一个 Worker 实例里的请求共用这份记录，用完的不再去撞，直接用备用的（见 worker/zhihu.js 开头）
+const zhihuBench = new Map();
+const zhihu = env => zhihuClient(env, { bench: zhihuBench });
+
 const OPS = new Set(["hello", "start", "snapshot", "putCard", "putMatches", "setPick", "setSources", "task", "putDetails", "reset", "noteSeen", "noteAnswers", "setVoices", "beginAuth", "claimAuth", "finishAuth", "dropAuth", "beginGoogle", "claimGoogle", "finishGoogle", "dropGoogle", "dropAgent", "allowAgent", "chooseAgent", "putFile", "dropFile", "clearFiles", "readFile", "access", "notePages", "pages", "note", "noteAnswered", "cached", "cache", "spend", "driveAccess", "saveDriveAccess", "noteListed", "listed"]);
 
 // 一个令牌一个对象，数据 24 小时后由闹钟清掉
@@ -40,7 +44,7 @@ export class Session extends DurableObject {
 
   async alarm() {
     await sessionAlarm(this.ctx.storage, context => runAgent(this.env, {
-      ...context, shared: this.env.SESSIONS.get(this.env.SESSIONS.idFromName(SHARED_CACHE)), notion: notionClient(this.env), github: githubClient(this.env), feishu: feishuClient(this.env), flomo: flomoClient(), gdrive: gdriveClient(this.env), zhihu: zhihuClient(this.env),
+      ...context, shared: this.env.SESSIONS.get(this.env.SESSIONS.idFromName(SHARED_CACHE)), notion: notionClient(this.env), github: githubClient(this.env), feishu: feishuClient(this.env), flomo: flomoClient(), gdrive: gdriveClient(this.env), zhihu: zhihu(this.env),
     }).catch(e => {
       // 网页只看到“出错了”。这里留一行给 `wrangler tail` 排查：只记状态码、错误类型和模型服务报错的前 200 字，不记素材
       console.error("agent run failed", e?.status ?? "", e?.code ?? e?.name ?? "", String(e?.error?.message ?? e?.message ?? "").slice(0, 200));
@@ -78,7 +82,7 @@ export default {
       return r.text();
     };
     const logins = name => env.ZHIHU_LOGINS.get(env.ZHIHU_LOGINS.idFromName(name));
-    try { return (await handleZhihuLogin(request, env, logins)) || await handle(request, sessions, zhihuClient(env), page, notionClient(env), () => currentZhihuLogin(request, logins), guessModel(env), gdriveClient(env), githubClient(env), feishuClient(env), flomoClient(new URL(request.url).origin)); }
+    try { return (await handleZhihuLogin(request, env, logins)) || await handle(request, sessions, zhihu(env), page, notionClient(env), () => currentZhihuLogin(request, logins), guessModel(env), gdriveClient(env), githubClient(env), feishuClient(env), flomoClient(new URL(request.url).origin)); }
     catch (e) { return new Response(JSON.stringify({ error: "internal error" }), { status: 500, headers: { "Content-Type": "application/json" } }); }
   },
 };

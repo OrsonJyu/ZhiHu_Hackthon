@@ -1,10 +1,39 @@
 // 知乎开放接口：每次找题都实时调用，不用缓存。接口契约见官方 zhihu-cli 技能文档的 references/http-api.md。
 // 凭证是 Access Secret，只放在服务端（wrangler secret put ZHIHU_ACCESS_SECRET），不进源码和日志。
+//
+// 备用 Access Secret（D041）：ZHIHU_ACCESS_SECRET_2，可以不配。
+//   知乎的每日免费额度按知乎账号算：同一个账号下的几个 Secret 共用额度，北京时间零点重置（文档中心「服务价格」）。
+//   所以备用的要是另一个知乎账号（比如队友的）的 Secret，同一个账号再建一个没用。
+//   什么时候换：主 Secret 某类额度今天用完了（知乎回 30001 且查额度剩 0，或回 30002），或者鉴权失败，就用备用的把这一次重发。
+//   限流（每秒频控）、风控（30003）、参数错误不换：换了也一样，或者不该绕过去。
+//   哪些接口能换：只有公开数据的知乎搜索、全网搜索、热榜、问题发现（推荐和回答摘要）。
+//   带知乎登录 Token 的用户数据（回答、收藏、关注）只用主 Secret：按登录的人取数据，额度一天 1 万次够用，
+//   换另一个账号的 Secret 配知乎登录 Token 行不行没实测过。创作能力（本人全文、评论、创作数据）只认 Secret 本人，这里没用到，以后接也不能换。
 
 const BASE = "https://developer.zhihu.com";
 const EPOCH = 1292780000; // 知乎新编号的起点（秒），用采集到的回答编号和发布时间校准过
 
 export class ZhihuError extends Error {}
+// 这个 Secret 用不了（额度用完、鉴权失败），换下一个可能行
+class Refused extends Error { constructor(kind, message) { super(message); this.kind = kind; } }
+
+export const SECRET_NAMES = ["ZHIHU_ACCESS_SECRET", "ZHIHU_ACCESS_SECRET_2"];
+// 额度组（文档中心「额度查询 API」的 API ID）：同一组共用每天的额度。能换备用 Secret 的只有公开数据这几组
+const GROUP = {
+  "/content/zhihu_search": "zhihu_search", "/content/global_search": "global_search", "/content/hot_list": "hot_list",
+  "/content/question_answers": "question_discovery", "/user/question_recommendations": "question_discovery",
+  "/user/contents": "user_data", "/user/collections": "user_data", "/user/followees": "user_data", "/user/favlists": "user_data", "/user/favlist_contents": "user_data",
+};
+const SWITCHABLE = new Set(["zhihu_search", "global_search", "hot_list", "question_discovery"]);
+const NOT_CONFIGURED = "服务端还没有配置知乎凭证（ZHIHU_ACCESS_SECRET），现在不能实时找提问。请告诉用户：需要先在服务端配好凭证。";
+
+// 记下哪个 Secret 的哪类额度用完了、哪个鉴权失败，到期前不再拿它去撞（省一次白调和几秒等待）。
+// 额度用完记到北京时间零点，最多记一小时（知乎中途加了额度或充了值也能接上）；鉴权失败记 10 分钟。
+// index.js 传一个模块级的 Map，同一个 Worker 实例里的请求共用；不同实例各记各的，重新部署（改 Secret 也算）就清空。
+// 键用 Secret 的指纹，不放 Secret 本身
+const DAY_MS = 864e5, BEIJING_MS = 8 * 3600e3, QUOTA_BENCH_MS = 3600e3, AUTH_BENCH_MS = 10 * 60e3;
+export const nextBeijingMidnight = now => Math.floor((now + BEIJING_MS) / DAY_MS) * DAY_MS + DAY_MS - BEIJING_MS;
+const fingerprint = s => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193); return (h >>> 0).toString(36); };
 
 // 接口返回的链接带着溯源参数（utm_medium、utm_source），拼问题链接时原样带上
 export const urlOf = (id, trace) => `https://www.zhihu.com/question/${id}${trace ? "?" + trace : ""}`;
@@ -138,17 +167,58 @@ export function groupByQuestion(results) {
 }
 
 /**
- * @param {{ZHIHU_ACCESS_SECRET?: string, ZHIHU_DEVELOPER_BASE?: string}} env
- * @param {{fetch?: typeof fetch, gapMs?: number}} options gapMs：接口有每秒频控，连续调用之间留的间隔
+ * @param {{ZHIHU_ACCESS_SECRET?: string, ZHIHU_ACCESS_SECRET_2?: string, ZHIHU_DEVELOPER_BASE?: string}} env
+ * @param {{fetch?: typeof fetch, gapMs?: number, bench?: Map<string, {until: number, message: string}>, now?: () => number}} options
+ *   gapMs：接口有每秒频控，连续调用之间留的间隔。bench：记哪个 Secret 暂时用不了（见文件开头），不传就只在这个客户端里记
  */
-export function zhihuClient(env, { fetch: doFetch = fetch, gapMs = 1100 } = {}) {
-  const secret = (env.ZHIHU_ACCESS_SECRET || "").trim();
+export function zhihuClient(env, { fetch: doFetch = fetch, gapMs = 1100, bench = new Map(), now = Date.now } = {}) {
+  // 主 Secret 在前；两个填成一样的只算一个
+  const secrets = [...new Set(SECRET_NAMES.map(k => String(env[k] || "").trim()).filter(Boolean))];
   const base = (env.ZHIHU_DEVELOPER_BASE || BASE).replace(/\/+$/, "");
   const wait = ms => new Promise(r => setTimeout(r, ms));
   let last = 0;
 
+  const keyOf = (secret, group) => fingerprint(secret) + "|" + group;
+  function benched(secret, group) {
+    for (const key of [keyOf(secret, "*"), keyOf(secret, group)]) {
+      const b = bench.get(key);
+      if (b && b.until > now()) return b;
+      if (b) bench.delete(key);
+    }
+    return null;
+  }
+  function putOnBench(secret, group, refused) {
+    const t = now();
+    if (refused.kind === "auth") bench.set(keyOf(secret, "*"), { until: t + AUTH_BENCH_MS, message: refused.message });
+    else bench.set(keyOf(secret, group), { until: Math.min(nextBeijingMidnight(t), t + QUOTA_BENCH_MS), message: refused.message });
+  }
+
+  // 先找一个没在歇着的 Secret 调；它额度用完或鉴权失败，记下来换下一个。都不行就把最后一个的原因告诉对方
   async function call(path, params, oauthToken) {
-    if (!secret) throw new ZhihuError("服务端还没有配置知乎凭证（ZHIHU_ACCESS_SECRET），现在不能实时找提问。请告诉用户：需要先在服务端配好凭证。");
+    if (!secrets.length) throw new ZhihuError(NOT_CONFIGURED);
+    const group = GROUP[path] || path;
+    const pool = !oauthToken && SWITCHABLE.has(group) ? secrets : secrets.slice(0, 1);
+    let reason = "";
+    for (let i = 0; i < pool.length; i++) {
+      const resting = benched(pool[i], group);
+      if (resting) { reason = resting.message; continue; }
+      try {
+        return await once(pool[i], path, params, oauthToken);
+      } catch (e) {
+        if (!(e instanceof Refused)) throw e;
+        // 带登录 Token 时鉴权失败多半是登录过期了，不算在 Secret 头上
+        if (oauthToken && e.kind === "auth") throw new ZhihuError(e.message);
+        putOnBench(pool[i], group, e);
+        reason = e.message;
+        // 留一行给 `wrangler tail`：只说第几个、哪类额度，不记 Secret
+        if (i + 1 < pool.length) console.warn(`zhihu: secret #${i + 1} ${e.kind === "auth" ? "auth failed" : group + " quota used up"}, trying backup`);
+      }
+    }
+    throw new ZhihuError(reason);
+  }
+
+  // 用一个 Secret 调一次接口。被每秒频控挡了等一下重试（最多两次）；额度用完、鉴权失败抛 Refused，由 call 决定换不换
+  async function once(secret, path, params, oauthToken) {
     const url = new URL(base + "/api/v1" + path);
     for (const [k, v] of Object.entries(params)) if (v != null && v !== "") url.searchParams.set(k, String(v));
     for (let attempt = 0; ; attempt++) {
@@ -165,28 +235,27 @@ export function zhihuClient(env, { fetch: doFetch = fetch, gapMs = 1100 } = {}) 
       if (body && body.Code === 0) return body.Data || {};
       const code = body && body.Code;
       if (code === 30001 && attempt < 2) { await wait(gapMs + 400); continue; } // 每秒频控，等一下重试
-      if (code === 20001 || res.status === 401 || res.status === 403) throw new ZhihuError("知乎接口鉴权失败：服务端的凭证无效或已过期。");
-      if (code === 30001) throw new ZhihuError(await limited(path)); // 频控、并发和当日额度用完都是这个码
+      if (code === 20001 || res.status === 401 || res.status === 403) throw new Refused("auth", "知乎接口鉴权失败：服务端的凭证无效或已过期。");
+      if (code === 30002) throw new Refused("quota", "知乎接口的额度用完了，明天再试。"); // 另外配置的累计次数用完
+      if (code === 30001) { // 频控、并发和当日额度用完都是这个码
+        const usedUp = await quotaUsedUp(secret, path);
+        if (usedUp) throw new Refused("quota", usedUp);
+        throw new ZhihuError("知乎接口限流了，过几秒再试。");
+      }
       throw new ZhihuError(`知乎接口返回错误 ${code ?? ""}：${clean(body && body.Message, 120)}（HTTP ${res.status}）`);
     }
   }
 
-  // 30001 分不清是限流还是额度用完：查一下额度（查询本身不耗额度）再告诉对方
-  const GROUP = {
-    "/content/zhihu_search": "zhihu_search", "/content/global_search": "global_search",
-    "/content/question_answers": "question_discovery", "/user/question_recommendations": "question_discovery",
-    "/user/contents": "user_data", "/user/collections": "user_data", "/user/followees": "user_data", "/user/favlists": "user_data", "/user/favlist_contents": "user_data",
-  };
-  async function limited(path) {
+  // 30001 分不清是限流还是额度用完：用同一个 Secret 查一下额度（查询本身不耗额度）。是用完了就返回要告诉对方的话
+  async function quotaUsedUp(secret, path) {
     const id = GROUP[path];
-    if (id) {
-      try {
-        const rows = await call("/quota", { APIIDs: id });
-        const row = (Array.isArray(rows) ? rows : []).find(r => r.APIID === id);
-        if (row && Number(row.RemainingQuota) <= 0) return `知乎接口今天的额度用完了（${row.APIName || id}每天 ${row.TotalQuota} 次），明天再试。`;
-      } catch (e) { /* 查不到就给通用提示 */ }
-    }
-    return "知乎接口限流了，过几秒再试。";
+    if (!id) return "";
+    try {
+      const rows = await once(secret, "/quota", { APIIDs: id });
+      const row = (Array.isArray(rows) ? rows : []).find(r => r.APIID === id);
+      if (row && Number(row.RemainingQuota) <= 0) return `知乎接口今天的额度用完了（${row.APIName || id}每天 ${row.TotalQuota} 次），明天再试。`;
+    } catch (e) { /* 查不到就当限流 */ }
+    return "";
   }
 
   // 收藏夹：名字比单条收藏更能说明长期关心什么。只有公开的收藏夹读得到。
@@ -208,7 +277,7 @@ export function zhihuClient(env, { fetch: doFetch = fetch, gapMs = 1100 } = {}) 
   }
 
   return {
-    configured: !!secret,
+    configured: secrets.length > 0,
     // 知乎搜索：返回按问题归并的候选题，以及搜到了几条、其中几篇是文章（文章不是题）
     // lens 见上面的 LENSES，不传就不筛
     async search(query, lens) {

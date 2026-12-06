@@ -108,7 +108,7 @@
 - 为什么要两种找法：知乎搜索一次最多 10 条、不能翻页、不能按类型筛，偏门话题里八到十条是专栏文章；问题推荐给的全是问题，但主题要短，写成整句话会按字面跑题。
 - 接口返回的链接带溯源参数（`utm_medium`、`utm_source`），拼问题链接时原样保留。
 - 服务端要配知乎凭证才能找题：在本文件夹运行 `npx wrangler secret put ZHIHU_ACCESS_SECRET`，粘贴 Access Secret。凭证只存在 Cloudflare 上，不进源码。没配时工具会直接告诉作者的 AI"服务端还没有配置知乎凭证"。本地联调把凭证写进 `.dev.vars`（已在 `.gitignore` 里）。
-- 额度：知乎搜索每天 5000 次；回答列表和问题推荐共用"问题发现"每天 100 次，所以一次找题最多 3 个主题、规则里让 AI 最多查 3 道题的回答，走完一遍流程大约用 7 次。被限流或额度用完时接口返回同一个错误码，服务端会查一次额度（不耗额度）再告诉 AI 是哪一种。官方手册建议对开放能力做缓存和去重来省额度，这里按要求没有做。
+- 额度按知乎账号算，北京时间零点重置。可以再配一个别的账号的 `ZHIHU_ACCESS_SECRET_2` 当备用（D041，见下面 Secret 表）。知乎搜索每天 5000 次；回答列表和问题推荐共用"问题发现"每天 100 次，所以一次找题最多 3 个主题、规则里让 AI 最多查 3 道题的回答，走完一遍流程大约用 7 次。被限流或额度用完时接口返回同一个错误码，服务端会查一次额度（不耗额度）再告诉 AI 是哪一种。官方手册建议对开放能力做缓存和去重来省额度，这里按要求没有做。
 - 作者的 AI 只能提交这次搜到过的题，或者同时给出知乎问题链接和题目原文。读者原话只能从接口返回的评论和回答里按编号选，AI 不能自己写，保证是知乎上的真实内容。
 - 令牌就是凭证，知道地址的人都能读写这一次配对的数据。12-05 起网页可以用知乎登录（见下面“知乎登录”一节），但登录是可选的，经验和题仍按令牌存，还没和登录的账号绑在一起。
 - 用的是别的 AI（粘贴提示词）那条路还走示例数据。
@@ -237,6 +237,7 @@ npx wrangler deploy --dry-run --outdir /tmp/zhixin-worker-dry-run
 | `FEISHU_REDIRECT_URI` | Wrangler var，须与飞书应用「安全设置」里的重定向 URL 一致，现在是 `https://zhihu.tanghao.space/api/feishu/callback` |
 | `GITHUB_REDIRECT_URI`、`GITHUB_APP_SLUG` | Wrangler vars。回调地址须在 GitHub App 里登记，现在是 `https://zhihu.tanghao.space/api/github/callback`；短名是 `github.com/apps/<短名>` 那一段，现在是 `zhixin-zhihu` |
 | `ZHIHU_ACCESS_SECRET` | 知乎搜索和用户数据接口的 Wrangler secret |
+| `ZHIHU_ACCESS_SECRET_2` | 备用的 Access Secret（D041），可以不配，要是**另一个知乎账号**的（额度按账号算，同一账号的几个 Secret 共用）。主的某类额度当天用完（30001 且查额度剩 0，或 30002）或鉴权失败时，知乎搜索、全网搜索、热榜、问题发现换它重发；限流、风控、参数错误不换；带知乎登录 Token 的用户数据只用主的。用完的记到北京时间零点、最多一小时，记在 Worker 实例的内存里。见 `worker/zhihu.js` 开头 |
 
 知新通过 Agents SDK 运行，模型按 `MODEL_API` 用 Chat Completions 或 Responses 接口，SDK tracing 关闭。换下一家模型服务时，日志里有一行 `model service failed, trying next` 加前缀和状态码。走 Responses 时，OpenAI 默认会把请求和回复保存 30 天。运行失败时网页只显示出错，`npx wrangler tail` 里有一行 `agent run failed` 加状态码和模型服务的报错（不含素材）。函数工具直接调用会话存储与接口客户端。Notion 令牌存入当前会话，快照只返回是否已连接。授权码只兑换一次。工具最多列出 8 个最近编辑的授权页面，每轮最多读取 5 页，每页最多 4,000 字符；Google Drive 每次列出或搜到最多 8 个文件，每轮最多读 5 个，每个最多 6,000 字符；上传的文件每轮最多读 10 个，每个最多 8,000 字符。GitHub 最多列 8 个装了 App 的仓库，每轮最多读 8 次目录或文件，每个文件最多 4,000 字符。Notion 页面和 GitHub 文件的素材可交给所配置的模型服务。
 
@@ -321,6 +322,7 @@ npx wrangler deploy   # 发布到 https://zhihu.tanghao.space
 | Secret | 测试站要不要配 |
 |-|-|
 | `ZHIHU_ACCESS_SECRET` | 要，不然取不到知乎数据；和正式站共用每日额度 |
+| `ZHIHU_ACCESS_SECRET_2` | 和正式站一样的值（备用的，另一个知乎账号；也和正式站共用额度） |
 | `MODEL_API_KEY` | 要，不然整理和猜你想答用不了模型；费用算在同一个 Key 上 |
 | `NOTION_CLIENT_ID`、`NOTION_CLIENT_SECRET` | 要测 Notion 时配，并在 Notion 集成的 Redirect URIs 里加 `https://test.zhihu.tanghao.space/api/notion/callback` |
 | `GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET` | 要测 Google Drive 时配，和正式站一样的值；OAuth 客户端里已登记测试站的回调 `https://test.zhihu.tanghao.space/api/google/callback`，见最后一节 |
@@ -337,6 +339,7 @@ Worker 用的 Secret 用 `npx wrangler secret put <名字>` 配，不进 Git，�
 | Secret | 没配时 |
 |-|-|
 | `ZHIHU_ACCESS_SECRET` | 找题、热榜、猜你想答都取不到，列表退回示例题 |
+| `ZHIHU_ACCESS_SECRET_2` | 没有备用的：主的额度用完就等北京时间零点 |
 | `ZHIHU_OAUTH_APP_ID`、`ZHIHU_OAUTH_APP_KEY` | 不显示知乎登录 |
 | `MODEL_API_KEY` | 服务端 agent 报“知新尚未配置模型服务” |
 | `MODEL2_API_KEY`、`MODEL3_API_KEY` | 知新跳过 Gemini 和 OpenAI-Eric，只用 `MODEL_API_KEY` |
