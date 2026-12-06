@@ -56,9 +56,9 @@ const fakeNotion = (calls = []) => ({
   async read(token, id) { calls.push(['read', token, id]); return { text: '每次先审测试，再看接口。', truncated: false }; },
 });
 
-test('上传文件：只收 .md 和 .txt，同名替换，最多十份；快照里只有名字和字数', async () => {
+test('上传文件：只收 .md、.txt 和 .pdf，同名替换，最多十份，能一次清空；快照里只有名字和字数', async () => {
   const s = stack();
-  assert.equal((await s.post(`${API}/files`, { name: '周记.pdf', text: '内容' })).status, 400);
+  assert.equal((await s.post(`${API}/files`, { name: '周记.docx', text: '内容' })).status, 400);
   assert.equal((await s.post(`${API}/files`, { name: '空的.md', text: '   ' })).status, 400);
   assert.equal((await s.post(`${API}/files`, 'x'.repeat(8))).status, 400);
 
@@ -78,6 +78,11 @@ test('上传文件：只收 .md 和 .txt，同名替换，最多十份；快照�
   const left = await (await s.post(`${API}/files`, { remove: 'f2' })).json();
   assert.equal(left.files.length, MAX_FILES - 1);
   assert.equal(s.storage(TOKEN).map.has('file:f2'), false);
+
+  assert.equal((await s.post(`${API}/files`, { name: '周报.PDF', text: '网页从 PDF 读出的文字' })).status, 200);
+  assert.deepEqual((await (await s.post(`${API}/files`, { clear: true })).json()).files, []);
+  assert.deepEqual((await s.get(API)).files, []);
+  assert.ok(![...s.storage(TOKEN).map.keys()].some(k => k.startsWith('file:')), '正文一起删掉');
 });
 
 test('自己的 AI 读接入的资料：取规则时被告知，列出 Notion 页面和文件，只能读列出过的', async () => {

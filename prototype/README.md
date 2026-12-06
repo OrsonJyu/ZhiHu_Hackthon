@@ -125,7 +125,7 @@
 
 "在 ChatGPT 中打开"唤起的是桌面应用：`codex://new?prompt=…` 会新开一个对话并填好那句话，这个格式是从桌面应用自己的链接校验里读出来的；旁边的"网页版"仍是 `chatgpt.com/?q=`。
 
-**第三方素材**（2026-12-05 换成各家当时最新的官方图标，只内联 SVG，不外链；商标归各自所有，这里只用来标明接的是哪一家）：ChatGPT、Codex、DeepSeek、WorkBuddy、Notion、GitHub 的图标来自 [Lobe Icons](https://github.com/lobehub/lobe-icons)（`@lobehub/icons-static-svg` 1.107.0，MIT）；Google Drive 来自 [gilbarbara/logos](https://github.com/gilbarbara/logos)（`@iconify-json/logos` 1.2.21，CC0 1.0），是 2026 年 4 月换的渐变那一版；飞书来自 [homarr-labs/dashboard-icons](https://github.com/homarr-labs/dashboard-icons)（Apache-2.0，`svg/lark.svg`）。flomo 没有开源图标库收录，用的是 flomo 网页版（`v.flomoapp.com`，打包脚本里的 `logoShape.svg`）里的官方图形，2026-12-06 取，填成它的品牌绿 `#30cf79`；没有开源授权，和别家一样只用来标明接的是 flomo。其余图标是自己画的通用图形，字体用系统自带的非衬线字体，不加载外部字体、库和图片。
+**第三方素材**（2026-12-05 换成各家当时最新的官方图标，只内联 SVG，不外链；商标归各自所有，这里只用来标明接的是哪一家）：ChatGPT、Codex、DeepSeek、WorkBuddy、Notion、GitHub 的图标来自 [Lobe Icons](https://github.com/lobehub/lobe-icons)（`@lobehub/icons-static-svg` 1.107.0，MIT）；Google Drive 来自 [gilbarbara/logos](https://github.com/gilbarbara/logos)（`@iconify-json/logos` 1.2.21，CC0 1.0），是 2026 年 4 月换的渐变那一版；飞书来自 [homarr-labs/dashboard-icons](https://github.com/homarr-labs/dashboard-icons)（Apache-2.0，`svg/lark.svg`）。flomo 没有开源图标库收录，用的是 flomo 网页版（`v.flomoapp.com`，打包脚本里的 `logoShape.svg`）里的官方图形，2026-12-06 取，填成它的品牌绿 `#30cf79`；没有开源授权，和别家一样只用来标明接的是 flomo。其余图标是自己画的通用图形，字体用系统自带的非衬线字体，不加载外部字体和图片；只有上传 PDF 时从 cdnjs 载入 pdf.js（见“第三方组件”）。
 
 ## 网页自带工具（2026-12-01，待实测）
 
@@ -254,6 +254,7 @@ npx wrangler deploy --dry-run --outdir /tmp/zhixin-worker-dry-run
 | OpenAI JavaScript API library 7.69.0 | [openai/openai-node](https://github.com/openai/openai-node)，Apache-2.0 |
 | Zod 4.1.12 | [colinhacks/zod](https://github.com/colinhacks/zod)，MIT |
 | Wrangler 4.170.0（本地开发工具） | [cloudflare/workers-sdk](https://github.com/cloudflare/workers-sdk)，MIT 或 Apache-2.0 |
+| PDF.js 4.10.38（网页上传 PDF 时从 cdnjs 载入，取文字） | [mozilla/pdf.js](https://github.com/mozilla/pdf.js)，Apache-2.0 |
 
 ## 知乎登录（2026-12-05）
 
@@ -359,7 +360,7 @@ Worker 用的 Secret 用 `npx wrangler secret put <名字>` 配，不进 Git，�
 |-|-|-|
 | 我的 AI | 三步：把连接器地址加进 ChatGPT 的 Plugins 页；等它连上；对它说一句（“放入输入框”） | 现在只有 ChatGPT · Codex |
 | 常用应用 | Notion、Google Drive、GitHub 走授权；飞书文档标“即将支持” | 授权在服务端；Notion 走它的接口，Google Drive 由知新 agent 经 Drive MCP 搜和读，见“Google Drive”一节；GitHub 走它的接口，见最后一节 |
-| 上传文件 | 点选或拖进来 | `.md`、`.txt`，每个 2MB 以内，最多 10 个，每个只留前 3 万字 |
+| 上传文件 | 点选或拖进来；面板下面的“清空”问一句后一次删掉全部 | `.md`、`.txt` 每个 2MB 以内，`.pdf` 每个 20MB 以内，最多 10 个，每个只留前 3 万字。PDF 在网页里用 pdf.js 取文字层，服务端只收文字；扫描版没有文字层，传不上去 |
 
 **谁来整理**：接了自己的 AI 就由它整理，Notion 和文件通过连接器的 `list_connected_sources`、`read_connected_source` 交给它，网页不调服务端 agent。没接自己的 AI 时才用服务端的知新 agent（D005）：Notion 授权回来或文件传完，网页自动发起，作者不用再点。
 

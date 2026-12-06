@@ -13,7 +13,7 @@ import { enqueueAgent, reserveAgentRun, sessionAlarm } from "./agent-session.js"
 import { modelServices, runAgent } from "./agent.js";
 import { guessModel } from "./guess-model.js";
 
-const OPS = new Set(["hello", "start", "snapshot", "putCard", "putMatches", "setPick", "setSources", "task", "putDetails", "reset", "noteSeen", "noteAnswers", "setVoices", "beginAuth", "claimAuth", "finishAuth", "dropAuth", "beginGoogle", "claimGoogle", "finishGoogle", "dropGoogle", "dropAgent", "allowAgent", "putFile", "dropFile", "readFile", "access", "notePages", "pages", "note", "noteAnswered", "cached", "cache", "spend"]);
+const OPS = new Set(["hello", "start", "snapshot", "putCard", "putMatches", "setPick", "setSources", "task", "putDetails", "reset", "noteSeen", "noteAnswers", "setVoices", "beginAuth", "claimAuth", "finishAuth", "dropAuth", "beginGoogle", "claimGoogle", "finishGoogle", "dropGoogle", "dropAgent", "allowAgent", "putFile", "dropFile", "clearFiles", "readFile", "access", "notePages", "pages", "note", "noteAnswered", "cached", "cache", "spend"]);
 
 // 一个令牌一个对象，数据 24 小时后由闹钟清掉
 export class Session extends DurableObject {

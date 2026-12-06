@@ -45,7 +45,8 @@ export const panelResource = origin => ({
   name: "topic_panel",
   title: "知新",
   mimeType: PANEL_MIME,
-  _meta: { ui: { csp: { connectDomains: [origin] }, prefersBorder: false } },
+  // cdnjs：上传 PDF 时网页从这里载入 pdf.js 取文字
+  _meta: { ui: { csp: { connectDomains: [origin], resourceDomains: ["https://cdnjs.cloudflare.com"] }, prefersBorder: false } },
 });
 
 /* 面板内容：整份网页，加一段开场数据。令牌只出现在发给这个安装的这一份里 */
