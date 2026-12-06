@@ -379,7 +379,7 @@ button.item:hover { background: var(--wash); }
 .item.note.gap { margin-top: 14px; }
 .heads .doing { font-size: 13.5px; gap: 8px; color: var(--ink-2); }
 .heads .doing .who .ico { width: 18px; height: 18px; border-radius: 5px; }
-.item.note.was:not(.on):not(:hover) { opacity: .5; }
+.item.note.was:not(:hover) { opacity: .5; }
 .item.off { border: 1px solid var(--line); color: var(--mute); }
 .item.off .t { font-weight: 400; }
 /* 来源：小图标。对话是自己的 AI，应用是它的图标，文件是文档图标 */
@@ -631,8 +631,7 @@ const UI = {
    app 是唤起桌面应用并填好那句话的链接（codex://new?prompt= 见 ChatGPT 桌面应用自己的链接校验），url 是网页版；没有 app 的（WorkBuddy）只能复制那句话。
    WorkBuddy 的接法按 12-06 用户在 WorkBuddy 5.12.3 上的截图写：连接器 → 自定义连接器 → 添加 MCP，贴一段 JSON（type 写 http）保存，再在列表里点“信任” */
 const TOOLS = {
-  // where：WorkBuddy 只读关联给任务的文件夹，任务要建在关联了文件夹的分组里，建在外面工作区是空的
-  workbuddy: { name: "WorkBuddy", label: "WorkBuddy", icons: ["workbuddy"], where: "进关联了文件夹的分组，新建任务",
+  workbuddy: { name: "WorkBuddy", label: "WorkBuddy", icons: ["workbuddy"],
     config: u => JSON.stringify({ mcpServers: { zhixin: { type: "http", url: u } } }) },
   chatgpt: { name: "ChatGPT", label: "ChatGPT · Codex", icons: ["chatgpt", "codex"], app: q => "codex://new?prompt=" + encodeURIComponent(q), url: q => "https://chatgpt.com/?q=" + encodeURIComponent(q),
     where: "Plugins 页，添加自定义 MCP 服务器（Add custom MCP server）", cli: "Codex", cmd: u => "codex mcp add zhihu-topics --url " + u },
@@ -778,7 +777,7 @@ const R = () => S.remote || {};
 const aiId = () => !P && !inApp() && Object.hasOwn(TOOLS, R().ai) ? R().ai : "chatgpt";
 const tool = () => TOOLS[aiId()];
 /* 那句话怎么到 AI 那里：能唤起应用的放进输入框，不能的复制过去 */
-const sendHint = () => tool().app ? `在 ${esc(tool().name)} 里按下发送` : tool().where ? `在 ${esc(tool().name)} 里${esc(tool().where)}，粘贴、发送` : `在 ${esc(tool().name)} 里粘贴、发送`;
+const sendHint = () => tool().app ? `在 ${esc(tool().name)} 里按下发送` : `在 ${esc(tool().name)} 里粘贴、发送`;
 const putBtn = (text, then, on, cls = "btn") => tool().app
   ? `<a class="${cls} ${on ? "line" : ""}" href="${esc(tool().app(text))}" data-do="opened" data-then="${then}">${on ? "再放一次" : "放入输入框"}</a>`
   : `<button class="${cls} ${on ? "line" : ""}" data-do="copy" data-text="${esc(text)}" data-then="${then}">${on ? "再复制一次" : "复制"}</button>`;
@@ -1170,14 +1169,15 @@ const and = list => list.length > 1 ? list.slice(0, -1).join("、") + "和" + li
 const any = () => linked() || hasApp() || files().length > 0;
 /* 正在整理：知新在跑，或者作者的 AI 取了规则、经验卡还没到 */
 const working = () => (agentSorting() || (sorting("notesin") && (recent(R().started) || roundOn())));
-/* 作者的 AI 这一轮还在做：取了规则（started），这一轮还没交提问，最近 15 分钟里还有动静。
-   WorkBuddy 这类先在本机读文件的，取了规则以后好几分钟不调用知新，所以按最后一次动静算，不按开始算 */
-const ROUND_IDLE = 15 * 60e3;
+/* 作者的 AI 这一轮还在做：取了规则（started），这一轮还没交提问，最后一次动静离现在不太久。
+   经历还没交来时等 15 分钟：WorkBuddy 这类先在本机读文件的，取了规则以后好几分钟不调用知新；
+   经历交来以后它找提问会一直调用知新，5 分钟没动静就当这一轮做完了（一个提问都没配上时不会一直挂着） */
+const ROUND_IDLE = { notes: 15 * 60e3, questions: 5 * 60e3 };
 function roundOn() {
   const r = R(), log = r.log || [];
   if (!r.started || agentSorting()) return false;
-  const last = Math.max(r.started, ...log.map(x => x.at || 0));
-  return !log.some(x => x.s === "matches" && (x.at || 0) >= r.started) && Date.now() - last < ROUND_IDLE;
+  const last = Math.max(r.started, ...log.map(x => x.at || 0)), carded = (r.card_at || 0) > r.started;
+  return !log.some(x => x.s === "matches" && (x.at || 0) >= r.started) && Date.now() - last < ROUND_IDLE[carded ? "questions" : "notes"];
 }
 /* 网页上这张卡是不是这一轮的：知新在跑的时候，要等它发来新卡才算 */
 const cardFresh = () => !!R().card && !stale() && (!agentSorting() || R().card_at !== S.runCard);
@@ -1349,6 +1349,8 @@ function segTabs() {
   const t = tab(), busy = (working() && !showNotes()) || roundOn(), n = notes().length;
   return `<div class="seg" role="tablist"><button role="tab" aria-selected="${t === "mine"}" class="${t === "mine" ? "on" : ""}" data-do="tab" data-id="mine">我的经历${busy ? `<i class="spin"></i>` : n ? `<i>${n}</i>` : ""}</button><button role="tab" aria-selected="${t === "guess"}" class="${t === "guess" ? "on" : ""}" data-do="tab" data-id="guess">${guessTitle()}</button></div>`;
 }
+/* 刚开始那一步怎么说：WorkBuddy 读的是关联的文件夹，不是对话 */
+const LOOK = () => aiId() === "workbuddy" ? "开始读文件" : "开始回看对话";
 /* 做到哪一步了：服务端记下作者的 AI（或知新）这一轮调过哪些工具（snapshot 的 log），这里挑最近的两三步连成一行，后面是用了多久。
    topics：整理经历和找提问；seek：经历到了、在找提问；writing：给选中的提问取细节 */
 function progress(kind) {
@@ -1365,7 +1367,7 @@ function progress(kind) {
   } else {
     const reads = kind => recent.filter(x => x.s === "read" && x.n && x.n.kind === kind).length;
     const notion = reads("notion"), file = reads("file"), drive = reads("gdrive"), github = reads("github"), feishu = reads("feishu"), flomo = reads("flomo");
-    if (count("start") && R().card?.tool !== "知新" && !agentSorting()) steps.push("开始回看对话");
+    if (count("start") && R().card?.tool !== "知新" && !agentSorting()) steps.push(LOOK());
     if (notion || file || drive || github || feishu || flomo) steps.push("读了" + [notion ? `Notion ${notion} 页` : "", drive ? `Google Drive ${drive} 个文件` : "", github ? `GitHub ${github} 处` : "", feishu ? `飞书文档 ${feishu} 篇` : "", flomo ? "flomo 笔记" : "", file ? `文件 ${file} 个` : ""].filter(Boolean).join("、"));
     const card = recent.find(x => x.s === "card");
     if (card && kind === "seek") steps.length = 0;
@@ -1381,7 +1383,7 @@ const whoIcon = kind => `<span class="who">${byZhixin(kind) ? `<i class="orb"></
 function nowLine(kind) {
   const who = byZhixin(kind) ? "知新" : tool().name, sp = /[A-Za-z]$/.test(who) ? " " : "";
   let steps = progress(kind);
-  if (steps.length > 1) steps = steps.filter(x => x !== "开始回看对话");
+  if (steps.length > 1) steps = steps.filter(x => x !== LOOK());
   steps = steps.slice(-2);
   if (kind === "writing") {
     const doing = who === "知新" ? "正在回看资料里的细节" : "正在回看当时的细节";
@@ -1392,7 +1394,7 @@ function nowLine(kind) {
     return esc(who + sp + (last ? last + (/提问/.test(last) ? "，还在挑" : "，还在找提问") : "还在找提问"));
   }
   if (!steps.length) return workText();
-  if (steps[0] === "开始回看对话") return esc(`${who}${sp}正在回看对话，整理经历`);
+  if (steps[0] === LOOK()) return esc(`${who}${sp}正在${LOOK().slice(2)}，整理经历`);
   return esc(who + sp + steps.join("，") + "，正在整理经历");
 }
 
