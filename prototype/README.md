@@ -653,14 +653,16 @@ Client ID 和 client secret 在本文件夹用 `npx wrangler secret put GITHUB_C
 | 段 | 现在怎么做 | 代码在哪 |
 | --- | --- | --- |
 | 收集 | 先盘点、归成主题，每个主题判断一次，每个主题 1 到 3 条；三个问题都答“是”才收；主题清单（`themes`）随经历卡交，只用来提醒哪个主题没交经历；出处多记 `kind`、`id`、`clues` | `guide.js` 的 `GUIDE`；`store.js` 的 `cleanCard` |
-| 只加不换 | 再交经历时，带了已有编号或标题对得上的改写原来那条，别的加在前面，编号接着排；配好的提问、选中的提问、取过的细节都留着；最多留 16 条经历、24 个提问。服务端 agent 同一轮里重交，只换这一轮交的 | `store.js` 的 `putCard`、`putMatches`、`sameThing` |
+| 只加不换 | 再交经历时，带了已有编号或标题对得上的改写原来那条，别的加在前面，编号接着排；配好的提问、选中的提问、取过的细节都留着；最多留 16 条经历、24 个提问。服务端 agent 的一轮记成“任务编号/第几家模型”：同一家里再交是接着加，换了一家从头跑时只换这一轮上一家交的 | `store.js` 的 `putCard`、`putMatches`、`sameThing` |
 | 配提问 | 每个提问带 `attention`（按提出时间、最近回答、最高赞同、是否在热榜算）；`lens` 多“近期有回答”“高赞”，`hot: true` 看热榜；没读过回答的提问不收 `gap`、`covered`、`avoid`、`angle`；作者答过的提问去掉；`facets` 把一个提问的几面分给最多 3 条经历，写“读者追问过”要引得出见过的原话 | `zhihu.js` 的 `LENSES`、`attentionOf`；`store.js` 的 `cleanMatches`、`readEnough`、`noteAnswered` |
 | 取细节 | `get_writing_task` 交回这个提问用得上的几条经历和出处、侧重面、同主题的其他经历；每部分可以记来自哪条经历（`experience_id`）和可以附上的东西（`attachments`，只记是什么、在哪、说明什么）；取细节时文件读全（3 万字）、Notion 页面读 2 万字，Notion 可以按线索词搜 | `app.js` 的 `get_writing_task`；`store.js` 的 `task`、`cleanDetails`；`notion.js` |
-| 省额度 | 知乎推荐（同一个主题词）和回答摘要（同一个提问）一次配对里只取一次 | `store.js` 的 `cached`、`cache`；`app.js` 的 `answersOf` |
+| 省额度 | 知乎“问题发现”全站每天 100 次，推荐和回答摘要共用：同一个主题词、同一个提问一次配对里只取一次；新的推荐主题词最多 6 个，配提问时读回答最多 8 个提问（取细节那一次不算）；推荐和热榜取不到时，搜索结果照常返回 | `store.js` 的 `cached`、`cache`；`app.js` 的 `answersOf` |
 | 网页 | 配到提问的经历排前；取细节前，回答页把侧重面摆在经历下面；取回后每段标出来自哪条别的经历、列出可以附上的东西；每条经历各记是谁整理的、在哪段对话里整理的，“回原对话”各回各的 | `index.html` 的 `notes`、`partsOf`、`sheet`、`block` |
 
-**服务端 agent 的上限**（`agent.js`、`agent-session.js`）：一轮 30 轮往返、48 次工具、找提问 4 次、读 5 个提问的回答、读 8 个 Notion 页面、搜 3 次 Notion、10 分钟。
+**服务端 agent 的上限**（`agent.js`、`agent-session.js`）：一轮 30 轮往返；工具调用两个来源以内 48 次，每多接一个来源加 4 次；找提问 4 次、读 5 个提问的回答、读 8 个 Notion 页面、搜 3 次 Notion、10 分钟。
+
+服务端 agent 的盘点规则（`MATERIAL_PICK`）按“本次已连接”的来源逐个列，每个来源至少列一次、挑一两份细读，经历尽量来自不同的来源和项目。作者自己的 AI 那条路还读不到 Google Drive、GitHub、飞书文档（`list_connected_sources` 只给 Notion、上传的文件和知乎）。
 
 **没做的**：取细节时知乎的回答摘要仍然最多 20 条（方案里写的 50 条要翻页，翻页的参数没在真实接口上验证过）；一个提问只显示在最对得上的那条经历下面；回答里“只对某一部分再补”。
 
-**验证到哪一步**：`npm test` 117 项通过，其中 `tests/collect-match-detail.test.js` 9 项测这一节。本机用假数据在浏览器里看过列表顺序和回答页。两种新筛选（`EditTime` 下限、`VoteUpCount` 下限）的写法和线上验证过的“老回答”“讨论多”同一个格式，但还没在真实知乎接口上跑过；知乎报参数错误时代码退回不筛选并照实告诉 AI。
+**验证到哪一步**：`npm test` 120 项通过，其中 `tests/collect-match-detail.test.js` 10 项测这一节。本机用假数据在浏览器里看过列表顺序和回答页。两种新筛选（`EditTime` 下限、`VoteUpCount` 下限）的写法和线上验证过的“老回答”“讨论多”同一个格式，但还没在真实知乎接口上跑过；知乎报参数错误时代码退回不筛选并照实告诉 AI。

@@ -506,7 +506,7 @@ export async function callTool(name, args, ctx) {
           let found, from = lens ? LENSES[lens].from : "知乎搜索", fellBack = false;
           try { found = await ctx.zhihu.search(query, lens); }
           catch (err) { // 筛选的写法知乎不认（参数错误）时，退回不筛选，照实说
-            if (!lens || !(err instanceof ZhihuError) || !/10001/.test(err.message)) throw err;
+            if (!lens || !(err instanceof ZhihuError) || !/知乎接口返回错误/.test(err.message)) throw err;
             found = await ctx.zhihu.search(query);
             from = "知乎搜索";
             fellBack = true;
@@ -520,20 +520,32 @@ export async function callTool(name, args, ctx) {
         }
         for (const topic of topics) {
           // 知乎推荐每天额度少：同一个主题词一天里只取一次
+          const from = "知乎问题推荐（只有题目，没有回答摘要；可能混进不相干的题）";
           let found = await call("cached", "rec:" + topic);
-          if (!found) { found = await ctx.zhihu.recommend(topic, 10); if (found.length) await call("cache", "rec:" + topic, found); }
-          const entry = { topic, from: "知乎问题推荐（只有题目，没有回答摘要；可能混进不相干的题）", questions: fresh(found, 10) };
-          results.push(entry);
+          if (!found) {
+            // 全站每天的额度少：一次配对里新的主题词有上限；推荐取不到（限流、额度用完）不连累前面搜到的
+            if (!(await call("spend", "rec"))) { results.push({ topic, from, questions: [], hint: "这次配对里知乎推荐的次数用完了（全站每天额度少）。改用 queries 搜。" }); continue; }
+            try { found = await ctx.zhihu.recommend(topic, 10); }
+            catch (err) { if (!(err instanceof ZhihuError)) throw err; results.push({ topic, from, questions: [], hint: "知乎推荐这次没取到：" + err.message }); continue; }
+            if (found.length) await call("cache", "rec:" + topic, found);
+          }
+          results.push({ topic, from, questions: fresh(found, 10) });
         }
         // 知乎热榜（一小时取一次）：只有提问，和用户的经历不一定相关
         const hotIds = new Set();
         if (args.hot === true && typeof ctx.zhihu.hot === "function") {
-          const rows = (await hotList(ctx.zhihu, ctx.origin ? new URL(ctx.origin) : null)).map(r => {
-            const id = questionIdOf(r.url);
-            return id && { question_id: id, title: r.title, url: urlOf(id, traceOf(r.url)), ...(askedFromId(id) ? { asked: askedFromId(id) } : {}), answers_seen: 0, answer_excerpts: [], reader_comments: [] };
-          }).filter(Boolean);
-          for (const q of rows) hotIds.add(q.question_id);
-          results.push({ from: "知乎热榜（只有题目；多数和用户的经历无关，只挑真对得上的）", questions: fresh(rows, 30) });
+          const from = "知乎热榜（只有题目；多数和用户的经历无关，只挑真对得上的）";
+          try {
+            const rows = (await hotList(ctx.zhihu, ctx.origin ? new URL(ctx.origin) : null)).map(r => {
+              const id = questionIdOf(r.url);
+              return id && { question_id: id, title: r.title, url: urlOf(id, traceOf(r.url)), ...(askedFromId(id) ? { asked: askedFromId(id) } : {}), answers_seen: 0, answer_excerpts: [], reader_comments: [] };
+            }).filter(Boolean);
+            for (const q of rows) hotIds.add(q.question_id);
+            results.push({ from, questions: fresh(rows, 30) });
+          } catch (err) { // 热榜取不到不连累前面搜到的
+            if (!(err instanceof ZhihuError)) throw err;
+            results.push({ from, questions: [], hint: "知乎热榜这次没取到：" + err.message });
+          }
         }
         // 每个提问带上“有没有人看”：服务端按拿得到的数算好，不让 AI 自己估
         for (const r of results) r.questions = r.questions.map(q => ({ ...q, attention: attentionOf(q, { hot: hotIds.has(q.question_id) }) }));
@@ -548,7 +560,7 @@ export async function callTool(name, args, ctx) {
         const id = String(args.question_id || "").trim();
         if (!/^\d{5,25}$/.test(id)) throw new ToolError("question_id 不对：用 find_zhihu_questions 返回的 question_id。");
         // 回答摘要每天额度少：同一个提问一天里只取一次
-        const { answers, total, last, more } = await answersOf(ctx, call, id);
+        const { answers, total, last, more } = await answersOf(ctx, call, id, true);
         await call("noteAnswers", id, answers, total, last, more);
         await mark("answers");
         return text(JSON.stringify({ question_id: id, ...(total ? { answers_total: total } : {}), answers_listed: answers.length, has_more: !!more, answers }, null, 1) + "\n\n最多列出前 20 条回答的摘要。知乎现在不给回答总数（给了会写在 answers_total 里），has_more 是 true 表示后面还有。数一数列出的摘要里讲了自己亲历做法的有几条：提交这个提问时，answers_seen 填 answers_listed，answers_firsthand 填你数出来的数。\n\n看完之后记得调用 submit_topic_matches 把挑好的提问发到网页，不要只在对话里列出来。");
@@ -560,7 +572,7 @@ export async function callTool(name, args, ctx) {
         await mark("matches", { questions: matches.length });
         // 照实说哪些没收：用户已经答过的提问、没读过回答所以没收“缺什么”的提问
         const answered = r.answered && r.answered.length ? `\n\n这 ${r.answered.length} 个提问用户已经在知乎上答过，没有放上去：${r.answered.join("；")}` : "";
-        const unread = r.unread && r.unread.length ? `\n\n这 ${r.unread.length} 个提问你没有读过它的回答，“现有回答缺什么”“已有回答讲过什么”这几栏没有收，提问本身照常放上去了：${r.unread.join("；")}。想填这几栏，先对它调用 get_question_answers，再提交一次。` : "";
+        const unread = r.unread && r.unread.length ? `\n\n这 ${r.unread.length} 个提问你没有读过它的回答，“现有回答缺什么”“已有回答讲过什么”这几栏没有收，提问本身照常放上去了：${r.unread.join("；")}。不用为了填这几栏重交；确实想填，先对它调用 get_question_answers 再提交一次（提问还没有回答的不用填）。` : "";
         if (!matches.length) return text(`这次没有新的提问放到网页上。${answered}\n\n换别的提问再提交；没有对得上的就直接告诉用户。`, true);
         const more = r.total > matches.length ? `网页上原有的 ${r.total - matches.length} 个提问还在。` : "";
         return text(`已把 ${matches.length} 个提问放到网页上：\n${matches.map((m, i) => `${i + 1}. ${m.title}`).join("\n")}\n${more}${answered}${unread}\n\n网页：${ctx.link}\n\n告诉用户：提问已经在网页上了，请他回到网页选一个想回答的。不要替他写回答。`);
@@ -613,9 +625,11 @@ export async function callTool(name, args, ctx) {
 }
 
 // 一个提问现有回答的摘要：先看这次配对里存的（一天内取过就不再取），没有再实时取
-async function answersOf(ctx, call, id) {
+// limited：配提问时读回答摘要，一次配对里有上限（全站每天的额度少）；取细节时那一次不限
+async function answersOf(ctx, call, id, limited = false) {
   const hit = await call("cached", "ans:" + id);
   if (hit) return hit;
+  if (limited && !(await call("spend", "ans"))) throw new ToolError("这次配对里读回答摘要的次数用完了（全站每天额度少）。没读过回答的提问照常可以提交，只是不填“现有回答缺什么”那几栏。");
   const got = await ctx.zhihu.answers(id);
   if (got.answers.length) await call("cache", "ans:" + id, got);
   return got;

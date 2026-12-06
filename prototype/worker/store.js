@@ -16,7 +16,12 @@ const KEEP = ["sources", "notionAccessToken", "notionPages", "githubAccessToken"
 // 只加不换：新一轮的经历和提问加在已有的前面，最多留这么多（超了先去掉最早的、没配上提问的）
 export const MAX_EXPERIENCES = 16, MAX_MATCHES = 24;
 // 出处的来源类型：决定回去取细节时用哪种办法
-const SOURCE_KINDS = ["ChatGPT 对话", "Codex 会话", "Claude 对话", "Notion", "上传文件", "知乎回答", "其他"];
+const SOURCE_KINDS = ["ChatGPT 对话", "Codex 会话", "Claude 对话", "Notion", "Google Drive", "GitHub", "飞书文档", "上传文件", "知乎回答", "其他"];
+// 知乎“问题发现”的额度全站每天只有 100 次（问题推荐和回答摘要共用）：一次配对里新取的推荐主题词、读回答的提问各有上限，取过的不再算
+const SPEND_MAX = { rec: 6, ans: 8 };
+// 知新服务端的一轮记成“任务编号/第几家模型”：同一家里再交是接着加，换了一家从头跑时把上一家交的换掉
+const family = round => String(round || "").split("/")[0];
+const replaced = (o, round) => !!round && !!o.round && o.round !== round && family(o.round) === family(round);
 // 侧重面的来源：提问本身问的、读者在评论里追问过的、作者的经历能补上的
 const FACET_FROM = { "提问问的": "asked", "读者追问过": "reader", "你的经历能补的": "yours", asked: "asked", reader: "reader", yours: "yours" };
 const CACHE_MS = 24 * 60 * 60 * 1000;
@@ -117,15 +122,14 @@ export function cleanMatches(input, card, seen, answeredIds = []) {
     const where = `第 ${i + 1} 个提问`;
     const exp = str(m && m.experience_id, 8);
     if (!ids.has(exp)) throw new Invalid(`${where}的 experience_id 不对，可用的是：${[...ids].join("、")}。`);
-    let qid = str(m.question_id, 30), title, cached = null;
-    if (qid) cached = seen[qid] || null;
-    if (cached) title = cached.title;
-    else {
-      const u = /^https:\/\/www\.zhihu\.com\/question\/(\d+)/.exec(str(m.url, 200));
-      title = str(m.title, 120);
-      if (!u || !title) throw new Invalid(`${where}不是这次 find_zhihu_questions 找到的：要么用它返回的 question_id，要么同时给出知乎问题的 url（https://www.zhihu.com/question/…）和 title。`);
-      qid = u[1];
-    }
+    // 先按 question_id 找这次见过的提问；找不到再按链接里的编号找（用户点名的提问，AI 给的是链接）。
+    // 没搜到过、但对它调用过 get_question_answers 的提问也算见过（那里没有题目，题目用 AI 给的）
+    let qid = str(m.question_id, 30);
+    const u = /^https:\/\/www\.zhihu\.com\/question\/(\d+)/.exec(str(m.url, 200));
+    if (!(qid && seen[qid]) && u) qid = u[1];
+    const cached = (qid && seen[qid]) || null;
+    const title = (cached && cached.title) || str(m.title, 120);
+    if (!qid || !title || (!cached && !u)) throw new Invalid(`${where}不是这次 find_zhihu_questions 找到的：要么用它返回的 question_id，要么同时给出知乎问题的 url（https://www.zhihu.com/question/…）和 title。`);
     if (used.has(qid)) continue;
     used.add(qid);
     // 作者已经答过的提问不推：答过的清单是服务端读他的知乎回答时记下的
@@ -141,7 +145,7 @@ export function cleanMatches(input, card, seen, answeredIds = []) {
     const total = int(m.answers_seen, 60), first = int(m.answers_firsthand, 60);
     // 侧重面：这个提问的几面各配给哪条经历。最多涉及 3 条经历；说“读者追问过”要引得出这次见过的评论或回答里的原话，引不出就不记来源
     const said = cached ? [...(cached.reader_comments || []), ...(cached.answer_excerpts || [])].map(bare) : [];
-    const facets = [], facetExps = new Set();
+    const facets = [], facetExps = new Set([exp]);
     for (const f of (Array.isArray(m.facets) ? m.facets : []).slice(0, 4)) {
       const side = str(f && f.side, 30), fexp = str(f && f.experience_id, 8);
       if (!side || !ids.has(fexp)) continue;
@@ -168,7 +172,7 @@ export function cleanMatches(input, card, seen, answeredIds = []) {
       ...(cached && cached.top_votes ? { votes: cached.top_votes } : {}), ...(cached && cached.last_answer ? { last: cached.last_answer } : {}),
       ...(total && first != null && first <= total ? { dots: { n: total, k: first } } : {}),
       related: (Array.isArray(m.related_question_ids) ? m.related_question_ids : []).slice(0, 3)
-        .map(r => seen[str(r, 30)]).filter(Boolean).filter(r => r.question_id !== qid).map(r => ({ title: r.title, url: r.url || urlOf(r.question_id) })),
+        .map(r => seen[str(r, 30)]).filter(r => r && r.title && r.question_id !== qid).map(r => ({ title: r.title, url: r.url || urlOf(r.question_id) })),
     });
   }
   return { matches: out, unread, answered };
@@ -178,7 +182,8 @@ export function cleanDetails(input, task) {
   const list = input && Array.isArray(input.angles) ? input.angles : null;
   // 回答分几部分从作者的经历出发定：只有一面值得写就只有一部分，不凑数
   if (!list || !list.length) throw new Invalid("angles 至少要有 1 个部分。");
-  const expIds = new Set((task.experiences || []).map(e => e.id));
+  // 一部分可以来自这个提问挂着的经历，也可以来自同主题的其他经历（延伸过去取的“另一次”）
+  const expIds = new Set([...(task.experiences || []), ...(task.related || [])].map(e => e.id));
   // 分成哪几个方面由 AI 按这个提问和这段经历定，顺序照它给的；同名的只留第一个
   const used = new Set();
   const out = [];
@@ -374,7 +379,7 @@ export class SessionStore {
 
   // 只加不换：这次交的经历加在已有的前面，已有的留着，配好的提问、选中的提问和取过的细节也留着。
   // 同一件事（带了已有的编号，或者标题对得上）沿用原来的编号，新内容盖旧内容、没填的栏位留旧的；别的算新经历，编号接着往后排。
-  // round 是知新服务端 agent 的一轮（换模型服务时这一轮从头跑）：同一轮里再交，上一次交的、这次没再出现的去掉。
+  // round 是知新服务端 agent 的一轮，写成“任务编号/第几家模型”：同一家里再交是接着加；换了模型服务这一轮从头跑，上一家交的、这次没再出现的去掉。
   // 返回值多带三项，不存：fresh 是这次交的经历的编号，updated 是其中改写了已有经历的，round_themes 是这次交的主题清单
   async putCard(input, connect = true, round = null) {
     const next = cleanCard(input);
@@ -399,7 +404,7 @@ export class SessionStore {
       return merged;
     });
     const matched = new Set((oldMatches || []).flatMap(x => [x.experience, ...(x.facets || []).map(f => f.experience)]));
-    let rest = before.filter(o => !taken.has(o.id) && !(round && o.round === round));
+    let rest = before.filter(o => !taken.has(o.id) && !replaced(o, round));
     // 超过上限：先去掉最早的、没配上提问的
     while (fresh.length + rest.length > MAX_EXPERIENCES && rest.length) {
       let i = rest.length - 1;
@@ -439,7 +444,7 @@ export class SessionStore {
     const now = Date.now();
     const fresh = r.matches.map(x => ({ ...x, at: now, ...(round ? { round } : {}) }));
     const ids = new Set(fresh.map(x => x.id));
-    const rest = (old || []).filter(x => !ids.has(x.id) && !(round && x.round === round));
+    const rest = (old || []).filter(x => !ids.has(x.id) && !replaced(x, round));
     while (fresh.length + rest.length > MAX_MATCHES && rest.length) {
       let i = rest.length - 1;
       if (pick && rest[i].id === pick.id) i--;
@@ -448,7 +453,9 @@ export class SessionStore {
     const all = [...fresh, ...rest];
     if (all.length) await this.s.put("matches", all); else await this.s.delete("matches");
     if (pick && !all.some(x => x.id === pick.id)) await this.s.delete("pick");
-    await this.bump();
+    // AI 开了新一轮、没有新经历要交、直接交了提问：网页还当那张卡是上一轮的，一直显示“正在整理”。这里把卡记成这一轮的
+    const m = await this.meta();
+    await this.bump(fresh.length && m.started && m.cardAt && m.started > m.cardAt ? { cardAt: now } : {});
     return { ...r, matches: fresh, total: all.length };
   }
 
@@ -464,6 +471,13 @@ export class SessionStore {
     return hit && Date.now() - hit.at < CACHE_MS ? hit.v : null;
   }
   async cache(key, v) { await this.s.put("cache:" + String(key).slice(0, 80), { at: Date.now(), v }); }
+  // 记一次新取的推荐（rec）或回答摘要（ans）；这次配对里用完了就返回 false
+  async spend(kind) {
+    const used = (await this.s.get("spent")) || {};
+    if (!(kind in SPEND_MAX) || (used[kind] || 0) >= SPEND_MAX[kind]) return false;
+    await this.s.put("spent", { ...used, [kind]: (used[kind] || 0) + 1 });
+    return true;
+  }
 
   async setPick(questionId) {
     const matches = (await this.s.get("matches")) || [];
@@ -514,7 +528,8 @@ export class SessionStore {
   // 某道题现有回答的摘要（实时取得），只补到这次找到过的题上。more：后面还有没有更多回答（知乎不给总数）
   async noteAnswers(questionId, answers, total, last, more) {
     const seen = (await this.s.get("seen")) || {};
-    if (!seen[questionId]) return;
+    // 没搜到过的提问（用户点名的、AI 直接拿编号查的）也记下读过它的回答，题目到配提问时由 AI 给
+    if (!seen[questionId]) seen[questionId] = { question_id: questionId, url: urlOf(questionId), answers_seen: 0, reader_comments: [] };
     const latest = [seen[questionId].last_answer, last].filter(Boolean).sort().pop();
     seen[questionId] = { ...seen[questionId], answer_excerpts: answers.slice(0, 8), answers_listed: answers.length, ...(total ? { answers_total: total } : {}), ...(more != null ? { answers_more: !!more } : {}), ...(latest ? { last_answer: latest } : {}) };
     await this.s.put("seen", seen);
