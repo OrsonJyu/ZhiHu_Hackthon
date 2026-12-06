@@ -97,8 +97,8 @@
         "gain": 0.35
       },
       {
-        "file": "pixabay/send-638351.mp3",
-        "shift": -0.02,
+        "file": "pixabay/pop-402324.mp3",
+        "shift": -0.146,
         "gain": 0.3
       }
     ],
@@ -117,11 +117,6 @@
     ],
     "mark": [
       {
-        "file": "pixabay/highlighter-483867.mp3",
-        "shift": -0.08,
-        "gain": 0.07
-      },
-      {
         "bell": [
           1,
           1.125,
@@ -133,11 +128,6 @@
       }
     ],
     "mark2": [
-      {
-        "file": "pixabay/highlighter-483866.mp3",
-        "shift": -0.06,
-        "gain": 0.06
-      },
       {
         "bell": [
           1.25,

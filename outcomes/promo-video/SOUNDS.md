@@ -16,9 +16,7 @@
 | 再推过去 | `pixabay/swoosh-383769.mp3` | Swoosh 015，Universfield | 1303 / 22 万 | https://cdn.pixabay.com/audio/2025/08/02/audio_6f4893deae.mp3 |
 | 撞到底 | `pixabay/impact-352702.mp3` | Cinematic Impact Hit，Universfield | 987 / 16 万 | https://cdn.pixabay.com/audio/2025/06/02/audio_316d8e1c15.mp3 |
 | 鼠标点击（发送、写回答、复制、点要点） | `pixabay/click-290204.mp3` | Mouse click，MatthewVakaliuk73627 | 2777 / 55 万 | https://cdn.pixabay.com/audio/2025/01/20/audio_9afb73ceb5.mp3 |
-| 发送（点击之后的一声） | `pixabay/send-638351.mp3` | Message Sent Swoosh，Chisper | 1 / 376（刚上传，名字对得上才选的） | https://cdn.pixabay.com/audio/2026/11/17/audio_e12d5c86f7.mp3 |
-| 划线（问），很轻 | `pixabay/highlighter-483867.mp3` | Highlighter on paper SFX，OxidVideos | 31 / 8 千 | https://cdn.pixabay.com/audio/2026/02/12/audio_deba683105.mp3 |
-| 划线（答），很轻 | `pixabay/highlighter-483866.mp3` | Highlighter on paper SFX 3，OxidVideos | 17 / 5 千 | https://cdn.pixabay.com/audio/2026/02/12/audio_702207563a.mp3 |
+| 发送（点击之后“啵”的一声） | `pixabay/pop-402324.mp3` | Pop，DRAGON-STUDIO | 1854 / 38 万 | https://cdn.pixabay.com/audio/2025/09/09/audio_3023b9bde2.mp3 |
 | 界面往上送走 | `pixabay/swoosh-352049.mp3` | Air Swoosh，Universfield | 372 / 5 万 | https://cdn.pixabay.com/audio/2025/05/30/audio_6f836d4160.mp3 |
 
 ## Kenney（[CC0](http://creativecommons.org/publicdomain/zero/1.0/)，随便用）
