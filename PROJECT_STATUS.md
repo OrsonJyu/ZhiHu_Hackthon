@@ -18,6 +18,7 @@ next: 飞书文档（D031）已上正式站（PR 38，版本 29a29c6c）：用�
 
 ## 最近改动
 
+- 12-06 Google Drive 那一行的小字改成“仅100位，后续支持开放”（没过 Google 审核前最多 100 个用户），飞书文档仍是“仅演示账号，即将支持开放”。用户决定把 Google 授权页从测试发布成正式版（未审核），让人自己授权、不用逐个加测试用户；先写隐私政策草稿给用户看。
 - 12-06 常用应用里飞书文档和 Google Drive 的小字统一成“仅演示账号，即将支持开放”：飞书只有本企业成员能授权（D031），Google Drive 只有测试用户能授权（D029）。面板从 620px 加宽到 700px，小字排一行。
 - 12-06 Google Drive（D029）在正式站实测通过：用户用测试用户 ohsingjyu@gmail.com 连上 Google Drive，知新读到了 Drive 里的文件。按用户说的删掉文件选择器留下的东西：Worker 上的 `GOOGLE_API_KEY`、`GOOGLE_APP_ID`（正式站和测试站），Google Cloud 里的 API Key“知新网页 Picker”和 OAuth 客户端“知新网页”（30 天内能在“已删除凭证”里恢复）。Google Drive API 留着，Drive MCP 要用它。
 - 12-06 GitHub 的“连接”合成一步（D032，分支 `claude/github-one-step`）：点“连接”先到 GitHub App 的安装页选仓库，装完 GitHub 接着授权、回到知新；这个浏览器连上过的以后直接授权。12-06 合进 main，发到正式站（PR 39，版本 9dc2afc8），线上第一次连接给安装页地址、连过的给授权地址；还没用真实账号走完。

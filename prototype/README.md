@@ -587,7 +587,7 @@ Worker 用的 Secret 用 `npx wrangler secret put <名字>` 配，不进 Git，�
 
 “常用应用”里的 Google Drive 和 Notion 一样走授权：点“连接”，跳到 Google 的授权页，作者同意后回到知新，没接自己的 AI 时知新 agent 自动开始读。读的时候不是我们自己调 Drive 接口，而是经 Google 官方的 **Drive MCP 服务器**（`https://drivemcp.googleapis.com/mcp/v1self`）：agent 自己搜作者的云盘、挑相关的读。同一天上午做的文件选择器版本（D028，作者挑文件、网页读出文字走上传文件）被这一版取代，代码已删掉。
 
-- **权限**：`drive.readonly` 和 `drive.file`。`drive.readonly` 是 Google 的受限权限，没过 Google 的审核前授权页停在“测试”状态，只有测试用户名单里的账号能授权，所以网页上 Google Drive 那一行和飞书文档一样写着小字“仅演示账号，即将支持开放”（现在只有 ohsingjyu@gmail.com），授权时会看到“Google 尚未验证此应用”，授权 7 天过期。作者在授权页上没勾读云盘的权限，就算没连上。
+- **权限**：`drive.readonly` 和 `drive.file`。`drive.readonly` 是 Google 的受限权限，没过 Google 的审核前授权页停在“测试”状态，只有测试用户名单里的账号能授权，网页上 Google Drive 那一行写着小字“仅100位，后续支持开放”（没审核前最多 100 个用户，测试和发布后共用这个名额）（现在只有 ohsingjyu@gmail.com），授权时会看到“Google 尚未验证此应用”，授权 7 天过期。作者在授权页上没勾读云盘的权限，就算没连上。
 - **令牌**：服务端只存刷新令牌，和 Notion 的令牌一样存在这次配对里，重置时留着，24 小时后随会话清掉；断开时先删掉再请 Google 作废。知新每轮用它换一个一小时的访问令牌，不存。
 - **agent 的三个工具**：`drive_recent_files`（最近修改的 8 个文件）、`drive_search_files`（Drive 搜索语法，比如 `fullText contains '复盘'`）、`drive_read_file`（只能读这一轮列出或搜到的文件，每轮最多 5 个，每个只给模型前 6,000 字）。分别调 Drive MCP 的 `list_recent_files`、`search_files`、`read_file_content`；`read_file_content` 读得懂 Google 文档、表格、幻灯片、PDF、Word、Excel、PPT。搜索语法写错时把 Drive 的报错交给模型改。出处写“Google Drive：文件名”。
 - **用 `/mcp/v1self`**：主入口 `/mcp/v1` 遇到要用户确认的操作会弹表单（MCP form elicitation），服务端的 agent 接不了；`v1self` 只放不用确认的工具，读文件够用。

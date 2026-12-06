@@ -1143,9 +1143,10 @@ function panel() {
         <div class="step ${ai ? "ok" : ""}"><b>${n(2)}粘贴地址</b>${copyBox(connectorUrl())}</div>
       </div></section>`;
   }
-  /* 飞书是自建应用，只有我们自己的飞书团队能授权（D031）；Google Drive 没过 Google 审核，只有测试用户能授权（D029）。这两家标“仅演示账号” */
+  /* 飞书是自建应用，只有我们自己的飞书团队能授权（D031）；Google Drive 没过 Google 审核，最多 100 个用户（D029） */
+  const note = { feishu: "仅演示账号，即将支持开放", gdrive: "仅100位，后续支持开放" };
   if (S.panel === "app") return `<section class="panel of-app" id="panel"><div class="apps">${APPS.map(a => Object.hasOwn(AUTHED, a[0])
-      ? `<div class="app">${tile(a[0])}<span>${a[1]}${a[0] === "feishu" || a[0] === "gdrive" ? "<em>仅演示账号，即将支持开放</em>" : ""}</span>${R()[AUTHED[a[0]] + "_connected"] ? cutter(a[0], "un" + a[0]) : `<button class="btn sm" data-do="${a[0]}">连接</button>`}</div>`
+      ? `<div class="app">${tile(a[0])}<span>${a[1]}${note[a[0]] ? `<em>${note[a[0]]}</em>` : ""}</span>${R()[AUTHED[a[0]] + "_connected"] ? cutter(a[0], "un" + a[0]) : `<button class="btn sm" data-do="${a[0]}">连接</button>`}</div>`
       : `<div class="app off">${tile(a[0])}<span>${a[1]}</span><em>即将支持</em></div>`).join("")}</div></section>`;
   /* 上传文件：没传时是一整块拖放区；传了以后排成格子，第一格继续添加 */
   const f = files(), chars = n => n >= 10000 ? (n / 10000).toFixed(1).replace(/\.0$/, "") + " 万字" : n + " 字";
