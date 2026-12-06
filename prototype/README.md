@@ -360,7 +360,7 @@ Worker 用的 Secret 用 `npx wrangler secret put <名字>` 配，不进 Git，�
 | 来源 | 怎么接 | 说明 |
 |-|-|-|
 | 我的 AI | 三步：把连接器地址加进 ChatGPT 的 Plugins 页；等它连上；对它说一句（“放入输入框”） | 现在只有 ChatGPT · Codex |
-| 常用应用 | Notion、Google Drive、GitHub 走授权；飞书文档标“即将支持” | 授权在服务端；Notion 走它的接口，Google Drive 由知新 agent 经 Drive MCP 搜和读，见“Google Drive”一节；GitHub 走它的接口，见最后一节 |
+| 常用应用 | Notion、飞书文档、flomo、Google Drive、GitHub 都走授权；接上以后这一格只摆已接应用的图标，不写名字（接得多了太长），名字在鼠标停上去的提示里 | 授权在服务端；Notion 走它的接口，Google Drive 由知新 agent 经 Drive MCP 搜和读，见“Google Drive”一节；GitHub 走它的接口，见最后一节 |
 | 上传文件 | 点选或拖进来；面板下面的“清空”问一句后一次删掉全部 | `.md`、`.txt` 每个 2MB 以内，`.pdf`、`.docx`、`.pptx` 每个 20MB 以内，最多 10 个，每个只留前 3 万字。PDF 在网页里用 pdf.js 取文字层；Word、PPT 用 JSZip 解开，一段一行取文字，Word 的表格一行拼成一行，PPT 每页前面标“第几页”；服务端只收文字。扫描版 PDF 没有文字层，传不上去；老的 `.doc`、`.ppt` 不收 |
 
 **谁来整理**：接了自己的 AI 就由它整理，Notion 和文件通过连接器的 `list_connected_sources`、`read_connected_source` 交给它，网页不调服务端 agent。没接自己的 AI 时才用服务端的知新 agent（D005）：Notion 授权回来或文件传完，网页自动发起，作者不用再点。
