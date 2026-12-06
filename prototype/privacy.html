@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>知新 · 隐私政策</title>
+<style>
+:root { --bg: #fafaf9; --fg: #1c1b1a; --mute: #6b6965; --line: #e4e2de; }
+@media (prefers-color-scheme: dark) { :root { --bg: #161615; --fg: #ecebe8; --mute: #9b9893; --line: #2c2b29; } }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.75 -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", sans-serif; }
+main { max-width: 720px; margin: 0 auto; padding: 48px 20px 80px; }
+h1 { font-size: 28px; margin: 0 0 4px; }
+h2 { font-size: 18px; margin: 36px 0 8px; }
+p, li { margin: 6px 0; }
+.mute { color: var(--mute); }
+a { color: inherit; }
+blockquote { margin: 12px 0; padding: 8px 14px; border-left: 3px solid var(--line); color: var(--mute); }
+</style>
+</head>
+<body>
+<main>
+<h1>知新隐私政策</h1>
+<p class="mute">生效日期：2026 年 12 月 6 日　·　<a href="/">回到知新</a></p>
+
+<p>知新（<a href="https://zhihu.tanghao.space">zhihu.tanghao.space</a>）帮知乎作者从自己的资料里整理亲身经历，找到适合回答的知乎提问，并在写回答时提供细节。它是知乎黑客松第三季的参赛作品。本政策说明知新读取哪些数据、怎么用、存多久、交给了谁。</p>
+
+<h2>一、知新读取哪些数据</h2>
+<p>只有你主动登录、连接或上传时，知新才读取对应的数据：</p>
+<ul>
+<li><b>知乎账号</b>（用知乎登录）：昵称、头像，以及你回答、收藏、关注的内容的标题和摘要。</li>
+<li><b>你连接的应用</b>：Notion、GitHub、飞书文档、Google Drive 里你授权的内容。</li>
+<li><b>你上传的文件</b>：.md、.txt 文件的文字。</li>
+<li><b>你在网页上和知新说的话</b>。</li>
+</ul>
+
+<h2>二、Google Drive</h2>
+<p>你在知新点“连接” Google Drive 并在 Google 的授权页同意后，知新获得这两项权限：</p>
+<ul>
+<li><code>drive.readonly</code>：查看和下载你 Google 云端硬盘里的文件。知新只在帮你整理经历时，经 Google 官方的 Drive MCP 服务列出最近的文件、按关键词搜索文件、读取文件的标题和正文，每次最多读 5 个文件。</li>
+<li><code>drive.file</code>：Google 的 Drive MCP 服务要求的配置里包含这一项。知新不用它创建、修改、删除或分享任何文件。</li>
+</ul>
+<p>读到的内容只用来在网页上为你整理经历、找提问、提供写回答的细节，不用于广告，不出售，也不用来训练我们自己的模型。</p>
+<blockquote>知新对从 Google API 获得的信息的使用和转移，遵守 <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API 服务用户数据政策</a>，包括其中的“有限使用”要求。<br>
+Zhixin's use and transfer to any other app of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</blockquote>
+
+<h2>三、数据交给了谁</h2>
+<ul>
+<li><b>模型服务</b>：整理时，知新把读到的内容发给 Google 的 Gemini API 和 OpenAI 的 API 处理。按这两家 API 的条款，它们不会用这些数据训练模型。OpenAI 默认会把请求和回复保存 30 天。</li>
+<li><b>Cloudflare</b>：知新的网页和服务端运行在 Cloudflare 上，你的数据存在 Cloudflare。</li>
+<li><b>你连接的应用本身</b>：知新调用它们的接口来读取你授权的内容。</li>
+</ul>
+<p>除此之外，知新不把你的数据交给任何人，不卖给任何人，也不给广告方。除非你要求、为了安全排查或法律要求，团队成员不会查看你的内容。</p>
+
+<h2>四、存多久</h2>
+<ul>
+<li>你的授权凭证（包括 Google 的刷新令牌）、上传的文件、整理出的经历和找到的提问，都存在这一次使用的会话里，<b>从第一次使用起 24 小时后自动删除</b>。</li>
+<li>你在网页上点“断开”时，知新立刻删掉这个应用的凭证，并请对方作废授权。</li>
+<li>知乎登录信息在知乎给的登录有效期到期后删除。</li>
+<li>服务端日志只记录状态码和错误类型，不记录你的资料内容。</li>
+<li>浏览器本地只存会话号和页面状态，你可以随时清除。</li>
+</ul>
+
+<h2>五、你可以怎么做</h2>
+<ul>
+<li>在知新网页的“常用应用”里点“断开”。</li>
+<li>在 <a href="https://myaccount.google.com/permissions">Google 账号的第三方访问权限页</a> 撤销知新的权限。</li>
+<li>发邮件要求我们删除与你有关的数据。</li>
+</ul>
+
+<h2>六、联系我们</h2>
+<p>邮箱：<a href="mailto:ohsingjyu@gmail.com">ohsingjyu@gmail.com</a></p>
+<p class="mute">本政策更新时，会改写这一页并更新上面的生效日期。</p>
+</main>
+</body>
+</html>
