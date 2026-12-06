@@ -8,7 +8,7 @@
 
 - 体验：https://zhihu.tanghao.space （电脑上的 Chrome，用自己的知乎账号登录）
 - 演示视频：https://zhihu.tanghao.space/video （3 分 29 秒）
-- 产品说明计划书：【知乎项目页链接】
+- 产品说明计划书：https://my.feishu.cn/docx/WyBAdTnjaoXPRJx0pqqcCvtjn9G
 
 ![知新首页：左边是整理好的经历，右边是为它配好的提问卡（人物和内容为虚构示例）](docs/images/home.png)
 
@@ -61,11 +61,11 @@ scripts/                          仓库规范检查、文件库同步、发布�
 
 ## 本地运行和测试
 
-需要 Node.js 22。
+需要 Node.js 20.12 或更高（CI 用 22）。
 
 ```bash
 npm ci --prefix prototype
-npm test                     # 128 项：连接器、规则、登录授权、额度切换等
+npm test                     # 连接器、规则、登录授权、额度切换等
 
 cd prototype
 echo "ZHIHU_OAUTH_MOCK=1" > .dev.vars        # 本机模拟知乎登录，用户是虚构的
