@@ -125,7 +125,7 @@
 
 "在 ChatGPT 中打开"唤起的是桌面应用：`codex://new?prompt=…` 会新开一个对话并填好那句话，这个格式是从桌面应用自己的链接校验里读出来的；旁边的"网页版"仍是 `chatgpt.com/?q=`。
 
-**第三方素材**（2026-12-05 换成各家当时最新的官方图标，只内联 SVG，不外链；商标归各自所有，这里只用来标明接的是哪一家）：ChatGPT、Codex、DeepSeek、WorkBuddy、Notion、GitHub 的图标来自 [Lobe Icons](https://github.com/lobehub/lobe-icons)（`@lobehub/icons-static-svg` 1.107.0，MIT）；Google Drive 来自 [gilbarbara/logos](https://github.com/gilbarbara/logos)（`@iconify-json/logos` 1.2.21，CC0 1.0），是 2026 年 4 月换的渐变那一版；飞书来自 [homarr-labs/dashboard-icons](https://github.com/homarr-labs/dashboard-icons)（Apache-2.0，`svg/lark.svg`）。flomo 没有开源图标库收录，用的是 flomo 网页版（`v.flomoapp.com`，打包脚本里的 `logoShape.svg`）里的官方图形，2026-12-06 取，填成它的品牌绿 `#30cf79`；没有开源授权，和别家一样只用来标明接的是 flomo。其余图标是自己画的通用图形，字体用系统自带的非衬线字体，不加载外部字体和图片；只有上传 PDF、Word、PPT 时从 cdnjs 载入 pdf.js、JSZip（见“第三方组件”）。
+**第三方素材**（2026-12-05 换成各家当时最新的官方图标，只内联 SVG，不外链；商标归各自所有，这里只用来标明接的是哪一家）：ChatGPT、Codex、DeepSeek、WorkBuddy、豆包（2026-12-06 加的 `doubao-color`）、Notion、GitHub 的图标来自 [Lobe Icons](https://github.com/lobehub/lobe-icons)（`@lobehub/icons-static-svg` 1.107.0，MIT）；Google Drive 来自 [gilbarbara/logos](https://github.com/gilbarbara/logos)（`@iconify-json/logos` 1.2.21，CC0 1.0），是 2026 年 4 月换的渐变那一版；飞书来自 [homarr-labs/dashboard-icons](https://github.com/homarr-labs/dashboard-icons)（Apache-2.0，`svg/lark.svg`）。flomo 没有开源图标库收录，用的是 flomo 网页版（`v.flomoapp.com`，打包脚本里的 `logoShape.svg`）里的官方图形，2026-12-06 取，填成它的品牌绿 `#30cf79`；没有开源授权，和别家一样只用来标明接的是 flomo。其余图标是自己画的通用图形，字体用系统自带的非衬线字体，不加载外部字体和图片；只有上传 PDF、Word、PPT 时从 cdnjs 载入 pdf.js、JSZip（见“第三方组件”）。
 
 ## 网页自带工具（2026-12-01，待实测）
 
