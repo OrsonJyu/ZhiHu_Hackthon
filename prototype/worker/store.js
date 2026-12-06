@@ -1,9 +1,10 @@
 // 一次配对（一个令牌）对应的数据：经验卡、这次找到过的题、配好的题、选中的题、写作细节。
 // 只依赖 get / put / deleteAll / getAlarm / setAlarm 这几个存储方法，测试时用内存实现代替。
 import { askedFromId, urlOf } from "./zhihu.js";
-import { NOTION_STATE_MS } from "./notion.js";
 
 export const TTL_MS = 24 * 60 * 60 * 1000;
+// 在网页上授权接入一个应用（Notion、GitHub、飞书文档）：从点“连接”到授权回来，最多等这么久
+export const AUTH_STATE_MS = 10 * 60 * 1000;
 export const APPS = { flomo: "flomo", notion: "Notion", feishu: "飞书文档", gdrive: "Google Drive", github: "GitHub" };
 // 上传的文件：只收 .md 和 .txt，一份最多留这么多字，一次配对最多几份。正文一份一个键，免得超过单个键的大小上限
 export const FILE_CHARS = 30000, MAX_FILES = 10;
@@ -11,7 +12,7 @@ const FILE_NAME = /\.(md|markdown|txt)$/i;
 // 重置时留下的：接好的来源和登录，和经历、题无关
 // 绑在这次配对上的知乎登录（OAuth Token）：没过期才算数
 const zhihuToken = auth => auth && typeof auth.token === "string" && auth.expiresAt > Date.now() ? auth.token : null;
-const KEEP = ["sources", "notionAccessToken", "notionPages", "zhihuAuthorization", "files"];
+const KEEP = ["sources", "notionAccessToken", "notionPages", "githubAccessToken", "feishuAccessToken", "googleRefreshToken", "zhihuAuthorization", "files"];
 // 只加不换：新一轮的经历和提问加在已有的前面，最多留这么多（超了先去掉最早的、没配上提问的）
 export const MAX_EXPERIENCES = 16, MAX_MATCHES = 24;
 // 出处的来源类型：决定回去取细节时用哪种办法
@@ -243,40 +244,71 @@ export class SessionStore {
   }
 
   async snapshot() {
-    const [m, card, matches, pick, details, seen, sources, agent, notion, files, zhihu, log] = await Promise.all(["meta", "card", "matches", "pick", "details", "seen", "sources", "agent", "notionAccessToken", "files", "zhihuAuthorization", "log"].map(k => this.s.get(k)));
+    const [m, card, matches, pick, details, seen, sources, agent, notion, github, feishu, files, zhihu, log, google] = await Promise.all(["meta", "card", "matches", "pick", "details", "seen", "sources", "agent", "notionAccessToken", "githubAccessToken", "feishuAccessToken", "files", "zhihuAuthorization", "log", "googleRefreshToken"].map(k => this.s.get(k)));
     // candidates：这次找到过几道候选题。有候选却迟迟没有 matches，说明 AI 找完了没发过来，网页据此提醒
     // started：AI 取过规则的时间。取了规则却没有经验卡，多半是它整理完在等作者确认
     // card_at：经验卡发来的时间。比 started 早，说明 AI 又开了新一轮，这张卡是上一轮的
-    return { v: (m && m.v) || 0, started: (m && m.started) || null, card_at: (m && card && m.cardAt) || null, task: m && m.taskAt ? { id: m.taskFor, at: m.taskAt } : null, candidates: Object.keys(seen || {}).length, connected: !!(m && m.connected), cut: !!(m && m.cut), client: (m && m.client) || "", card: card ? { apps_read: [], apps_missing: [], ...card } : null, matches: matches || null, pick: pick || null, details: details || {}, sources: sources || [], notion_connected: !!notion, files: files || [], zhihu_linked_at: zhihuToken(zhihu) ? zhihu.at || 0 : null, agent: agent ? { status: agent.status, kind: agent.kind, messages: agent.messages, at: agent.at || null } : null, log: log || [] };
+    return { v: (m && m.v) || 0, started: (m && m.started) || null, card_at: (m && card && m.cardAt) || null, task: m && m.taskAt ? { id: m.taskFor, at: m.taskAt } : null, candidates: Object.keys(seen || {}).length, connected: !!(m && m.connected), cut: !!(m && m.cut), client: (m && m.client) || "", card: card ? { apps_read: [], apps_missing: [], ...card } : null, matches: matches || null, pick: pick || null, details: details || {}, sources: sources || [], notion_connected: !!notion, google_connected: !!google, github_connected: !!github, feishu_connected: !!feishu, files: files || [], zhihu_linked_at: zhihuToken(zhihu) ? zhihu.at || 0 : null, agent: agent ? { status: agent.status, kind: agent.kind, messages: agent.messages, at: agent.at || null } : null, log: log || [] };
   }
 
-  async beginNotion(state) {
-    await this.s.put("notionPending", { state, expires: Date.now() + NOTION_STATE_MS, claimed: false });
+  // 授权接入一个应用：app 是 "notion"、"github" 或 "feishu"，令牌存在 <app>AccessToken
+  async beginAuth(app, state) {
+    await this.s.put(app + "Pending", { state, expires: Date.now() + AUTH_STATE_MS, claimed: false });
     await this.bump();
   }
 
-  async claimNotion(state) {
-    const pending = await this.s.get("notionPending");
+  async claimAuth(app, state) {
+    const pending = await this.s.get(app + "Pending");
     if (!pending || pending.state !== state || pending.claimed || pending.expires <= Date.now()) return false;
-    await this.s.put("notionPending", { ...pending, claimed: true });
+    await this.s.put(app + "Pending", { ...pending, claimed: true });
     return true;
   }
 
-  // 断开 Notion：删掉令牌和列过的页面。返回原来的令牌，好让调用方请 Notion 作废它
-  async dropNotion() {
-    const token = await this.s.get("notionAccessToken");
-    await this.s.delete(["notionAccessToken", "notionPages", "notionPending"]);
+  // 断开一个应用：删掉令牌（Notion 还有列过的页面）。返回原来的令牌，好让调用方请对方作废它
+  async dropAuth(app) {
+    const token = await this.s.get(app + "AccessToken");
+    await this.s.delete([app + "AccessToken", app + "Pending", ...(app === "notion" ? ["notionPages"] : [])]);
     if (token) await this.bump();
     return token || null;
   }
 
-  async finishNotion(state, accessToken) {
-    const [pending, m] = await Promise.all([this.s.get("notionPending"), this.meta()]);
+  async finishAuth(app, state, accessToken) {
+    const [pending, m] = await Promise.all([this.s.get(app + "Pending"), this.meta()]);
     if (!pending?.claimed || pending.state !== state || pending.expires <= Date.now() || m.created + TTL_MS <= Date.now()) return false;
-    await this.s.put("notionAccessToken", accessToken);
-    await this.s.delete("notionPending");
+    await this.s.put(app + "AccessToken", accessToken);
+    await this.s.delete(app + "Pending");
     await this.bump();
     return true;
+  }
+
+  // Google Drive 的授权和 Notion 一样走一遍，只存刷新令牌
+  async beginGoogle(state) {
+    await this.s.put("googlePending", { state, expires: Date.now() + AUTH_STATE_MS, claimed: false });
+    await this.bump();
+  }
+
+  async claimGoogle(state) {
+    const pending = await this.s.get("googlePending");
+    if (!pending || pending.state !== state || pending.claimed || pending.expires <= Date.now()) return false;
+    await this.s.put("googlePending", { ...pending, claimed: true });
+    return true;
+  }
+
+  async finishGoogle(state, refreshToken) {
+    const [pending, m] = await Promise.all([this.s.get("googlePending"), this.meta()]);
+    if (!pending?.claimed || pending.state !== state || pending.expires <= Date.now() || m.created + TTL_MS <= Date.now()) return false;
+    await this.s.put("googleRefreshToken", refreshToken);
+    await this.s.delete("googlePending");
+    await this.bump();
+    return true;
+  }
+
+  // 断开 Google Drive：返回原来的刷新令牌，好让调用方请 Google 作废它
+  async dropGoogle() {
+    const token = await this.s.get("googleRefreshToken");
+    await this.s.delete(["googleRefreshToken", "googlePending"]);
+    if (token) await this.bump();
+    return token || null;
   }
 
   // 由受信任的知乎登录端绑定当前作者，公开网页路由不接收令牌。
@@ -327,10 +359,10 @@ export class SessionStore {
     return { name: f.name, text: text.slice(0, max), truncated: text.length > max };
   }
 
-  // 读接入的来源时用。Notion 的令牌只在服务端的代码之间传，不进任何工具的返回，也不到网页
+  // 读接入的来源时用。Notion、GitHub、飞书的令牌只在服务端的代码之间传，不进任何工具的返回，也不到网页
   async access() {
-    const [notion, files, zhihu] = await Promise.all(["notionAccessToken", "files", "zhihuAuthorization"].map(k => this.s.get(k)));
-    return { notion: notion || null, files: files || [], zhihu: zhihuToken(zhihu) };
+    const [notion, github, feishu, files, zhihu] = await Promise.all(["notionAccessToken", "githubAccessToken", "feishuAccessToken", "files", "zhihuAuthorization"].map(k => this.s.get(k)));
+    return { notion: notion || null, github: github || null, feishu: feishu || null, files: files || [], zhihu: zhihuToken(zhihu) };
   }
 
   // 记下列给作者的 AI 看过的 Notion 页面：之后只让它读这里面的。按线索词搜到的加进来，不顶掉最近的页面
@@ -509,7 +541,7 @@ export class SessionStore {
   }
 
   // 重置只清经历和题。配对还在：作者的 AI 里存着这个地址，所以“已连上”要留着，不用重新加连接器；
-  // 接好的 Notion、传的文件、知乎登录也留着。留着这些私人材料时不重新计时：仍然是从第一次用起 24 小时后清掉
+  // 接好的 Notion、GitHub、飞书文档、传的文件、知乎登录也留着。留着这些私人材料时不重新计时：仍然是从第一次用起 24 小时后清掉
   async reset() {
     const [m, agent, ...kept] = await Promise.all([this.meta(), this.s.get("agent"), ...KEEP.map(k => this.s.get(k))]);
     if (["queued", "running"].includes(agent?.status)) throw new Invalid("知新还在处理，请稍后再清空。");

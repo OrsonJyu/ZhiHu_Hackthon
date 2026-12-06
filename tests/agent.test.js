@@ -4,6 +4,9 @@ import { handle } from "../prototype/worker/app.js";
 import { agentTools, modelServices, runAgent } from "../prototype/worker/agent.js";
 import { DAILY_AGENT_RUNS, enqueueAgent, reserveAgentRun, sessionAlarm } from "../prototype/worker/agent-session.js";
 import { notionClient } from "../prototype/worker/notion.js";
+import { gdriveClient } from "../prototype/worker/gdrive.js";
+import { githubClient } from "../prototype/worker/github.js";
+import { feishuClient } from "../prototype/worker/feishu.js";
 import { Invalid, SessionStore, TTL_MS } from "../prototype/worker/store.js";
 import { ZhihuError, zhihuClient } from "../prototype/worker/zhihu.js";
 
@@ -35,7 +38,7 @@ function storage() {
 }
 
 function fixture() {
-  const quota = storage(), all = new Map(), notionRequests = [], zhihuRequests = [];
+  const quota = storage(), all = new Map(), notionRequests = [], githubRequests = [], feishuRequests = [], zhihuRequests = [];
   const notion = notionClient({
     NOTION_CLIENT_ID: "fake-id", NOTION_CLIENT_SECRET: "fake-secret", NOTION_REDIRECT_URI: ORIGIN + CALLBACK,
   }, async (input, options) => {
@@ -48,6 +51,42 @@ function fixture() {
     }
     assert.equal(path, "/v1/pages/" + PAGE_ID + "/markdown");
     return Response.json({ markdown: "每次先审测试。".repeat(1000) });
+  });
+  const github = githubClient({
+    GITHUB_CLIENT_ID: "fake-gh-id", GITHUB_CLIENT_SECRET: "fake-gh-secret", GITHUB_REDIRECT_URI: ORIGIN + "/api/github/callback", GITHUB_APP_SLUG: "zhixin-test",
+  }, async (input, options) => {
+    const url = new URL(input);
+    githubRequests.push({ url, options });
+    if (url.pathname === "/login/oauth/access_token") return Response.json({ access_token: "fake-github-token", expires_in: 28800 });
+    if (url.pathname.startsWith("/applications/")) return new Response(null, { status: 204 });
+    if (url.pathname === "/user/installations") return Response.json({ installations: [{ id: 7 }] });
+    if (url.pathname === "/user/installations/7/repositories") return Response.json({ repositories: [
+      { full_name: "author/old", description: null, pushed_at: "2025-01-01T00:00:00Z" },
+      { full_name: "author/notes", description: "笔记", pushed_at: "2026-11-30T00:00:00Z" },
+    ] });
+    if (url.pathname === "/repos/author/notes/contents") return Response.json([{ path: "review.md", type: "file", sha: "x" }]);
+    if (url.pathname === "/repos/author/notes/contents/review.md") return Response.json({ type: "file", encoding: "base64", content: Buffer.from("每次先审测试。").toString("base64") });
+    return new Response("{}", { status: url.pathname.endsWith("/expired.md") ? 401 : 404 });
+  });
+  const feishu = feishuClient({
+    FEISHU_APP_ID: "cli_fake", FEISHU_APP_SECRET: "fake-fs-secret", FEISHU_REDIRECT_URI: ORIGIN + "/api/feishu/callback",
+  }, async (input, options) => {
+    const url = new URL(input);
+    feishuRequests.push({ url, options });
+    const ok = data => Response.json({ code: 0, msg: "success", data });
+    if (url.pathname === "/open-apis/authen/v2/oauth/token") return Response.json({ code: 0, access_token: "fake-feishu-token", expires_in: 7200 });
+    if (url.pathname === "/open-apis/drive/v1/files") return ok({ files: [
+      { token: "fld1", name: "文件夹", type: "folder" },
+      { token: "doxReview", name: "审查周记", type: "docx", modified_time: "1764460800" },
+    ] });
+    if (url.pathname === "/open-apis/suite/docs-api/search/object") return ok({ docs_entities: [
+      { docs_token: "shtX", docs_type: "sheet", title: "表格" },
+      { docs_token: "doxOld", docs_type: "docx", title: "旧笔记" },
+    ] });
+    if (url.pathname === "/open-apis/docx/v1/documents/doxReview/raw_content") return ok({ content: "每次先审测试。" });
+    // 飞书出错时 HTTP 状态可能是 200，错误在 code 里
+    if (url.pathname === "/open-apis/docx/v1/documents/doxOld/raw_content") return Response.json({ code: 99991677, msg: "token expired" });
+    return Response.json({ code: 1770002, msg: "not found" }, { status: 404 });
   });
   const zhihu = {
     ...zhihuClient({ ZHIHU_ACCESS_SECRET: "fake-access-secret", ZHIHU_DEVELOPER_BASE: "https://zhihu.test" }, {
@@ -78,13 +117,13 @@ function fixture() {
     all.set(token, session);
     return session;
   }
-  const request = (path, init) => handle(new Request(ORIGIN + path, init), sessions, zhihu, null, notion);
+  const request = (path, init) => handle(new Request(ORIGIN + path, init), sessions, zhihu, null, notion, null, null, null, github, feishu);
   const post = (action, value, token = TOKEN, headers = {}) => request(`/api/s/${token}/${action}`, {
     method: "POST", body: JSON.stringify(value), headers: { Origin: ORIGIN, ...headers },
   });
   const snap = async (key = TOKEN) => (await request("/api/s/" + key)).json();
-  const alarm = run => sessionAlarm(sessions(TOKEN).s, ctx => run({ ...ctx, notion, zhihu }));
-  return { request, post, snap, alarm, sessions, notionRequests, zhihuRequests, quota };
+  const alarm = run => sessionAlarm(sessions(TOKEN).s, ctx => run({ ...ctx, notion, github, feishu, zhihu }));
+  return { request, post, snap, alarm, sessions, notionRequests, githubRequests, feishuRequests, zhihuRequests, quota };
 }
 
 async function authorize(f) {
@@ -188,6 +227,104 @@ test("假 Notion、知乎与 agent：排队、读取素材、配题、写作和�
   assert.equal(await s.get("notionAccessToken"), undefined);
   assert.equal(await s.get("zhihuAuthorization"), undefined);
   assert.equal((await f.snap()).agent, null);
+});
+
+test("假 GitHub：先装再授权、只读装了 App 的仓库、出处核对、过期和断开", async () => {
+  const f = fixture();
+  const init = await f.post("github", {});
+  const cookie = init.headers.get("Set-Cookie").split(";")[0];
+  const installUrl = new URL((await init.json()).url);
+  assert.equal(installUrl.origin + installUrl.pathname, "https://github.com/apps/zhixin-test/installations/new", "第一次连接先到安装页");
+  const state = installUrl.searchParams.get("state");
+  // 装完回来不带 state：这次的授权码不换，带着 Cookie 里的 state 再授权一次
+  const bounce = await f.request("/api/github/callback?code=from-install&installation_id=7&setup_action=install", { headers: { Cookie: cookie } });
+  assert.equal(bounce.status, 303);
+  const authorizeUrl = new URL(bounce.headers.get("Location"));
+  assert.equal(authorizeUrl.origin + authorizeUrl.pathname, "https://github.com/login/oauth/authorize");
+  assert.equal(authorizeUrl.searchParams.get("redirect_uri"), ORIGIN + "/api/github/callback");
+  assert.equal(authorizeUrl.searchParams.get("state"), state);
+  assert.equal((await f.request("/api/github/callback?code=from-install")).status, 400, "没有 Cookie 不跳");
+  assert.equal(f.githubRequests.length, 0, "不带 state 的授权码不换令牌");
+  assert.equal((await f.request("/api/notion/callback?code=c&state=" + state, { headers: { Cookie: cookie } })).status, 400, "GitHub 的授权不能拿去 Notion 的回调用");
+  const ok = await f.request("/api/github/callback?code=fake-code&state=" + state, { headers: { Cookie: cookie } });
+  assert.equal(ok.headers.get("Location"), `/#s=${TOKEN}&agent=github-ok`);
+  assert.equal(f.githubRequests[0].options.body.get("redirect_uri"), ORIGIN + "/api/github/callback");
+  let snap = await f.snap();
+  assert.deepEqual([snap.github_connected, snap.notion_connected], [true, false]);
+  assert.ok(!JSON.stringify(snap).includes("fake-github-token"));
+
+  assert.equal((await f.post("agent", { message: "读我的 GitHub 笔记" })).status, 202);
+  await f.alarm(async context => {
+    const tools = new Map(agentTools(context).map(t => [t.name, t.execute]));
+    assert.match(await tools.get("github_read")({ repo: "author/notes", path: "" }), /先列出仓库/);
+    assert.deepEqual(JSON.parse(await tools.get("github_recent_repos")()).map(r => r.repo), ["author/notes", "author/old"]);
+    assert.deepEqual(JSON.parse(await tools.get("github_read")({ repo: "author/notes", path: "/" })).entries, [{ path: "review.md", type: "file" }]);
+    const before = f.githubRequests.length;
+    assert.match(await tools.get("github_read")({ repo: "author/notes", path: "../../user" }), /没有这个路径/);
+    assert.equal(f.githubRequests.length, before, "带 .. 的路径不发请求");
+    assert.match(await tools.get("github_read")({ repo: "author/notes", path: "expired.md" }), /授权已过期/);
+    assert.equal(JSON.parse(await tools.get("github_read")({ repo: "author/notes", path: "review.md" })).text, "每次先审测试。");
+    assert.match(await tools.get("submit_experience_card")({
+      experiences: [{ title: "先审测试", situation: "审查积压", practice: "每次先审测试", confidence: "有结果", sources: [{ ref: "GitHub：author/notes/review.md" }] }],
+    }), /已收到/);
+    return "已整理。";
+  });
+  snap = await f.snap();
+  assert.deepEqual(snap.card.apps_read, ["GitHub"]);
+  assert.ok(f.githubRequests.slice(1).every(r => r.options.headers.Authorization === "Bearer fake-github-token" && r.options.headers["User-Agent"]));
+
+  const again = new URL((await (await f.post("github", { installed: true })).json()).url);
+  assert.equal(again.origin + again.pathname, "https://github.com/login/oauth/authorize", "这个浏览器连过的直接授权");
+  assert.equal((await f.post("github", { disconnect: true })).status, 200);
+  const revoke = f.githubRequests.at(-1);
+  assert.equal(revoke.options.method, "DELETE");
+  assert.equal(revoke.url.pathname, "/applications/fake-gh-id/token");
+  assert.equal(revoke.options.headers.Authorization, "Basic " + btoa("fake-gh-id:fake-gh-secret"));
+  assert.equal((await f.snap()).github_connected, false);
+});
+
+test("假飞书：授权、列最近文档和搜索、只读列出过的、出处核对、过期和断开", async () => {
+  const f = fixture();
+  const init = await f.post("feishu", {});
+  const cookie = init.headers.get("Set-Cookie").split(";")[0];
+  const authorizeUrl = new URL((await init.json()).url);
+  assert.equal(authorizeUrl.origin + authorizeUrl.pathname, "https://open.feishu.cn/open-apis/authen/v1/authorize");
+  assert.deepEqual(["client_id", "response_type", "redirect_uri"].map(k => authorizeUrl.searchParams.get(k)), ["cli_fake", "code", ORIGIN + "/api/feishu/callback"]);
+  const state = authorizeUrl.searchParams.get("state");
+  assert.equal((await f.request("/api/github/callback?code=c&state=" + state, { headers: { Cookie: cookie } })).status, 400, "飞书的授权不能拿去 GitHub 的回调用");
+  const ok = await f.request("/api/feishu/callback?code=fake-code&state=" + state, { headers: { Cookie: cookie } });
+  assert.equal(ok.headers.get("Location"), `/#s=${TOKEN}&agent=feishu-ok`);
+  assert.deepEqual(JSON.parse(f.feishuRequests[0].options.body), {
+    grant_type: "authorization_code", client_id: "cli_fake", client_secret: "fake-fs-secret", code: "fake-code", redirect_uri: ORIGIN + "/api/feishu/callback",
+  });
+  let snap = await f.snap();
+  assert.deepEqual([snap.feishu_connected, snap.github_connected], [true, false]);
+  assert.ok(!JSON.stringify(snap).includes("fake-feishu-token"));
+
+  assert.equal((await f.post("agent", { message: "读我的飞书文档" })).status, 202);
+  await f.alarm(async context => {
+    const tools = new Map(agentTools(context).map(t => [t.name, t.execute]));
+    assert.match(await tools.get("feishu_read_doc")({ doc_id: "doxReview" }), /先用 feishu_docs 列出/);
+    assert.deepEqual(JSON.parse(await tools.get("feishu_docs")({ query: "" })), [{ doc_id: "doxReview", title: "审查周记", edited: "2025-11-30T00:00:00.000Z" }]);
+    assert.deepEqual(JSON.parse(await tools.get("feishu_docs")({ query: "审查" })).map(d => d.doc_id), ["doxOld"], "搜索只留文档");
+    assert.match(await tools.get("feishu_read_doc")({ doc_id: "doxOld" }), /授权已过期/);
+    assert.equal(JSON.parse(await tools.get("feishu_read_doc")({ doc_id: "doxReview" })).text, "每次先审测试。");
+    assert.match(await tools.get("submit_experience_card")({
+      experiences: [{ title: "先审测试", situation: "审查积压", practice: "每次先审测试", confidence: "有结果", sources: [{ ref: "飞书文档：审查周记" }] }],
+    }), /已收到/);
+    return "已整理。";
+  });
+  snap = await f.snap();
+  assert.deepEqual(snap.card.apps_read, ["飞书文档"]);
+  assert.ok(snap.card.apps_missing.includes("Notion") && !snap.card.apps_missing.includes("飞书文档"));
+  assert.ok(f.feishuRequests.slice(1).every(r => r.options.headers.Authorization === "Bearer fake-feishu-token"));
+  const search = f.feishuRequests.find(r => r.url.pathname.endsWith("/search/object"));
+  assert.deepEqual(JSON.parse(search.options.body), { search_key: "审查", count: 20, docs_types: ["doc"] });
+
+  const sent = f.feishuRequests.length;
+  assert.equal((await f.post("feishu", { disconnect: true })).status, 200);
+  assert.equal(f.feishuRequests.length, sent, "飞书没有作废接口，断开只删我们这边的令牌");
+  assert.equal((await f.snap()).feishu_connected, false);
 });
 
 test("拒绝非法请求，全站共享 UTC 每日额度", async () => {
@@ -336,4 +473,73 @@ test("知新 agent：找提问每次可传 8 句和 3 个主题词，工具出�
   const failed = await tools.get("notion_read_page")({ page_id: PAGE_ID });
   assert.match(failed, /notion_read_page 这次没成功/);
   assert.ok(!failed.includes("500"), "其他报错的原文不给模型");
+});
+
+test("假 Google Drive：授权只存刷新令牌，agent 经 Drive MCP 列出、搜索、读取，断开时作废", async () => {
+  const GCB = "/api/google/callback", READ = "https://www.googleapis.com/auth/drive.readonly", calls = [];
+  const env = { GOOGLE_CLIENT_ID: "fake-gid", GOOGLE_CLIENT_SECRET: "fake-gsecret", GOOGLE_REDIRECT_URI: ORIGIN + GCB };
+  const rpc = result => Response.json({ jsonrpc: "2.0", id: 1, result });
+  const gdrive = gdriveClient(env, async (input, options) => {
+    const url = new URL(input);
+    calls.push({ path: url.pathname, body: options.body });
+    if (url.pathname === "/token") return Response.json(new URLSearchParams(options.body).get("grant_type") === "authorization_code"
+      ? { access_token: "fake-g-access", refresh_token: "fake-g-refresh", scope: READ + " https://www.googleapis.com/auth/drive.file" }
+      : { access_token: "fake-g-access-2" });
+    if (url.pathname === "/revoke") return new Response("");
+    assert.equal(url.href, "https://drivemcp.googleapis.com/mcp/v1self");
+    assert.equal(options.headers.Authorization, "Bearer fake-g-access-2");
+    const { params } = JSON.parse(options.body);
+    if (params.name === "read_file_content") {
+      const body = JSON.stringify({ jsonrpc: "2.0", id: 1, result: { content: [], structuredContent: { title: "复盘", fileContent: "上线前先灰度。".repeat(1000) } } });
+      return new Response(`event: message\ndata: ${body}\n\n`, { headers: { "Content-Type": "text/event-stream" } });
+    }
+    if (params.arguments.query === "bad") return rpc({ isError: true, content: [{ type: "text", text: "Invalid query" }] });
+    return rpc({ content: [{ type: "text", text: JSON.stringify({ files: [
+      { id: "f1", title: "复盘", mimeType: "application/vnd.google-apps.document", contentSnippet: "上线前先灰度" },
+      { id: "d1", title: "文件夹", mimeType: "application/vnd.google-apps.folder" },
+    ] }) }] });
+  });
+  const f = fixture();
+  const request = (path, init, client = gdrive) => handle(new Request(ORIGIN + path, init), f.sessions, {}, null, null, null, null, client);
+  const post = (value, headers = { Origin: ORIGIN }, client) => request(API + "/google", { method: "POST", body: JSON.stringify(value), headers }, client);
+
+  assert.equal((await post({}, { Origin: "https://other.test" })).status, 403);
+  assert.equal((await post({}, undefined, null)).status, 503, "没配就提示尚未配置");
+  const init = await post({});
+  const cookie = init.headers.get("Set-Cookie").split(";")[0];
+  const auth = new URL((await init.json()).url);
+  assert.equal(auth.origin + auth.pathname, "https://accounts.google.com/o/oauth2/v2/auth");
+  assert.ok(auth.searchParams.get("scope").split(" ").includes(READ));
+  assert.equal(auth.searchParams.get("access_type"), "offline");
+  const cb = `${GCB}?code=fake-code&state=${auth.searchParams.get("state")}`;
+  assert.equal((await request(cb)).status, 400, "没有 Cookie 不收");
+  const ok = await request(cb, { headers: { Cookie: cookie } });
+  assert.equal(ok.headers.get("Location"), `/#s=${TOKEN}&agent=gdrive-ok`);
+  const snap = await (await request(API)).json();
+  assert.equal(snap.google_connected, true);
+  assert.ok(!JSON.stringify(snap).includes("fake-g-refresh"));
+
+  const { store, s } = f.sessions(TOKEN);
+  const job = { kind: "topics", messages: [{ role: "user", text: "回顾" }] };
+  const tools = new Map(agentTools({ job, store, gdrive, googleRefresh: await s.get("googleRefreshToken"), zhihu: {}, signal: new AbortController().signal }).map(t => [t.name, t.execute]));
+  assert.match(await tools.get("drive_read_file")({ file_id: "f1" }), /先列出或搜索/);
+  assert.equal(await tools.get("drive_search_files")({ query: "bad" }), "Drive 报错：Invalid query");
+  const listed = JSON.parse(await tools.get("drive_recent_files")());
+  assert.deepEqual(listed.map(x => x.file_id), ["f1"], "文件夹不列");
+  const file = JSON.parse(await tools.get("drive_read_file")({ file_id: "f1" }));
+  assert.equal(file.text.length, 6000);
+  assert.equal(file.truncated, true);
+  assert.doesNotMatch(await tools.get("submit_experience_card")({ experiences: [{ title: "先灰度", sources: [{ ref: "Google Drive：复盘" }] }] }), /不是这次读到的素材/);
+  assert.equal(calls.filter(c => c.path === "/token" && c.body.get("grant_type") === "refresh_token").length, 1, "一轮只换一次访问令牌");
+
+  assert.equal((await post({ disconnect: true })).status, 200);
+  assert.equal(calls.at(-1).path, "/revoke");
+  assert.equal(calls.at(-1).body.get("token"), "fake-g-refresh");
+  assert.equal((await (await request(API)).json()).google_connected, false);
+  const none = new Map(agentTools({ job, store, gdrive, googleRefresh: null, zhihu: {}, signal: new AbortController().signal }).map(t => [t.name, t.execute]));
+  assert.equal(await none.get("drive_recent_files")(), "本会话未连接 Google Drive。");
+
+  // 授权页上没勾读云盘：当没连上
+  const partial = gdriveClient(env, async () => Response.json({ access_token: "a", refresh_token: "r", scope: "https://www.googleapis.com/auth/drive.file" }));
+  await assert.rejects(partial.exchange("c"), /授权不全/);
 });

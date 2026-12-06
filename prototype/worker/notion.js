@@ -1,7 +1,4 @@
 const BASE = "https://api.notion.com/v1";
-export const NOTION_CALLBACK = "/api/notion/callback";
-export const NOTION_COOKIE = "zhixin_notion_oauth";
-export const NOTION_STATE_MS = 10 * 60 * 1000;
 // 一次列多少个页面；一页整理经历时读多少字、取细节时读多少字
 export const PAGES = 20, PAGE_CHARS = 6000, PAGE_CHARS_FULL = 20000;
 

@@ -384,13 +384,6 @@ test('断开 Notion：删掉令牌和列过的页面，请 Notion 作废授权�
   assert.equal(revoked.length, 1);
 });
 
-test('Google Drive：配齐了才把文件选择器要的三个值交给网页', async () => {
-  const ask = google => handle(new Request(BASE + '/api/google'), stack().sessions, {}, null, null, null, null, google);
-  assert.equal((await ask(null)).status, 503);
-  const google = { clientId: 'example.apps.googleusercontent.com', apiKey: 'example-key', appId: '123456789' };
-  assert.deepEqual(await (await ask(google)).json(), google);
-});
-
 test('断开自己的 AI：之后工具一律不执行，网页显示没连上；重新连接后恢复；只认本站网页发来的', async () => {
   const s = stack();
   const link = (body, origin = BASE) => handle(new Request(BASE + API + '/link', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: origin }, body: JSON.stringify(body) }), s.sessions, {}, null, null, null);
@@ -462,7 +455,7 @@ test('服务端调用的存储方法都在线上放行名单里', async () => {
   const used = new Set();
   for (const name of ['app.js', 'panel.js', 'agent.js'])
     for (const m of (await read(name)).matchAll(/\bcall\("([A-Za-z]+)"/g)) used.add(m[1]);
-  assert.ok(used.has('dropNotion') && used.size > 15, '没读到调用');
+  assert.ok(used.has('dropAuth') && used.size > 15, '没读到调用');
   assert.deepEqual([...used].filter(op => !allowed.has(op)), []);
   for (const op of allowed) assert.equal(typeof SessionStore.prototype[op], 'function', op);
 });
