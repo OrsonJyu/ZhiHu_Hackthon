@@ -801,7 +801,7 @@ function settings() {
   return rows && `<div class="pop card" role="dialog" aria-label="账号">${rows}</div>`;
 }
 /* 换页直接切换，不做动画 */
-function set(patch, keepScroll) { Object.assign(S, patch); save(); if (!keepScroll) window.scrollTo(0, 0); render(true); }
+function set(patch, keepScroll) { Object.assign(S, patch); save(); if (!keepScroll) { window.scrollTo(0, 0); lift = null; } render(true); }
 /* 同一页里换了内容（换一条经历、划掉一个提问）：平滑换过去，不整页重新淡入 */
 function morph(after) {
   save();
@@ -868,6 +868,10 @@ function slide(dir, change, y) {
 }
 /* 进回答前首页滚到了哪：退回来时回到那里 */
 let homeY = 0;
+/* 经历列表跟着整页滚。往下翻到后面的经历再点一条，页面不动（点的那条留在原处），右边的提问从窗口顶上开始摆，就在它旁边：
+   记下是哪条经历、右边这一栏往下挪多少；换页签或点上面的经历时归零 */
+let lift = null;
+const liftOf = id => (lift && lift.id === id && lift.px ? ` style="margin-top: ${lift.px}px"` : "");
 const leave = () => slide(-1, () => Object.assign(S, { ans: false, tab: "mine", waiting: false, sel: (qOf(S.pick) || {}).note || S.sel }), homeY);
 
 /* 带着令牌的链接：ChatGPT 发来的网页链接（说明它已经连上），或者从 Notion、Google 的授权页回来。接过令牌，到首页看“我的经历” */
@@ -1513,7 +1517,7 @@ function mine() {
     /* 重新整理时旧的经历留着（只加不换）；这一轮做到哪一步写在页签的位置（listHead），这里还是“我的经历”和条数 */
     const head = `<h3>我的经历${kept ? `<i>${kept}</i>` : ""}</h3>`;
     return `${agentNote()}<div class="heads"><div>${head}</div><div><h3>相关提问${n ? `<i>${n}</i>` : ""}</h3></div></div>
-      <div class="panes list"><aside class="side">${notes().map(n => noteItem(n, at) + under(at === n.id, detail)).join("")}</aside>${detail && !narrow() ? `<section class="main">${detail}</section>` : ""}</div>`;
+      <div class="panes list"><aside class="side">${notes().map(n => noteItem(n, at) + under(at === n.id, detail)).join("")}</aside>${detail && !narrow() ? `<section class="main"${liftOf(at)}>${detail}</section>` : ""}</div>`;
   }
   if (P) return say(ASK);
   if (working()) return skeleton();
@@ -2161,6 +2165,7 @@ document.addEventListener("click", async ev => {
       if (answering() && id === "mine") { leave(); break; }
       /* 从顶栏里点的：换完内容，让列表从头露出来（页签刚好在顶栏下面） */
       const fromHead = !!el.closest("header"), area = document.getElementById("area");
+      lift = null;
       set({ tab: id, ans: false }, true);
       if (fromHead && area) window.scrollTo(0, area.getBoundingClientRect().top + scrollY - 64);
       break;
@@ -2213,13 +2218,24 @@ document.addEventListener("click", async ev => {
     case "recall": recallHow = el.dataset.how === "copy" ? "copy" : "paste"; copy(el.dataset.text, recallHow === "copy" ? `已复制，到${nameIn(tool().name)}里粘贴、发送` : "已复制，回到整理经历的那段对话里粘贴"); awaitAI("deepin"); break;
     /* 回答页上“让 AI 补上细节”那一块：直接写就收起它，写的地方拿到光标；想补的时候再打开 */
     case "unskip": S.skip = (S.skip || []).filter(x => x !== id); save(); render(true); break;
-    /* 选另一条经历：左边一列留在原来滚到的地方（见 render）。右边换成它的提问，从第一个看起 */
-    case "select": Object.assign(S, { sel: id, tab: "mine", ans: false, byHand: true }); morph(() => {
-      const panes = document.querySelector("#area .panes"); if (!panes || narrow()) return;
-      /* 只在右边这一栏的开头已经滚出去一大截（正在往下翻上一条经历的提问）时才动；差一点点不动，免得每点一下页面都挪一下 */
-      const y = panes.getBoundingClientRect().top + scrollY - 76;
-      if (scrollY - y > 160) window.scrollTo(0, y);
-    }); break;
+    /* 选另一条经历：点的那条留在窗口里原来的位置（上面那条收起变矮了，页面跟着补回来，不跳）。
+       右边换成它的提问，从第一个看起：两栏的开头已经滚出窗口时，右边这一栏挪到窗口顶上（顶栏下面）开始，就在点的那条旁边 */
+    case "select": {
+      const y0 = el.closest("#area .panes.list .side") ? el.getBoundingClientRect().top : null;
+      Object.assign(S, { sel: id, tab: "mine", ans: false, byHand: true }); lift = null;
+      morph(() => {
+        const it = y0 != null && document.querySelector(`#area .panes.list .item.note[data-id="${CSS.escape(id)}"]`);
+        if (!it) return;
+        const panes = it.closest(".panes"), main = panes.querySelector(":scope > .main");
+        const y = Math.max(0, Math.round(it.getBoundingClientRect().top + scrollY - y0));
+        if (main) {
+          const px = Math.max(0, Math.round(Math.min(76, y0) + y - (panes.getBoundingClientRect().top + scrollY)));
+          if (px) { lift = { id, px }; main.style.marginTop = px + "px"; }
+        }
+        if (Math.abs(y - scrollY) > 1) window.scrollTo(0, y);
+      });
+      break;
+    }
     case "keep": S.keep[id] = !keepOn(id); if (S.sel === id) S.sel = null; morph(); break;
     case "gone": S.gone = S.gone.concat(id); morph(); break;
     case "undo": S.gone = S.gone.filter(x => x !== id); morph(); break;
