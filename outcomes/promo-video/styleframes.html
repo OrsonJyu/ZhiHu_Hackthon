@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>知新 开场第三版 样张</title>
+<!-- 第三版开场的样张（静止画面），用来定质感：GPT-5 发布片的输入框和信息上移，Claude 发布片的微距细节。
+     地址后加 #f=编号 看某一张（1 到 11）。数据是虚构的，和 tools/demo-server.mjs 同一份。 -->
+<style>
+  :root { --paper: #faf9f6; --surface: #fff; --ink: #1a1917; --ink-2: #55524c; --mute: #7f7b73; --line: #e6e3dc; --wash: #f4f2ec; --live: #3fa66b;
+    --claim: linear-gradient(90deg, #e9730c, #e64f6a 50%, #5b6bff); --shadow: 0 1.5px 3px rgba(0, 0, 0, .04), 0 18px 48px -24px rgba(0, 0, 0, .2);
+    --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", sans-serif; }
+  html, body { margin: 0; background: #000; }
+  #stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: var(--paper); font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: antialiased; }
+  .f { position: absolute; inset: 0; display: none; }
+  .f.on { display: block; }
+  .abs { position: absolute; }
+  .blur { filter: blur(var(--b, 8px)); }
+  .orb { border-radius: 50%; background: radial-gradient(circle at 30% 30%, #ffd054, transparent 60%), radial-gradient(circle at 75% 35%, #ff9e8c, transparent 58%),
+    radial-gradient(circle at 40% 80%, #c8a2ff, transparent 60%), radial-gradient(circle at 80% 80%, #78b2ff, transparent 62%), #fff; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .06), 0 8px 30px -10px rgba(0, 0, 0, .25); }
+  .caret { display: inline-block; width: .06em; height: 1.1em; margin-left: .06em; vertical-align: -.16em; background: var(--ink); }
+
+  /* 输入框：知乎写回答的框，和 AI 的输入框，同一个形状 */
+  .composer { position: absolute; box-sizing: border-box; display: flex; align-items: center; background: #fff; border: 1.5px solid var(--line); border-radius: 36px; box-shadow: var(--shadow); }
+  .composer .tx { flex: 1; white-space: nowrap; overflow: hidden; }
+  .composer .ph { color: #bdb9b1; }
+  .pub { display: grid; place-items: center; flex: none; border-radius: 999px; font-weight: 600; }
+  .send { display: grid; place-items: center; flex: none; border-radius: 50%; background: var(--ink); color: #fff; }
+  .plus { flex: none; color: var(--mute); }
+  .sel { background: rgba(10, 124, 255, .18); }
+
+  /* 对话 */
+  .bubble { position: absolute; background: #f0eee8; border-radius: 30px; padding: 20px 28px; font-size: 30px; line-height: 1.45; }
+  .status { position: absolute; font-size: 30px; font-weight: 500; background: linear-gradient(90deg, #9b978f 0%, #9b978f 35%, #e9e6df 50%, #9b978f 65%, #9b978f 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .head { position: absolute; left: 0; right: 0; text-align: center; font-size: 76px; font-weight: 600; letter-spacing: -.005em; }
+  .head .dim { color: #c9c5bd; }
+
+  /* 卡片（和网站同样式，放大） */
+  .card { position: absolute; box-sizing: border-box; background: var(--surface); border: 1.5px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); }
+  .note { padding: 30px 34px 26px; }
+  .note .t { font-size: 32px; font-weight: 600; line-height: 1.45; }
+  .note .pts { margin-top: 10px; font-size: 26px; line-height: 1.65; color: var(--ink-2); }
+  .note .n { margin-top: 14px; font-size: 22px; color: var(--mute); }
+  .claim { width: fit-content; font-weight: 600; background: var(--claim); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .meta { display: flex; justify-content: space-between; color: var(--mute); }
+  .btn { display: inline-flex; align-items: center; border-radius: 999px; font-weight: 600; white-space: nowrap; }
+  .tag { position: absolute; left: 40px; bottom: 30px; font-size: 20px; color: #fff; background: rgba(0, 0, 0, .55); padding: 6px 14px; border-radius: 8px; font-family: var(--sans); }
+</style>
+</head>
+<body>
+<div id="stage">
+
+  <!-- 1 微距：知乎写回答的框，打第一句 -->
+  <div class="f" data-f="1">
+    <div class="composer" style="left:-120px;top:330px;width:2400px;height:420px;border-radius:110px;padding:0 0 0 260px;border-width:3px">
+      <div class="tx" style="font-size:132px">其实我有一个想法<span class="caret"></span></div>
+    </div>
+    <div class="abs blur" style="--b:14px;right:-60px;top:470px"><div class="pub" style="width:330px;height:150px;font-size:60px;background:#1a1917;color:#faf9f6">发布</div></div>
+  </div>
+
+  <!-- 2 微距：删掉。选中一段再删，不是一个字一个字退格 -->
+  <div class="f" data-f="2">
+    <div class="composer" style="left:-120px;top:330px;width:2400px;height:420px;border-radius:110px;padding:0 0 0 260px;border-width:3px">
+      <div class="tx" style="font-size:132px"><span class="sel">我觉得这件事情应该</span><span class="caret"></span></div>
+    </div>
+    <div class="abs blur" style="--b:14px;right:-60px;top:470px"><div class="pub" style="width:330px;height:150px;font-size:60px;background:#1a1917;color:#faf9f6">发布</div></div>
+  </div>
+
+  <!-- 3 拉远：空的框，“发布”灰着，光标在闪 -->
+  <div class="f" data-f="3">
+    <div class="composer" style="left:410px;top:480px;width:1100px;height:120px;padding:0 24px 0 44px;gap:20px">
+      <div class="tx" style="font-size:38px"><span class="caret"></span><span class="ph">写下你的回答…</span></div>
+      <div class="pub" style="width:128px;height:66px;font-size:26px;background:#efede7;color:#b3afa7">发布</div>
+    </div>
+  </div>
+
+  <!-- 4 同一个框变成 AI 的输入框：打下给知新的那句话 -->
+  <div class="f" data-f="4">
+    <div class="composer" style="left:410px;top:480px;width:1100px;height:120px;padding:0 22px 0 30px;gap:18px">
+      <svg class="plus" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      <div class="tx" style="font-size:34px">用知新看看我最近的经历，能回答知乎上的哪些提问<span class="caret"></span></div>
+      <div class="send" style="width:64px;height:64px"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></div>
+    </div>
+  </div>
+
+  <!-- 5 发出去：整句上移变成消息，下面一行灰字在闪 -->
+  <div class="f" data-f="5">
+    <div class="bubble" style="right:410px;top:300px">用知新看看我最近的经历，能回答知乎上的哪些提问</div>
+    <div class="abs orb" style="left:440px;top:452px;width:40px;height:40px"></div>
+    <div class="status" style="left:500px;top:452px">正在读你最近的对话、Notion 和 flomo</div>
+    <div class="composer" style="left:410px;top:840px;width:1100px;height:120px;padding:0 22px 0 30px;gap:18px">
+      <svg class="plus" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      <div class="tx ph" style="font-size:34px">有问题，尽管问</div>
+      <div class="send" style="width:64px;height:64px;background:#e6e3dc"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></div>
+    </div>
+  </div>
+
+  <!-- 6 大字：逐字打出 -->
+  <div class="f" data-f="6">
+    <div class="head" style="top:440px">把知乎带进你的 <span class="dim">AI</span></div>
+  </div>
+
+  <!-- 7 经历卡：第一张清楚，后面虚掉，微微仰角 -->
+  <div class="f" data-f="7" style="perspective:1800px">
+    <div style="position:absolute;inset:0;transform:rotateX(14deg) translateY(30px);transform-origin:50% 30%">
+      <div class="card note" style="left:520px;top:150px;width:880px">
+        <div class="t">代码审查改成只审测试和接口</div>
+        <div class="pts">组里用上 AI 写代码后，提交量翻了一倍，审查排队要一周。改成人只审测试和接口，实现交给 AI 互审，再抽查。排队从一周降到两天。</div>
+        <div class="n">有结果 · 2 个相关提问　·　Codex 会话 11月18日</div>
+      </div>
+      <div class="card note blur" style="--b:5px;left:520px;top:520px;width:880px;opacity:.85">
+        <div class="t">给新人定了“先讲思路再提交”</div>
+        <div class="pts">新人用 AI 写得很快，但说不清代码为什么这样写。规定提交前先用三句话讲思路。</div>
+      </div>
+      <div class="card note blur" style="--b:10px;left:520px;top:840px;width:880px;opacity:.7">
+        <div class="t">按天气倒排京都五天的行程</div>
+        <div class="pts">出发前一周看天气，把下雨的两天排给博物馆和室内。</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8 微距：“3 / 26 讲了亲历” -->
+  <div class="f" data-f="8">
+    <div class="abs blur" style="--b:12px;left:160px;top:80px;font-size:72px;font-weight:600;color:#1a1917;white-space:nowrap">为什么团队引入 AI 编程助手后，代码审查反而变慢了？</div>
+    <div class="abs" style="left:300px;top:330px;font-size:400px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums">3<span style="font-size:190px;font-weight:400;color:#7f7b73"> / 26</span></div>
+    <div class="abs" style="left:310px;top:760px;font-size:64px;color:#7f7b73">讲了亲历</div>
+    <div class="abs blur" style="--b:10px;left:1380px;top:330px;width:3px;height:520px;background:#e6e3dc"></div>
+    <div class="abs blur" style="--b:12px;left:1460px;top:330px;font-size:400px;font-weight:600;line-height:1">13</div>
+  </div>
+
+  <!-- 9 微距：渐变的那句经历 -->
+  <div class="f" data-f="9">
+    <div class="abs blur" style="--b:10px;left:220px;top:180px;font-size:54px;color:#7f7b73">我的经历 · 能直接回答</div>
+    <div class="abs claim" style="left:200px;top:370px;font-size:170px;line-height:1.3">慢的其实是审查</div>
+    <div class="abs blur" style="--b:6px;left:210px;top:640px;font-size:76px;color:#1a1917;white-space:nowrap">六个人的后端小组，用 Codex 写代码三个月。</div>
+    <div class="abs blur" style="--b:16px;left:200px;top:860px;font-size:120px;line-height:1.3" ><span class="claim">人只审测试和接口</span></div>
+  </div>
+
+  <!-- 10 回到输入框：这次一口气写下去，按钮亮了 -->
+  <div class="f" data-f="10">
+    <div class="abs blur" style="--b:7px;left:250px;top:120px;font-size:44px;font-weight:600">慢的其实是审查</div>
+    <div class="abs blur" style="--b:7px;left:250px;top:196px;font-size:34px;line-height:1.8;color:#55524c">· 六个人的后端小组，用 Codex 写代码三个月。<br>· 提交量翻了一倍，审查排队从一天拉长到一周。</div>
+    <div class="composer" style="left:200px;top:420px;width:1520px;height:300px;align-items:flex-start;padding:46px 56px;border-radius:44px">
+      <div class="tx" style="font-size:52px;line-height:1.6;white-space:normal">我们组也试过限制每次提交的行数，大家把提交拆得更碎，反而更难看懂，第二周就停了。<span class="caret"></span></div>
+    </div>
+    <div class="abs" style="left:200px;top:780px;display:flex;gap:22px">
+      <span class="btn" style="height:92px;padding:0 46px;font-size:34px;background:#1a1917;color:#faf9f6">复制并去知乎回答 ↗</span>
+      <span class="btn" style="height:92px;padding:0 46px;font-size:34px;background:#fff;box-shadow:inset 0 0 0 2px #e6e3dc">复制全文</span>
+    </div>
+  </div>
+
+  <!-- 11 标志 -->
+  <div class="f" data-f="11">
+    <div class="abs orb" style="left:635px;top:465px;width:150px;height:150px"></div>
+    <div class="abs" style="left:840px;top:455px;font-size:150px;font-weight:800;letter-spacing:.02em;line-height:1">知新</div>
+    <div class="abs" style="left:0;right:0;top:680px;text-align:center;font-size:36px;letter-spacing:.45em;color:#55524c">温故而知新</div>
+  </div>
+
+</div>
+<script>
+const show = () => { const n = (/#f=(\d+)/.exec(location.hash) || [, '1'])[1]; for (const f of document.querySelectorAll('.f')) f.classList.toggle('on', f.dataset.f === n); };
+addEventListener('hashchange', show); show();
+</script>
+</body>
+</html>
