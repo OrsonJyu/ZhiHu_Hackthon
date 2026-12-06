@@ -694,3 +694,7 @@ Client ID 和 client secret 在本文件夹用 `npx wrangler secret put GITHUB_C
 - 工具名和参数（`memo_search` 的 `keywords`、`limit`）官方文档没写，来自第三方项目 [imjszhang/js-knowledge-flomo](https://github.com/imjszhang/js-knowledge-flomo) 的 `cli/lib/flomo-mcp-client.js`，只参考，没有用它的代码。图标是 flomo 官方的绿色图形，来源见上面“第三方素材”。
 
 **验证到哪一步**：`npm test` 有一项用假的 flomo 走完动态注册（注册失败时网页提示稍后再试）、授权页参数、换令牌（verifier 对得上 challenge）、同一次授权不能用两次、MCP 握手一次后带会话号搜笔记（SSE 格式的返回）、只调 `memo_search`、令牌过期的提示、搜不到的提示、每轮 3 次的上限、出处核对和断开时作废令牌。`wrangler deploy --dry-run` 打包通过。12-06 拿真的 flomo 试过：动态注册返回 201 和 client_id，授权页能打开（要登录 flomo 才看得到下一步），没带令牌调 MCP 回 401；试完把这个测试客户端删掉了。还没用有会员的真实 flomo 账号走过授权和搜索，`memo_search` 的参数和返回结构要真连上才知道对不对。
+
+## 知新读资料也记进进度（2026-12-06）
+
+原来只有作者自己的 AI 经连接器读资料时记“读了”这一步（`app.js` 的 `mark("read", { kind })`），知新自己整理时网页那行字一直是“知新正在读 Notion、……和 flomo”，只列接了哪些应用，看不出到底读到没有。现在 `agent.js` 里知新的读资料工具读到内容后也记一步 `read`（Notion、Google Drive、GitHub、飞书文档、flomo、上传文件，`kind` 和连接器那边一样），网页不用改，那行字就变成“知新读了Notion 2 页、flomo 笔记，正在整理经历”；取细节时是“翻了 N 份资料”。读到内容才记，列目录、搜不到、报错都不记；记步骤失败不影响读到的内容。知乎数据照旧不在这行里。`npm test` 里 Notion、GitHub、飞书、flomo 四项各加了一条断言，查快照的 `log` 里有对应的 `read`。
