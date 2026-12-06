@@ -1,5 +1,5 @@
 import { callTool } from "./app.js";
-import { MATERIAL_PICK, SHARED_RULES, TOOLS, WRITE_RULES } from "./guide.js";
+import { MATERIAL_PICK, SHARED_RULES, TOOLS, WRITE_RULES, spanNote } from "./guide.js";
 import { FILE_CHARS, Invalid, MAX_FILES } from "./store.js";
 import { PAGE_CHARS_FULL } from "./notion.js";
 import { USER_KINDS, ZhihuError } from "./zhihu.js";
@@ -69,6 +69,8 @@ export function agentTools({ job, store, notion, notionToken, gdrive, googleRefr
         apps_missing: [...(!notionToken ? ["Notion"] : []), ...(!githubToken ? ["GitHub"] : []), ...(!feishuToken ? ["飞书文档"] : []), ...(!zhihuToken ? ["知乎"] : [])],
       }, false, round);
       if (op === "putMatches") return store.putMatches(args[0], round);
+      // 推荐和回答摘要的额度按轮算
+      if (op === "spend") return store.spend(args[0], round);
       if (op === "putDetails") return store.putDetails(args[0], job.questionId);
       if (op === "task") {
         const task = await store.task();
@@ -252,7 +254,7 @@ export async function runAgent(env, context, doFetch = fetch) {
   const linked = [context.notionToken && "Notion", context.googleRefresh && "Google Drive", context.githubToken && "GitHub", context.feishuToken && "飞书文档", uploaded && `上传的文件（${uploaded} 个）`, context.zhihuToken && "知乎"].filter(Boolean);
   // 只加不换：网页上已有的经历留着，告诉模型有哪些，免得重复交
   const have = ((await context.store.card())?.experiences || []).map(e => `${e.id}：${e.title}${e.points?.[0] ? `（${e.points[0]}）` : ""}`);
-  const status = `本次已连接：${linked.join("、") || "无"}。已连接的来源先用工具读再整理；作者要你读的来源没连接时直接告诉作者，不要拿别的内容代替。`
+  const status = `${spanNote()}\n本次已连接：${linked.join("、") || "无"}。已连接的来源先用工具读再整理；作者要你读的来源没连接时直接告诉作者，不要拿别的内容代替。`
     + (have.length && !writing ? `\n网页上已有 ${have.length} 条经历（${have.join("；")}）。这些会留着，不用重交；同一件事不要重复交：讲的是其中某一条的同一件事，哪怕这次起的标题不一样，也不要当成新的交，要改写或补充它就在提交时带上它的编号（id）。` : "");
   const runner = new Runner({ tracingDisabled: true, traceIncludeSensitiveData: false });
   const services = modelServices(env);

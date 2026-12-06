@@ -4,7 +4,7 @@
 // page() 取网页（index.html）的内容：插件的对话旁面板里放的就是这份网页。
 // notion、github、feishu 是 Notion、GitHub、飞书接口的客户端；login() 取这个浏览器当前登录的知乎账号（没登录是 null），只有线上的入口会传。
 // gdrive 是 Google Drive 的客户端（授权和 Drive MCP），线上的入口才传。
-import { INSTRUCTIONS, GUIDE, PICK_RULES, WRITE_RULES, TOOLS, sourcesNote, connectedNote } from "./guide.js";
+import { INSTRUCTIONS, GUIDE, PICK_RULES, WRITE_RULES, TOOLS, sourcesNote, connectedNote, halfYear, spanNote } from "./guide.js";
 import { APPS, AUTH_STATE_MS, FILE_CHARS, buildVoices } from "./store.js";
 import { PAGE_CHARS_FULL } from "./notion.js";
 import { GOOGLE_CALLBACK, GOOGLE_COOKIE } from "./gdrive.js";
@@ -424,7 +424,7 @@ export async function callTool(name, args, ctx) {
           : "网页上现在是空的：没有经验卡，也没有配好的提问。以前的对话里提交过的都不算数，这次要重新整理、重新提交、重新搜。";
         const names = now.sources.map(id => APPS[id]);
         const note = (names.length ? `\n\n${sourcesNote(names)}` : "") + (now.notion || now.files || now.zhihu ? `\n\n${connectedNote(now)}` : "");
-        return text(`当前状态：${status}${note}\n\n${GUIDE}`);
+        return text(`当前状态：${status}\n${spanNote()}${note}\n\n${GUIDE}`);
       }
 
       // 作者在知新网页上接的 Notion 和传的文件：由服务端取，作者的 AI 经这两个工具读
@@ -485,7 +485,7 @@ export async function callTool(name, args, ctx) {
         // 盘点核对：这一轮第一次交来的经历（3 条以上）全出自同一个月，多半是只看了最近的记录。提醒一次，不拦
         const firstCard = !((await call("snapshot")).log || []).some(x => x.s === "card");
         const months = new Set(fresh.flatMap(e => (e.sources || []).map(x => (/^(\d{4}-\d{2})/.exec(x.date || "") || [])[1])).filter(Boolean));
-        const span = (() => { const d = new Date(), ym = x => `${x.getUTCFullYear()}-${String(x.getUTCMonth() + 1).padStart(2, "0")}`; return [ym(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 6, 1))), ym(d)]; })();
+        const span = (({ from, to }) => [from, to])(halfYear());
         const narrow = firstCard && fresh.length >= 3 && months.size === 1
           ? `\n\n盘点核对：这次交的 ${fresh.length} 条都出自 ${[...months][0]}。最近半年是 ${span[0]} 到 ${span[1]}：别的月份如果还没有逐个列过，现在回去每个月各列一遍（只看标题和用户开头的几句话），有过得了三个问题的事就再调用一次 submit_experience_card 补交（只交新的）；都列过了、确实没有，就照常往下做。` : "";
         await mark("card", { experiences: fresh.length });
@@ -529,8 +529,8 @@ export async function callTool(name, args, ctx) {
           const from = "知乎问题推荐（只有题目，没有回答摘要；可能混进不相干的题）";
           let found = await call("cached", "rec:" + topic);
           if (!found) {
-            // 全站每天的额度少：一次配对里新的主题词有上限；推荐取不到（限流、额度用完）不连累前面搜到的
-            if (!(await call("spend", "rec"))) { results.push({ topic, from, questions: [], hint: "这次配对里知乎推荐的次数用完了（全站每天额度少）。改用 queries 搜。" }); continue; }
+            // 全站每天的额度少：一轮里新的主题词有上限；推荐取不到（限流、额度用完）不连累前面搜到的
+            if (!(await call("spend", "rec"))) { results.push({ topic, from, questions: [], hint: "这一轮里知乎推荐的次数用完了（全站每天额度少）。改用 queries 搜。" }); continue; }
             try { found = await ctx.zhihu.recommend(topic, 10); }
             catch (err) { if (!(err instanceof ZhihuError)) throw err; results.push({ topic, from, questions: [], hint: "知乎推荐这次没取到：" + err.message }); continue; }
             if (found.length) await call("cache", "rec:" + topic, found);
@@ -580,8 +580,11 @@ export async function callTool(name, args, ctx) {
         const answered = r.answered && r.answered.length ? `\n\n这 ${r.answered.length} 个提问用户已经在知乎上答过，没有放上去：${r.answered.join("；")}` : "";
         const unread = r.unread && r.unread.length ? `\n\n这 ${r.unread.length} 个提问你没有读过它的回答，“现有回答缺什么”“已有回答讲过什么”这几栏没有收，提问本身照常放上去了：${r.unread.join("；")}。不用为了填这几栏重交；确实想填，先对它调用 get_question_answers 再提交一次（提问还没有回答的不用填）。` : "";
         if (!matches.length) return text(`这次没有新的提问放到网页上。${answered}\n\n换别的提问再提交；没有对得上的就直接告诉用户。`, true);
+        // about 是必填，但不因为漏填把整批退回：照常放上去，点名请它补交这几个
+        const bare = matches.filter(m => !m.about).map(m => m.title);
+        const noAbout = bare.length ? `\n\n这 ${bare.length} 个提问没有填 about（提问的人可能想问什么），网页上这一行是空的：${bare.join("；")}。把这几个带上 about 再提交一次，其余栏位照原样填，同一个提问会盖掉刚才那份。` : "";
         const more = r.total > matches.length ? `网页上原有的 ${r.total - matches.length} 个提问还在。` : "";
-        return text(`已把 ${matches.length} 个提问放到网页上：\n${matches.map((m, i) => `${i + 1}. ${m.title}`).join("\n")}\n${more}${answered}${unread}\n\n网页：${ctx.link}\n\n告诉用户：提问已经在网页上了，请他回到网页选一个想回答的。不要替他写回答。`);
+        return text(`已把 ${matches.length} 个提问放到网页上：\n${matches.map((m, i) => `${i + 1}. ${m.title}`).join("\n")}\n${more}${answered}${unread}${noAbout}\n\n网页：${ctx.link}\n\n告诉用户：提问已经在网页上了，请他回到网页选一个想回答的。不要替他写回答。`);
       }
 
       case "get_writing_task": {
@@ -631,11 +634,11 @@ export async function callTool(name, args, ctx) {
 }
 
 // 一个提问现有回答的摘要：先看这次配对里存的（一天内取过就不再取），没有再实时取
-// limited：配提问时读回答摘要，一次配对里有上限（全站每天的额度少）；取细节时那一次不限
+// limited：配提问时读回答摘要，一轮里有上限（全站每天的额度少）；取细节时那一次不限
 async function answersOf(ctx, call, id, limited = false) {
   const hit = await call("cached", "ans:" + id);
   if (hit) return hit;
-  if (limited && !(await call("spend", "ans"))) throw new ToolError("这次配对里读回答摘要的次数用完了（全站每天额度少）。没读过回答的提问照常可以提交，只是不填“现有回答缺什么”那几栏。");
+  if (limited && !(await call("spend", "ans"))) throw new ToolError("这一轮里读回答摘要的次数用完了（全站每天额度少）。没读过回答的提问照常可以提交，只是不填“现有回答缺什么”那几栏。");
   const got = await ctx.zhihu.answers(id);
   if (got.answers.length) await call("cache", "ans:" + id, got);
   return got;

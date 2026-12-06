@@ -150,7 +150,7 @@ test('开始找题：选过知识来源才在当前状态之后说明怎么读�
 
   await s.post(`/api/s/${TOKEN}/sources`, { sources: ['flomo', 'notion', 'feishu', 'gdrive', 'github'] });
   const text = await guide();
-  assert.match(text, /^当前状态：[^\n]+\n\n[^\n]+flomo、Notion、飞书文档、Google Drive、GitHub/);
+  assert.match(text, /^当前状态：[^\n]+\n今天是 \d{4}-\d{2}-\d{2}。“最近半年”指 \d{4}-\d{2} 到 \d{4}-\d{2}[^\n]+\n\n[^\n]+flomo、Notion、飞书文档、Google Drive、GitHub/);
   assert.match(text, /最近半年/);
   assert.match(text, /apps_read/);
   assert.match(text, /apps_missing/);

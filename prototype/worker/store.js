@@ -17,8 +17,11 @@ const KEEP = ["sources", "notionAccessToken", "notionPages", "githubAccessToken"
 export const MAX_EXPERIENCES = 24, MAX_MATCHES = 24;
 // 出处的来源类型：决定回去取细节时用哪种办法
 const SOURCE_KINDS = ["ChatGPT 对话", "Codex 会话", "Claude 对话", "Notion", "Google Drive", "GitHub", "飞书文档", "上传文件", "知乎回答", "其他"];
-// 知乎“问题发现”的额度全站每天只有 100 次（问题推荐和回答摘要共用）：一次配对里新取的推荐主题词、读回答的提问各有上限，取过的不再算
-const SPEND_MAX = { rec: 6, ans: 8 };
+// 知乎“问题发现”的额度全站每天只有 100 次（问题推荐和回答摘要共用）：一轮整理里新取的推荐主题词、读回答的提问各有上限，取过的不再算。
+// 按轮算，不按整次配对算：经历只加不换以后作者会接着整理第二轮、第三轮，按配对算的话后面几轮一个回答都读不了
+export const SPEND_MAX = { rec: 4, ans: 6 };
+// 这次配对里记多少个见过的提问。一轮找几次（问句、主题词、推荐、热榜）就能见到一百多个，记少了前面搜到的会被挤掉
+export const MAX_SEEN = 200;
 // 知新服务端的一轮记成“任务编号/第几家模型”：同一家里再交是接着加，换了一家从头跑时把上一家交的换掉
 const family = round => String(round || "").split("/")[0];
 const replaced = (o, round) => !!round && !!o.round && o.round !== round && family(o.round) === family(round);
@@ -87,14 +90,20 @@ export function cleanCard(input) {
 // 重新整理时同一件事沿用原来的编号，不重复出现。门槛定得高：宁可偶尔多出一条相近的，也不把两件事并成一件
 const bare = t => String(t || "").replace(/[\s，。、：；:;,.!！?？“”"'（）()《》]/g, "");
 const pairs = t => { const b = bare(t), out = new Set(); for (let i = 0; i < b.length - 1; i++) out.add(b.slice(i, i + 2)); return out; };
-export function sameThing(a, b) {
-  if (bare(a) === bare(b)) return true;
+const overlap = (a, b) => {
   const x = pairs(a), y = pairs(b);
-  if (x.size < 3 || y.size < 3) return false;
+  if (x.size < 3 || y.size < 3) return 0;
   let both = 0;
   for (const p of x) if (y.has(p)) both++;
-  return both / (x.size + y.size - both) >= 0.75;
+  return both / (x.size + y.size - both);
+};
+export function sameThing(a, b) {
+  return bare(a) === bare(b) || overlap(a, b) >= 0.75;
 }
+// AI 带着已有经历的编号来“改写”：至少要和那一条沾边（有同一个出处，或者标题有一点重合）才认，不沾边的当成新经历加进去。
+// 有的模型会给这次的新经历自己编 x1、x2…，照单全收的话，网页上原有的经历会被悄悄换成别的事，名下的提问也跟着错
+const rewrites = (old, e) => bare(old.title) === bare(e.title) || overlap(old.title, e.title) >= 0.2
+  || e.sources.some(x => x.ref && (old.sources || []).some(y => y.ref === x.ref));
 
 // 这个提问的回答读过没有：对它调用过 get_question_answers，或者搜索结果里它带着 3 条以上的回答。
 // 读过才收“现有回答缺什么”这几栏，没读过的直接不收，免得 AI 凭标题猜
@@ -398,7 +407,7 @@ export class SessionStore {
     const by = { ...(next.tool ? { tool: next.tool } : {}), ...(next.thread ? { thread: next.thread } : {}) };
     const fresh = next.experiences.map(({ want, id, ...e }) => {
       const free = o => !taken.has(o.id);
-      const hit = before.find(o => free(o) && o.id === want) || before.find(o => free(o) && sameThing(o.title, e.title));
+      const hit = before.find(o => free(o) && o.id === want && rewrites(o, e)) || before.find(o => free(o) && sameThing(o.title, e.title));
       if (!hit) return { id: "x" + (++seq), ...e, ...by, at: now, ...(round ? { round } : {}) };
       taken.add(hit.id);
       updated.push(hit.id);
@@ -484,9 +493,12 @@ export class SessionStore {
     return hit && Date.now() - hit.at < CACHE_MS ? hit.v : null;
   }
   async cache(key, v) { await this.s.put("cache:" + String(key).slice(0, 80), { at: Date.now(), v }); }
-  // 记一次新取的推荐（rec）或回答摘要（ans）；这次配对里用完了就返回 false
-  async spend(kind) {
-    const used = (await this.s.get("spent")) || {};
+  // 记一次新取的推荐（rec）或回答摘要（ans）；这一轮里用完了就返回 false。
+  // round：知新服务端的一轮（任务编号/第几家模型）；作者自己的 AI 那条路不传，按它取规则的时间（meta.started）算一轮
+  async spend(kind, round = null) {
+    const key = String(round || (await this.meta()).started || "");
+    const was = (await this.s.get("spent")) || {};
+    const used = was.round === key ? was : { round: key };
     if (!(kind in SPEND_MAX) || (used[kind] || 0) >= SPEND_MAX[kind]) return false;
     await this.s.put("spent", { ...used, [kind]: (used[kind] || 0) + 1 });
     return true;
@@ -523,17 +535,22 @@ export class SessionStore {
     return { match: m, experience: main, experiences: ids.map(by), related, seen: (seen || {})[m.id] || null, voices: (voices || {})[m.id] || null };
   }
 
-  // 记下这次实时找到的提问，配的时候据此核对题目和链接；只留最近的 80 个
+  // 记下这次实时找到的提问，配的时候据此核对题目和链接；只留最近见到的 MAX_SEEN 个
   async noteSeen(questions) {
-    const seen = (await this.s.get("seen")) || {};
+    const [was, matches] = await Promise.all([this.s.get("seen"), this.s.get("matches")]);
+    const seen = was || {}, now = Date.now();
     for (const q of questions) {
       const old = seen[q.question_id] || {};
-      // 同一个提问被搜到几次：最高赞同、最近回答取几次里最大的
+      // 同一个提问被见到几次：最高赞同、最近回答、搜到的回答数取几次里最大的；回答摘要和评论留多的那一份。
+      // 后一次是推荐或热榜来的（只有题目）时，不把前一次搜到的回答和评论冲掉
       const top = Math.max(old.top_votes || 0, q.top_votes || 0), last = [old.last_answer, q.last_answer].filter(Boolean).sort().pop();
-      seen[q.question_id] = { ...old, ...q, ...(top ? { top_votes: top } : {}), ...(last ? { last_answer: last } : {}) };
+      const longer = k => ((old[k] || []).length > (q[k] || []).length ? old[k] : q[k]) || [];
+      seen[q.question_id] = { ...old, ...q, answers_seen: Math.max(old.answers_seen || 0, q.answers_seen || 0), answer_excerpts: longer("answer_excerpts"), reader_comments: longer("reader_comments"), ...(top ? { top_votes: top } : {}), ...(last ? { last_answer: last } : {}), at: now };
     }
-    const ids = Object.keys(seen);
-    for (const id of ids.slice(0, Math.max(0, ids.length - 80))) delete seen[id];
+    // 超过上限：去掉最早见到的（按记下的时间，不按键的顺序：短编号的老提问在对象里总排在最前，按顺序去会先丢掉它们）；配好的提问留着
+    const held = new Set((matches || []).map(m => m.id));
+    const spare = Object.keys(seen).filter(id => !held.has(id)).sort((a, b) => (seen[a].at || 0) - (seen[b].at || 0));
+    for (const id of spare.slice(0, Math.max(0, Object.keys(seen).length - MAX_SEEN))) delete seen[id];
     await this.s.put("seen", seen);
     await this.bump();
   }
@@ -542,7 +559,7 @@ export class SessionStore {
   async noteAnswers(questionId, answers, total, last, more) {
     const seen = (await this.s.get("seen")) || {};
     // 没搜到过的提问（用户点名的、AI 直接拿编号查的）也记下读过它的回答，题目到配提问时由 AI 给
-    if (!seen[questionId]) seen[questionId] = { question_id: questionId, url: urlOf(questionId), answers_seen: 0, reader_comments: [] };
+    if (!seen[questionId]) seen[questionId] = { question_id: questionId, url: urlOf(questionId), answers_seen: 0, reader_comments: [], at: Date.now() };
     const latest = [seen[questionId].last_answer, last].filter(Boolean).sort().pop();
     seen[questionId] = { ...seen[questionId], answer_excerpts: answers.slice(0, 8), answers_listed: answers.length, ...(total ? { answers_total: total } : {}), ...(more != null ? { answers_more: !!more } : {}), ...(latest ? { last_answer: latest } : {}) };
     await this.s.put("seen", seen);

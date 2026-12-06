@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { readFile } from 'node:fs/promises';
 
 import { handle } from '../prototype/worker/app.js';
-import { SessionStore, Invalid, MAX_EXPERIENCES, sameThing, readEnough } from '../prototype/worker/store.js';
+import { SessionStore, Invalid, MAX_EXPERIENCES, MAX_SEEN, SPEND_MAX, sameThing, readEnough } from '../prototype/worker/store.js';
 import { attentionOf, LENSES, ZhihuError } from '../prototype/worker/zhihu.js';
 import { GUIDE, MATERIAL_PICK, SHARED_RULES, PICK_RULES, WRITE_RULES, TOOLS } from '../prototype/worker/guide.js';
 
@@ -193,6 +193,16 @@ test('提问卡标题下那一行是推断：规则要 AI 综合题目、读到�
     assert.match(rules, /已有回答和评论/);
     assert.match(rules, /用户的经历/);
   }
+  // 漏填 about 不退回整批：照常放上去，回复里点名请它补交
+  const s = stack();
+  await s.tool('submit_experience_card', { experiences: [REVIEW_EXP] });
+  await s.found({ queries: ['AI 写代码后 Review 变慢怎么办'] });
+  const bare = await s.tool('submit_topic_matches', { matches: [{ experience_id: 'x1', question_id: REVIEW, why_you: '你把审查改成只看测试。' }] });
+  assert.equal(bare.isError, false);
+  assert.match(bare.content[0].text, /这 1 个提问没有填 about/);
+  const filled = await s.tool('submit_topic_matches', { matches: [{ experience_id: 'x1', question_id: REVIEW, why_you: '你把审查改成只看测试。', about: '小组用了 AI 写代码，审查排队变长，想知道怎么改流程' }] });
+  assert.doesNotMatch(filled.content[0].text, /没有填 about/);
+  assert.equal((await s.get(API)).matches.length, 1, '补交的盖掉刚才那份，不多出一个');
   const page = await readFile(new URL('../prototype/index.html', import.meta.url), 'utf8');
   assert.ok(page.includes('<p class="about">可能想问：${esc(maybe(q.about))}</p>'));
   const maybe = new Function(`${page.match(/^const maybe = .*$/m)[0]}; return maybe;`)();
@@ -265,7 +275,7 @@ test('知新服务端的一轮：同一家模型里再交是接着加；换了�
   assert.deepEqual([r.matches.map(m => m.id), r.total], [[TRIP], 2]);
 });
 
-test('复查补的几处：AI 没交新经历直接交提问时网页不再卡在“正在整理”；没搜到过但读过回答的提问也认；推荐和回答摘要一次配对里有上限，取不到不连累搜索', async () => {
+test('复查补的几处：AI 没交新经历直接交提问时网页不再卡在“正在整理”；没搜到过但读过回答的提问也认；推荐和回答摘要一轮里有上限、新一轮从头算，取不到不连累搜索', async () => {
   // 新一轮直接交提问
   const store = new SessionStore(memoryStorage());
   await store.putCard({ experiences: [REVIEW_EXP] });
@@ -284,7 +294,6 @@ test('复查补的几处：AI 没交新经历直接交提问时网页不再卡�
   let down = false;
   const s = stack(fakeZhihu({ async recommend(topic) { if (down) throw new ZhihuError('知乎接口今天的额度用完了'); return [{ question_id: NEWBIE, title: '新人该怎么成长？' + topic, url: `https://www.zhihu.com/question/${NEWBIE}`, answers_seen: 0, answer_excerpts: [], reader_comments: [] }]; }, async hot() { throw new ZhihuError('知乎接口限流了'); } }));
   await s.found({ topics: ['甲', '乙', '丙'] });
-  await s.found({ topics: ['丁', '戊'] });
   down = true;
   const sixth = await s.found({ queries: ['代码审查 变慢'], topics: ['己'], hot: true });
   assert.equal(sixth.results[0].questions.length, 2, '推荐和热榜取不到，搜索的结果照常给');
@@ -292,11 +301,57 @@ test('复查补的几处：AI 没交新经历直接交提问时网页不再卡�
   assert.match(sixth.results[2].hint, /知乎热榜这次没取到/);
   down = false;
   const over = await s.found({ topics: ['庚'] });
-  assert.match(over.results[0].hint, /知乎推荐的次数用完了/, '一次配对里新的推荐主题词最多 6 个');
+  assert.equal(SPEND_MAX.rec, 4);
+  assert.match(over.results[0].hint, /这一轮里知乎推荐的次数用完了/, '一轮里新的推荐主题词最多 4 个（取不到的那一次也算）');
   assert.equal((await s.found({ topics: ['甲'] })).results[0].hint, undefined, '取过的主题词不算');
-  for (let i = 0; i < 8; i++) assert.equal((await s.tool('get_question_answers', { question_id: String(20000000 + i) })).isError, false);
-  const ninth = await s.tool('get_question_answers', { question_id: '20000009' });
-  assert.match(ninth.content[0].text, /读回答摘要的次数用完了/);
+  for (let i = 0; i < SPEND_MAX.ans; i++) assert.equal((await s.tool('get_question_answers', { question_id: String(20000000 + i) })).isError, false);
+  const next = await s.tool('get_question_answers', { question_id: '20000009' });
+  assert.match(next.content[0].text, /这一轮里读回答摘要的次数用完了/);
+  // 新一轮（AI 再取一次规则）：额度从头算，上一轮用完了不连累这一轮
+  await new Promise(r => setTimeout(r, 3));
+  await s.tool('start_topic_search');
+  assert.equal((await s.tool('get_question_answers', { question_id: '20000009' })).isError, false);
+  assert.equal((await s.found({ topics: ['庚'] })).results[0].hint, undefined);
+  // 知新服务端的一轮按任务编号算
+  const st = new SessionStore(memoryStorage());
+  for (let i = 0; i < SPEND_MAX.ans; i++) assert.equal(await st.spend('ans', 'job-1/MODEL2'), true);
+  assert.equal(await st.spend('ans', 'job-1/MODEL2'), false);
+  assert.equal(await st.spend('ans', 'job-2/MODEL2'), true);
+});
+
+test('见过的提问：一轮见到一百多个也都认得；推荐或热榜后来再见到，不冲掉先前搜到的回答；最早见到的先去，配好的留着', async () => {
+  const store = new SessionStore(memoryStorage());
+  await store.putCard({ experiences: [REVIEW_EXP] });
+  const q = (id, more = {}) => ({ question_id: String(id), title: '提问 ' + id, url: `https://www.zhihu.com/question/${id}`, answers_seen: 0, answer_excerpts: [], reader_comments: [], ...more });
+  // 短编号的老提问（在对象里总排最前）先搜到，带着回答
+  await store.noteSeen([q(19550225, { answers_seen: 3, answer_excerpts: ['甲', '乙', '丙'], reader_comments: ['读者问了一句'], top_votes: 500 })]);
+  await store.putMatches({ matches: [{ experience_id: 'x1', question_id: '19550225', why_you: '你改过。', about: '想知道从哪开始', gap: '读了 3 个回答' }] });
+  await store.noteSeen([q(264789012, { answers_seen: 4, answer_excerpts: ['子', '丑', '寅'] })]);
+  await new Promise(r => setTimeout(r, 3));
+  // 又见到 120 个新的；其中推荐再次带出那个老提问，只有题目
+  await store.noteSeen([q(264789012), ...Array.from({ length: 120 }, (_, i) => q('20943000000000' + String(10000 + i)))]);
+  let seen = await store.s.get('seen');
+  assert.equal(Object.keys(seen).length, 122, '一轮见到一百多个，都还在');
+  assert.deepEqual([seen['264789012'].answers_seen, seen['264789012'].answer_excerpts.length], [4, 3], '推荐后来再见到，先前搜到的回答还在');
+  await new Promise(r => setTimeout(r, 3));
+  await store.noteSeen(Array.from({ length: MAX_SEEN }, (_, i) => q('20950000000000' + String(10000 + i))));
+  seen = await store.s.get('seen');
+  assert.equal(Object.keys(seen).length, MAX_SEEN);
+  assert.ok(seen['19550225'], '配好的提问留着');
+  assert.equal(seen['209430000000001' + '0000'], undefined, '最早见到的先去');
+});
+
+test('带编号改写：和那条经历不沾边的不认，当成新经历加进去，原来那条和它名下的提问不动', async () => {
+  const store = new SessionStore(memoryStorage());
+  await store.putCard({ experiences: [exp('代码审查改成只看测试和接口', { sources: [{ ref: '审查流程复盘', date: '2026-10-08' }] })] });
+  // 有的模型给新经历自己编 x1
+  const stray = await store.putCard({ experiences: [{ ...exp('旅行流水按交易当天汇率算', { sources: [{ ref: '京都旅行记账', date: '2026-09-20' }] }), id: 'x1' }] });
+  assert.deepEqual([stray.updated, stray.fresh], [[], ['x2']]);
+  assert.equal(stray.experiences.find(e => e.id === 'x1').title, '代码审查改成只看测试和接口');
+  // 真的改写：换了标题，出处是同一个
+  const real = await store.putCard({ experiences: [{ ...exp('人只审测试和接口，实现交给 AI 互审', { sources: [{ ref: '审查流程复盘', date: '2026-10-08' }] }), id: 'x1' }] });
+  assert.deepEqual(real.updated, ['x1']);
+  assert.equal(real.experiences.length, 2);
 });
 
 test('有没有人看：服务端按提出时间、最近回答、最高赞同、是否在热榜算好，跟着每个提问给 AI', async () => {

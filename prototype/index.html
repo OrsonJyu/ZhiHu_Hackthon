@@ -801,7 +801,7 @@ const shape = e => {
   /* 要点 1 到 3 条：为什么值得讲、别人能拿走什么。上一版的卡把“为什么值得讲”单独放在 worth 里，排到最前面；
      更早的卡两样都没有，用做法和结果那两句顶一条 */
   const points = [e.worth, ...(e.points || [])].filter(Boolean).slice(0, 3);
-  const o = origin(e.sources || [], (R().card || {}).tool);
+  const o = origin(e.sources || [], e.tool || (R().card || {}).tool);
   return { id: e.id, ph: e.phase || null, title: e.title, points: points.length ? points : [body || e.situation].filter(Boolean), when: e.when || when(e.sources || []), ...whence(e.sources || []), icons: o.icons, date: o.date };
 };
 /* 要点连成一段：每条补上句号，读起来是几句话，不是一串碎片 */
@@ -1314,7 +1314,7 @@ function progress(kind) {
   return steps;
 }
 /* 正在做的事说成一句话：谁，做到了哪一步，还在做什么。图标是正在干活的那一方（ChatGPT 或知新） */
-const byZhixin = kind => kind === "writing" ? R().card?.tool === "知新" : agentSorting();
+const byZhixin = kind => kind === "writing" ? madeBy(qOf(S.pick)) === "知新" : agentSorting();
 const whoIcon = kind => `<span class="who">${byZhixin(kind) ? `<i class="orb"></i>` : tile("chatgpt")}</span>`;
 function nowLine(kind) {
   const who = byZhixin(kind) ? "知新" : tool().name, sp = /[A-Za-z]$/.test(who) ? " " : "";
@@ -1837,7 +1837,8 @@ document.addEventListener("click", async ev => {
       if (!q) break;
       agentError = "";
       const told = send("pick", { question_id: id });
-      const zx = R().card?.tool === "知新";
+      /* 这条经历是谁整理的就请谁取细节：经历一批批加进来，有的是作者自己的 AI 整理的，有的是知新整理的，不看整张卡最后是谁交的 */
+      const zx = madeBy(q) === "知新";
       if (zx && !(await told)?.ok) { toast("没有记下选的是哪个提问，请重试。"); break; }
       /* 页签以下平移成回答；记下列表滚到了哪，回来时还在那里 */
       homeY = scrollY;
