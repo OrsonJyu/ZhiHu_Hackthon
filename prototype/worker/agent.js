@@ -138,12 +138,13 @@ export function agentTools({ job, store, notion, notionToken, gdrive, googleRefr
           if (++driveReads > 5) return "本轮最多读 5 个 Google Drive 文件。";
           const file = await gdrive.call(token, "read_file_content", { fileId: id });
           if (file.error) return file.error;
-          const text = String(file.fileContent || "");
+          // 整理经历时读开头一段，取细节时读全（和作者自己的 AI 带 full 一样）
+          const text = String(file.fileContent || ""), max = writing ? PAGE_CHARS_FULL : 6000;
           if (text.trim()) {
             appsRead.add("Google Drive");
             readRefs.add("Google Drive：" + driveFiles.get(id));
           }
-          return JSON.stringify({ title: driveFiles.get(id), text: text.slice(0, 6000), truncated: text.length > 6000 });
+          return JSON.stringify({ title: driveFiles.get(id), text: text.slice(0, max), truncated: text.length > max });
         }
         const search = name === "drive_search_files";
         const found = await gdrive.call(token, search ? "search_files" : "list_recent_files", { ...(search ? { query: String(args.query || "") } : {}), pageSize: 8, snippetVerbosity: "BRIEF" });
@@ -163,7 +164,7 @@ export function agentTools({ job, store, notion, notionToken, gdrive, googleRefr
           const repo = String(args.repo || ""), path = String(args.path || "").replace(/^\/+|\/+$/g, "");
           if (!recentRepos?.some(r => r.repo === repo)) return "请先列出仓库，再用返回的 repo。";
           if (++githubReads > 8) return "本轮最多读 8 次 GitHub。";
-          const item = await github.read(githubToken, repo, path);
+          const item = await github.read(githubToken, repo, path, writing ? PAGE_CHARS_FULL : undefined);
           if (item.text) {
             appsRead.add("GitHub");
             readRefs.add("GitHub：" + repo);
@@ -188,7 +189,7 @@ export function agentTools({ job, store, notion, notionToken, gdrive, googleRefr
           const id = String(args.doc_id || "");
           if (!feishuDocs.has(id)) return "请先用 feishu_docs 列出文档，再用返回的 doc_id。";
           if (++feishuReads > 5) return "本轮最多读 5 篇飞书文档。";
-          const doc = await feishu.read(feishuToken, id);
+          const doc = await feishu.read(feishuToken, id, writing ? PAGE_CHARS_FULL : undefined);
           if (doc.text) {
             appsRead.add("飞书文档");
             readRefs.add("飞书文档：" + feishuDocs.get(id));

@@ -171,7 +171,7 @@ export const WRITE_RULES = `接下来：帮用户把写这篇回答用得上的�
 3. 回去挖细节。experiences 里每条经历带着出处（sources）。先把记下的出处逐个看完，再用 clues 里的原词扩一轮，找没记下的相关对话、页面和文件。一条经历的出处可能跨几种来源，都要看。怎么回去看取决于来源：
    - ${CAN_READ}：按 id 或文件名打开那几个会话，整段读完；再用 clues 在全部会话文件里搜一遍，相关的也读；项目文件夹里做出来的东西（文档、表格、脚本、截图）也看。
    - ${CAN_RECALL}：现在这段对话如果就是事情发生的那段，直接往上翻；否则带着具体的问题一个一个回想，例如“当时的数字是多少”“为什么没选另一个方案”，不要只问自己一句“把细节都想起来”。
-   - 出处是“Notion：”“Google Drive：”“GitHub：”“飞书文档：”“flomo：”“文件：”开头的：用读资料的工具把那一页、那个文件读全（取细节时可以读全文：read_connected_source 带 full）；Notion、Google Drive、飞书文档还可以按线索词搜其他页面和文件，flomo 按线索词搜笔记（list_connected_sources 带 query）。你手上没有读这个来源的工具时跳过它，不要猜里面写了什么，缺的细节用 ask 问用户。
+   - 出处是“Notion：”“Google Drive：”“GitHub：”“飞书文档：”“flomo：”“文件：”开头的：用读资料的工具把那一页、那个文件读全；Notion、Google Drive、飞书文档还可以按线索词搜其他页面和文件，flomo 按线索词搜笔记。用 read_connected_source 时带 full 才读全文，用 list_connected_sources 时带 query 才是搜。你手上没有读这个来源的工具时跳过它，不要猜里面写了什么，缺的细节用 ask 问用户。
    只取用户自己说过、做过的。
 4. 可以延伸到相近的经历。related_experiences 是同一个主题下的其他经历，对这个提问有帮助的细节可以取。借来的细节要说明出自哪件事，写成“另一次……”，不要揉进同一个故事里。
 5. 每部分交回这几样：
