@@ -1,8 +1,8 @@
 import { SessionStore, TTL_MS } from "./store.js";
 
 export const DAILY_AGENT_RUNS = 30;
-// 一轮最多 8 分钟：推理强度 medium、25 轮要这么久；Durable Object 的闹钟一次最多跑 15 分钟
-const RUN_MS = 480000;
+// 一轮最多 10 分钟：推理强度 medium、30 轮（找提问最多 4 次、读回答最多 5 个）要这么久；Durable Object 的闹钟一次最多跑 15 分钟
+const RUN_MS = 600000;
 
 export async function reserveAgentRun(storage) {
   return storage.transaction(async tx => {

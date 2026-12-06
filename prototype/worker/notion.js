@@ -1,4 +1,6 @@
 const BASE = "https://api.notion.com/v1";
+// 一次列多少个页面；一页整理经历时读多少字、取细节时读多少字
+export const PAGES = 20, PAGE_CHARS = 6000, PAGE_CHARS_FULL = 20000;
 
 export function notionClient(env, doFetch = fetch) {
   const { NOTION_CLIENT_ID: id, NOTION_CLIENT_SECRET: secret, NOTION_REDIRECT_URI: redirect } = env;
@@ -37,20 +39,24 @@ export function notionClient(env, doFetch = fetch) {
     async revoke(token) {
       await request("/oauth/revoke", "Basic " + btoa(id + ":" + secret), { token });
     },
-    async recent(token) {
+    // 最近编辑的页面，最多 20 个；给了 query 就按这个词搜（取细节时按线索词找没记下的相关页面）
+    async recent(token, query = "") {
+      const q = String(query || "").replace(/\s+/g, " ").trim().slice(0, 60);
       const { results } = await request("/search", "Bearer " + token, {
-        page_size: 8, filter: { property: "object", value: "page" },
+        ...(q ? { query: q } : {}),
+        page_size: PAGES, filter: { property: "object", value: "page" },
         sort: { timestamp: "last_edited_time", direction: "descending" },
       });
-      return results.slice(0, 8).map(p => {
+      return results.slice(0, PAGES).map(p => {
         const title = Object.values(p.properties || {}).find(v => v.type === "title");
         const name = (title?.title || []).map(part => part.plain_text || "").join("").slice(0, 160);
         return { id: p.id, title: name || "无标题", edited: p.last_edited_time };
       });
     },
-    async read(token, id) {
+    // 整理经历时读开头一段；取细节时 max 给大一些，读全
+    async read(token, id, max = PAGE_CHARS) {
       const { markdown, truncated } = await request("/pages/" + encodeURIComponent(id) + "/markdown", "Bearer " + token);
-      return { text: markdown.slice(0, 4000), truncated: !!truncated || markdown.length > 4000 };
+      return { text: markdown.slice(0, max), truncated: !!truncated || markdown.length > max };
     },
   };
 }
