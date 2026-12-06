@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>知新自己整理</title>
+<link rel="stylesheet" href="base.css">
+<style>
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}
+.top .t{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:600}
+.top .s{font-size:16px;color:var(--ink2)}
+.wrap{display:grid;grid-template-columns:1fr 56px 1fr;align-items:start}
+.step{font-size:15px;font-weight:600;margin:0 0 12px 4px;display:flex;align-items:center;gap:8px}
+.step i{font-style:normal;width:24px;height:24px;border-radius:50%;background:var(--ink);color:#fff;font-size:13px;display:grid;place-items:center}
+.step span{font-weight:400;color:var(--mute);font-size:14px}
+.win{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,.04),0 20px 50px rgba(26,25,23,.09)}
+.bar{height:38px;display:flex;align-items:center;gap:7px;padding:0 14px;border-bottom:1px solid #efede8;background:#fbfaf8}
+.dot{width:10px;height:10px;border-radius:50%;background:#e2ded6}
+.url{margin-left:12px;flex:1;height:22px;border-radius:7px;background:#f0eee9;font-size:12px;color:var(--ink2);display:flex;align-items:center;padding:0 10px}
+.shot{position:relative}
+.shot img{width:100%;display:block}
+.ring{position:absolute;border-radius:12px;box-shadow:0 0 0 2.5px rgba(91,107,255,.6),0 0 0 8px rgba(91,107,255,.12)}
+.arrow{display:flex;align-items:center;justify-content:center;height:100%;padding-top:40px}
+.arrow svg{width:44px;height:24px}
+.pipe{margin-top:30px;padding:22px 26px}
+.flow{display:grid;grid-template-columns:1.35fr 28px 1fr 28px 1fr 28px 1fr;align-items:stretch}
+.node{border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:#fcfbf9}
+.node b{font-size:16px;font-weight:600}
+.node p{font-size:14px;color:var(--ink2);margin-top:6px;line-height:1.55}
+.node .ics{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.node .ics span{display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--ink2);background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px 9px}
+.node .ics img{width:13px;height:13px}
+.node.core{border:1.5px solid #f3c9a0;background:linear-gradient(180deg,#fffaf4,#fff)}
+.ar{display:flex;align-items:center;justify-content:center}
+.ar svg{width:22px;height:16px}
+.spec{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.spec .chip{font-size:14px}
+.note{margin-top:18px;font-size:14px;color:var(--mute);text-align:center}
+</style></head><body>
+<div id="fig">
+  <div class="blob a"></div><div class="blob c"></div><div class="blob b"></div>
+  <div class="rel">
+    <div class="top"><div class="t"><span class="orb"></span>没连自己的 AI 时，知新自己整理</div><div class="s">只读你在网页上接的应用和上传的文件，是保底的一层</div></div>
+    <div class="wrap">
+      <div>
+        <div class="step"><i>1</i>正在整理<span>“我的 AI”没连，知新读了 Notion 和 flomo</span></div>
+        <div class="win"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="url">zhihu.tanghao.space</span></div>
+          <div class="shot"><img src="zx-busy-crop.png"><div class="ring" style="left:210px;top:212px;width:288px;height:34px"></div></div></div>
+      </div>
+      <div class="arrow"><svg viewBox="0 0 44 24"><path d="M4 12h34m-7-7 7 7-7 7" fill="none" stroke="#4b5bd6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div>
+        <div class="step"><i>2</i>整理完<span>经历和配好的提问出现在网页上</span></div>
+        <div class="win"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="url">zhihu.tanghao.space</span></div>
+          <div class="shot"><img src="zx-done-crop.png"></div></div>
+      </div>
+    </div>
+    <div class="pipe card">
+      <div class="flow">
+        <div class="node"><b>读你接的来源</b>
+          <div class="ics"><span><img src="../../../prototype/assets/sources/notion.svg">Notion</span><span><img src="../../../prototype/assets/sources/gdrive.svg">Google Drive</span><span><img src="../../../prototype/assets/sources/github.svg">GitHub</span><span><img src="../../../prototype/assets/sources/feishu.svg">飞书文档</span><span><img src="../../../prototype/assets/sources/flomo.svg">flomo</span><span>上传文件</span><span>知乎回答</span></div>
+        </div>
+        <div class="ar"><svg viewBox="0 0 22 16"><path d="M2 8h16m-5-5 5 5-5 5" fill="none" stroke="#b5b0a6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="node core"><b><span class="orb" style="width:14px;height:14px;vertical-align:-1px;margin-right:6px"></span>整理经历</b><p>和你的 AI 同一套通用规则：先看全、归主题，一件事一条</p></div>
+        <div class="ar"><svg viewBox="0 0 22 16"><path d="M2 8h16m-5-5 5 5-5 5" fill="none" stroke="#b5b0a6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="node"><b>配提问</b><p>搜知乎、读回答摘要，提问读完一个先交一个</p></div>
+        <div class="ar"><svg viewBox="0 0 22 16"><path d="M2 8h16m-5-5 5 5-5 5" fill="none" stroke="#b5b0a6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="node"><b>取细节</b><p>你选好提问后，回到原始资料把细节找回来</p></div>
+      </div>
+      <div class="spec">
+        <span class="chip">服务端基于 OpenAI Agents SDK</span>
+        <span class="chip">每轮最多 30 步、10 分钟</span>
+        <span class="chip">模型：一个 Gemini、两个 OpenAI，出错依次接替</span>
+        <span class="chip">全站每天 30 轮，整理和取细节各算一轮</span>
+        <span class="chip">看不到你和 AI 的对话</span>
+      </div>
+    </div>
+    <div class="note">截图为知新网页，人物和内容均为虚构的示例数据</div>
+  </div>
+</div>
+</body></html>
