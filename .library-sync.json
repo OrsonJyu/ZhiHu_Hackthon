@@ -1,14 +1,14 @@
 {
   "outcomes": {
-    "cover/README.md": "feaaffd09256b1e7f576715b7b4a4606f134fd57",
-    "cover/src/banner.html": "7318331d2ddb9ecfc0c79119e52f585d364ef173",
-    "cover/src/cover.html": "7552ec1152dd1aebdd2ef9bab549e963c7da08aa",
-    "cover/src/cover43.html": "89ae91d942ff88ed6c2f089fc6b5ed597506f750",
+    "cover/README.md": "0c35e7e739a21f3e023a1f21a0efc2e6085ca9df",
+    "cover/src/banner.html": "b8b4983bc2181df75cd715e7d48b1130915e54d5",
+    "cover/src/cover.html": "835c530906de32b6fbc918d1fbba6455fbf5cd9b",
+    "cover/src/cover43.html": "8bd5b848c821a5c9a9ef458e69a252ab014ad308",
     "cover/src/icon.png": "90a530f24cf39e0ca631d92f32308907fddeb591",
     "cover/src/ui-home.jpg": "9834c8c9b577697718755f9a77a782d54b65cc55",
-    "cover/zhixin-banner-2000x400.png": "1f22a84ad3053cc8c27f1ff8f77a46dc62506829",
-    "cover/zhixin-cover-4x3.png": "1dc154b18fceaa4dd7f29a70d0213bf05003f3ee",
-    "cover/zhixin-cover.png": "7bafdf9115622e9c5f4dc9a28bd3033d41232566",
+    "cover/zhixin-banner-2000x400.png": "b03b311fbde3215b9ac2f7cdeff5ad4906e4750c",
+    "cover/zhixin-cover-4x3.png": "43d0a4b5e24ed8f91c782543d2dd1ea04c1c4412",
+    "cover/zhixin-cover.png": "53e2fa64a0def4395de723005bc59b4016e85909",
     "cover/知新-icon-1024.png": "4e19ea432e14332bab22d1c042bd2976b7863658",
     "home-redesign-1205/home-mock.html": "b721fbe48b5dcfa990760e3315d5bdde0d954cef",
     "judge-sample/README.md": "66362f834a1814ed114f15df326e645779c38313",
@@ -67,6 +67,15 @@
     "zhihu-idea-post/story-4.png": "1db7472f9ef5d8f6904dc3f424de293fdd4247e4",
     "zhihu-idea-post/story-5.html": "6e47fd34ee59e7ed8b2cbef1de879c054c76b71e",
     "zhihu-idea-post/story-5.png": "9ca5c9d7f26b4f9721aabbc36f805435b97e7028",
-    "zhixin-demo-guide/index.html": "d7c5d8c258f62d1a9629c730815dc39fd2674db7"
+    "zhixin-demo-guide/index.html": "d7c5d8c258f62d1a9629c730815dc39fd2674db7",
+    "知新 · 产品说明计划书（Final）/图片和附件/fig1.png": "3502323224997cf76aa737b62fae500cad4fb335",
+    "知新 · 产品说明计划书（Final）/图片和附件/fig2.png": "15d18dac64d1f4321d1fa8ecf69222e3ff163488",
+    "知新 · 产品说明计划书（Final）/图片和附件/fig3-real.png": "7bbdaf9df631d3f9a519bc407a931350ab5479d5",
+    "知新 · 产品说明计划书（Final）/图片和附件/fig3.png": "6e95963abacec4b9e56d373bb4425b3c2f99b797",
+    "知新 · 产品说明计划书（Final）/图片和附件/fig5.png": "58ea6693e75946ad522ad176cc312b8e76cd45cf",
+    "知新 · 产品说明计划书（Final）/图片和附件/fig6.png": "4203323fa56dcd3cfed8fbface16687cc2c0e487",
+    "知新 · 产品说明计划书（Final）/图片和附件/fig7 1.png": "5c5da21da4d24282458ee54c7ebe323e1c11d690",
+    "知新 · 产品说明计划书（Final）/图片和附件/fig7.png": "4974659688dd6d3478beff115b29934a3a400531",
+    "知新 · 产品说明计划书（Final）/知新 · 产品说明计划书（Final）.md": "ae5a7f63bc11da136c39c75ee9b3cc48be3a1a56"
   }
 }
