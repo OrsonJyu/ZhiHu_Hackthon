@@ -55,6 +55,8 @@ export function agentTools({ job, store, notion, notionToken, gdrive, googleRefr
   // shortcut: 作者自己的话不到 40 字（多半只是一句指令）时不算素材；以后可改成让模型引用原话再核对
   if (job.messages.filter(m => m.role === "user").map(m => m.text).join("").length >= 40) readRefs.add("知新对话");
   const norm = ref => String(ref || "").replace(/:/g, "：").replace(/\s+/g, "");
+  // 读到一份素材：记下读过的来源和出处，再记一步给网页的进度（“知新读了 Notion 2 页、flomo 笔记”）。记步骤失败不影响读到的内容
+  const read = (app, ref, kind) => { appsRead.add(app); readRefs.add(ref); return store.note("read", { kind }).catch(() => {}); };
   const session = {
     async call(op, ...args) {
       signal.throwIfAborted();
@@ -140,10 +142,7 @@ export function agentTools({ job, store, notion, notionToken, gdrive, googleRefr
           if (file.error) return file.error;
           // 整理经历时读开头一段，取细节时读全（和作者自己的 AI 带 full 一样）
           const text = String(file.fileContent || ""), max = writing ? PAGE_CHARS_FULL : 6000;
-          if (text.trim()) {
-            appsRead.add("Google Drive");
-            readRefs.add("Google Drive：" + driveFiles.get(id));
-          }
+          if (text.trim()) await read("Google Drive", "Google Drive：" + driveFiles.get(id), "gdrive");
           return JSON.stringify({ title: driveFiles.get(id), text: text.slice(0, max), truncated: text.length > max });
         }
         const search = name === "drive_search_files";
@@ -165,10 +164,7 @@ export function agentTools({ job, store, notion, notionToken, gdrive, googleRefr
           if (!recentRepos?.some(r => r.repo === repo)) return "请先列出仓库，再用返回的 repo。";
           if (++githubReads > 8) return "本轮最多读 8 次 GitHub。";
           const item = await github.read(githubToken, repo, path, writing ? PAGE_CHARS_FULL : undefined);
-          if (item.text) {
-            appsRead.add("GitHub");
-            readRefs.add("GitHub：" + repo);
-          }
+          if (item.text) await read("GitHub", "GitHub：" + repo, "github");
           return JSON.stringify(item);
         } catch (e) {
           if (e.status === 401) return "GitHub 授权已过期（8 小时有效）。请作者在网页上断开 GitHub 再重新连接。";
@@ -190,10 +186,7 @@ export function agentTools({ job, store, notion, notionToken, gdrive, googleRefr
           if (!feishuDocs.has(id)) return "请先用 feishu_docs 列出文档，再用返回的 doc_id。";
           if (++feishuReads > 5) return "本轮最多读 5 篇飞书文档。";
           const doc = await feishu.read(feishuToken, id, writing ? PAGE_CHARS_FULL : undefined);
-          if (doc.text) {
-            appsRead.add("飞书文档");
-            readRefs.add("飞书文档：" + feishuDocs.get(id));
-          }
+          if (doc.text) await read("飞书文档", "飞书文档：" + feishuDocs.get(id), "feishu");
           return JSON.stringify(doc);
         } catch (e) {
           if (e.expired) return "飞书授权已过期（2 小时有效）。请作者在网页上断开飞书文档再重新连接。";
@@ -215,8 +208,7 @@ export function agentTools({ job, store, notion, notionToken, gdrive, googleRefr
         // 是笔记列表就整理成日期、标签和正文，认不出来就把文字原样给模型
         const { memos, raw } = flomoMemos(found);
         if (!memos.length && !raw) return query ? "没搜到相关的 flomo 笔记。换个关键词，或者 query 传空串看最近的笔记。" : "作者的 flomo 里没有笔记。";
-        appsRead.add("flomo");
-        readRefs.add("flomo");
+        await read("flomo", "flomo", "flomo");
         return memos.length ? JSON.stringify(memos) : raw;
       }
       if (name === "uploaded_files") {
@@ -227,10 +219,7 @@ export function agentTools({ job, store, notion, notionToken, gdrive, googleRefr
         if (++fileReads > MAX_FILES) return `本轮最多读 ${MAX_FILES} 个文件。`;
         // 整理经历时读开头一段，取细节时读全
         const file = await store.readFile(String(args.file_id || ""), writing ? FILE_CHARS : 8000);
-        if (file.text.trim()) {
-          appsRead.add("上传文件");
-          readRefs.add("文件：" + file.name);
-        }
+        if (file.text.trim()) await read("上传文件", "文件：" + file.name, "file");
         return JSON.stringify(file);
       }
       if (!notionToken) return "本会话未连接 Notion。";
@@ -250,10 +239,7 @@ export function agentTools({ job, store, notion, notionToken, gdrive, googleRefr
       if (!UUID.test(args.page_id || "") || !recentPages.some(p => p.id === args.page_id)) return "请先列出或搜到页面，再用返回的 page_id。";
       if (++notionReads > MAX_NOTION_READS) return `本轮最多读 ${MAX_NOTION_READS} 个 Notion 页面。`;
       const page = writing ? await notion.read(notionToken, args.page_id, PAGE_CHARS_FULL) : await notion.read(notionToken, args.page_id);
-      if (page.text) {
-        appsRead.add("Notion");
-        readRefs.add("Notion：" + recentPages.find(p => p.id === args.page_id).title);
-      }
+      if (page.text) await read("Notion", "Notion：" + recentPages.find(p => p.id === args.page_id).title, "notion");
       return JSON.stringify(page);
     }));
   }
