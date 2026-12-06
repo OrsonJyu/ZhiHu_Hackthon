@@ -99,6 +99,24 @@ test('规则文字：两层写法、主题清单、三个问题、保留通用�
   assert.deepEqual(Object.keys(LENSES).sort(), ['fresh', 'liked', 'old', 'talked']);
 });
 
+test('规则文字：在几件事里反复出现的做法单独算一条，两条路都要横着再看一遍', () => {
+  for (const rules of [GUIDE, MATERIAL_PICK + SHARED_RULES]) {
+    assert.match(rules, /4\. 横着再看一遍。跨主题找反复出现的做法/);
+    assert.match(rules, /反复出现的做法单独算一条：.*在两件以上不同的事里出现过（可以跨主题）/);
+    assert.match(rules, /sources 每件事各记一个出处，至少两个/);
+    assert.match(rules, /点不出两件具体的事就不交/);
+  }
+  assert.match(MATERIAL_PICK, /5\. 素材里一条像样的经历都没有/);
+});
+
+test('再整理一次：已有经历的清单带着第一条要点交给 AI，方便它认出换了标题的同一件事', async () => {
+  const s = stack();
+  await s.tool('submit_experience_card', { experiences: [REVIEW_EXP, TRIP_EXP] });
+  const status = (await s.tool('start_topic_search')).content[0].text;
+  assert.match(status, /- x1：代码审查改成只看测试和接口（用 AI 写代码）：你发现慢的其实是审查/);
+  assert.match(status, /哪怕你这次起的标题不一样，也不要当成新的交/);
+});
+
 test('收集：主题清单和出处的类型、编号、线索词存下来；没交经历的主题会被点出来', async () => {
   const s = stack();
   const sent = await s.tool('submit_experience_card', {

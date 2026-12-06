@@ -236,8 +236,12 @@ export class SessionStore {
     // 这张卡没记过时间（旧数据）：补成刚好早于这一轮，网页才认得出它是上一轮的
     await this.s.put("log", [{ s: "start", at: now }]); // 新一轮：步骤从头记
     await this.bump({ connected: true, started: now, ...(card && !m.cardAt ? { cardAt: now - 1 } : {}) });
-    // have：网页上已有的经历（编号、标题、主题），告诉 AI 这次是接着加，要改写哪条就带上它的编号
-    const have = card ? card.experiences.map(e => ({ id: e.id, title: e.title, ...(e.theme ? { theme: e.theme } : {}) })) : [];
+    // have：网页上已有的经历（编号、标题、主题、第一条要点），告诉 AI 这次是接着加，要改写哪条就带上它的编号。
+    // 带一条要点是为了让 AI 认得出“同一件事换了个标题”：服务端只按标题比，标题差得远就认不出
+    const have = card ? card.experiences.map(e => {
+      const point = (e.points && e.points[0]) || e.worth || "";
+      return { id: e.id, title: e.title, ...(e.theme ? { theme: e.theme } : {}), ...(point ? { point } : {}) };
+    }) : [];
     return { card: have.length, have, matches: matches ? matches.length : 0, sources: sources || [], notion: !!notion, files: (files || []).length, zhihu: !!zhihuToken(zhihu) };
   }
 

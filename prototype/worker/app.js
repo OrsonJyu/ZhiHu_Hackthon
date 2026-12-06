@@ -420,7 +420,7 @@ export async function callTool(name, args, ctx) {
         const now = await call("start");
         // 只加不换：已有的经历和提问留着，这次整理的加进去
         const status = now.card
-          ? `网页上现在有 ${now.card} 条经验${now.matches ? `和 ${now.matches} 个配好的提问` : "，还没有配好的提问"}：\n${now.have.map(e => `- ${e.id}：${e.title}${e.theme ? `（${e.theme}）` : ""}`).join("\n")}\n这些会留着，不用重交。这次照常把最近半年看全，新整理出的经历会加在它们前面；同一件事不要重复交，要改写其中一条就在提交时带上它的编号（id）。新找到的提问也是加进去，原来的不会清掉。`
+          ? `网页上现在有 ${now.card} 条经验${now.matches ? `和 ${now.matches} 个配好的提问` : "，还没有配好的提问"}：\n${now.have.map(e => `- ${e.id}：${e.title}${e.theme ? `（${e.theme}）` : ""}${e.point ? `：${e.point}` : ""}`).join("\n")}\n这些会留着，不用重交。这次照常把最近半年看全，新整理出的经历会加在它们前面；同一件事不要重复交：讲的是上面某一条的同一件事，哪怕你这次起的标题不一样，也不要当成新的交，要改写或补充它就在提交时带上它的编号（id）。新找到的提问也是加进去，原来的不会清掉。`
           : "网页上现在是空的：没有经验卡，也没有配好的提问。以前的对话里提交过的都不算数，这次要重新整理、重新提交、重新搜。";
         const names = now.sources.map(id => APPS[id]);
         const note = (names.length ? `\n\n${sourcesNote(names)}` : "") + (now.notion || now.files || now.zhihu ? `\n\n${connectedNote(now)}` : "");

@@ -653,6 +653,7 @@ Client ID 和 client secret 在本文件夹用 `npx wrangler secret put GITHUB_C
 | 段 | 现在怎么做 | 代码在哪 |
 | --- | --- | --- |
 | 收集 | 先盘点、归成主题，每个主题判断一次，每个主题 1 到 3 条；三个问题都答“是”才收；主题清单（`themes`）随经历卡交，只用来提醒哪个主题没交经历；出处多记 `kind`、`id`、`clues` | `guide.js` 的 `GUIDE`；`store.js` 的 `cleanCard` |
+| 反复出现的做法 | 归完主题后“横着再看一遍”：同一个做法、坑或判断在两件以上的事里出现过（可以跨主题），单独交一条；标题写做法本身，要点点出出现在哪几件事上，出处每件事各一个、至少两个，点不出两件具体的事不交。只是规则文字，存储和网页没改 | `worker/guide.js` 的 `WHAT_TO_TAKE`“怎么取”、`GUIDE` 和 `MATERIAL_PICK` 第一节第 4 步 |
 | 只加不换 | 再交经历时，带了已有编号或标题对得上的改写原来那条，别的加在前面，编号接着排；配好的提问、选中的提问、取过的细节都留着；最多留 16 条经历、24 个提问。服务端 agent 的一轮记成“任务编号/第几家模型”：同一家里再交是接着加，换了一家从头跑时只换这一轮上一家交的 | `store.js` 的 `putCard`、`putMatches`、`sameThing` |
 | 配提问 | 每个提问带 `attention`（按提出时间、最近回答、最高赞同、是否在热榜算）；`lens` 多“近期有回答”“高赞”，`hot: true` 看热榜；没读过回答的提问不收 `gap`、`covered`、`avoid`、`angle`；作者答过的提问去掉；`facets` 把一个提问的几面分给最多 3 条经历，写“读者追问过”要引得出见过的原话 | `zhihu.js` 的 `LENSES`、`attentionOf`；`store.js` 的 `cleanMatches`、`readEnough`、`noteAnswered` |
 | 取细节 | `get_writing_task` 交回这个提问用得上的几条经历和出处、侧重面、同主题的其他经历；每部分可以记来自哪条经历（`experience_id`）和可以附上的东西（`attachments`，只记是什么、在哪、说明什么）；取细节时文件读全（3 万字）、Notion 页面读 2 万字，Notion 可以按线索词搜 | `app.js` 的 `get_writing_task`；`store.js` 的 `task`、`cleanDetails`；`notion.js` |
@@ -660,6 +661,8 @@ Client ID 和 client secret 在本文件夹用 `npx wrangler secret put GITHUB_C
 | 网页 | 配到提问的经历排前；取细节前，回答页把侧重面摆在经历下面；取回后每段标出来自哪条别的经历、列出可以附上的东西；每条经历各记是谁整理的、在哪段对话里整理的，“回原对话”各回各的 | `index.html` 的 `notes`、`partsOf`、`sheet`、`block` |
 
 **服务端 agent 的上限**（`agent.js`、`agent-session.js`）：一轮 30 轮往返；工具调用两个来源以内 48 次，每多接一个来源加 4 次；找提问 4 次、读 5 个提问的回答、读 8 个 Notion 页面、搜 3 次 Notion、10 分钟。
+
+再整理一次时，交给 AI 的已有经历清单每条带编号、标题、主题和第一条要点（`store.js` 的 `start()`、`agent.js` 的 `runAgent`），并写明“同一件事换了标题也不要当成新的交”：服务端只按标题比，标题差得远认不出，这一道靠 AI 自己认。
 
 服务端 agent 的盘点规则（`MATERIAL_PICK`）按“本次已连接”的来源逐个列，每个来源至少列一次、挑一两份细读，经历尽量来自不同的来源和项目。作者自己的 AI 那条路还读不到 Google Drive、GitHub、飞书文档（`list_connected_sources` 只给 Notion、上传的文件和知乎）。
 
