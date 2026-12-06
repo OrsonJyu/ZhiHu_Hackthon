@@ -34,14 +34,14 @@
   .ctext .caret { display: inline-block; width: 6px; height: 150px; margin-left: 8px; vertical-align: -26px; background: currentColor; }
   .cpill { position: absolute; right: 70px; top: 100px; height: 280px; border-radius: 999px; display: grid; place-items: center; font-size: 112px; font-weight: 600; overflow: hidden; }
   .cpill span, .cpill svg { grid-area: 1 / 1; }
-  /* 白的那份是全景：框小一号，整个在画面里 */
-  .lt .cbox { top: -160px; width: 3300px; height: 320px; border-radius: 110px; }
-  .lt .cclip { left: 110px; right: 300px; }
-  .lt .ctext { left: 70px; height: 320px; line-height: 320px; font-size: 112px; }
-  .lt .ctext .caret { width: 5px; height: 132px; vertical-align: -22px; }
-  .lt .cpill { right: 60px; top: 60px; width: 200px; height: 200px; }
-  .lt .cpill svg { width: 96px; height: 96px; }
-  .lt .cpill span { display: none; }
+  /* 全景：框小一号，整个在画面里 */
+  .ov .cbox { top: -160px; width: 3300px; height: 320px; border-radius: 110px; }
+  .ov .cclip { left: 110px; right: 300px; }
+  .ov .ctext { left: 70px; height: 320px; line-height: 320px; font-size: 112px; }
+  .ov .ctext .caret { width: 5px; height: 132px; vertical-align: -22px; }
+  .ov .cpill { right: 60px; top: 60px; width: 200px; height: 200px; }
+  .ov .cpill svg { width: 96px; height: 96px; }
+  .ov .cpill span { display: none; }
 
   /* 状态：图标加一行灰字，一道光扫过 */
   .srow { position: absolute; left: 0; right: 0; top: 478px; height: 124px; display: flex; align-items: center; justify-content: center; gap: 34px; }
@@ -60,7 +60,8 @@
   <!-- A 输入框 -->
   <div class="scene" id="sA">
     <div class="cw dk" id="cD"></div>
-    <div class="cw lt" id="cL"></div>
+    <div class="cw lt" id="cM"></div>
+    <div class="cw lt ov" id="cL"></div>
   </div>
   <!-- S 状态 -->
   <div class="scene" id="sS">
@@ -71,7 +72,6 @@
   <div class="scene" id="sH1"><div class="center"><div class="head" id="h1"></div></div></div>
   <!-- P 零件拼成页面；F 经历和提问跳出来（同一个页面） -->
   <div class="scene" id="sP"><iframe id="fa" tabindex="-1"></iframe></div>
-  <div class="scene" id="sH2"><div class="center"><div class="head" id="h2"></div></div></div>
   <!-- W 写 -->
   <div class="scene" id="sW"><iframe id="fb" tabindex="-1"></iframe></div>
   <!-- E 标志 -->
@@ -102,8 +102,8 @@ function track(t, keys) {
 
 // ---------- 镜头表 ----------
 const SC = {}, CUES = [], SFX = [];
-{ let at = 0; for (const [name, d, cue] of [['A', 13.1, '黑：只有键盘声。8.9 秒白色推进来，卡一下，9.65 秒推过去'], ['S', 2.8, '等待：悬着'], ['H1', 1.8, '大字'], ['P', 6.3, '零件拼成界面：展开，4.8 秒处拼好'],
-    ['H2', 1.7, '大字'], ['F', 4.4, '经历和提问对上'], ['W', 10, '写：点、补一句、一路下拉，推到最高'], ['E', 4, '标志：落下来，收住']]) {
+{ let at = 0; for (const [name, d, cue] of [['A', 13.3, '黑：只有键盘声。8.9 秒白色推进来，卡一下，9.65 秒推过去，10.1 秒撞到底、切到全景'], ['S', 2.8, '等待：悬着'], ['H1', 1.8, '大字'], ['P', 5.7, '零件拼成界面：展开，4.8 秒处拼好'],
+    ['F', 5.3, '同一个镜头推近：经历里的三处和提问的三面一对一亮起'], ['W', 10.6, '写：点、补一句、一路下拉，推到最高'], ['E', 4, '标志：落下来，收住']]) {
   SC[name] = { a: at, b: at + d, el: $('s' + name) }; CUES.push({ t: +at.toFixed(2), scene: name, cue }); at += d; }
   SC.F.el = SC.P.el; window.DURATION = at; }
 
@@ -118,12 +118,12 @@ function headline(el, text, t, start, per = .07) { const cs = [...text], n = cla
 
 // ---------- A 输入框 ----------
 const ARROW = '<svg width="130" height="130" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
-for (const id of ['cD', 'cL']) $(id).innerHTML = `<div class="world"><div class="cbox"><div class="cclip"><div class="ctext"><span class="ct"></span><span class="caret"></span><span class="cph"></span></div></div><div class="cpill"><span>发布</span>${ARROW}</div></div></div>`;
+for (const id of ['cD', 'cM', 'cL']) $(id).innerHTML = `<div class="world"><div class="cbox"><div class="cclip"><div class="ctext"><span class="ct"></span><span class="caret"></span><span class="cph"></span></div></div><div class="cpill"><span>发布</span>${ARROW}</div></div></div>`;
 const LINES = [['其实我有一个想法', .6, .1], ['我觉得这件事情应该', 2.6, .095], ['应该怎么写呢', 4.6, .11]].map(([s, at, per], i) => { const ty = typed(s, at, per, i * 11); ty.del = ty.end + [.5, .45, .6][i]; SFX.push({ t: ty.del, kind: 'delete' }); return ty; });
 const LAST = typed('要是……', 6.9, .2, 40);
 const WIPE = 8.9, FLIP = WIPE + 1.2;          // 白色从 WIPE 开始推，FLIP 时整屏变白
-const AI = typed('用知新看看我最近的经历，能回答知乎上的哪些提问', FLIP + .45, .068, 60), SEND = AI.end + .4;
-SFX.push({ t: WIPE, kind: 'push' }, { t: WIPE + .75, kind: 'push2' }, { t: SEND, kind: 'send' });
+const AI = typed('用知新看看我最近的经历，能回答知乎上的哪些提问', FLIP + .65, .068, 60), SEND = AI.end + .4;
+SFX.push({ t: WIPE, kind: 'push' }, { t: WIPE + .75, kind: 'push2' }, { t: FLIP, kind: 'hit' }, { t: SEND, kind: 'send' });
 const DEL = .03;
 function darkText(t) {
   if (t >= LAST.at[0]) return [LAST.chars.slice(0, count(LAST, t)).join(''), busy(LAST, t)];
@@ -131,22 +131,24 @@ function darkText(t) {
     if (t < l.del + l.chars.length * DEL + .05) return [l.chars.slice(0, left).join(''), busy(l, t) || t >= l.del]; }
   return ['', false];
 }
-// 黑的一份：贴得很近的特写，“要是……”时拉开一点，露出右边的“发布”
+// 特写：贴得很近，“要是……”时拉开一点，露出右边的“发布”。黑的一份和白的一份画的是同一个画面，只是颜色反过来；
+// 白的那份在卡住的那一下，“发布”变成发送箭头
 const camA = t => track(t, [[0, [330, 1.3]], [7.3, [385, 1.3]], [8.5, [334, .9]], [FLIP, [322, .9]]]);
-function drawDark(root, t) {
+function drawClose(root, t, light) {
   const [cam, s] = camA(t), [text, active] = darkText(t), q = sel => root.querySelector(sel);
   q('.world').style.transform = `translate(${-cam * s}px, 540px) scale(${s})`;
-  const pill = q('.cpill'), on = !!text;
-  Object.assign(pill.style, { width: '440px', background: on ? '#eceae4' : '#232321', color: on ? '#141413' : '#6d6a64' });
-  pill.lastChild.style.opacity = 0;
+  const pill = q('.cpill'), on = !!text, morph = light ? p(t, WIPE + .4, WIPE + .72, eio) : 0, pw = lerp(440, 280, morph);
+  Object.assign(pill.style, { width: pw + 'px', background: light ? '#1a1917' : on ? '#eceae4' : '#232321', color: light ? '#faf9f6' : on ? '#141413' : '#6d6a64' });
+  pill.firstChild.style.opacity = 1 - morph; pill.lastChild.style.opacity = morph;
   q('.ct').textContent = text; q('.cph').textContent = text ? '' : '写回答…'; q('.cph').style.color = '#5c5a55';
   q('.caret').style.opacity = blink(t, active);
-  q('.cclip').style.width = 2400 - 300 - 70 - 440 - 50 + 'px';
+  q('.cclip').style.width = 2400 - 300 - 70 - pw - 50 + 'px';
   return (480 + q('.ct').offsetWidth + 30 - cam) * s; // 光标在画面上的位置
 }
-// 白的一份：换了一个镜头，整个输入框都在画面里（AI 的输入框），打出给知新的那句话，按发送
+// 全景：白色撞到底的那一刻切过来，整个输入框都在画面里（AI 的输入框），打出给知新的那句话，按发送
 function drawLight(root, t) {
-  const s = lerp(.5, .54, p(t, WIPE, SEND + .4, lin)), cam = 1650 - 960 / s, q = sel => root.querySelector(sel);
+  const s = lerp(.56, .5, p(t, FLIP, FLIP + .7)) + .035 * p(t, FLIP, SEND + .4, lin), cam = 1650 - 960 / s, q = sel => root.querySelector(sel);
+  root.style.visibility = t >= FLIP ? 'inherit' : 'hidden';
   const out = p(t, SEND + .08, SEND + .4, eio), n = count(AI, t), press = Math.sin(Math.PI * clamp((t - SEND + .1) / .22));
   q('.world').style.transform = `translate(${-cam * s}px, ${540 - out * 50}px) scale(${s * (1 - .03 * out)})`;
   q('.world').style.opacity = 1 - out;
@@ -193,10 +195,17 @@ window.READY = (async () => {
   HOME.sig = A('.sig b', HOME.cards[0]); HOME.sigBox = A('.sig > div', HOME.cards[0])[0];
   HOME.rows = [...A('.mine > *', HOME.cards[0])[1].children];
   HOME.go = A('button', HOME.cards[0]).find(b => /接着写|写回答/.test(b.textContent)); HOME.go.textContent = '写回答';
+  // 经历里要划的三处，和提问卡里每一面下面的那句：包一层，划线由 seek 画
+  const pts = A('.pts', HOME.items[0])[0];
+  for (const phrase of ['审查排队要一周', '改成人只审测试和接口', '排队从一周降到两天']) pts.innerHTML = pts.innerHTML.replace(phrase, `<mark>${phrase}</mark>`);
+  HOME.lmarks = A('mark', pts);
+  HOME.rmarks = HOME.rows.map(r => { const tx = r.lastElementChild; tx.innerHTML = `<mark>${tx.innerHTML}</mark>`; return tx.firstChild; });
+  for (const m of [...HOME.lmarks, ...HOME.rmarks]) Object.assign(m.style, { background: 'none', color: 'inherit', borderRadius: '3px' });
   HOME.r = { item: rc(HOME.items[0]), card: rc(HOME.cards[0]), go: rc(HOME.go) };
 
   const B = (sel, d = fb.contentDocument) => [...d.querySelectorAll(sel)];
-  Object.assign(WRITE, { doc: fb.contentDocument, parts: B('section.part'), facts: B('.fact'), dock: B('.dock')[0], go: B('.dock a.btn')[0], count: B('.dock .meta')[0] || B('#count')[0] });
+  Object.assign(WRITE, { doc: fb.contentDocument, parts: B('section.part'), facts: B('.fact'), dock: B('.dock')[0], go: B('.dock a.btn')[0], count: B('.dock .meta')[0] || B('#count')[0],
+    ask: B('.side > *')[0], sheet: B('article.sheet')[0], crumb: B('.crumb')[0] });
   // 写的地方换成一个普通的块：光标和高亮由这里画
   WRITE.drafts = B('textarea.draft').map(ta => { const d = fb.contentDocument.createElement('div'); d.className = 'draft';
     d.innerHTML = '<span class="tx"></span><span class="cr"></span><span class="phd"></span>'; d.lastChild.textContent = ta.placeholder; ta.replaceWith(d); return d; });
@@ -212,8 +221,12 @@ const pressAt = (t, at) => Math.sin(Math.PI * clamp((t - at + .06) / .2));
 // 从散开的位置落回原位
 function settle(el, t, start, dx = 0, dy = 0, dur = .9) { if (!el) return; const k = p(t, start, start + dur); el.style.opacity = k; el.style.translate = `${(1 - k) * dx}px ${(1 - k) * dy}px`; el.style.scale = .94 + .06 * k; }
 
-const P = SC.P.a, F = SC.F.a, W = SC.W.a, E = SC.E.a;
-const GO = F + 3.75;            // 点“写回答”
+const P = SC.P.a, F = SC.F.a, W0 = SC.W.a, W = W0 + .6, E = SC.E.a;
+const GO = F + 4.9;             // 点“写回答”
+// 对上：经历里的一处划一下，提问卡里对应的那一面跟着亮。[经历这边开始划的时间, 提问那边亮的时间]
+const PAIR = [0, 1, 2].map(i => [F + 1.35 + i * .85, F + 1.65 + i * .85]), LASTROW = F + 3.95;
+for (const [a, b] of PAIR) SFX.push({ t: a, kind: 'mark' }, { t: b, kind: 'mark2' });
+const MARK = (k, fade) => `linear-gradient(rgba(255, 229, 107, ${.8 - .45 * fade}), rgba(255, 229, 107, ${.8 - .45 * fade})) no-repeat 0 100% / ${k * 100}% 88%`;
 SFX.push({ t: GO, kind: 'click' });
 // 写：点三条要点，补一句，下拉；路过第二段再点两条；到底，按“复制并去知乎回答”
 const PICK = [[0, W + 1.75], [1, W + 2.1], [2, W + 2.45], [3, W + 6.15], [4, W + 6.5]];
@@ -234,20 +247,22 @@ function drawHome(t) {
   settle(H.hi, t, P + 3.45, -70, -30); settle(H.lhead, t, P + 3.6, 0, -24);
   H.top.style.opacity = p(t, P + 3.8, P + 4.6, lin); H.aura.style.opacity = p(t, P + 3, P + 5, lin) * (inF ? lerp(1, .45, p(t, F, F + .8, eio)) : 1);
   H.sig[0].firstChild.textContent = Math.round(3 * p(t, P + 2, P + 2.7)); H.sig[1].textContent = Math.round(1320 * p(t, P + 2, P + 2.9));
-  // 聚焦：别的退后，这条经历和它配上的提问往前
-  const dim = p(t, F, F + .8, eio), o = lerp(1, .16, dim), pop = p(t, F + .1, F + 1, eio);
+  // 聚焦：同一个镜头接着推近。别的退后，这条经历和它配上的提问往前；经历里的三处和提问的三面一对一亮起
+  const dim = p(t, F, F + .9, eio), o = lerp(1, .14, dim), pop = p(t, F + .2, F + 1.1, eio);
   if (inF) { for (const el of [H.hi, ...H.slots, ...H.extra, H.lhead, H.items[1], H.items[2], H.cards[1], H.top, H.heads]) el.style.opacity = o;
     H.items[0].style.scale = 1 + .03 * pop; H.cards[0].style.scale = 1 + .02 * pop; }
   const shadow = `0 ${30 * pop}px ${80 * pop}px ${-30 * pop}px rgba(0, 0, 0, ${.3 * pop})`;
   H.items[0].style.boxShadow = H.cards[0].style.boxShadow = inF ? `0 1px 2px rgba(0,0,0,.04), 0 12px 32px -16px rgba(0,0,0,.16), ${shadow}` : '';
-  H.rows.forEach((r, i) => r.style.opacity = inF ? lerp(lerp(1, .22, p(t, F, F + .5, lin)), 1, p(t, F + 1.15 + i * .36, F + 1.6 + i * .36, lin)) : 1);
-  H.sigBox.style.scale = inF ? 1 + .14 * Math.sin(Math.PI * clamp((t - F - .6) / .5)) : 1; H.sigBox.style.transformOrigin = '0 50%';
+  H.rows.forEach((r, i) => { const at = i < 3 ? PAIR[i][1] : LASTROW, k = p(t, at, at + .4);
+    r.style.opacity = inF ? lerp(lerp(1, .13, p(t, F + .3, F + .9, lin)), 1, k) : 1; r.style.translate = inF ? `${(1 - k) * -10 * p(t, F + .3, F + .9, lin)}px 0` : '';
+    H.rmarks[i].style.background = inF && i < 3 ? MARK(p(t, at + .05, at + .45, eio), p(t, at + .9, at + 1.7, lin)) : 'none'; });
+  H.lmarks.forEach((m, i) => m.style.background = inF ? MARK(p(t, PAIR[i][0], PAIR[i][0] + .32, eio), p(t, PAIR[i][0] + 1.2, PAIR[i][0] + 2, lin)) : 'none');
+  H.sigBox.style.scale = inF ? 1 + .14 * Math.sin(Math.PI * clamp((t - F - .8) / .5)) : 1; H.sigBox.style.transformOrigin = '0 50%';
   H.go.style.scale = 1 - .06 * pressAt(t, GO);
   const r = H.r;
-  if (!inF) camera($('fa'), track(t, [[P, [430, 552, 2.3]], [P + 1.35, [470, 640, 2.02]], [P + 2.3, [930, 660, 1.75]], [P + 3, [948, 690, 1.7]], [P + 4.8, [720, 405, 4 / 3]], [SC.P.b, [720, 405, 1.36]]]));
-  else camera($('fa'), track(t, [[F, [720, 420, 1.36]], [F + 1.2, [720, 792, 1.6]], [SC.F.b, [724, 800, 1.66]]]));
-  const c = track(t, [[F + 2.7, [1290, 1180]], [F + 3.6, [r.go.cx + 6, r.go.cy + 8]]]);
-  cursorAt(c[0], c[1], pressAt(t, GO), t >= F + 2.7 && t < SC.F.b);
+  camera($('fa'), track(t, [[P, [430, 552, 2.3]], [P + 1.35, [470, 640, 2.02]], [P + 2.3, [930, 660, 1.75]], [P + 3, [948, 690, 1.7]], [P + 4.8, [720, 405, 4 / 3]], [F, [720, 410, 1.35]], [F + 1.25, [720, 792, 1.6]], [SC.F.b, [722, 800, 1.66]]]));
+  const c = track(t, [[F + 4, [1290, 1180]], [F + 4.8, [r.go.cx + 6, r.go.cy + 8]]]);
+  cursorAt(c[0], c[1], pressAt(t, GO), t >= F + 4 && t < SC.F.b);
 }
 
 function drawWrite(t) {
@@ -272,8 +287,11 @@ function drawWrite(t) {
   Wr.facts.forEach((f, i) => { const pk = PICK.find(([j]) => j === i), used = pk && t >= pk[1], hot = hover >= 0 && PICK[hover][0] === i;
     f.classList.toggle('used', !!used); f.style.background = hot ? 'var(--wash)' : ''; f.style.scale = pk ? 1 - .025 * pressAt(t, pk[1]) : 1; });
   Wr.go.style.scale = 1 - .06 * pressAt(t, COPY);
-  // 摄影机：从整页推近到第一段，写完贴着页面往下拉
-  camera($('fb'), track(t, [[W, [720, 900, 4 / 3]], [W + 1.3, [948, p1.y + 130, 2.45]], [W + 5.1, [948, p1.y + 170, 2.5]], [W + 6, [948, p2.y + 130, 2.5]], [W + 7, [948, p2.y + 150, 2.5]], [W + 8.7, [900, dock.cy - 70, 2.5]], [SC.W.b, [890, dock.cy - 62, 2.56]]]));
+  // 接上前一个镜头：机位不变，提问卡从右边滑到左边，右边换成写的地方
+  const k1 = p(t, W0, W0 + .75), k2 = p(t, W0 + .12, W0 + .9);
+  Wr.ask.style.translate = `${(1 - k1) * 456}px 0`; Wr.sheet.style.translate = `${(1 - k2) * 150}px 0`; Wr.sheet.style.opacity = Wr.dock.style.opacity = k2; Wr.crumb.style.opacity = k2;
+  // 摄影机：推近到第一段，写完贴着页面往下拉
+  camera($('fb'), track(t, [[W0, [722, 800, 1.66]], [W0 + .7, [726, 800, 1.68]], [W + 1.3, [948, p1.y + 130, 2.45]], [W + 5.1, [948, p1.y + 170, 2.5]], [W + 6, [948, p2.y + 130, 2.5]], [W + 7, [948, p2.y + 150, 2.5]], [W + 8.7, [900, dock.cy - 70, 2.5]], [SC.W.b, [890, dock.cy - 62, 2.56]]]));
   const c = track(t, spots);
   cursorAt(c[0], c[1], Math.max(...PICK.map(([, at]) => pressAt(t, at)), pressAt(t, COPY)), t >= W + 1.1);
 }
@@ -284,11 +302,11 @@ function seek(t) {
   $('cursor').style.visibility = 'hidden';
 
   if (t < SC.A.b) {
-    const caretX = drawDark($('cD'), t); drawLight($('cL'), t);
+    const caretX = drawClose($('cD'), t, false); drawClose($('cM'), t, true); drawLight($('cL'), t);
     // 白色从右边推进来，在光标前卡住，往回弹一点，再一口气推过去
     const stop = caretX + 46, u = t - WIPE;
     const edge = u < 0 ? 1920 : u < .35 ? lerp(1920, stop, expo(u / .35)) : u < .75 ? stop + 34 * expo((u - .35) / .25) : lerp(stop + 34, -40, eio(clamp((u - .75) / .45)));
-    $('cL').style.clipPath = `inset(0 0 0 ${Math.max(0, edge)}px)`;
+    $('cM').style.clipPath = `inset(0 0 0 ${Math.max(0, edge)}px)`;
   }
   if (t >= SC.S.a && t < SC.S.b) {
     const starts = [SC.S.a, SC.S.a + .95, SC.S.a + 1.9];
@@ -299,9 +317,8 @@ function seek(t) {
     });
   }
   headline($('h1'), '把你的经历带进知乎', t, SC.H1.a + .1);
-  headline($('h2'), '找到正等你来答的提问', t, SC.H2.a + .1);
   if (HOME.doc && t >= P - .1 && t < SC.F.b + .1) drawHome(t);
-  if (WRITE.doc && t >= W - .1 && t < SC.W.b + .1) drawWrite(t);
+  if (WRITE.doc && t >= W0 - .1 && t < SC.W.b + .1) drawWrite(t);
   if (t >= E) {
     const u = t - E;
     $('eorb').style.transform = `scale(${p(u, 0, .5, back)})`;
