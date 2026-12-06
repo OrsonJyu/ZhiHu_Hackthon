@@ -583,12 +583,13 @@ const API = P ? P.origin : API0;
 const connectorUrl = (ai = aiId()) => (API || location.origin) + "/mcp/" + S.token + (ai === "chatgpt" ? "" : "/" + ai);
 
 /* 各家的官方图标，都是 2026-12-05 取的当时最新一版，商标归各自所有，这里只用来标明“接的是哪一家”：
-   ChatGPT、Codex、DeepSeek、WorkBuddy、Notion、GitHub 来自 Lobe Icons（@lobehub/icons-static-svg 1.107.0，MIT）；
+   ChatGPT、Codex、DeepSeek、WorkBuddy、豆包、Notion、GitHub 来自 Lobe Icons（@lobehub/icons-static-svg 1.107.0，MIT；豆包是 2026-12-06 取的 doubao-color）；
    Google Drive 来自 gilbarbara/logos（@iconify-json/logos 1.2.21，CC0），是 2026 年 4 月换的渐变那一版；
    飞书来自 homarr-labs/dashboard-icons（Apache-2.0）；flomo 来自 flomo 网页版（v.flomoapp.com）里的 logoShape 图标（2026-12-06 取），填成它的品牌绿 #30cf79。 */
 const ICON = {
   chatgpt: '<svg fill="currentColor" fill-rule="evenodd" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.205 8.658v-2.26c0-.19.072-.333.238-.428l4.543-2.616c.619-.357 1.356-.523 2.117-.523 2.854 0 4.662 2.212 4.662 4.566 0 .167 0 .357-.024.547l-4.71-2.759a.797.797 0 00-.856 0l-5.97 3.473zm10.609 8.8V12.06c0-.333-.143-.57-.429-.737l-5.97-3.473 1.95-1.118a.433.433 0 01.476 0l4.543 2.617c1.309.76 2.189 2.378 2.189 3.948 0 1.808-1.07 3.473-2.76 4.163zM7.802 12.703l-1.95-1.142c-.167-.095-.239-.238-.239-.428V5.899c0-2.545 1.95-4.472 4.591-4.472 1 0 1.927.333 2.712.928L8.23 5.067c-.285.166-.428.404-.428.737v6.898zM12 15.128l-2.795-1.57v-3.33L12 8.658l2.795 1.57v3.33L12 15.128zm1.796 7.23c-1 0-1.927-.332-2.712-.927l4.686-2.712c.285-.166.428-.404.428-.737v-6.898l1.974 1.142c.167.095.238.238.238.428v5.233c0 2.545-1.974 4.472-4.614 4.472zm-5.637-5.303l-4.544-2.617c-1.308-.761-2.188-2.378-2.188-3.948A4.482 4.482 0 014.21 6.327v5.423c0 .333.143.571.428.738l5.947 3.449-1.95 1.118a.432.432 0 01-.476 0zm-.262 3.9c-2.688 0-4.662-2.021-4.662-4.519 0-.19.024-.38.047-.57l4.686 2.71c.286.167.571.167.856 0l5.97-3.448v2.26c0 .19-.07.333-.237.428l-4.543 2.616c-.619.357-1.356.523-2.117.523zm5.899 2.83a5.947 5.947 0 005.827-4.756C22.287 18.339 24 15.84 24 13.296c0-1.665-.713-3.282-1.998-4.448.119-.5.19-.999.19-1.498 0-3.401-2.759-5.947-5.946-5.947-.642 0-1.26.095-1.88.31A5.962 5.962 0 0010.205 0a5.947 5.947 0 00-5.827 4.757C1.713 5.447 0 7.945 0 10.49c0 1.666.713 3.283 1.998 4.448-.119.5-.19 1-.19 1.499 0 3.401 2.759 5.946 5.946 5.946.642 0 1.26-.095 1.88-.309a5.96 5.96 0 004.162 1.713z"></path></svg>',
   codex: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.503 0H4.496A4.496 4.496 0 000 4.496v15.007A4.496 4.496 0 004.496 24h15.007A4.496 4.496 0 0024 19.503V4.496A4.496 4.496 0 0019.503 0z" fill="#fff"></path><path d="M9.064 3.344a4.578 4.578 0 012.285-.312c1 .115 1.891.54 2.673 1.275.01.01.024.017.037.021a.09.09 0 00.043 0 4.55 4.55 0 013.046.275l.047.022.116.057a4.581 4.581 0 012.188 2.399c.209.51.313 1.041.315 1.595a4.24 4.24 0 01-.134 1.223.123.123 0 00.03.115c.594.607.988 1.33 1.183 2.17.289 1.425-.007 2.71-.887 3.854l-.136.166a4.548 4.548 0 01-2.201 1.388.123.123 0 00-.081.076c-.191.551-.383 1.023-.74 1.494-.9 1.187-2.222 1.846-3.711 1.838-1.187-.006-2.239-.44-3.157-1.302a.107.107 0 00-.105-.024c-.388.125-.78.143-1.204.138a4.441 4.441 0 01-1.945-.466 4.544 4.544 0 01-1.61-1.335c-.152-.202-.303-.392-.414-.617a5.81 5.81 0 01-.37-.961 4.582 4.582 0 01-.014-2.298.124.124 0 00.006-.056.085.085 0 00-.027-.048 4.467 4.467 0 01-1.034-1.651 3.896 3.896 0 01-.251-1.192 5.189 5.189 0 01.141-1.6c.337-1.112.982-1.985 1.933-2.618.212-.141.413-.251.601-.33.215-.089.43-.164.646-.227a.098.098 0 00.065-.066 4.51 4.51 0 01.829-1.615 4.535 4.535 0 011.837-1.388zm3.482 10.565a.637.637 0 000 1.272h3.636a.637.637 0 100-1.272h-3.636zM8.462 9.23a.637.637 0 00-1.106.631l1.272 2.224-1.266 2.136a.636.636 0 101.095.649l1.454-2.455a.636.636 0 00.005-.64L8.462 9.23z" fill="url(#ic-lobe-icons-codex-_R_0_)"></path><defs><linearGradient gradientUnits="userSpaceOnUse" id="ic-lobe-icons-codex-_R_0_" x1="12" x2="12" y1="3" y2="21"><stop stop-color="#B1A7FF"></stop><stop offset=".5" stop-color="#7A9DFF"></stop><stop offset="1" stop-color="#3941FF"></stop></linearGradient></defs></svg>',
+  doubao: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.31 15.756c.172-3.75 1.883-5.999 2.549-6.739-3.26 2.058-5.425 5.658-6.358 8.308v1.12C1.501 21.513 4.226 24 7.59 24a6.59 6.59 0 002.2-.375c.353-.12.7-.248 1.039-.378.913-.899 1.65-1.91 2.243-2.992-4.877 2.431-7.974.072-7.763-4.5l.002.001z" fill="#1E37FC"></path><path d="M22.57 10.283c-1.212-.901-4.109-2.404-7.397-2.8.295 3.792.093 8.766-2.1 12.773a12.782 12.782 0 01-2.244 2.992c3.764-1.448 6.746-3.457 8.596-5.219 2.82-2.683 3.353-5.178 3.361-6.66a2.737 2.737 0 00-.216-1.084v-.002z" fill="#37E1BE"></path><path d="M14.303 1.867C12.955.7 11.248 0 9.39 0 7.532 0 5.883.677 4.545 1.807 2.791 3.29 1.627 5.557 1.5 8.125v9.201c.932-2.65 3.097-6.25 6.357-8.307.5-.318 1.025-.595 1.569-.829 1.883-.801 3.878-.932 5.746-.706-.222-2.83-.718-5.002-.87-5.617h.001z" fill="#A569FF"></path><path d="M17.305 4.961a199.47 199.47 0 01-1.08-1.094c-.202-.213-.398-.419-.586-.622l-1.333-1.378c.151.615.648 2.786.869 5.617 3.288.395 6.185 1.898 7.396 2.8-1.306-1.275-3.475-3.487-5.266-5.323z" fill="#1E37FC"></path></svg>',
   deepseek: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.748 4.482c-.254-.124-.364.113-.512.234-.051.039-.094.09-.137.136-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.156-.708-.311-.955-.65-.172-.241-.219-.51-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.093.172.187.129.323-.082.28-.18.552-.266.833-.055.179-.137.217-.329.14a5.526 5.526 0 01-1.736-1.18c-.857-.828-1.631-1.742-2.597-2.458a11.365 11.365 0 00-.689-.471c-.985-.957.13-1.743.388-1.836.27-.098.093-.432-.779-.428-.872.004-1.67.295-2.687.684a3.055 3.055 0 01-.465.137 9.597 9.597 0 00-2.883-.102c-1.885.21-3.39 1.102-4.497 2.623C.082 8.606-.231 10.684.152 12.85c.403 2.284 1.569 4.175 3.36 5.653 1.858 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.133-.284 4.994-1.86.47.234.962.327 1.78.397.63.059 1.236-.03 1.705-.128.735-.156.684-.837.419-.961-2.155-1.004-1.682-.595-2.113-.926 1.096-1.296 2.746-2.642 3.392-7.003.05-.347.007-.565 0-.845-.004-.17.035-.237.23-.256a4.173 4.173 0 001.545-.475c1.396-.763 1.96-2.015 2.093-3.517.02-.23-.004-.467-.247-.588zM11.581 18c-2.089-1.642-3.102-2.183-3.52-2.16-.392.024-.321.471-.235.763.09.288.207.486.371.739.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.167-1.361-.802-2.5-1.86-3.301-3.307-.774-1.393-1.224-2.887-1.298-4.482-.02-.386.093-.522.477-.592a4.696 4.696 0 011.529-.039c2.132.312 3.946 1.265 5.468 2.774.868.86 1.525 1.887 2.202 2.891.72 1.066 1.494 2.082 2.48 2.914.348.292.625.514.891.677-.802.09-2.14.11-3.054-.614zm1-6.44a.306.306 0 01.415-.287.302.302 0 01.2.288.306.306 0 01-.31.307.303.303 0 01-.304-.308zm3.11 1.596c-.2.081-.399.151-.59.16a1.245 1.245 0 01-.798-.254c-.274-.23-.47-.358-.552-.758a1.73 1.73 0 01.016-.588c.07-.327-.008-.537-.239-.727-.187-.156-.426-.199-.688-.199a.559.559 0 01-.254-.078c-.11-.054-.2-.19-.114-.358.028-.054.16-.186.192-.21.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.391.451.462.576.685.914.176.265.336.537.445.848.067.195-.019.354-.25.452z" fill="#4D6BFE"></path></svg>',
   workbuddy: '<svg viewBox="0 0 24 24" aria-hidden="true"><g clip-path="url(#iw-lobe-icons-work-buddy-0-_R_0_)"><mask height="24" id="iw-lobe-icons-work-buddy-1-_R_0_" maskUnits="userSpaceOnUse" style="mask-type:luminance" width="24" x="0" y="0"><path d="M18.821 0H5.179A5.18 5.18 0 0 0 0 5.179v13.642A5.18 5.18 0 0 0 5.179 24h13.642A5.18 5.18 0 0 0 24 18.821V5.179A5.18 5.18 0 0 0 18.821 0" fill="#fff"></path></mask><g mask="url(#iw-lobe-icons-work-buddy-1-_R_0_)"><path d="M18.821 0H5.179A5.18 5.18 0 0 0 0 5.179v13.642A5.18 5.18 0 0 0 5.179 24h13.642A5.18 5.18 0 0 0 24 18.821V5.179A5.18 5.18 0 0 0 18.821 0" fill="url(#iw-lobe-icons-work-buddy-2-_R_0_)"></path><g filter="url(#iw-lobe-icons-work-buddy-3-_R_0_)"><path d="M18.804 33.894a7.722 7.722 0 1 0 0-15.445 7.722 7.722 0 0 0 0 15.445" fill="#ffe355" fill-opacity=".49"></path></g><path d="M18.456 2.031c.235-.21.25-.219.422-.23.28-.02.535.115.971.512 1.019.925 2.437 2.827 3.318 4.452l.34.63.482.24c.464.235 1.226.715 1.544.973.144.12.165.122.315.064.675-.263 1.642.086 2.495.904.768.736 1.504 1.994 1.786 3.044.041.17.096.533.116.803.064.95-.24 1.708-.827 2.052-.12.069-.128.088-.125.386.027 1.423-.356 2.842-1.126 4.227-.87 1.555-2.418 3.163-4.513 4.679-1.126.819-3.788 2.37-4.991 2.915-2.884 1.298-5.196 1.795-7.204 1.55-1.197-.146-2.553-.613-3.355-1.156-.211-.146-.245-.155-.406-.109-.859.247-1.983-.26-2.938-1.32-.381-.424-.996-1.465-1.196-2.022-.461-1.303-.37-2.48.245-3.182.159-.181.164-.189.129-.493a12 12 0 0 1-.057-1.71l.02-.445-.666-1.18c-1.033-1.838-1.69-3.381-1.943-4.56-.133-.647-.125-.934.039-1.146.1-.128.428-.261.823-.335.994-.174 3.162-.016 5.575.41l.25.044.551-.488c.914-.81 1.522-1.263 2.642-1.962 1.166-.73 2.483-1.33 3.967-1.806l.475-.152.262-.687c.937-2.473 1.896-4.295 2.58-4.902m-7.845 12.67c-1.059.61-1.588.916-1.977 1.259a5.21 5.21 0 0 0-1.494 5.57c.165.491.47 1.02 1.082 2.08.61 1.058.917 1.587 1.26 1.976a5.21 5.21 0 0 0 5.571 1.493c.491-.165 1.02-.471 2.079-1.082l6.09-3.516c1.058-.611 1.587-.916 1.976-1.259a5.21 5.21 0 0 0 1.492-5.572c-.165-.491-.47-1.02-1.082-2.079-.611-1.058-.916-1.588-1.259-1.976a5.21 5.21 0 0 0-5.571-1.493c-.491.165-1.02.47-2.08 1.082z" fill="url(#iw-lobe-icons-work-buddy-4-_R_0_)"></path><path d="M13.882 18.795a1.203 1.203 0 0 0-2.083 1.203l1.295 2.243a1.203 1.203 0 1 0 2.083-1.203zm6.49-3.747a1.203 1.203 0 1 0-2.083 1.203l1.295 2.243a1.203 1.203 0 0 0 2.083-1.203z" fill="#fff"></path></g></g><defs><linearGradient gradientUnits="userSpaceOnUse" id="iw-lobe-icons-work-buddy-2-_R_0_" x1="12" x2="12" y1="0" y2="24"><stop stop-color="#0ec8a9"></stop><stop offset="1" stop-color="#01c886"></stop></linearGradient><linearGradient gradientUnits="userSpaceOnUse" id="iw-lobe-icons-work-buddy-4-_R_0_" x1="10.098" x2="21.325" y1="6.802" y2="26.248"><stop stop-color="#fff" stop-opacity=".8"></stop><stop offset=".438" stop-color="#fff"></stop></linearGradient><clipPath id="iw-lobe-icons-work-buddy-0-_R_0_"><path d="M0 0h24v24H0z" fill="#fff"></path></clipPath><filter color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse" height="37.445" id="iw-lobe-icons-work-buddy-3-_R_0_" width="37.446" x=".082" y="7.449"><feFlood flood-opacity="0" result="BackgroundImageFix"></feFlood><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"></feBlend><feGaussianBlur result="effect1_foregroundBlur_726_24" stdDeviation="5.5"></feGaussianBlur></filter></defs></svg>',
   notion: '<svg fill="currentColor" fill-rule="evenodd" viewBox="0 0 24 24" aria-hidden="true"><path clip-rule="evenodd" d="M15.257.055l-13.31.98C.874 1.128.5 1.83.5 2.667v14.559c0 .654.233 1.213.794 1.96l3.129 4.06c.513.653.98.794 1.962.745l15.457-.932c1.307-.093 1.681-.7 1.681-1.727V4.954c0-.53-.21-.684-.829-1.135l-.106-.078L18.34.755c-1.027-.746-1.45-.84-3.083-.7zm-8.521 4.63c-1.263.086-1.549.105-2.266-.477L2.647 2.76c-.186-.187-.092-.42.375-.466l12.796-.933c1.074-.094 1.634.28 2.054.606l2.195 1.587c.093.047.326.326.047.326l-13.216.794-.162.01zM5.263 21.193V7.287c0-.606.187-.886.748-.933l15.176-.886c.515-.047.748.28.748.886v13.81c0 .609-.093 1.122-.934 1.168l-14.523.84c-.842.047-1.215-.232-1.215-.98zm14.338-13.16c.093.422 0 .842-.422.89l-.699.139v10.264c-.608.327-1.168.513-1.635.513-.747 0-.934-.232-1.495-.932l-4.576-7.185v6.952l1.448.327s0 .84-1.169.84l-3.221.186c-.094-.187 0-.654.327-.747l.84-.232V9.853L7.832 9.76c-.093-.42.14-1.026.794-1.073l3.456-.232 4.763 7.279v-6.44l-1.214-.14c-.094-.513.28-.887.747-.933l3.223-.187z"></path></svg>',
@@ -629,12 +630,22 @@ const UI = {
 };
 /* 作者自己的 AI，一次只连一个（D037）。ChatGPT 和 Codex 是一家：同一个连接器地址，命令行里多一条添加命令。
    app 是唤起桌面应用并填好那句话的链接（codex://new?prompt= 见 ChatGPT 桌面应用自己的链接校验），url 是网页版；没有 app 的（WorkBuddy）只能复制那句话。
-   WorkBuddy 的接法按 12-06 用户在 WorkBuddy 5.12.3 上的截图写：连接器 → 自定义连接器 → 添加 MCP，贴一段 JSON（type 写 http）保存，再在列表里点“信任” */
+   WorkBuddy 的接法按 12-06 用户在 WorkBuddy 5.12.3 上的截图写：连接器 → 自定义连接器 → 添加 MCP，贴一段 JSON（type 写 http）保存，再在列表里点“信任”。
+   豆包工作的接法按接入方的教程写（apibobo 2026-09、草料、金数据，没有官方文档，也没有用真账号核对过）：技能 · 连接器 · 伙伴 → 新建 → 新建自定义连接器，
+   服务器名称、传输类型 HTTP、服务器 URL，自定义 Headers 空着；保存后在“我的技能”里打开开关。
+   steps 是“我的 AI”面板里的几步；send 是发那句话时要提醒的一处：豆包的任务分“本地电脑”和“云电脑”，云电脑读不到本机文件 */
 const TOOLS = {
+  doubao: { name: "豆包工作", label: "豆包工作", icons: ["doubao"], send: "选“本地电脑”",
+    steps: u => [["新建自定义连接器", `<p>在豆包电脑版左边的「技能 · 连接器 · 伙伴」里，点右上角「新建」，选「新建自定义连接器」。</p>`],
+      ["填地址", `<p>服务器名称填 zhixin，传输类型选 HTTP，服务器 URL 粘贴：</p>${copyBox(u)}`],
+      ["打开开关", `<p>保存后在「我的技能」里打开 zhixin 的开关。</p>`]] },
   workbuddy: { name: "WorkBuddy", label: "WorkBuddy", icons: ["workbuddy"],
-    config: u => JSON.stringify({ mcpServers: { zhixin: { type: "http", url: u } } }) },
+    steps: u => [["添加 MCP", `<p>在 WorkBuddy「专家·技能·连接器」里进「连接器」，点右上角「自定义连接器」，再点「添加 MCP」。</p>`],
+      ["粘贴并保存", copyBox(JSON.stringify({ mcpServers: { zhixin: { type: "http", url: u } } }))],
+      ["点信任", `<p>回到列表，在 zhixin 下点「信任」。</p>`]] },
   chatgpt: { name: "ChatGPT", label: "ChatGPT · Codex", icons: ["chatgpt", "codex"], app: q => "codex://new?prompt=" + encodeURIComponent(q), url: q => "https://chatgpt.com/?q=" + encodeURIComponent(q),
-    where: "Plugins 页，添加自定义 MCP 服务器（Add custom MCP server）", cli: "Codex", cmd: u => "codex mcp add zhihu-topics --url " + u },
+    where: "Plugins 页，添加自定义 MCP 服务器（Add custom MCP server）", cli: "Codex", cmd: u => "codex mcp add zhihu-topics --url " + u,
+    steps: u => [["打开 Plugins 页", `<p>在 ChatGPT 桌面应用里添加自定义 MCP 服务器，名称填“知新”，认证选 No authentication。</p>`], ["粘贴地址", copyBox(u)]] },
 };
 
 const PHASE = { done: "有结果", half: "做到一半", open: "还在摸索" };
@@ -777,7 +788,9 @@ const R = () => S.remote || {};
 const aiId = () => !P && !inApp() && Object.hasOwn(TOOLS, R().ai) ? R().ai : "chatgpt";
 const tool = () => TOOLS[aiId()];
 /* 那句话怎么到 AI 那里：能唤起应用的放进输入框，不能的复制过去 */
-const sendHint = () => tool().app ? `在 ${esc(tool().name)} 里按下发送` : `在 ${esc(tool().name)} 里粘贴、发送`;
+// AI 的名字夹在中文里：英文名两边空一格，中文名（豆包工作）不空
+const nameIn = (n, lead = true, trail = true) => (lead && /^[A-Za-z0-9]/.test(n) ? " " : "") + esc(n) + (trail && /[A-Za-z0-9]$/.test(n) ? " " : "");
+const sendHint = () => tool().app ? `在${nameIn(tool().name)}里按下发送` : `在${nameIn(tool().name)}里${tool().send ? esc(tool().send) + "，" : ""}粘贴、发送`;
 const putBtn = (text, then, on, cls = "btn") => tool().app
   ? `<a class="${cls} ${on ? "line" : ""}" href="${esc(tool().app(text))}" data-do="opened" data-then="${then}">${on ? "再放一次" : "放入输入框"}</a>`
   : `<button class="${cls} ${on ? "line" : ""}" data-do="copy" data-text="${esc(text)}" data-then="${then}">${on ? "再复制一次" : "复制"}</button>`;
@@ -1193,9 +1206,9 @@ const hasMine = () => notes().length > 0 || working() || (!linked() && (!!agentE
 const tab = () => P || hasMine() ? (S.tab || "mine") : "guess";
 const workText = () => agentSorting()
   ? `知新正在读${and([...authed().map(appName), ...(files().length ? ["文件"] : [])]) || "你的资料"}`
-  : `${esc(tool().name)} 正在整理经历`;
+  : `${nameIn(tool().name, false)}正在整理经历`;
 /* 现在能选的 AI，按这个顺序排；后面是还没支持、先占位的 */
-const AI_OPEN = ["chatgpt", "workbuddy"];
+const AI_OPEN = ["chatgpt", "workbuddy", "doubao"];
 const SOON = [["deepseek", "DeepSeek"]];
 /* 手绘的连线，中间绕一个圈。默认是来源和“找提问”之间那根：横着拉伸，线宽不变 */
 const WIRE = "M2 26 C 20 28, 36 28, 52 22 C 62 18, 70 8, 63 5 C 56 2, 50 10, 54 18 C 58 27, 74 30, 90 26 C 102 23, 110 20, 118 20";
@@ -1206,7 +1219,7 @@ const wireSvg = (d = WIRE) => d === WIRE
 function slots() {
   const one = (id, on, icons, name) => `<button class="slot ${on ? "on" : ""} ${S.panel === id ? "open" : ""}" data-do="panel" data-id="${id}" data-aim="${id}" aria-expanded="${S.panel === id}"><span class="icos">${icons}</span><span class="nm">${name}</span><i class="end">${on ? UI.ok : UI.plus}</i></button>`;
   const ai = linked(), app = hasApp(), f = files();
-  return one("agent", ai, (ai ? tool().icons : ["chatgpt", "codex", "deepseek", "workbuddy"]).map(tile).join(""), ai ? tool().label : "我的 AI")
+  return one("agent", ai, (ai ? tool().icons : ["chatgpt", "codex", "workbuddy", "doubao"]).map(tile).join(""), ai ? tool().label : "我的 AI")
     + one("app", app, (app ? authed() : APPS.map(a => a[0])).map(tile).join(""), app ? authed().map(appName).join(" · ") : "常用应用")
     + one("file", f.length > 0, `<i class="ico plain">${f.length ? UI.doc : UI.up}</i>`, f.length ? esc(f[0].name) + (f.length > 1 ? ` 等 ${f.length} 个` : "") : "上传文件");
 }
@@ -1224,9 +1237,9 @@ function tellBody(text) {
   const t = tool(), on = S.waiting, slow = on && late();
   /* 网页上接好的应用（Notion、Google Drive、GitHub、飞书文档、flomo）和传的文件，自己的 AI 经连接器都读得到（D036） */
   const also = [...authed().map(id => tile(id)), files().length ? `<i class="ico plain">${UI.doc}</i>` : ""].join("");
-  return `<span class="icos" role="img" aria-label="对 ${esc(t.name)} 说">${t.icons.map(tile).join("")}${also ? `<i class="sep"></i>${also}` : ""}</span>
+  return `<span class="icos" role="img" aria-label="对${nameIn(t.name)}说">${t.icons.map(tile).join("")}${also ? `<i class="sep"></i>${also}` : ""}</span>
     <blockquote>${esc(text)}</blockquote>
-    ${on ? `<div class="wait ${slow ? "off" : "live"}"><span>${slow ? `还没收到 ${esc(t.name)} 的回应` : sendHint()}</span></div>` : ""}
+    ${on ? `<div class="wait ${slow ? "off" : "live"}"><span>${slow ? `还没收到${nameIn(t.name)}的回应` : sendHint()}</span></div>` : ""}
     <div class="row">${putBtn(text, "notesin", on)}
       ${t.app ? `<button class="quiet" data-do="copy" data-text="${esc(text)}" data-then="notesin">复制</button>` : ""}
       ${slow ? `<span class="grow"></span><button class="quiet" data-do="panel" data-id="agent">检查连接</button>` : ""}</div>`;
@@ -1255,11 +1268,7 @@ function panel() {
       if (id === aiId()) return `<span class="pick on">${icos(a)}${a.label}${state}</span>`;
       if (cutAsk === "ai:" + id) return `<span class="pick asking">${icos(a)}${a.label}<span class="conn sure">换成它？</span><button class="btn sm" data-do="ai" data-id="${id}">切换</button><button class="quiet" data-do="nocut">取消</button></span>`;
       return `<button class="pick" data-do="${ai ? "askcut" : "ai"}" data-id="${ai ? "ai:" + id : id}">${icos(a)}${a.label}</button>`; };
-    const steps = t.config
-      ? [["添加 MCP", `<p>在 WorkBuddy「专家·技能·连接器」里进「连接器」，点右上角「自定义连接器」，再点「添加 MCP」。</p>`],
-         ["粘贴并保存", copyBox(t.config(connectorUrl()))],
-         ["点信任", `<p>回到列表，在 zhixin 下点「信任」。</p>`]]
-      : [["打开 Plugins 页", `<p>在 ChatGPT 桌面应用里添加自定义 MCP 服务器，名称填“知新”，认证选 No authentication。</p>`], ["粘贴地址", copyBox(connectorUrl())]];
+    const steps = t.steps(connectorUrl());
     return `<section class="panel of-agent" id="panel">
       <div class="picks">${AI_OPEN.map(pick).join("")}
         ${SOON.map(a => `<span class="pick off">${tile(a[0])}${a[1]}<em>即将支持</em></span>`).join("")}</div>
@@ -1306,7 +1315,7 @@ function guess() {
   return `<div class="cols">${list.map(q => {
     const [icon, kindWhy] = WHY[q.kind] || WHY.hot, why = q.why || kindWhy, ask = `用知新看看我有没有经历能回答知乎上的这个提问：${q.title} ${q.url}`;
     return `<article class="rec"><span class="why">${icon ? UI[icon] : ""}${why}</span><h3><a href="${esc(q.url)}" target="_blank" rel="noopener">${esc(q.title)}</a></h3>${q.summary ? `<p>${esc(q.summary)}</p>` : ""}
-      ${own ? (tool().app ? `<a class="foot" href="${esc(tool().app(ask))}" data-do="opened" data-then="notesin">去回答${UI.arrow}</a>` : `<button class="foot" data-do="copy" data-text="${esc(ask)}" data-then="notesin" data-toast="已复制，到 ${esc(tool().name)} 里粘贴、发送">去回答${UI.arrow}</button>`) : mate ? `<button class="foot" data-do="askq" data-text="${esc(ask)}">去回答${UI.arrow}</button>` : ""}</article>`;
+      ${own ? (tool().app ? `<a class="foot" href="${esc(tool().app(ask))}" data-do="opened" data-then="notesin">去回答${UI.arrow}</a>` : `<button class="foot" data-do="copy" data-text="${esc(ask)}" data-then="notesin" data-toast="已复制，到${nameIn(tool().name)}里粘贴、发送">去回答${UI.arrow}</button>`) : mate ? `<button class="foot" data-do="askq" data-text="${esc(ask)}">去回答${UI.arrow}</button>` : ""}</article>`;
   }).join("")}</div>`;
 }
 
@@ -1461,14 +1470,14 @@ const detailing = () => !!R().task && R().task.id === S.pick && !(R().details ||
 /* 点了“放入输入框”以后：话在 ChatGPT 的输入框里，还要作者按一下发送。过了一分钟还没动静，再说没收到 */
 let placedAt = 0;
 const late = () => Date.now() - placedAt > 60000;
-const waitText = kind => sorting(kind) ? `${esc(tool().name)} 正在整理经历，好了会出现在这里`
-  : late() ? `还没收到 ${esc(tool().name)} 的回应` : sendHint();
+const waitText = kind => sorting(kind) ? `${nameIn(tool().name, false)}正在整理经历，好了会出现在这里`
+  : late() ? `还没收到${nameIn(tool().name)}的回应` : sendHint();
 
 /* 请作者的 AI 整理经历的那句话，和把它放进输入框的按钮 */
 function say(text) {
   const t = tool(), done = "notesin";
   /* 面板里：话已经发出去，或者 AI 已经在干活，就只说在等什么，不再摆一个点不了的“发送” */
-  if (P && busy(done)) return `<div class="seek" style="padding:48px 0"><p>${sorting(done) ? `${esc(t.name)} 正在整理经历` : `正在等 ${esc(t.name)}`}</p></div>`;
+  if (P && busy(done)) return `<div class="seek" style="padding:48px 0"><p>${sorting(done) ? `${nameIn(t.name, false)}正在整理经历` : `正在等${nameIn(t.name, true, false)}`}</p></div>`;
   /* 已经有经历、点了“重新整理”：留一个回去的口 */
   const first = notes().find(n => keepOn(n.id));
   const alt = first ? `<button class="quiet" data-do="select" data-id="${first.id}">返回</button>` : "";
@@ -1478,7 +1487,7 @@ function say(text) {
      普通浏览器里没装桌面应用的人走网页版 */
   return `
   <section class="say card solo">
-    <span class="who" role="img" aria-label="对 ${esc(t.name)} 说">${ICON[t.icons[0]]}</span>
+    <span class="who" role="img" aria-label="对${nameIn(t.name)}说">${ICON[t.icons[0]]}</span>
     <blockquote>${esc(text)}</blockquote>
     ${on ? `<div class="wait ${S.waiting && !sorting(done) && !working && late() ? "off" : "live"}"><span>${waitText(done)}</span></div>` : ""}
     <div class="row">
@@ -1603,7 +1612,7 @@ function sheet(q) {
   /* 细节还没取回来：经历卡上的要点连成一段，放在这段经历下面当参考；下面一整块直接写。
      取回来以后要点不再摆（各个方面里有更细的），开头那一格写过字才留着 */
   const skipped = (S.skip || []).includes(q.id);
-  const again = !q.ai && skipped && recallable(q) ? `<button class="quiet reopen" data-do="unskip" data-id="${q.id}">让 ${esc(tool().name)} 补细节</button>` : "";
+  const again = !q.ai && skipped && recallable(q) ? `<button class="quiet reopen" data-do="unskip" data-id="${q.id}">让${nameIn(tool().name)}补细节</button>` : "";
   const first = !q.ai ? part(free, "", [], "从你最想说的那一点写起", again)
     : (S.drafts[free] || "").trim() ? part(free, "", [], "") : "";
   return `
@@ -1652,14 +1661,14 @@ function recall(q) {
       `<button class="btn sm" data-do="agent-writing" ${text}>${failed ? "再试一次" : "请知新补细节"}</button>${skip}`);
   }
   if (detailing() || (P && busy("deepin"))) return doing();
-  if (P) return box(tile("chatgpt"), `让 ${esc(t.name)} 补上细节`, `<blockquote>${esc(q.say)}</blockquote>`, `<button class="btn sm" data-do="tell" ${text} data-then="deepin">发送</button>${skip}`);
-  if (S.waiting) return box(whoIcon("writing"), late() ? `还没收到 ${esc(t.name)} 的回应` : recallHow === "new" ? `在 ${esc(t.name)} 里按下发送` : recallHow === "copy" ? `在 ${esc(t.name)} 里粘贴、发送` : "在原来的对话里粘贴、发送",
+  if (P) return box(tile("chatgpt"), `让${nameIn(t.name)}补上细节`, `<blockquote>${esc(q.say)}</blockquote>`, `<button class="btn sm" data-do="tell" ${text} data-then="deepin">发送</button>${skip}`);
+  if (S.waiting) return box(whoIcon("writing"), late() ? `还没收到${nameIn(t.name)}的回应` : recallHow === "new" ? `在${nameIn(t.name)}里按下发送` : recallHow === "copy" ? `在${nameIn(t.name)}里粘贴、发送` : "在原来的对话里粘贴、发送",
     `<p>细节到了会出现在下面。</p>`, `<button class="quiet" data-do="recall" data-how="${recallHow === "paste" ? "paste" : "copy"}" ${text}>再复制一次</button>${skip}`);
   /* 只复制，不替作者打开对话：codex://threads/<编号> 会先弹一个“打开 ChatGPT？”，打开的也不一定是原来那段，话更填不进去（12-06 用户在 Codex 里实测） */
-  if (moved(q)) return box(tile(t.icons[0]), `让 ${esc(t.name)} 补上细节`, `<blockquote>${esc(q.say)}</blockquote>`,
+  if (moved(q)) return box(tile(t.icons[0]), `让${nameIn(t.name)}补上细节`, `<blockquote>${esc(q.say)}</blockquote>`,
     (t.app ? `<a class="btn sm" href="${esc(t.app(q.say))}" data-do="opened" data-then="deepin">放入输入框</a>` : `<button class="btn sm" data-do="recall" data-how="copy" ${text}>复制</button>`) + skip);
-  return box(tile(t.icons[0]), `让 ${esc(t.name)} 补上细节`,
-    `<p>把这句话发回原来那段对话，${esc(t.name)} 会把当时的细节补到下面。</p><blockquote>${esc(q.say)}</blockquote>`,
+  return box(tile(t.icons[0]), `让${nameIn(t.name)}补上细节`,
+    `<p>把这句话发回原来那段对话，${nameIn(t.name, false)}会把当时的细节补到下面。</p><blockquote>${esc(q.say)}</blockquote>`,
     `<button class="btn sm" data-do="recall" ${text}>复制，回原对话粘贴</button>${skip}`);
 }
 
@@ -1930,7 +1939,7 @@ document.addEventListener("click", async ev => {
       break; }
     /* 断开自己的 AI：从这一刻起它经连接器读不到也写不进；地址还留在它那边，重新连接点一下就行 */
     case "unagent": { cutAsk = ""; const r = await send("link", { disconnect: true });
-      if (r?.ok) { toast(`已断开，${tool().name} 读不到这里的内容了`); await poll(true); } else toast("没有断开，请重试。");
+      if (r?.ok) { toast(`已断开，${nameIn(tool().name, false)}读不到这里的内容了`); await poll(true); } else toast("没有断开，请重试。");
       break; }
     /* 选另一个 AI：一次只连一个。服务端记下以后，原来那个 AI 的地址就读不到也写不进了；面板换成新 AI 的接法，等它来连 */
     case "ai": { cutAsk = ""; const r = await send("link", { ai: id });
@@ -1949,16 +1958,16 @@ document.addEventListener("click", async ev => {
     case "askq": sendAgent(el.dataset.text); break;
     /* 从回答退回列表，停在这个提问对应的那条经历上 */
     case "back": leave(); break;
-    case "copy": copy(el.dataset.text, el.dataset.toast || (el.dataset.then && !tool().app ? `已复制，到 ${tool().name} 里粘贴、发送` : undefined)); if (el.dataset.then) awaitAI(el.dataset.then); break;
+    case "copy": copy(el.dataset.text, el.dataset.toast || (el.dataset.then && !tool().app ? `已复制，到${nameIn(tool().name)}里粘贴、发送` : undefined)); if (el.dataset.then) awaitAI(el.dataset.then); break;
     case "tell": tell(el.dataset.text, el.dataset.then); break;
     /* 点了“放入输入框”（是个链接，话由链接带进 ChatGPT）：面板留着，说在等什么；AI 一动手它自己收起。
        从别处放进去的（猜你想答里的“用我的经历答”）没有面板，冒一句提示 */
     case "opened":
       if (el.dataset.then !== "notesin") recallHow = "new";
-      else if (!el.closest("#panel")) toast(`已放进 ${tool().name} 的输入框，按下发送`, 2600);
+      else if (!el.closest("#panel")) toast(`已放进${nameIn(tool().name)}的输入框，按下发送`, 2600);
       awaitAI(el.dataset.then); break;
     /* 回原对话取细节：复制那句话（按钮是链接时，它同时把原对话打开），然后等 AI 把细节发来 */
-    case "recall": recallHow = el.dataset.how === "copy" ? "copy" : "paste"; copy(el.dataset.text, recallHow === "copy" ? `已复制，到 ${tool().name} 里粘贴、发送` : "已复制，回到整理经历的那段对话里粘贴"); awaitAI("deepin"); break;
+    case "recall": recallHow = el.dataset.how === "copy" ? "copy" : "paste"; copy(el.dataset.text, recallHow === "copy" ? `已复制，到${nameIn(tool().name)}里粘贴、发送` : "已复制，回到整理经历的那段对话里粘贴"); awaitAI("deepin"); break;
     /* 回答页上“让 AI 补上细节”那一块：直接写就收起它，写的地方拿到光标；想补的时候再打开 */
     case "skip": S.skip = (S.skip || []).filter(x => x !== id).concat(id); S.waiting = false; save(); render(true); { const ta = document.querySelector(".part.lead .draft"); if (ta) ta.focus(); } break;
     case "unskip": S.skip = (S.skip || []).filter(x => x !== id); save(); render(true); break;

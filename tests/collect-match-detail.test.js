@@ -135,8 +135,8 @@ test('收集：主题清单和出处的类型、编号、线索词存下来；�
 });
 
 test('能读本机文件夹的 AI（WorkBuddy）：规则有第三类，只读关联的文件夹和自己接的腾讯文档、ima，不读邮箱和别的 AI 的记录；这几种出处存得下', async () => {
-  assert.match(GUIDE, /你能读用户电脑上关联给你的文件夹（WorkBuddy 这类办公助手）/);
-  assert.match(GUIDE, /你自己的记忆和以前的任务有就先看，.*是空的就直接跳过，不要硬想/);
+  assert.match(GUIDE, /你能读用户电脑上关联给你的文件夹（WorkBuddy、豆包工作这类办公助手）/);
+  assert.match(GUIDE, /你自己的记忆和以前的任务有就先看.*是空的就直接跳过，不要硬想/);
   assert.match(GUIDE, /不要出这些文件夹，也不要去翻别的 AI 的记录/);
   assert.match(GUIDE, /你自己接好了腾讯文档、ima 知识库的.*邮箱不读/);
   // 一条经历切多大按材料分、不按工具分，写在两条路共用的第二节：有记录的一次决定一条；只有文件的按项目拼，一个项目先一条、最多两条；两样都有以对话为主线
@@ -150,7 +150,7 @@ test('能读本机文件夹的 AI（WorkBuddy）：规则有第三类，只读�
   assert.match(GUIDE, /再按项目挑着读，怎么读、一个项目交几条见第二节“只有文件、笔记、文档、页面的事”/);
   assert.match(MATERIAL_PICK, /第二节“一条经历多大”那里，这些来源都按“只有文件、笔记、文档、页面的事”取/);
   assert.match(GUIDE, /ref 写“本机文件：文件在关联文件夹里的相对路径”，id 也填这个相对路径，不写用户名和完整路径/);
-  assert.match(WRITE_RULES, /你能读用户电脑上关联给你的文件夹（WorkBuddy 这类办公助手）：出处是“本机文件：”开头的，按 id 里的相对路径把那份文件整份读完/);
+  assert.match(WRITE_RULES, /你能读用户电脑上关联给你的文件夹（WorkBuddy、豆包工作这类办公助手）：出处是“本机文件：”开头的，按 id 里的相对路径把那份文件整份读完/);
   assert.ok(WRITE_RULES.indexOf('出处是“本机文件：”') < WRITE_RULES.indexOf('经历带着 from_other_ai 的'), '本机文件的读法排在“别的 AI 整理的经历”前面');
   const kinds = TOOLS.find(t => t.name === 'submit_experience_card').inputSchema.properties.experiences.items.properties.sources.items.properties.kind.enum;
   for (const k of ['WorkBuddy 任务', '本机文件', '腾讯文档', 'ima 笔记']) assert.ok(kinds.includes(k), k);
@@ -589,4 +589,28 @@ test('一次只连一个 AI（D037）：每个 AI 一个地址，只认网页上
   assert.equal((await link({ ai: 'workbuddy' })).status, 200);
   assert.equal((await s.post(`${API}/reset`, {})).status, 200);
   assert.equal((await s.get(API)).ai, 'workbuddy');
+});
+
+test('豆包工作和 WorkBuddy 同一类（能读本机文件夹）：有自己的地址，换过去以后交的经历记成它的，出处能写“豆包工作任务”；云电脑上读不到本机文件就请用户换本地电脑', async () => {
+  const s = stack();
+  const call = (path, init) => handle(new Request(BASE + path, init), t => ({ call: (op, ...a) => s.store()[op](...a) }), s.zhihu, null, null);
+  const link = body => call(`${API}/link`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: BASE }, body: JSON.stringify(body) });
+  let n = 200;
+  const via = async (method, params) => (await (await s.post(`${MCP}/doubao`, { jsonrpc: '2.0', id: ++n, method, params })).json()).result;
+  const tool = (name, args = {}) => via('tools/call', { name, arguments: args });
+  assert.match(GUIDE, /你自己的记忆和以前的任务有就先看（用户从别的地方导进来的对话和记忆也算你自己的）/);
+  assert.match(GUIDE, /在云电脑上跑、读不到用户电脑上的文件时，请用户把任务换成在“本地电脑”上跑/);
+
+  const refused = await tool('submit_experience_card', { experiences: [exp('不该写进去')] });
+  assert.match(refused.content[0].text, /现在连的是 ChatGPT.*选 豆包工作/s);
+  assert.equal((await link({ ai: 'doubao' })).status, 200);
+  await via('tools/list', {});
+  await tool('submit_experience_card', { tool: '豆包工作', experiences: [exp('把季度复盘改成按客户分', { sources: [
+    { ref: '豆包工作任务：整理季度复盘', date: '2026-11-28', kind: '豆包工作任务' },
+    { ref: '本机文件：复盘/2026Q4.md', date: '2026-11-30', kind: '本机文件', id: '复盘/2026Q4.md' },
+  ] })] });
+  const snap = await s.get(API);
+  assert.deepEqual([snap.ai, snap.connected], ['doubao', true]);
+  assert.deepEqual(snap.card.experiences.map(e => [e.ai, e.sources.map(x => x.kind)]), [['doubao', ['豆包工作任务', '本机文件']]]);
+  assert.equal((await s.tool('list_connected_sources')).isError, true, 'ChatGPT 的地址这时连不上');
 });

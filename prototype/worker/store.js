@@ -7,7 +7,7 @@ export const TTL_MS = 24 * 60 * 60 * 1000;
 export const AUTH_STATE_MS = 10 * 60 * 1000;
 export const APPS = { flomo: "flomo", notion: "Notion", feishu: "飞书文档", gdrive: "Google Drive", github: "GitHub" };
 // 作者自己的 AI：一次只连一个（D037）。每个 AI 有自己的连接器地址，服务端靠地址认是谁来的；/mcp/<令牌> 这个旧地址算 ChatGPT（Codex 和它是一家）
-export const AIS = { chatgpt: "ChatGPT", workbuddy: "WorkBuddy" }, DEFAULT_AI = "chatgpt";
+export const AIS = { chatgpt: "ChatGPT", workbuddy: "WorkBuddy", doubao: "豆包工作" }, DEFAULT_AI = "chatgpt";
 // 上传的文件：只收 .md、.txt、.pdf、.docx 和 .pptx（后三种由网页读出文字再发来），一份最多留这么多字，一次配对最多几份。正文一份一个键，免得超过单个键的大小上限
 export const FILE_CHARS = 30000, MAX_FILES = 10;
 const FILE_NAME = /\.(md|markdown|txt|pdf|docx|pptx)$/i;
@@ -18,7 +18,7 @@ const KEEP = ["sources", "notionAccessToken", "notionPages", "githubAccessToken"
 // 只加不换：新一轮的经历和提问加在已有的前面，最多留这么多（超了先去掉最早的、没配上提问的）
 export const MAX_EXPERIENCES = 24, MAX_MATCHES = 24;
 // 出处的来源类型：决定回去取细节时用哪种办法
-const SOURCE_KINDS = ["ChatGPT 对话", "Codex 会话", "Claude 对话", "WorkBuddy 任务", "本机文件", "腾讯文档", "ima 笔记", "Notion", "Google Drive", "GitHub", "飞书文档", "flomo", "上传文件", "知乎回答", "其他"];
+const SOURCE_KINDS = ["ChatGPT 对话", "Codex 会话", "Claude 对话", "WorkBuddy 任务", "豆包工作任务", "本机文件", "腾讯文档", "ima 笔记", "Notion", "Google Drive", "GitHub", "飞书文档", "flomo", "上传文件", "知乎回答", "其他"];
 // 知乎“问题发现”的额度全站每天只有 100 次（问题推荐和回答摘要共用）：一轮整理里新取的推荐主题词、读回答的提问各有上限，取过的不再算。
 // 按轮算，不按整次配对算：经历只加不换以后作者会接着整理第二轮、第三轮，按配对算的话后面几轮一个回答都读不了
 export const SPEND_MAX = { rec: 4, ans: 6 };
