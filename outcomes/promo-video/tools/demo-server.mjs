@@ -139,6 +139,11 @@ createServer(async (req, res) => {
   const u = new URL(req.url, BASE);
   let r;
   if (u.pathname === '/api/zhihu/me') r = Response.json({ configured: true, user: { name: '刘看山', avatar: '', headline: '后端工程师', key: 'demo-author' } });
+  // /promo/<文件>：宣传视频的动画页面。和网页同一个地址，动画页面才能把真实网页放进 iframe 里直接操作
+  else if (u.pathname.startsWith('/promo/')) {
+    const name = u.pathname.slice(7);
+    r = /^[\w.-]+\.(html|js)$/.test(name) ? new Response(await readFile(new URL('../' + name, import.meta.url)), { headers: { 'Content-Type': name.endsWith('.js') ? 'text/javascript; charset=utf-8' : 'text/html; charset=utf-8' } }) : new Response('not found', { status: 404 });
+  }
   else if (u.pathname.startsWith('/api/') || u.pathname.startsWith('/mcp')) {
     const body = req.method === 'GET' || req.method === 'HEAD' ? undefined : await new Promise(ok => { const b = []; req.on('data', c => b.push(c)); req.on('end', () => ok(Buffer.concat(b))); });
     r = await call(new Request(BASE + req.url, { method: req.method, headers: req.headers, body }));
