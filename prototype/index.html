@@ -571,29 +571,28 @@ button.item:hover { background: var(--wash); }
 .shead .fit .claim { background: none; -webkit-text-fill-color: currentColor; font-size: 15px; }
 .fact:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
 /* 写的地方：不套框，左边距里一道竖线标出这是自己写的，正文和上面的字对齐；正在写时竖线变深 */
-/* 每一段的小标题（就是写成文章后的小标题，可以改）和右边两个动作：折起来、忽略（作者自己加的段是删掉） */
+/* 每一段的小标题（就是写成文章后的小标题，可以改）和右边的动作：收起这一段、忽略（作者自己加的段是删掉）、拖动 */
 .phr { position: relative; display: flex; align-items: center; gap: 6px; }
 .ph { flex: 1; min-width: 0; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--ink); font: 600 16.5px/1.5 var(--sans); }
 .ph:focus { outline: none; box-shadow: 0 1.5px 0 var(--ink); }
 .ph::placeholder { color: var(--mute); font-weight: 500; }
 .phr .quiet { flex: none; font-size: 13px; color: var(--mute); }
-/* 右边的图标：收起 / 展开这一部分的细节、忽略（自己加的段是删掉）、拖动换顺序 */
+/* 右边的图标：收起 / 展开这一段、忽略（自己加的段是删掉）、拖动换顺序 */
 .phr .act { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--mute); transition: background .15s, color .15s; }
 .phr .act:hover, .phr .act:focus-visible { background: var(--wash); color: var(--ink); }
 .phr .act svg { width: 16px; height: 16px; transition: transform .15s; }
 .phr .grip { cursor: grab; }
 .phr .grip svg { pointer-events: none; }
 .phr .grip:active { cursor: grabbing; }
-/* 收起 / 展开这一部分细节的箭头：展开时朝上，收起时朝下 */
+/* 收起 / 展开这一段的箭头：展开时朝上，收起时朝下 */
 .phr .turn svg { transform: rotate(180deg); }
 .part.folded .turn svg { transform: none; }
 /* 拖着换顺序：拖起来的那段变淡，要放下的位置上下一道黑线 */
 .part.dragging { opacity: .35; }
 .part.drop-before::after, .part.drop-after::after { content: ""; position: absolute; left: 32px; right: 32px; height: 2px; border-radius: 2px; background: var(--ink); }
 .part.drop-before::after { top: -1px; } .part.drop-after::after { bottom: -1px; }
-.part.dropped { padding-bottom: 18px; }
-/* 折起来的是取回的细节（和可以附的东西），小标题和自己写的字都留着；原来的位置留一行“几条细节”，点它也能展开 */
-.ptsn { display: inline-flex; align-items: center; margin-top: 6px; font-size: 13px; }
+/* 收起的段和忽略的段一样只剩小标题那一行：细节、可以附的东西、自己写的字都收进去（写的字还在，复制全文照常带上） */
+.part.dropped, .part.folded { padding-bottom: 18px; }
 .part.dropped .ph { color: var(--mute); text-decoration: line-through; }
 /* 在两段之间插一段：鼠标移到上一段或分割线上才出现；最后一个一直在 */
 .ins { position: relative; z-index: 2; height: 0; display: flex; justify-content: center; }
@@ -1017,7 +1016,7 @@ const questionsOf = id => questions().filter(q => q.note === id);
 /* 正在回答哪个提问（没有就是 null） */
 const answering = () => (S.view === "home" && S.ans && qOf(S.pick)) || null;
 /* 回答的几段：AI 分的方面，加上作者自己插进来的段（S.extra[提问id]，after 是跟在哪一段后面，"top" 是最前面）。
-   S.drop 里是作者忽略的方面，S.fold 里是折起来的，S.heads 是改过的小标题 */
+   S.drop 里是作者忽略的方面，S.fold 里是收起来的段，S.heads 是改过的小标题 */
 function blocks(q) {
   const ex = (S.extra || {})[q.id] || [], out = [];
   const after = key => ex.filter(e => e.after === key).forEach(e => { const k = dkey(q, e.id); out.push({ key: k, name: e.name || "", own: e.id, facts: [], ask: "想写什么都可以" }); after(k); });
@@ -1760,20 +1759,19 @@ function part(k, name, facts, ask, lead) {
     </section>`;
 }
 const factList = (k, facts, d) => `<ul class="facts">${facts.map(f => `<li class="fact ${d.includes(f) ? "used" : ""}" role="button" tabindex="0" data-do="use" data-k="${esc(k)}" data-text="${esc(f)}" title="放进这一段">${UI.plus}${esc(dot(f))}</li>`).join("")}</ul>`;
-/* 一段：小标题（可以改，复制全文时就是文章里的小标题）、折起来 / 忽略、取回的细节、写的地方。下面是插一段的地方 */
+/* 一段：小标题（可以改，复制全文时就是文章里的小标题）、收起 / 忽略、取回的细节、写的地方。下面是插一段的地方 */
 function block(b, last) {
-  /* 折起来的只是取回的细节和可以附的东西：小标题、自己写的字都留着。没有细节的段（自己加的、只有一句问话的）不摆这个图标 */
-  const k = b.key, d = S.drafts[k] || "", drop = (S.drop || {})[k], att = (b.attach || []).length, pts = b.facts.length + att, fold = !drop && pts > 0 && (S.fold || {})[k], name = headOf(b);
+  /* 收起是收整段：只留小标题那一行，细节、可以附的东西和自己写的字都收进去；每一段都能收（自己加的段也是） */
+  const k = b.key, d = S.drafts[k] || "", drop = (S.drop || {})[k], fold = !drop && (S.fold || {})[k], name = headOf(b);
   const acts = (drop ? `<button class="act" data-do="undrop" data-k="${esc(k)}" title="恢复" aria-label="恢复">${UI.show}</button>`
-    : (pts ? `<button class="act turn" data-do="fold" data-k="${esc(k)}" title="${fold ? "展开细节" : "收起细节"}" aria-label="${fold ? "展开细节" : "收起细节"}" aria-expanded="${!fold}">${UI.chev}</button>` : "")
+    : `<button class="act turn" data-do="fold" data-k="${esc(k)}" title="${fold ? "展开" : "收起"}" aria-label="${fold ? "展开这一段" : "收起这一段"}" aria-expanded="${!fold}">${UI.chev}</button>`
       + (b.own ? `<button class="act" data-do="unadd" data-k="${esc(k)}" title="删掉这一段" aria-label="删掉这一段">${UI.bin}</button>` : `<button class="act" data-do="drop" data-k="${esc(k)}" title="忽略这一段" aria-label="忽略这一段">${UI.hide}</button>`))
     /* 拖动柄用 span 不用 button：Firefox 里 button 拖不起来 */
     + `<span class="act grip" role="button" tabindex="0" draggable="true" data-grip="${esc(k)}" title="拖动换顺序（也可以按上下方向键）" aria-label="拖动换顺序">${UI.grip}</span>`;
   return `
     <section class="part${drop ? " dropped" : fold ? " folded" : ""}" data-part="${esc(k)}">
       <div class="phr"><input class="ph" data-head="${esc(k)}" value="${esc(name)}" placeholder="小标题" aria-label="小标题"${drop ? " disabled" : ""}>${acts}</div>
-      ${drop ? "" : `${b.via ? `<div class="meta via">${esc(b.via)}</div>` : ""}${fold ? `<button class="quiet ptsn" data-do="fold" data-k="${esc(k)}">${[b.facts.length ? `${b.facts.length} 条细节` : "", att ? `${att} 个可以附的` : ""].filter(Boolean).join("，")}</button>`
-        : `${b.facts.length ? factList(k, b.facts, d) : ""}${attachList(b.attach)}`}
+      ${drop || fold ? "" : `${b.via ? `<div class="meta via">${esc(b.via)}</div>` : ""}${b.facts.length ? factList(k, b.facts, d) : ""}${attachList(b.attach)}
       <textarea class="draft" rows="1" data-draft="${esc(k)}" aria-label="${esc(name || "这一段")}" placeholder="${esc(b.ask || "这一点你想怎么说")}">${esc(d)}</textarea>`}
     </section>${ins(k, last)}`;
 }
