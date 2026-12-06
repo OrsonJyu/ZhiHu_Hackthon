@@ -2,7 +2,7 @@
 
 属于 [ws-topic-selection](README.md)。[飞书版本](https://my.feishu.cn/docx/OQIsdurtVoJQclxP03rchSOVnKb)是团队讨论用的副本，内容以本文为准。
 
-2026-11-28。方向还在想法初期，本文是研究结论，不是方案。方法：用知乎 CLI 检索知乎内容为主，少量全网资料。旧版存档：[v3](user-research-v3.md)、[完整版](user-research-full.md)（含完整校验过程和检索词）。
+2026-11-28。方向还在想法初期，本文是研究结论，不是方案。方法：用知乎 CLI 检索知乎内容为主，少量全网资料。旧版存档 v3 和完整版（含完整校验过程和检索词）12-07 从仓库删掉了，要看去 Git 历史。
 
 ## 一句话结论
 

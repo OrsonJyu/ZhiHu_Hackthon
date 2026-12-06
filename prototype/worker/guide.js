@@ -8,7 +8,7 @@ export const INSTRUCTIONS = `「知新」帮知乎作者从自己最近的经历
 用户是在「知新」网页上看结果的：经历、配好的提问、回答的细节都要用对应的 submit 工具发过去，只写在对话里他在网页上看不到。
 和用户说话时把知乎上的问题叫“提问”，不要叫“题”。`;
 
-// 文案见 docs/workstreams/active/ws-topic-selection/sources-copy.md 第 5 节
+// 文案见 docs/workstreams/completed/ws-topic-selection/sources-copy.md 第 5 节
 export const sourcesNote = names => `额外知识来源：用户平时在 ${names.join("、")} 沉淀知识。
 回顾时，除对话和记忆外，也用你已接入的这些应用的工具读取最近半年的记录，按下面同样的规则整理经历（同样脱敏、只取摘要）；来自这些应用的经历，出处（sources[].ref）写明应用名（可附标题）。
 调用 submit_experience_card 时，把实际读取到的应用写进 apps_read，没有可用工具或无法读取的直接跳过并写进 apps_missing；两项均填写上面给出的应用显示名。`;

@@ -1,7 +1,7 @@
 ---
 id: ws-topic-selection
 type: workstream
-status: active
+status: completed
 aliases: [选题, 选赛道, 竞品调研, topic selection, idea]
 related: [hackathon-s3]
 ---
@@ -56,7 +56,7 @@ AI 持续盯着作者已经发布的帖子，主动发现相关细节的变化�
 
 2026-11-28 新增两份：
 
-- [user-research.md](user-research.md)：创作者方向的用户研究，含用户分层、画像、痛点、用户旅程、竞品差异和待验证假设（旧版存档 [v3](user-research-v3.md)、[完整版](user-research-full.md)）。要点：主目标是有经验积累和专业背景的创作者；他们的选题来自工作，不来自知乎；作者回来补的多是一手经验，事实变化只当提醒；竞品都从"你在知乎写过什么"出发，我们从"你最近在工作里遇到了什么"出发；对知乎的核心价值是让专业答主低成本维护旧内容；AI 不写正文，受众版本放后续规划。
+- [user-research.md](user-research.md)：创作者方向的用户研究，含用户分层、画像、痛点、用户旅程、竞品差异和待验证假设（旧版存档 v3 和完整版 12-07 从仓库删掉了，要看去 Git 历史）。要点：主目标是有经验积累和专业背景的创作者；他们的选题来自工作，不来自知乎；作者回来补的多是一手经验，事实变化只当提醒；竞品都从"你在知乎写过什么"出发，我们从"你最近在工作里遇到了什么"出发；对知乎的核心价值是让专业答主低成本维护旧内容；AI 不写正文，受众版本放后续规划。
 - [zhihu-cli-test.md](zhihu-cli-test.md)：知乎 CLI 接口实测，各接口返回哪些字段、身份限制（全文、评论、统计只认 Access Secret 本人）、测试账号是空号。
 
 2026-11-29：先聚焦"理想层选题"（连接作者自己的 AI 找题），第一版可点击原型见 [prototype](../../../../prototype/README.md)。目标是让作者尽量多分享需要被回答的问题，不追求完美的分享。
@@ -65,7 +65,7 @@ AI 持续盯着作者已经发布的帖子，主动发现相关细节的变化�
 
 2026-12-02：按用户的 Figma 草稿和反馈重新设计原型：只接 ChatGPT，顶栏和版式固定，经验、题、写三页都是左边选、右边看细节。开发记录见 [prototype](../../../../prototype/README.md) 的“第三版流程和布局”。同日按第三轮反馈把首页改回单列（两个入口，上划看知乎热门问题），选 AI 一页加了 DeepSeek 和 WorkBuddy 占位。
 
-2026-12-03：兜底层「点子箱」假交互页 [prototype/fallback.html](../../../../prototype/fallback.html)，内容稿 [fallback-flow](fallback-flow.md)、文案稿 [fallback-copy](fallback-copy.md)，说明见 [prototype](../../../../prototype/README.md) 的“兜底层”一节。
+2026-12-03：兜底层「点子箱」假交互页 `prototype/fallback.html`（方向已放弃，12-07 从仓库删掉），内容稿 [fallback-flow](fallback-flow.md)、文案稿 [fallback-copy](fallback-copy.md)，说明见 [prototype](../../../../prototype/README.md) 的“兜底层”一节。
 
 2026-12-03：补一份行业面的调研 [creator-workflow-research.md](creator-workflow-research.md)：中国社交媒体上个人知识创作者的分层、从捕捉到变现的 6 步创作链路、各平台怎么改写、三套工具组合和 5 个常见痛点，和 [user-research.md](user-research.md) 互补。里面的数字只写了报告名，没给具体链接。
 

@@ -54,6 +54,9 @@ prototype/                        作品本体：网页 + Cloudflare Worker
 tests/                            自动化测试（node:test）
 .github/workflows/                测试、部署、仓库规范检查
 docs/                             赛事规则、决定记录、开发记录（workstreams）
+cloudfiles/official/              赛事官网和技术指南的快照
+outcomes/                         想法帖配图等产出
+scripts/                          仓库规范检查、文件库同步、发布版本
 ```
 
 ## 本地运行和测试
@@ -62,7 +65,7 @@ docs/                             赛事规则、决定记录、开发记录（w
 
 ```bash
 npm ci --prefix prototype
-npm test                     # 156 项：连接器、规则、登录授权、额度切换等
+npm test                     # 128 项：连接器、规则、登录授权、额度切换等
 
 cd prototype
 echo "ZHIHU_OAUTH_MOCK=1" > .dev.vars        # 本机模拟知乎登录，用户是虚构的
@@ -79,16 +82,16 @@ npx wrangler dev --local-upstream localhost:8787
 
 ## 配置和密钥
 
-非密钥的变量写在 `wrangler.jsonc`：模型名和接口地址（`MODEL_*`、`MODEL2_*`、`MODEL3_*`、`GUESS_MODEL_NAME`）、各家的回调地址（`*_REDIRECT_URI`）。密钥用 `wrangler secret put` 存在 Cloudflare 上，或配成仓库的 Actions Secret 随部署写入：
+密钥用 `wrangler secret put` 存在 Cloudflare，不进仓库；模型名和回调地址这类非密钥的变量写在 `prototype/wrangler.jsonc`。
 
-| 名字 | 做什么 | 必需 |
+| 变量 | 用途 | 必填 |
 |---|---|---|
-| `ZHIHU_ACCESS_SECRET` | 知乎搜索、问题发现、热榜、全网搜索 | 是 |
-| `ZHIHU_ACCESS_SECRET_2` | 另一个知乎账号的备用额度 | 否 |
+| `ZHIHU_ACCESS_SECRET` | 知乎开放接口 | 是 |
+| `ZHIHU_ACCESS_SECRET_2` | 备用知乎账号 | 否 |
 | `ZHIHU_OAUTH_APP_ID`、`ZHIHU_OAUTH_APP_KEY` | 知乎登录 | 是 |
-| `MODEL2_API_KEY`、`MODEL3_API_KEY`、`MODEL_API_KEY` | 知新整理程序按这个顺序接替；`MODEL_API_KEY` 也给猜你想答用，没有时猜你想答改用关键词搜 | 知新自己整理时需要 |
-| `NOTION_*`、`GOOGLE_*`、`GITHUB_*`、`FEISHU_*` 的 ID 和 Secret | 接对应的常用应用；flomo 不用配 | 否 |
-| `CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID` | GitHub Actions 部署（仓库 Secret） | 自动部署时 |
+| `MODEL_API_KEY`、`MODEL2_API_KEY`、`MODEL3_API_KEY` | 知新整理程序、猜你想答 | 否 |
+| `NOTION_*`、`GOOGLE_*`、`GITHUB_*`、`FEISHU_*` | 常用应用授权 | 否 |
+| `CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID` | 自动部署（仓库 Secret） | 否 |
 
 ## 能力边界
 
@@ -119,7 +122,7 @@ npx wrangler dev --local-upstream localhost:8787
 
 ## 维护这个仓库
 
-这个仓库也是项目的记忆，按[项目记忆规范](https://github.com/OrsonJyu/project-standards/blob/main/STANDARD.md)整理。现状看 [PROJECT_STATUS.md](PROJECT_STATUS.md)，决定看 [docs/DECISIONS.md](docs/DECISIONS.md)，赛事规则看 [docs/HACKATHON.md](docs/HACKATHON.md)，进行中的任务在 [docs/workstreams/active/](docs/workstreams/active/)，文件库登记在 [docs/LIBRARY.md](docs/LIBRARY.md)。`server/`、`public/`（早期的 Node.js 登录后端）和 `plugin/`（早期试过的插件写法，对应 `worker/panel.js` 的对话旁面板）留作记录，作品的主路线是连接器。
+这个仓库也是项目的记忆，按[项目记忆规范](https://github.com/OrsonJyu/project-standards/blob/main/STANDARD.md)整理。现状看 [PROJECT_STATUS.md](PROJECT_STATUS.md)，决定看 [docs/DECISIONS.md](docs/DECISIONS.md)，赛事规则看 [docs/HACKATHON.md](docs/HACKATHON.md)，进行中的任务在 [docs/workstreams/active/](docs/workstreams/active/)，文件库登记在 [docs/LIBRARY.md](docs/LIBRARY.md)。早期试过的 Node.js 登录后端和本机插件已从仓库删掉，要看去 Git 历史。
 
 文件库 `library/` 链接到仓库外，不进 Git。第一次使用时指定位置，之后每个新的 checkout 运行 `link`；提交前跑一次规范检查：
 
