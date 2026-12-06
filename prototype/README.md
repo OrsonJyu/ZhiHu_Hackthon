@@ -611,14 +611,14 @@ Worker 用的 Secret 用 `npx wrangler secret put <名字>` 配，不进 Git，�
 - **用 GitHub App 授权**，只要 Contents 和 Metadata 只读。不用 OAuth App：它读私有仓库要 `repo` 权限，连写权限一起给了。
 - **作者要把 App 装到自己的账号**，选好让知新读的仓库，“连接”时就在安装页上做。没装时一个仓库也读不到，公开仓库也不行；万一列仓库时一个都没有，知新会在对话里给安装地址（`GITHUB_APP_SLUG` 没填时只说“在 GitHub 上”）。
 - **知新的两个工具**：`github_recent_repos` 列出装了 App 的仓库，按最近推送排，最多 8 个；`github_read` 读其中一个仓库的目录或文件，目录给出里面的路径，文件给出正文（最多 4,000 字，不是 UTF-8 文字的当成空的）。只能读列出来的仓库，路径里不许有 `.`、`..` 和空段，每轮最多读 8 次。出处写“GitHub：仓库/路径”，和别的来源一样核对。
-- **令牌 8 小时过期**。过期后知新会请作者断开再连接；这一版不存 refresh token，不自动续。
+- **令牌不过期**（D036）。App 设置里不勾“Expire user authorization tokens”，GitHub 发的令牌就不会 8 小时过期，一年没用才自动作废。作者撤销授权或卸掉 App 后令牌失效，知新会请作者断开再连接。关掉之前连上的令牌仍是 8 小时过期，要重连一次。会话满 24 小时清掉时只删我们存的令牌，不请 GitHub 作废；断开时才作废。
 - **不接 GitHub 的 MCP**：原因见 D030。
 - 授权、回调和断开和 Notion 用同一段代码：`/api/s/<token>/github` 发起或断开，`/api/github/callback` 回调，Cookie 是 `zhixin_github_oauth`。
 
 **GitHub 上要建的 App**（个人账号：Settings → Developer settings → GitHub Apps → New GitHub App；放在组织下也行）。12-06 已建好：`zhixin-zhihu`，在 @OrsonJyu 名下，地址 https://github.com/apps/zhixin-zhihu 。步骤留着，换账号重建时照做：
 
 1. 名字写“知新”或别的，建好后 App 页面地址 `github.com/apps/<短名>` 里的短名填进 `wrangler.jsonc` 的 `GITHUB_APP_SLUG`（正式站和测试站两处）。Homepage URL 填 `https://zhihu.tanghao.space`。
-2. Redirect URI（旧界面叫 Callback URL）加两个，“Allow wildcard matching”都不勾：`https://zhihu.tanghao.space/api/github/callback`、`https://test.zhihu.tanghao.space/api/github/callback`。“Expire user authorization tokens”保持勾选；“Request user authorization (OAuth) during installation”**要勾**（D032，装完才会接着授权、回到知新）；Setup URL 不填。
+2. Redirect URI（旧界面叫 Callback URL）加两个，“Allow wildcard matching”都不勾：`https://zhihu.tanghao.space/api/github/callback`、`https://test.zhihu.tanghao.space/api/github/callback`。“Expire user authorization tokens”**不勾**（D036，令牌不过期）；“Request user authorization (OAuth) during installation”**要勾**（D032，装完才会接着授权、回到知新）；Setup URL 不填。
 3. Webhook 去掉 Active。
 4. Permissions → Repository permissions：Contents 选 Read-only（Metadata 会自动是 Read-only），别的都不要。
 5. Where can this GitHub App be installed 选 Any account，建好后点 Generate a new client secret。
@@ -626,7 +626,7 @@ Worker 用的 Secret 用 `npx wrangler secret put <名字>` 配，不进 Git，�
 
 Client ID 和 client secret 在本文件夹用 `npx wrangler secret put GITHUB_CLIENT_ID --env=""`、`npx wrangler secret put GITHUB_CLIENT_SECRET --env=""` 存进正式站，再用 `--env test` 存进测试站。本机 Wrangler 能管多个 Cloudflare 账户时，先 `export CLOUDFLARE_ACCOUNT_ID=14d2661a68811026cc841a6ab1bc5307`（部署两个站的账户）：不指定时 Wrangler 可能用缓存里的另一个账户，那里没有 `zhihu-demo`，它会问要不要新建一个，答 yes 就把 Secret 存进了新建的空 Worker。GitHub 仓库 Secret 的名字不能用 `GITHUB_` 开头，所以这两个不走 D026 随发布存进去的那条路。
 
-**验证到哪一步**：`npm test` 有一项用假的 GitHub 走完授权、列仓库、读目录和文件、带 `..` 的路径不发请求、令牌过期的提示、出处核对和断开。本机 `wrangler dev` 里：没配时点“连接”提示尚未配置，别的站发来的请求被拒；在浏览器里把快照改成已连接，入口显示“GitHub”加勾、那一行显示“已连接”，两个都连上时入口写“Notion · GitHub”，点断开提示“已断开 GitHub”。GitHub App 已建，还没存 Secret，没用真的 GitHub 账号走过。
+**验证到哪一步**：`npm test` 有一项用假的 GitHub 走完授权、列仓库、读目录和文件、带 `..` 的路径不发请求、令牌失效的提示、出处核对和断开。本机 `wrangler dev` 里：没配时点“连接”提示尚未配置，别的站发来的请求被拒；在浏览器里把快照改成已连接，入口显示“GitHub”加勾、那一行显示“已连接”，两个都连上时入口写“Notion · GitHub”，点断开提示“已断开 GitHub”。GitHub App 已建，还没存 Secret，没用真的 GitHub 账号走过。
 
 ## 飞书文档（2026-12-06，D031）
 
