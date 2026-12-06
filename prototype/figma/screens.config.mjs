@@ -58,7 +58,8 @@ const DETAILS = { [Q1]: { at: NOW - 60000, angles: [
 const FILES = [{ id: "f1", name: "2026 Q3 周会复盘.md", chars: 3200 }, { id: "f2", name: "云南自驾行程单.txt", chars: 1800 }, { id: "f3", name: "用户反馈整理-11月.md", chars: 12600 }];
 
 // 每个令牌对应一种快照；令牌由 initScript 按屏写进 localStorage
-const FULL = { v: 12, connected: true, client: "ChatGPT", started: NOW - 900000, card_at: NOW - 600000, candidates: 9, card: CARD, matches: MATCHES, details: {}, pick: null, files: [], sources: [], notion_connected: false };
+// 有经历的几屏接了 Notion 和 flomo，“常用应用”那一格显示接上以后只摆图标的样子
+const FULL = { v: 12, connected: true, client: "ChatGPT", started: NOW - 900000, card_at: NOW - 600000, candidates: 9, card: CARD, matches: MATCHES, details: {}, pick: null, files: [], sources: [], notion_connected: true, flomo_connected: true };
 const SNAP = {
   w2fempty0000000000000: { v: 1, connected: false, card: null, matches: null, details: {}, files: [], sources: [] },
   w2ffiles0000000000000: { v: 2, connected: false, card: null, matches: null, details: {}, files: FILES, sources: [] },
