@@ -114,7 +114,7 @@ ${NEXT_STEPS}`;
 // 知新网页里的服务端 agent 读不到作者和 AI 的对话，用这一节替换 GUIDE 的第一节，见 agent.js。
 export const MATERIAL_PICK = `## 一、先看全，再归成主题
 
-这里的素材只有：作者在知新网页上发的消息，和上面“本次已连接”列出的来源（Notion、Google Drive、GitHub、飞书文档、上传的文件、知乎，连了哪些就是哪些）。下面第二节起说的“对话”“用户”，在这里就指这些素材和作者；出处按上面说的写法写。
+这里的素材只有：作者在知新网页上发的消息，和上面“本次已连接”列出的来源（Notion、Google Drive、GitHub、飞书文档、flomo、上传的文件、知乎，连了哪些就是哪些）。下面第二节起说的“对话”“用户”，在这里就指这些素材和作者；出处按上面说的写法写。
 
 分两遍做，不要读到第一份材料就开始写。
 
@@ -123,6 +123,7 @@ export const MATERIAL_PICK = `## 一、先看全，再归成主题
    - Google Drive：最近的文件。
    - GitHub：授权的仓库；最近推送的一两个仓库再看一眼根目录。
    - 飞书文档：最近的文档。
+   - flomo：最近的笔记。
    - 上传的文件：文件列表。
    - 知乎：contents、top 和 works。
 2. 归成主题。把盘点到的归成几个主题（大的方面），工作、生活都算，每个主题记一句“作者在做什么”。主题清单随 submit_experience_card 的 themes 一起交：它只用来核对盘点得全不全，不显示在网页上。
@@ -170,7 +171,7 @@ export const WRITE_RULES = `接下来：帮用户把写这篇回答用得上的�
 3. 回去挖细节。experiences 里每条经历带着出处（sources）。先把记下的出处逐个看完，再用 clues 里的原词扩一轮，找没记下的相关对话、页面和文件。一条经历的出处可能跨几种来源，都要看。怎么回去看取决于来源：
    - ${CAN_READ}：按 id 或文件名打开那几个会话，整段读完；再用 clues 在全部会话文件里搜一遍，相关的也读；项目文件夹里做出来的东西（文档、表格、脚本、截图）也看。
    - ${CAN_RECALL}：现在这段对话如果就是事情发生的那段，直接往上翻；否则带着具体的问题一个一个回想，例如“当时的数字是多少”“为什么没选另一个方案”，不要只问自己一句“把细节都想起来”。
-   - 出处是“Notion：”“Google Drive：”“GitHub：”“飞书文档：”“文件：”开头的：用读资料的工具把那一页、那个文件读全（Notion 和上传的文件取细节时可以读全文）；Notion、Google Drive、飞书文档还可以按线索词搜其他页面和文件。你手上没有读这个来源的工具时跳过它，不要猜里面写了什么，缺的细节用 ask 问用户。
+   - 出处是“Notion：”“Google Drive：”“GitHub：”“飞书文档：”“flomo：”“文件：”开头的：用读资料的工具把那一页、那个文件读全（Notion 和上传的文件取细节时可以读全文）；Notion、Google Drive、飞书文档还可以按线索词搜其他页面和文件，flomo 按线索词搜笔记。你手上没有读这个来源的工具时跳过它，不要猜里面写了什么，缺的细节用 ask 问用户。
    只取用户自己说过、做过的。
 4. 可以延伸到相近的经历。related_experiences 是同一个主题下的其他经历，对这个提问有帮助的细节可以取。借来的细节要说明出自哪件事，写成“另一次……”，不要揉进同一个故事里。
 5. 每部分交回这几样：
@@ -256,7 +257,7 @@ export const TOOLS = [
           sources: {
             type: "array", description: "出处，之后靠它回去取细节", items: obj({
               ref: s("对话的原标题、会话文件名或页面标题"), date: s("日期，如 2026-11-18"),
-              kind: { type: "string", enum: ["ChatGPT 对话", "Codex 会话", "Claude 对话", "Notion", "Google Drive", "GitHub", "飞书文档", "上传文件", "知乎回答", "其他"], description: "来源类型" },
+              kind: { type: "string", enum: ["ChatGPT 对话", "Codex 会话", "Claude 对话", "Notion", "Google Drive", "GitHub", "飞书文档", "flomo", "上传文件", "知乎回答", "其他"], description: "来源类型" },
               id: s("能直接定位的编号：会话文件名或会话编号、Notion 页面 id、上传文件的 id。拿不到就不填，不要猜"),
               clues: { type: "array", maxItems: 3, items: s("用户当时用过的一个原词，如“互审”"), description: "两三个用户当时用过的原词，之后靠它找回这段对话和相关的对话" },
             }),
