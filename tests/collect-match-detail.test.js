@@ -591,6 +591,38 @@ test('一次只连一个 AI（D037）：每个 AI 一个地址，只认网页上
   assert.equal((await s.get(API)).ai, 'workbuddy');
 });
 
+test('“用知新继续回答”时 AI 先取了一次规则再取写作任务：撤回那一轮，网页不显示“正在整理”；真的新一轮不撤回', async () => {
+  const s = stack();
+  const tick = () => new Promise(r => setTimeout(r, 5));
+  await s.tool('start_topic_search'); await tick();
+  await s.tool('submit_experience_card', { tool: 'Codex', experiences: [REVIEW_EXP] }); await tick();
+  await s.tool('find_zhihu_questions', { queries: ['代码审查 变慢'] }); await tick();
+  await s.tool('submit_topic_matches', { matches: [{ experience_id: 'x1', question_id: REVIEW, about: '审查排起了队，想知道慢在哪。', why_you: '你把审查改成只看测试和接口。' }] }); await tick();
+  const before = await s.get(API);
+  await s.post(`${API}/pick`, { question_id: REVIEW }); await tick();
+  await s.tool('start_topic_search'); await tick();
+  assert.ok((await s.get(API)).started > before.card_at, '取规则那一刻看着像新一轮');
+  assert.equal((await s.tool('get_writing_task')).isError, false);
+  let snap = await s.get(API);
+  assert.equal(snap.started, before.started, '撤回到原来那一轮');
+  assert.ok(snap.card_at > snap.started);
+  assert.ok(snap.log.some(x => x.s === 'matches') && snap.log.some(x => x.s === 'task'), '上一轮的步骤和取细节的步骤都在');
+  assert.match(TOOLS.find(t => t.name === 'start_topic_search').description, /用知新继续回答……这个提问”时不用调用它，直接调用 get_writing_task/);
+
+  // 真的新一轮：取了规则、交了经历，之后再取写作任务也不撤回
+  await s.tool('start_topic_search'); await tick();
+  await s.tool('submit_experience_card', { tool: 'Codex', experiences: [TRIP_EXP] }); await tick();
+  const round = (await s.get(API)).started;
+  await s.tool('get_writing_task');
+  assert.equal((await s.get(API)).started, round);
+});
+
+test('挑经历的门槛：一次性的小事不收，拿不准的不交', () => {
+  assert.match(SHARED_RULES, /一次性的小事也不算：只是让你查个信息、问个事实（价格、营业时间、放不放假、快递到哪了），一次设置或格式调整，交代你做事时顺手定的小规矩/);
+  assert.match(SHARED_RULES, /拿不准的不交：宁可少几条，也不要拿碎事把列表填满/);
+  assert.match(MATERIAL_PICK + SHARED_RULES, /撑得起一段回答/);
+});
+
 test('豆包工作和 WorkBuddy 同一类（能读本机文件夹）：有自己的地址，换过去以后交的经历记成它的，出处能写“豆包工作任务”；云电脑上读不到本机文件就请用户换本地电脑', async () => {
   const s = stack();
   const call = (path, init) => handle(new Request(BASE + path, init), t => ({ call: (op, ...a) => s.store()[op](...a) }), s.zhihu, null, null);

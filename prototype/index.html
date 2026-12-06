@@ -957,8 +957,13 @@ function sig() {
 const stale = (r = R()) => !!(r.card && r.card_at && r.started > r.card_at);
 /* 面板刚打开时先空着，等第一次取到服务器上的数据再画，免得闪一下 */
 let landed = !P;
-/* AI 搜到了候选的提问，却过了一阵还没把配好的发来：多半是它只在对话里列了出来。这时网页直接给出要对它说的话 */
-const stalled = () => R().card?.tool !== "知新" && !R().matches && R().candidates > 0 && Date.now() - (S.candAt || 0) > 40000;
+/* AI 搜到了候选的提问，却过了一阵还没把配好的发来：多半是它只在对话里列了出来。这时网页直接给出要对它说的话。
+   “过了一阵”从它最后一次调用知新算起：它还在读回答、在搜，就不算停（豆包工作读几个提问的回答要好几分钟） */
+const STALL_MS = 120000;
+const stalled = () => {
+  const r = R(), last = Math.max(S.candAt || 0, r.started || 0, ...(r.log || []).map(x => x.at || 0));
+  return r.card?.tool !== "知新" && !r.matches && r.candidates > 0 && Date.now() - last > STALL_MS;
+};
 let wasStalled = false, wasWorking = false;
 function apply(snap) {
   if ((S.remote && S.remote.v === snap.v)) return;
@@ -1174,7 +1179,7 @@ const agentSorting = () => (agentSending || agentRunning()) && !agentWriting();
 const hint = (text, live, extra) => `<div class="status ${live ? "live" : ""}"><p>${text}</p>${extra || ""}</div>`;
 const nudge = () => `
   <section class="say card">
-    <div class="to">ChatGPT 找到了 ${R().candidates} 个候选的提问，还没发到这里。对它说</div>
+    <div class="to">${nameIn(tool().name, false)}找到了 ${R().candidates} 个候选的提问，还没发到这里。对它说</div>
     <blockquote>“把挑好的提问发到知新网页”</blockquote>
     <div class="row"><button class="btn" data-do="copy" data-text="把挑好的提问发到知新网页">复制</button></div>
   </section>`;
@@ -1195,6 +1200,7 @@ const ROUND_IDLE = { notes: 15 * 60e3, questions: 5 * 60e3 };
 function roundOn() {
   const r = R(), log = r.log || [];
   if (!r.started || agentSorting()) return false;
+  if (r.task && r.task.at >= r.started) return false; /* 取了规则又马上取写作任务：是在取细节，不是新一轮整理（服务端会把这一轮撤回） */
   const last = Math.max(r.started, ...log.map(x => x.at || 0)), carded = (r.card_at || 0) > r.started;
   return !log.some(x => x.s === "matches" && (x.at || 0) >= r.started) && Date.now() - last < ROUND_IDLE[carded ? "questions" : "notes"];
 }

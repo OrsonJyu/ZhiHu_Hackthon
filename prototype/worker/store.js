@@ -261,6 +261,8 @@ export class SessionStore {
   async start() {
     const [card, matches, sources, notion, files, zhihu] = await Promise.all(["card", "matches", "sources", "notionAccessToken", "files", "zhihuAuthorization"].map(k => this.s.get(k)));
     const now = Date.now(), m = await this.meta();
+    // 记下上一轮，留着撤回：有的 AI（豆包工作）收到“用知新继续回答……”也先来取规则，紧接着才取写作任务，见 setVoices
+    await this.s.put("undoStart", { for: now, started: m.started || null, log: (await this.s.get("log")) || [] });
     // 这张卡没记过时间（旧数据）：补成刚好早于这一轮，网页才认得出它是上一轮的
     await this.s.put("log", [{ s: "start", at: now }]); // 新一轮：步骤从头记
     await this.bump({ connected: true, started: now, ...(card && !m.cardAt ? { cardAt: now - 1 } : {}) });
@@ -636,7 +638,14 @@ export class SessionStore {
     const all = (await this.s.get("voices")) || {};
     all[questionId] = voices;
     await this.s.put("voices", all);
-    await this.bump({ taskAt: Date.now(), taskFor: questionId });
+    // 取了规则、没交经历也没交提问就来取写作任务：那次取规则是顺带的，不是新一轮整理。撤回到上一轮，网页才不会显示“正在整理”
+    const [m, undo, log] = await Promise.all([this.meta(), this.s.get("undoStart"), this.s.get("log")]);
+    const idle = m.started && undo && undo.for === m.started && undo.started && !((m.cardAt || 0) >= m.started) && !(log || []).some(x => x.at >= m.started && /^(card|find|answers|matches)$/.test(x.s));
+    if (idle) {
+      await this.s.put("log", [...(undo.log || []), ...(log || []).filter(x => x.at >= m.started && x.s !== "start")].slice(-24));
+      await this.s.delete("undoStart");
+    }
+    await this.bump({ taskAt: Date.now(), taskFor: questionId, ...(idle ? { started: undo.started } : {}) });
   }
 
   async putDetails(input, questionId) {
