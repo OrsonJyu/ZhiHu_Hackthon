@@ -2,12 +2,13 @@
 // sessions(token) 返回一个带 call(方法名, ...参数) 的对象：线上是 Durable Object，测试里是内存实现。
 // zhihu 是知乎接口的客户端（search、answers），线上实时调用，测试里换成假的。
 // page() 取网页（index.html）的内容：插件的对话旁面板里放的就是这份网页。
-// notion、github、feishu 是 Notion、GitHub、飞书接口的客户端；login() 取这个浏览器当前登录的知乎账号（没登录是 null），只有线上的入口会传。
+// notion、github、feishu、flomo 是 Notion、GitHub、飞书、flomo 接口的客户端；login() 取这个浏览器当前登录的知乎账号（没登录是 null），只有线上的入口会传。
 // gdrive 是 Google Drive 的客户端（授权和 Drive MCP），线上的入口才传。
 import { INSTRUCTIONS, GUIDE, PICK_RULES, WRITE_RULES, TOOLS, sourcesNote, connectedNote, halfYear, spanNote } from "./guide.js";
 import { APPS, AUTH_STATE_MS, FILE_CHARS, buildVoices } from "./store.js";
 import { PAGE_CHARS_FULL } from "./notion.js";
 import { GOOGLE_CALLBACK, GOOGLE_COOKIE } from "./gdrive.js";
+import { flomoMemos } from "./flomo.js";
 import { ZhihuError, LENSES, attentionOf, questionIdOf, urlOf, traceOf, askedFromId } from "./zhihu.js";
 import { GUESS_SIZE, profileItems, modelGuess, keywordGuess } from "./guess.js";
 import { ModelError } from "./guess-model.js";
@@ -17,8 +18,8 @@ const VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const TOKEN = /^[a-z0-9]{16,40}$/;
 const MAX_BODY = 100 * 1024;
 const SERVER = { name: "zhihu-topics", title: "知新", version: "0.1.0" };
-// 在网页上授权接入的 Notion、GitHub、飞书文档：同一套连接、回调和断开（D030、D031）。Google Drive 的在下面单写（D029）
-const AUTH_APPS = { notion: "Notion", github: "GitHub", feishu: "飞书文档" };
+// 在网页上授权接入的 Notion、GitHub、飞书文档、flomo：同一套连接、回调和断开（D030、D031、D035）。Google Drive 的在下面单写（D029）
+const AUTH_APPS = { notion: "Notion", github: "GitHub", feishu: "飞书文档", flomo: "flomo" };
 const callbackOf = app => `/api/${app}/callback`;
 const cookieOf = app => `zhixin_${app}_oauth`;
 
@@ -42,23 +43,23 @@ async function readJson(request) {
   try { return { value: JSON.parse(text) }; } catch (e) { return { error: "parse" }; }
 }
 
-export async function handle(request, sessions, zhihu, page, notion, login, brain = null, gdrive = null, github = null, feishu = null) {
+export async function handle(request, sessions, zhihu, page, notion, login, brain = null, gdrive = null, github = null, feishu = null, flomo = null) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, "") || "/";
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
 
   let m;
   // /mcp/<令牌>/panel 是插件用的地址：同一套工具，多一个对话旁面板
-  // 作者在网页上接的应用，他自己的 AI 经连接器也读得到（D035）：把这几个客户端一起交给连接器
-  const apps = { gdrive, github, feishu };
+  // 作者在网页上接的应用，他自己的 AI 经连接器也读得到（D036）：把这几个客户端一起交给连接器
+  const apps = { gdrive, github, feishu, flomo };
   if ((m = /^\/mcp\/([^/]+)\/panel$/.exec(path))) return mcp(request, url, sessions, zhihu, m[1], page || true, notion, apps);
   if ((m = /^\/mcp(?:\/([^/]+))?$/.exec(path))) return mcp(request, url, sessions, zhihu, m[1], false, notion, apps);
-  const clients = { notion, github, feishu };
+  const clients = { notion, github, feishu, flomo };
   for (const app in AUTH_APPS) if (path === callbackOf(app)) return authCallback(request, sessions, url, app, clients[app]);
   if (path === GOOGLE_CALLBACK) return googleCallback(request, sessions, url, gdrive);
   if (path === "/api/hot") return hot(request, zhihu, url);
   if (path === "/api/guess") return guess(request, zhihu, url, login, brain);
-  if ((m = /^\/api\/s\/([^/]+)(?:\/(pick|reset|find|sources|agent|notion|google|github|feishu|files|link))?$/.exec(path))) return api(request, sessions, m[1], m[2], zhihu, url, clients, login, gdrive);
+  if ((m = /^\/api\/s\/([^/]+)(?:\/(pick|reset|find|sources|agent|notion|google|github|feishu|flomo|files|link))?$/.exec(path))) return api(request, sessions, m[1], m[2], zhihu, url, clients, login, gdrive);
   return json({ error: "not found" }, 404);
 }
 
@@ -223,13 +224,19 @@ async function api(request, sessions, token, action, zhihu, url, clients, login,
     // 断开：先删掉我们这边存的令牌，再请对方作废它（作废不成也算断开了，令牌已经不在）
     if (body.disconnect === true) {
       const old = await session.call("dropAuth", action);
-      if (old && typeof old === "string" && client?.configured && client.revoke) await client.revoke(old).catch(() => {});
+      if (old && client?.configured && client.revoke) await client.revoke(old).catch(() => {});
       return json({ ok: true });
     }
     if (!client?.configured || client.redirect !== url.origin + callbackOf(action)) return json({ error: `这一地址尚未配置 ${name} 授权。` }, 503);
+    // flomo 要先注册客户端、备好 PKCE 的 verifier（D035）：存在待授权记录里，回调换令牌时再用
+    let extra = null;
+    if (client.prepare) {
+      try { extra = await client.prepare(); }
+      catch (e) { console.error(e.message); return json({ error: `暂时连不上 ${name}，请稍后再试。` }, 502); }
+    }
     const state = crypto.randomUUID();
-    await session.call("beginAuth", action, state);
-    return json({ url: client.authorize(state, body.installed === true) }, 200, {
+    await session.call("beginAuth", action, state, extra);
+    return json({ url: await client.authorize(state, body.installed === true, extra) }, 200, {
       "Set-Cookie": authCookie(url, action, token + "." + state, AUTH_STATE_MS / 1000),
     });
   }
@@ -248,12 +255,12 @@ async function api(request, sessions, token, action, zhihu, url, clients, login,
       "Set-Cookie": oauthCookie(url, GOOGLE_COOKIE, GOOGLE_CALLBACK, token + "." + state, AUTH_STATE_MS / 1000),
     });
   }
-  // 上传一个文件（网页读出文字后发来），或者移除一个
+  // 上传一个文件（网页读出文字后发来），移除一个，或者全部清空
   if (action === "files") {
     const body = await readJson(request);
     if (body.error === "too large") return json({ error: "文件太大了。" }, 413);
     if (body.error || !body.value || typeof body.value !== "object") return json({ error: "bad request" }, 400);
-    const r = typeof body.value.remove === "string" ? await session.call("dropFile", body.value.remove) : await session.call("putFile", body.value);
+    const r = body.value.clear === true ? await session.call("clearFiles") : typeof body.value.remove === "string" ? await session.call("dropFile", body.value.remove) : await session.call("putFile", body.value);
     return r && r.invalid ? json({ error: r.invalid }, 400) : json({ ok: true, files: r });
   }
   if (action === "pick") {
@@ -290,8 +297,9 @@ async function authCallback(request, sessions, url, app, client) {
   if (!ours || expected !== state) return json({ error: `${name} 授权已失效，请回到知新重试。` }, 400);
   const session = sessions(token);
   let connected = false;
-  if (await session.call("claimAuth", app, state) && code && !url.searchParams.has("error")) {
-    try { connected = await session.call("finishAuth", app, state, await client.exchange(code)); }
+  const pending = await session.call("claimAuth", app, state);
+  if (pending && code && !url.searchParams.has("error")) {
+    try { connected = await session.call("finishAuth", app, state, await client.exchange(code, pending.extra)); }
     catch (e) { console.error(e.message); /* 网页只拿通用状态；日志里只有状态码和错误码 */ }
   } else console.error(`${name} 授权未完成`, url.searchParams.get("error") || (code ? "state" : "no code"));
   return new Response(null, { status: 303, headers: {
@@ -429,13 +437,13 @@ export async function callTool(name, args, ctx) {
         return text(`当前状态：${status}\n${spanNote()}${note}\n\n${GUIDE}`);
       }
 
-      // 作者在知新网页上接的应用（Notion、Google Drive、GitHub、飞书文档）和传的文件：由服务端取，作者的 AI 经这两个工具读（D035）
+      // 作者在知新网页上接的应用（Notion、Google Drive、GitHub、飞书文档）和传的文件：由服务端取，作者的 AI 经这两个工具读（D036）
       case "list_connected_sources": {
         const access = await call("access");
         const out = { files: access.files };
         // 带了 query：按这个词在 Notion、Google Drive、飞书文档里搜（取细节时按线索词找没记下的相关页面和文件）；不带就列最近编辑的
         const query = String(args.query || "").replace(/\s+/g, " ").trim().slice(0, 60);
-        const has = { notion: !!(access.notion && ctx.notion), gdrive: !!(access.google && ctx.gdrive?.configured), github: !!(access.github && ctx.github), feishu: !!(access.feishu && ctx.feishu) };
+        const has = { notion: !!(access.notion && ctx.notion), gdrive: !!(access.google && ctx.gdrive?.configured), github: !!(access.github && ctx.github), feishu: !!(access.feishu && ctx.feishu), flomo: !!(access.flomo && ctx.flomo) };
         // 几个应用一起取；哪个取不到只说哪个，不连累别的
         await Promise.all([
           has.notion && (async () => {
@@ -464,10 +472,20 @@ export async function callTool(name, args, ctx) {
               await call("noteListed", "feishu", out.feishu_docs);
             } catch (e) { out.feishu_error = e.expired ? "飞书授权已过期（2 小时有效）。请用户回知新网页断开飞书文档再重新连接。" : "飞书文档暂时读不到。"; }
           })(),
+          // flomo 的笔记短，列出来就带正文（日期、标签、正文），不用再读一次
+          has.flomo && (async () => {
+            try {
+              const found = await ctx.flomo.call(access.flomo, "memo_search", { ...(query ? { keywords: query.slice(0, 50) } : {}), limit: 20 });
+              if (found.error) { out.flomo_error = found.error; return; }
+              const { memos, raw } = flomoMemos(found);
+              if (memos.length) out.flomo_memos = memos; else if (raw) out.flomo_text = raw; else out.flomo_memos = [];
+              if (memos.length || raw) await mark("read", { kind: "flomo" });
+            } catch (e) { out.flomo_error = e.status === 401 ? "flomo 授权已过期。请用户回知新网页断开 flomo 再重新连接。" : "flomo 暂时读不到。"; }
+          })(),
         ]);
         if (query) {
           await mark("list");
-          if (!has.notion && !has.gdrive && !has.feishu) return text("用户没有在知新网页连接 Notion、Google Drive 或飞书文档，query 只能用来搜这三个应用。");
+          if (!has.notion && !has.gdrive && !has.feishu && !has.flomo) return text("用户没有在知新网页连接 Notion、Google Drive、飞书文档或 flomo，query 只能用来搜这几个应用。");
           const { files: _files, ...found } = out;
           return text(JSON.stringify({ query, ...found }, null, 1) + "\n\n这是按这个词搜到的页面和文件。用 read_connected_source 读相关的。");
         }
@@ -485,7 +503,7 @@ export async function callTool(name, args, ctx) {
         }
         await mark("list");
         if (!out.files.length && Object.keys(out).length === 1) return text("用户没有在知新网页接入应用、上传文件或登录知乎。只用对话和记忆整理。");
-        return text(JSON.stringify(out, null, 1) + `\n\n用 read_connected_source 读最相关的几项（最多 10 项）；接了几个来源就每个来源至少读一两项，不要只读一个来源。kind 和 id：notion_pages 用 notion 和页面 id；drive_files 用 gdrive 和文件 id；feishu_docs 用 feishu 和文档 id；files 用 file 和文件 id；github_repos 用 github，id 填 repo，path 填仓库里的路径（空着是根目录，先看目录再读文件）。出处写“Notion：页面标题”“Google Drive：文件名”“GitHub：仓库/文件路径”“飞书文档：文档标题”或“文件：文件名”，id 填这里返回的 id。` + (out.zhihu ? "\n\n" + ZHIHU_NOTE : ""));
+        return text(JSON.stringify(out, null, 1) + `\n\n用 read_connected_source 读最相关的几项（最多 10 项）；接了几个来源就每个来源至少读一两项，不要只读一个来源。kind 和 id：notion_pages 用 notion 和页面 id；drive_files 用 gdrive 和文件 id；feishu_docs 用 feishu 和文档 id；files 用 file 和文件 id；github_repos 用 github，id 填 repo，path 填仓库里的路径（空着是根目录，先看目录再读文件）；flomo_memos 已经是笔记的正文，不用再读。出处写“Notion：页面标题”“Google Drive：文件名”“GitHub：仓库/文件路径”“飞书文档：文档标题”“flomo：笔记日期”或“文件：文件名”，id 填这里返回的 id。` + (out.zhihu ? "\n\n" + ZHIHU_NOTE : ""));
       }
 
       case "read_connected_source": {

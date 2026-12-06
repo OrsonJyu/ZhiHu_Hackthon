@@ -3,20 +3,20 @@
 import { askedFromId, urlOf } from "./zhihu.js";
 
 export const TTL_MS = 24 * 60 * 60 * 1000;
-// 在网页上授权接入一个应用（Notion、GitHub、飞书文档）：从点“连接”到授权回来，最多等这么久
+// 在网页上授权接入一个应用（Notion、GitHub、飞书文档、flomo）：从点“连接”到授权回来，最多等这么久
 export const AUTH_STATE_MS = 10 * 60 * 1000;
 export const APPS = { flomo: "flomo", notion: "Notion", feishu: "飞书文档", gdrive: "Google Drive", github: "GitHub" };
-// 上传的文件：只收 .md 和 .txt，一份最多留这么多字，一次配对最多几份。正文一份一个键，免得超过单个键的大小上限
+// 上传的文件：只收 .md、.txt 和 .pdf（PDF 由网页读出文字再发来），一份最多留这么多字，一次配对最多几份。正文一份一个键，免得超过单个键的大小上限
 export const FILE_CHARS = 30000, MAX_FILES = 10;
-const FILE_NAME = /\.(md|markdown|txt)$/i;
+const FILE_NAME = /\.(md|markdown|txt|pdf)$/i;
 // 重置时留下的：接好的来源和登录，和经历、题无关
 // 绑在这次配对上的知乎登录（OAuth Token）：没过期才算数
 const zhihuToken = auth => auth && typeof auth.token === "string" && auth.expiresAt > Date.now() ? auth.token : null;
-const KEEP = ["sources", "notionAccessToken", "notionPages", "githubAccessToken", "feishuAccessToken", "googleRefreshToken", "zhihuAuthorization", "files"];
+const KEEP = ["sources", "notionAccessToken", "notionPages", "githubAccessToken", "feishuAccessToken", "flomoAccessToken", "googleRefreshToken", "zhihuAuthorization", "files"];
 // 只加不换：新一轮的经历和提问加在已有的前面，最多留这么多（超了先去掉最早的、没配上提问的）
 export const MAX_EXPERIENCES = 24, MAX_MATCHES = 24;
 // 出处的来源类型：决定回去取细节时用哪种办法
-const SOURCE_KINDS = ["ChatGPT 对话", "Codex 会话", "Claude 对话", "Notion", "Google Drive", "GitHub", "飞书文档", "上传文件", "知乎回答", "其他"];
+const SOURCE_KINDS = ["ChatGPT 对话", "Codex 会话", "Claude 对话", "Notion", "Google Drive", "GitHub", "飞书文档", "flomo", "上传文件", "知乎回答", "其他"];
 // 知乎“问题发现”的额度全站每天只有 100 次（问题推荐和回答摘要共用）：一轮整理里新取的推荐主题词、读回答的提问各有上限，取过的不再算。
 // 按轮算，不按整次配对算：经历只加不换以后作者会接着整理第二轮、第三轮，按配对算的话后面几轮一个回答都读不了
 export const SPEND_MAX = { rec: 4, ans: 6 };
@@ -253,8 +253,8 @@ export class SessionStore {
       const point = (e.points && e.points[0]) || e.worth || "";
       return { id: e.id, title: e.title, ...(e.theme ? { theme: e.theme } : {}), ...(point ? { point } : {}) };
     }) : [];
-    const [gdrive, github, feishu] = await Promise.all(["googleRefreshToken", "githubAccessToken", "feishuAccessToken"].map(k => this.s.get(k)));
-    return { card: have.length, have, matches: matches ? matches.length : 0, sources: sources || [], notion: !!notion, gdrive: !!gdrive, github: !!github, feishu: !!feishu, files: (files || []).length, zhihu: !!zhihuToken(zhihu) };
+    const [gdrive, github, feishu, flomo] = await Promise.all(["googleRefreshToken", "githubAccessToken", "feishuAccessToken", "flomoAccessToken"].map(k => this.s.get(k)));
+    return { card: have.length, have, matches: matches ? matches.length : 0, sources: sources || [], notion: !!notion, gdrive: !!gdrive, github: !!github, feishu: !!feishu, flomo: !!flomo, files: (files || []).length, zhihu: !!zhihuToken(zhihu) };
   }
 
   // 作者的 AI（或知新）调过哪些工具：网页据此用一行小字说做到哪一步（读了几页资料、写下几条经历、搜了几次……）。只留最近 24 步
@@ -265,16 +265,17 @@ export class SessionStore {
   }
 
   async snapshot() {
-    const [m, card, matches, pick, details, seen, sources, agent, notion, github, feishu, files, zhihu, log, google] = await Promise.all(["meta", "card", "matches", "pick", "details", "seen", "sources", "agent", "notionAccessToken", "githubAccessToken", "feishuAccessToken", "files", "zhihuAuthorization", "log", "googleRefreshToken"].map(k => this.s.get(k)));
+    const [m, card, matches, pick, details, seen, sources, agent, notion, github, feishu, files, zhihu, log, google, flomo] = await Promise.all(["meta", "card", "matches", "pick", "details", "seen", "sources", "agent", "notionAccessToken", "githubAccessToken", "feishuAccessToken", "files", "zhihuAuthorization", "log", "googleRefreshToken", "flomoAccessToken"].map(k => this.s.get(k)));
     // candidates：这次找到过几道候选题。有候选却迟迟没有 matches，说明 AI 找完了没发过来，网页据此提醒
     // started：AI 取过规则的时间。取了规则却没有经验卡，多半是它整理完在等作者确认
     // card_at：经验卡发来的时间。比 started 早，说明 AI 又开了新一轮，这张卡是上一轮的
-    return { v: (m && m.v) || 0, started: (m && m.started) || null, card_at: (m && card && m.cardAt) || null, task: m && m.taskAt ? { id: m.taskFor, at: m.taskAt } : null, candidates: Object.keys(seen || {}).length, connected: !!(m && m.connected), cut: !!(m && m.cut), client: (m && m.client) || "", card: card ? { apps_read: [], apps_missing: [], ...card } : null, matches: matches || null, pick: pick || null, details: details || {}, sources: sources || [], notion_connected: !!notion, google_connected: !!google, github_connected: !!github, feishu_connected: !!feishu, files: files || [], zhihu_linked_at: zhihuToken(zhihu) ? zhihu.at || 0 : null, agent: agent ? { status: agent.status, kind: agent.kind, messages: agent.messages, at: agent.at || null } : null, log: log || [] };
+    return { v: (m && m.v) || 0, started: (m && m.started) || null, card_at: (m && card && m.cardAt) || null, task: m && m.taskAt ? { id: m.taskFor, at: m.taskAt } : null, candidates: Object.keys(seen || {}).length, connected: !!(m && m.connected), cut: !!(m && m.cut), client: (m && m.client) || "", card: card ? { apps_read: [], apps_missing: [], ...card } : null, matches: matches || null, pick: pick || null, details: details || {}, sources: sources || [], notion_connected: !!notion, google_connected: !!google, github_connected: !!github, feishu_connected: !!feishu, flomo_connected: !!flomo, files: files || [], zhihu_linked_at: zhihuToken(zhihu) ? zhihu.at || 0 : null, agent: agent ? { status: agent.status, kind: agent.kind, messages: agent.messages, at: agent.at || null } : null, log: log || [] };
   }
 
-  // 授权接入一个应用：app 是 "notion"、"github" 或 "feishu"，令牌存在 <app>AccessToken
-  async beginAuth(app, state) {
-    await this.s.put(app + "Pending", { state, expires: Date.now() + AUTH_STATE_MS, claimed: false });
+  // 授权接入一个应用：app 是 "notion"、"github"、"feishu" 或 "flomo"，令牌存在 <app>AccessToken。
+  // extra 是换令牌时要用的东西（flomo 的客户端 id 和 PKCE 的 verifier），claimAuth 原样交回
+  async beginAuth(app, state, extra = null) {
+    await this.s.put(app + "Pending", { state, expires: Date.now() + AUTH_STATE_MS, claimed: false, ...(extra ? { extra } : {}) });
     await this.bump();
   }
 
@@ -282,7 +283,7 @@ export class SessionStore {
     const pending = await this.s.get(app + "Pending");
     if (!pending || pending.state !== state || pending.claimed || pending.expires <= Date.now()) return false;
     await this.s.put(app + "Pending", { ...pending, claimed: true });
-    return true;
+    return { extra: pending.extra || null };
   }
 
   // 断开一个应用：删掉令牌（Notion 还有列过的页面）。返回原来的令牌，好让调用方请对方作废它
@@ -351,7 +352,7 @@ export class SessionStore {
   async putFile(input) {
     const name = String((input && input.name) || "").replace(/[\u0000-\u001f\\/]+/g, " ").trim().slice(-80);
     const text = input && typeof input.text === "string" ? input.text.replace(/\u0000/g, "").slice(0, FILE_CHARS) : "";
-    if (!FILE_NAME.test(name)) throw new Invalid("只支持 .md 和 .txt 文件。");
+    if (!FILE_NAME.test(name)) throw new Invalid("只支持 .md、.txt 和 .pdf 文件。");
     if (!text.trim()) throw new Invalid("文件是空的。");
     const list = (await this.s.get("files")) || [];
     const old = list.find(f => f.name === name);
@@ -375,6 +376,16 @@ export class SessionStore {
     return next;
   }
 
+  async clearFiles() {
+    const list = (await this.s.get("files")) || [];
+    if (list.length) {
+      for (const f of list) await this.s.delete("file:" + f.id);
+      await this.s.put("files", []);
+      await this.bump();
+    }
+    return [];
+  }
+
   async readFile(id, max = FILE_CHARS) {
     const f = ((await this.s.get("files")) || []).find(x => x.id === id);
     if (!f) throw new Invalid("没有这个文件：用列表里返回的 id。");
@@ -384,8 +395,8 @@ export class SessionStore {
 
   // 读接入的来源时用。Notion、GitHub、飞书、Google 的令牌只在服务端的代码之间传，不进任何工具的返回，也不到网页
   async access() {
-    const [notion, github, feishu, google, files, zhihu] = await Promise.all(["notionAccessToken", "githubAccessToken", "feishuAccessToken", "googleRefreshToken", "files", "zhihuAuthorization"].map(k => this.s.get(k)));
-    return { notion: notion || null, github: github || null, feishu: feishu || null, google: google || null, files: files || [], zhihu: zhihuToken(zhihu) };
+    const [notion, github, feishu, google, flomo, files, zhihu] = await Promise.all(["notionAccessToken", "githubAccessToken", "feishuAccessToken", "googleRefreshToken", "flomoAccessToken", "files", "zhihuAuthorization"].map(k => this.s.get(k)));
+    return { notion: notion || null, github: github || null, feishu: feishu || null, google: google || null, flomo: flomo || null, files: files || [], zhihu: zhihuToken(zhihu) };
   }
 
   // Google Drive 的访问令牌一小时有效：作者自己的 AI 经连接器读 Drive 时一次调用换一个太慢，换到的存 50 分钟

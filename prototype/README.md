@@ -125,7 +125,7 @@
 
 "在 ChatGPT 中打开"唤起的是桌面应用：`codex://new?prompt=…` 会新开一个对话并填好那句话，这个格式是从桌面应用自己的链接校验里读出来的；旁边的"网页版"仍是 `chatgpt.com/?q=`。
 
-**第三方素材**（2026-12-05 换成各家当时最新的官方图标，只内联 SVG，不外链；商标归各自所有，这里只用来标明接的是哪一家）：ChatGPT、Codex、DeepSeek、WorkBuddy、Notion、GitHub 的图标来自 [Lobe Icons](https://github.com/lobehub/lobe-icons)（`@lobehub/icons-static-svg` 1.107.0，MIT）；Google Drive 来自 [gilbarbara/logos](https://github.com/gilbarbara/logos)（`@iconify-json/logos` 1.2.21，CC0 1.0），是 2026 年 4 月换的渐变那一版；飞书来自 [homarr-labs/dashboard-icons](https://github.com/homarr-labs/dashboard-icons)（Apache-2.0，`svg/lark.svg`）。flomo 没找到可用的官方图形，先不在“常用应用”里列。其余图标是自己画的通用图形，字体用系统自带的非衬线字体，不加载外部字体、库和图片。
+**第三方素材**（2026-12-05 换成各家当时最新的官方图标，只内联 SVG，不外链；商标归各自所有，这里只用来标明接的是哪一家）：ChatGPT、Codex、DeepSeek、WorkBuddy、Notion、GitHub 的图标来自 [Lobe Icons](https://github.com/lobehub/lobe-icons)（`@lobehub/icons-static-svg` 1.107.0，MIT）；Google Drive 来自 [gilbarbara/logos](https://github.com/gilbarbara/logos)（`@iconify-json/logos` 1.2.21，CC0 1.0），是 2026 年 4 月换的渐变那一版；飞书来自 [homarr-labs/dashboard-icons](https://github.com/homarr-labs/dashboard-icons)（Apache-2.0，`svg/lark.svg`）。flomo 没有开源图标库收录，用的是 flomo 网页版（`v.flomoapp.com`，打包脚本里的 `logoShape.svg`）里的官方图形，2026-12-06 取，填成它的品牌绿 `#30cf79`；没有开源授权，和别家一样只用来标明接的是 flomo。其余图标是自己画的通用图形，字体用系统自带的非衬线字体，不加载外部字体和图片；只有上传 PDF 时从 cdnjs 载入 pdf.js（见“第三方组件”）。
 
 ## 网页自带工具（2026-12-01，待实测）
 
@@ -254,6 +254,7 @@ npx wrangler deploy --dry-run --outdir /tmp/zhixin-worker-dry-run
 | OpenAI JavaScript API library 7.69.0 | [openai/openai-node](https://github.com/openai/openai-node)，Apache-2.0 |
 | Zod 4.1.12 | [colinhacks/zod](https://github.com/colinhacks/zod)，MIT |
 | Wrangler 4.170.0（本地开发工具） | [cloudflare/workers-sdk](https://github.com/cloudflare/workers-sdk)，MIT 或 Apache-2.0 |
+| PDF.js 4.10.38（网页上传 PDF 时从 cdnjs 载入，取文字） | [mozilla/pdf.js](https://github.com/mozilla/pdf.js)，Apache-2.0 |
 
 ## 知乎登录（2026-12-05）
 
@@ -359,7 +360,7 @@ Worker 用的 Secret 用 `npx wrangler secret put <名字>` 配，不进 Git，�
 |-|-|-|
 | 我的 AI | 三步：把连接器地址加进 ChatGPT 的 Plugins 页；等它连上；对它说一句（“放入输入框”） | 现在只有 ChatGPT · Codex |
 | 常用应用 | Notion、Google Drive、GitHub 走授权；飞书文档标“即将支持” | 授权在服务端；Notion 走它的接口，Google Drive 由知新 agent 经 Drive MCP 搜和读，见“Google Drive”一节；GitHub 走它的接口，见最后一节 |
-| 上传文件 | 点选或拖进来 | `.md`、`.txt`，每个 2MB 以内，最多 10 个，每个只留前 3 万字 |
+| 上传文件 | 点选或拖进来；面板下面的“清空”问一句后一次删掉全部 | `.md`、`.txt` 每个 2MB 以内，`.pdf` 每个 20MB 以内，最多 10 个，每个只留前 3 万字。PDF 在网页里用 pdf.js 取文字层，服务端只收文字；扫描版没有文字层，传不上去 |
 
 **谁来整理**：接了自己的 AI 就由它整理，Notion 和文件通过连接器的 `list_connected_sources`、`read_connected_source` 交给它，网页不调服务端 agent。没接自己的 AI 时才用服务端的知新 agent（D005）：Notion 授权回来或文件传完，网页自动发起，作者不用再点。
 
@@ -591,7 +592,7 @@ Worker 用的 Secret 用 `npx wrangler secret put <名字>` 配，不进 Git，�
 - **令牌**：服务端只存刷新令牌，和 Notion 的令牌一样存在这次配对里，重置时留着，24 小时后随会话清掉；断开时先删掉再请 Google 作废。知新每轮用它换一个一小时的访问令牌，不存。
 - **agent 的三个工具**：`drive_recent_files`（最近修改的 8 个文件）、`drive_search_files`（Drive 搜索语法，比如 `fullText contains '复盘'`）、`drive_read_file`（只能读这一轮列出或搜到的文件，每轮最多 5 个，每个只给模型前 6,000 字）。分别调 Drive MCP 的 `list_recent_files`、`search_files`、`read_file_content`；`read_file_content` 读得懂 Google 文档、表格、幻灯片、PDF、Word、Excel、PPT。搜索语法写错时把 Drive 的报错交给模型改。出处写“Google Drive：文件名”。
 - **用 `/mcp/v1self`**：主入口 `/mcp/v1` 遇到要用户确认的操作会弹表单（MCP form elicitation），服务端的 agent 接不了；`v1self` 只放不用确认的工具，读文件够用。
-- **作者自己的 AI 也读得到**（D035，12-06 起）：连接器的 `list_connected_sources`、`read_connected_source` 也给 Google Drive；最早的一版只给知新 agent。
+- **作者自己的 AI 也读得到**（D036，12-06 起）：连接器的 `list_connected_sources`、`read_connected_source` 也给 Google Drive；最早的一版只给知新 agent。
 - **额度**：Drive MCP 在免费的 Standard Tier 每个项目每天 5,000 次，不需要付费账号，超了只会被拦下、不收费。
 - **Drive 的内容会交给所配的模型服务**（Gemini、OpenAI）整理，和 Notion 页面一样。
 
@@ -629,7 +630,7 @@ Client ID 和 client secret 在本文件夹用 `npx wrangler secret put GITHUB_C
 
 ## 飞书文档（2026-12-06，D031）
 
-“常用应用”里的飞书文档和 Notion、GitHub 一样点“连接”：网页跳到飞书的授权页，作者同意后回到知新，令牌存在服务端这次会话里，网页只知道连没连上。最早只由知新读；D035 起接了自己的 AI 时也经连接器交给它，GitHub 同样。断开时只删我们这边的令牌：飞书没有作废用户令牌的接口。
+“常用应用”里的飞书文档和 Notion、GitHub 一样点“连接”：网页跳到飞书的授权页，作者同意后回到知新，令牌存在服务端这次会话里，网页只知道连没连上。最早只由知新读；D036 起接了自己的 AI 时也经连接器交给它，GitHub 同样。断开时只删我们这边的令牌：飞书没有作废用户令牌的接口。
 
 - **用飞书企业自建应用授权**。自建应用只有本企业的成员能授权，企业外的飞书账号连不上（飞书报 20010）；要让任何人都能连得做商店应用，要审核，这一版不做。网页上飞书文档那一行的名字下面写着小字“仅演示账号，即将支持开放”。
 - **知新的两个工具**：`feishu_docs` 列文档，`query` 传空串时列云空间根目录里最近编辑的，传主题词时用飞书的搜索接口搜作者看得到的文档，只留文档（新旧版都算），最多 8 篇；`feishu_read_doc` 读其中一篇的纯文本（`docx/v1/documents/:id/raw_content`，最多 4,000 字）。只能读列出来或搜出来的，每轮最多读 5 篇。出处写“飞书文档：文档标题”，和别的来源一样核对。
@@ -660,7 +661,7 @@ Client ID 和 client secret 在本文件夹用 `npx wrangler secret put GITHUB_C
 | 省额度 | 知乎“问题发现”全站每天 100 次，推荐和回答摘要共用：同一个主题词、同一个提问一次配对里只取一次；每一轮整理里新的推荐主题词最多 4 个，配提问时读回答最多 6 个提问（取细节那一次不算）。按轮算（作者的 AI 每取一次规则算一轮，知新每个任务算一轮）：原来按整次配对算（6 和 8），经历只加不换以后第二、三轮会一个回答都读不了；推荐和热榜取不到时，搜索结果照常返回 | `store.js` 的 `cached`、`cache`；`app.js` 的 `answersOf` |
 | 取细节后重写高亮句 | `submit_writing_details` 多收一句 `why_you`：细节取回来以后按这几部分重写“你能讲什么”，存在 `details[提问].why`，网页的高亮句优先用它（配提问时那一句只看过一条经历的摘要） | `guide.js` 的 `WRITE_RULES` 第 7 步、`store.js` 的 `putDetails`、`index.html` 的 `questions` |
 | 盘点核对 | 一轮里第一次交来的经历（3 条以上）出处全在同一个月时，`submit_experience_card` 的回复里提醒一次：把最近半年别的月份也各列一遍，有就补交。只提醒，不拦。`submit_topic_matches` 的 `about`（提问者想知道什么）改成必填，只看题目就能写 | `app.js` 的 `submit_experience_card`、`guide.js` 的 `TOOLS` |
-| 自己的 AI 读网页上接的应用（D035） | 作者在网页上接好的 Google Drive、GitHub、飞书文档，他自己的 AI 经连接器也读得到，和 Notion、上传的文件一样：`list_connected_sources` 接了哪些列哪些，带 `query` 在 Notion、Drive、飞书里搜；`read_connected_source` 的 `kind` 多 `gdrive`、`github`、`feishu`，GitHub 用 `path` 读目录和文件，带 `full` 读全文（整理经历时 6000 字，取细节时 20000 字）。只能读列出过的（列过的记在会话的 `listed:<应用>`）；Drive 的访问令牌换一次存 50 分钟；令牌不进工具的返回。规则里 `connectedNote` 写明每个来源都看、出处怎么写。网页“对 AI 说”那一排图标把接好的应用都摆出来，进度那一行写读了哪个应用几份 | `app.js` 的 `list_connected_sources`、`read_connected_source`、`driveToken`，`store.js` 的 `noteListed`、`driveAccess`，`guide.js` 的 `connectedNote`、`TOOLS`，`index.html` 的 `tellBody`、`progress` |
+| 自己的 AI 读网页上接的应用（D036） | 作者在网页上接好的 Google Drive、GitHub、飞书文档、flomo，他自己的 AI 经连接器也读得到，和 Notion、上传的文件一样（flomo 的笔记直接在 `list_connected_sources` 的 `flomo_memos` 里给日期、标签和正文，带 `query` 按词搜，不用再读一次）：`list_connected_sources` 接了哪些列哪些，带 `query` 在 Notion、Drive、飞书里搜；`read_connected_source` 的 `kind` 多 `gdrive`、`github`、`feishu`，GitHub 用 `path` 读目录和文件，带 `full` 读全文（整理经历时 6000 字，取细节时 20000 字）。只能读列出过的（列过的记在会话的 `listed:<应用>`）；Drive 的访问令牌换一次存 50 分钟；令牌不进工具的返回。规则里 `connectedNote` 写明每个来源都看、出处怎么写。网页“对 AI 说”那一排图标把接好的应用都摆出来，进度那一行写读了哪个应用几份 | `app.js` 的 `list_connected_sources`、`read_connected_source`、`driveToken`，`store.js` 的 `noteListed`、`driveAccess`，`guide.js` 的 `connectedNote`、`TOOLS`，`index.html` 的 `tellBody`、`progress` |
 | 复查修的几处 | 见过的提问原来只记 80 个，而且超出时先丢短编号的老提问（对象的键按数字排在最前）：一轮找几次就超，被挤掉的提问交上来会被退回或丢掉赞同数和“读过回答”的记录。改成记 200 个，按见到的时间去最早的，配好的留着；推荐或热榜后来再见到同一个提问（只有题目），不再把先前搜到的回答和评论冲掉。带编号“改写”已有经历时，要和那一条沾边（同一个出处，或标题有重合）才认，挡住模型给新经历自己编 x1、x2 把原有经历换掉。开始整理时的状态里写明今天的日期和“最近半年”是哪几个月（两条路都写）。漏填 `about` 的提问照常放上去，回复里点名请 AI 补交。点名一个提问时先读它的回答。取细节时手上没有读某个来源的工具就跳过、改用 `ask` 问作者。网页：来源图标、请谁取细节按每条经历是谁整理的算，不看整张卡最后是谁交的 | `store.js` 的 `noteSeen`、`spend`、`putCard`，`guide.js` 的 `spanNote`，`app.js`，`index.html` 的 `shape`、`byZhixin`、`pick` |
 | 提问卡的“可能想问” | 提问标题下面那一行（`about`）是 AI 的推断，不是知乎的数据（接口不给提问描述）。规则改成综合三样来推：题目、读到的已有回答和评论、作者的经历；网页在前面写“可能想问：”，AI 自己这样开头的不重复，“提问者想知道”这类说法去掉 | `guide.js` 的 `PICK_RULES`、`TOOLS`，`index.html` 的 `maybe`、`qhead` |
 | 网页：滚动和等提问 | 左边一列（`.side`）自己会滚，重画是整块换掉：`render` 记下每一屏（经历列表、某个提问的回答页）左列滚到了哪，换完放回去；平移时影子那一份也放回去；选另一条经历时，只有右边一栏的开头已经滚出去一大截才回到开头。后交的经历提问还没到时，右边显示“还在找提问”（`awaiting`：从交来算 5 分钟，AI 还在搜、在读回答就顺延）。“让 AI 补上细节”的按钮只复制那句话，不再打开 `codex://threads/…` | `index.html` 的 `render`、`slide`、`awaiting`、`forNote`、`recall` |
@@ -672,8 +673,22 @@ Client ID 和 client secret 在本文件夹用 `npx wrangler secret put GITHUB_C
 
 再整理一次时，交给 AI 的已有经历清单每条带编号、标题、主题和第一条要点（`store.js` 的 `start()`、`agent.js` 的 `runAgent`），并写明“同一件事换了标题也不要当成新的交”：服务端只按标题比，标题差得远认不出，这一道靠 AI 自己认。
 
-服务端 agent 的盘点规则（`MATERIAL_PICK`）按“本次已连接”的来源逐个列，每个来源至少列一次、挑一两份细读，经历尽量来自不同的来源和项目。作者自己的 AI 那条路原来读不到 Google Drive、GitHub、飞书文档，D035 起也读得到（见下面表格“自己的 AI 读网页上接的应用”一行）。
+服务端 agent 的盘点规则（`MATERIAL_PICK`）按“本次已连接”的来源逐个列，每个来源至少列一次、挑一两份细读，经历尽量来自不同的来源和项目。作者自己的 AI 那条路原来读不到 Google Drive、GitHub、飞书文档，D036 起也读得到（见下面表格“自己的 AI 读网页上接的应用”一行）。
 
 **没做的**：取细节时知乎的回答摘要仍然最多 20 条（方案里写的 50 条要翻页，翻页的参数没在真实接口上验证过）；一个提问只显示在最对得上的那条经历下面；回答里“只对某一部分再补”。
 
 **验证到哪一步**：`npm test` 120 项通过，其中 `tests/collect-match-detail.test.js` 10 项测这一节。本机用假数据在浏览器里看过列表顺序和回答页。两种新筛选（`EditTime` 下限、`VoteUpCount` 下限）的写法和线上验证过的“老回答”“讨论多”同一个格式，但还没在真实知乎接口上跑过；知乎报参数错误时代码退回不筛选并照实告诉 AI。
+
+## flomo（2026-12-06，D035）
+
+“常用应用”里的 flomo 和飞书文档一样点“连接”：网页跳到 flomo 的授权页，作者点“继续”后回到知新，令牌存在服务端这次会话里，网页只知道连没连上。最早和 GitHub、飞书一样只由知新读；D036 起接了自己的 AI 时也经连接器交给它。原来的写法是：接了自己的 AI 时不经连接器交给它（作者的 AI 可以自己接 flomo 的 MCP）。flomo 那一行的名字下面写着小字“需要 flomo 会员”：flomo 的 MCP 只给 PRO 和 MAX 会员。
+
+- **经 flomo 官方的远程 MCP 读**（`https://flomoapp.com/mcp`）。flomo 没有读笔记的开放接口（API 只能写，每天 100 条），MCP 是唯一的官方读法。做法照 Google Drive（D029）：知新的 function tool 里转调 MCP，次数上限、出处核对、报错处理都还在 `agentTools()` 里管。
+- **授权不用配任何东西**。flomo 支持 MCP 标准里的动态注册：每次点“连接”，服务端先到 `flomoapp.com/oauth/register` 注册一个公开客户端（没有密钥，回调地址就是这次请求的站点加 `/api/flomo/callback`），再带 PKCE（S256）和 `scope=mcp`、`resource=https://flomoapp.com/mcp` 去授权页 `v.flomoapp.com/integration/grant`。客户端 id 和 PKCE 的 verifier 存在这次授权的待办记录里，回调时拿来换令牌。正式站、测试站、本地都能用，没有 Secret 要存。授权地址取自 `https://flomoapp.com/.well-known/oauth-authorization-server`（12-06 抓的）。
+- **知新的一个工具**：`flomo_search` 调 MCP 的 `memo_search`，`query` 传空串时列最近的笔记，传关键词时按关键词搜，一次最多 20 条，每条留日期、标签和最多 600 字正文（去掉 HTML），每轮最多搜 3 次。出处写“flomo：笔记日期”，核对时只认这一轮真搜到过 flomo。返回的结构官方没写：是笔记列表就整理，认不出来就把文字原样交给模型。
+- **只调只读的工具**。授权范围只有一个 `mcp`，写笔记、改标签的工具也在里面，知新的代码里只调 `memo_search`。每轮先 `initialize`，服务器给了 `Mcp-Session-Id` 就带着调工具。
+- **令牌**：只存访问令牌和客户端 id，不存 refresh token。flomo 没写令牌多久过期，过期（MCP 回 401）后知新请作者断开再连接。断开时先删我们这边的令牌，再请 flomo 作废（`/oauth/revoke`）。
+- 授权、回调和断开和 Notion、GitHub、飞书用同一段代码：`/api/s/<token>/flomo` 发起或断开，`/api/flomo/callback` 回调，Cookie 是 `zhixin_flomo_oauth`。为了 flomo，这段代码多了一个可选的 `prepare()`：连接前先做的事（注册客户端、生成 verifier），结果存进待办记录，换令牌时交回。
+- 工具名和参数（`memo_search` 的 `keywords`、`limit`）官方文档没写，来自第三方项目 [imjszhang/js-knowledge-flomo](https://github.com/imjszhang/js-knowledge-flomo) 的 `cli/lib/flomo-mcp-client.js`，只参考，没有用它的代码。图标是 flomo 官方的绿色图形，来源见上面“第三方素材”。
+
+**验证到哪一步**：`npm test` 有一项用假的 flomo 走完动态注册（注册失败时网页提示稍后再试）、授权页参数、换令牌（verifier 对得上 challenge）、同一次授权不能用两次、MCP 握手一次后带会话号搜笔记（SSE 格式的返回）、只调 `memo_search`、令牌过期的提示、搜不到的提示、每轮 3 次的上限、出处核对和断开时作废令牌。`wrangler deploy --dry-run` 打包通过。12-06 拿真的 flomo 试过：动态注册返回 201 和 client_id，授权页能打开（要登录 flomo 才看得到下一步），没带令牌调 MCP 回 401；试完把这个测试客户端删掉了。还没用有会员的真实 flomo 账号走过授权和搜索，`memo_search` 的参数和返回结构要真连上才知道对不对。

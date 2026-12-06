@@ -31,7 +31,7 @@ function memoryStorage() {
   };
 }
 
-function stack({ zhihu = {}, notion = null, login = null, brain = null, gdrive = null, github = null, feishu = null } = {}) {
+function stack({ zhihu = {}, notion = null, login = null, brain = null, gdrive = null, github = null, feishu = null, flomo = null } = {}) {
   const stores = new Map(), bound = [];
   const storage = token => { if (!stores.has(token)) stores.set(token, memoryStorage()); return stores.get(token); };
   const sessions = token => ({
@@ -43,7 +43,7 @@ function stack({ zhihu = {}, notion = null, login = null, brain = null, gdrive =
     async saveZhihuAuthorization(...args) { bound.push(args); return new SessionStore(storage(token)).saveZhihuAuthorization(...args); },
   });
   let id = 0;
-  const call = (path, init) => handle(new Request(BASE + path, init), sessions, zhihu, null, notion, login, brain, gdrive, github, feishu);
+  const call = (path, init) => handle(new Request(BASE + path, init), sessions, zhihu, null, notion, login, brain, gdrive, github, feishu, flomo);
   const post = (path, body) => call(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const get = async path => (await call(path)).json();
   const tool = async (name, args = {}) => (await (await post(MCP, { jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).json()).result;
@@ -56,9 +56,9 @@ const fakeNotion = (calls = []) => ({
   async read(token, id) { calls.push(['read', token, id]); return { text: '每次先审测试，再看接口。', truncated: false }; },
 });
 
-test('上传文件：只收 .md 和 .txt，同名替换，最多十份；快照里只有名字和字数', async () => {
+test('上传文件：只收 .md、.txt 和 .pdf，同名替换，最多十份，能一次清空；快照里只有名字和字数', async () => {
   const s = stack();
-  assert.equal((await s.post(`${API}/files`, { name: '周记.pdf', text: '内容' })).status, 400);
+  assert.equal((await s.post(`${API}/files`, { name: '周记.docx', text: '内容' })).status, 400);
   assert.equal((await s.post(`${API}/files`, { name: '空的.md', text: '   ' })).status, 400);
   assert.equal((await s.post(`${API}/files`, 'x'.repeat(8))).status, 400);
 
@@ -78,6 +78,11 @@ test('上传文件：只收 .md 和 .txt，同名替换，最多十份；快照�
   const left = await (await s.post(`${API}/files`, { remove: 'f2' })).json();
   assert.equal(left.files.length, MAX_FILES - 1);
   assert.equal(s.storage(TOKEN).map.has('file:f2'), false);
+
+  assert.equal((await s.post(`${API}/files`, { name: '周报.PDF', text: '网页从 PDF 读出的文字' })).status, 200);
+  assert.deepEqual((await (await s.post(`${API}/files`, { clear: true })).json()).files, []);
+  assert.deepEqual((await s.get(API)).files, []);
+  assert.ok(![...s.storage(TOKEN).map.keys()].some(k => k.startsWith('file:')), '正文一起删掉');
 });
 
 test('自己的 AI 读接入的资料：取规则时被告知，列出 Notion 页面和文件，只能读列出过的', async () => {
@@ -115,7 +120,7 @@ test('自己的 AI 读接入的资料：取规则时被告知，列出 Notion �
   assert.equal((await s.tool('read_connected_source', { kind: 'web', id: 'x' })).isError, true);
 });
 
-test('自己的 AI 也读得到网页上接的 Google Drive、GitHub、飞书文档（D035）：取规则时被告知，列出、按词搜、读正文，只能读列出过的，令牌不进返回', async () => {
+test('自己的 AI 也读得到网页上接的 Google Drive、GitHub、飞书文档、flomo（D036）：取规则时被告知，列出、按词搜、读正文，只能读列出过的，令牌不进返回', async () => {
   const calls = [];
   const gdrive = {
     configured: true,
@@ -140,11 +145,15 @@ test('自己的 AI 也读得到网页上接的 Google Drive、GitHub、飞书文
     async recent(token, query) { calls.push(['docs', token, query]); return [{ id: 'fs1', title: query ? '带新人手册' : '装修预算表' }]; },
     async read(token, id, max) { calls.push(['doc', token, id, max]); return { text: '水电改造单独留两成预算。', truncated: false }; },
   };
-  const s = stack({ gdrive, github, feishu });
-  for (const [k, v] of [['googleRefreshToken', 'fake-google-refresh'], ['githubAccessToken', 'fake-github-token'], ['feishuAccessToken', 'fake-feishu-token']]) await s.storage(TOKEN).put(k, v);
+  const flomo = {
+    configured: true,
+    async call(auth, name, args) { calls.push(['flomo', auth.token, name, args]); return { memos: [{ created_at: '2026-11-02 08:00:00', tags: ['带新人'], content: args.keywords ? '<p>新人第一周只改文档。</p>' : '<p>周会改成先写后议，省了一半时间。</p>' }] }; },
+  };
+  const s = stack({ gdrive, github, feishu, flomo });
+  for (const [k, v] of [['googleRefreshToken', 'fake-google-refresh'], ['githubAccessToken', 'fake-github-token'], ['feishuAccessToken', 'fake-feishu-token'], ['flomoAccessToken', { token: 'fake-flomo-token', client: 'c1' }]]) await s.storage(TOKEN).put(k, v);
 
   const started = (await s.tool('start_topic_search')).content[0].text;
-  assert.match(started, /用户在知新网页接入了资料：Google Drive、GitHub、飞书文档。/);
+  assert.match(started, /用户在知新网页接入了资料：Google Drive、GitHub、飞书文档、flomo。/);
   assert.match(started, /每个来源都看/);
   assert.match(started, /“Google Drive：文件名”“GitHub：仓库\/文件路径”“飞书文档：文档标题”/);
 
@@ -156,7 +165,8 @@ test('自己的 AI 也读得到网页上接的 Google Drive、GitHub、飞书文
   assert.deepEqual(data.drive_files.map(f => [f.id, f.title]), [['d1', '季度复盘']], '文件夹不列');
   assert.deepEqual(data.github_repos.map(r => r.repo), ['me/notes']);
   assert.deepEqual(data.feishu_docs, [{ id: 'fs1', title: '装修预算表' }]);
-  for (const secret of ['fake-google-refresh', 'drive-access', 'fake-github-token', 'fake-feishu-token']) assert.ok(!listed.content[0].text.includes(secret), '令牌不进工具的返回');
+  assert.deepEqual(data.flomo_memos, [{ date: '2026-11-02', tags: ['带新人'], text: '周会改成先写后议，省了一半时间。' }], 'flomo 的笔记列出来就带正文');
+  for (const secret of ['fake-google-refresh', 'drive-access', 'fake-github-token', 'fake-feishu-token', 'fake-flomo-token']) assert.ok(!listed.content[0].text.includes(secret), '令牌不进工具的返回');
   assert.match(listed.content[0].text, /drive_files 用 gdrive 和文件 id/);
 
   const file = await s.tool('read_connected_source', { kind: 'gdrive', id: 'd1' });
@@ -184,12 +194,12 @@ test('自己的 AI 也读得到网页上接的 Google Drive、GitHub、飞书文
   // 带 query：在 Drive 和飞书里搜，GitHub 不搜；搜到的也记下，可以读
   const found = await s.tool('list_connected_sources', { query: "带新人's" });
   const hit = JSON.parse(found.content[0].text.split('\n\n这是按这个词搜到的')[0]);
-  assert.deepEqual([hit.feishu_docs[0].title, hit.github_repos, hit.files], ['带新人手册', undefined, undefined]);
+  assert.deepEqual([hit.feishu_docs[0].title, hit.github_repos, hit.files, hit.flomo_memos[0].text], ['带新人手册', undefined, undefined, '新人第一周只改文档。']);
   assert.deepEqual(calls.find(c => c[2] === 'search_files')[3].query, "fullText contains '带新人 s'", '引号不进搜索语法');
 
   // 步骤记下读的是哪种来源，网页据此说“读了 Google Drive 2 个文件……”
   const kinds = (await s.get(API)).log.filter(x => x.s === 'read').map(x => x.n.kind);
-  assert.deepEqual([...new Set(kinds)], ['gdrive', 'github', 'feishu']);
+  assert.deepEqual([...new Set(kinds)].sort(), ['feishu', 'flomo', 'gdrive', 'github']);
 
   // 断开：令牌、列过的清单、存着的访问令牌都清掉，之后读不到
   await s.sessions(TOKEN).call('dropGoogle');
