@@ -18,7 +18,7 @@ next: 评委体验素材已做好（[judge-sample](outcomes/judge-sample/README.
 
 ## 最近改动
 
-- 12-07 凌晨做了作品封面：左边 icon、“知新”和宣传片结尾那句“把你的经历带进知乎”，右边一屏知新首页（演示服务里的虚构数据），3840×2160 PNG，约 2 MB。见 [cover](outcomes/cover/README.md)。
+- 12-07 凌晨做了作品封面：左边 icon、“知新”和标语“把知乎带进你的 AI”，右边一屏知新首页（演示服务里的虚构数据），3840×2160 PNG，约 2 MB。见 [cover](outcomes/cover/README.md)。
 - 12-07 凌晨把产品说明计划书里的【配图 1】到【配图 6】换成图，每张带一行图注：首页和回答页是演示服务里的截图（虚构的“刘看山”和代码审查数据，和计划书里的例子一致），三段策略、ChatGPT 和知新并排、架构、社区循环四张用 HTML 画；配图 3 下面再加一张实机录屏截图。图和底稿在 [plan-figures](outcomes/plan-figures/README.md)。
 - 12-07 仓库公开前整理：删掉早期的 Node.js 登录后端（`server/`、`public/`、`.env.example`，已被 `prototype/worker/zhihu-login.js` 取代）、本机插件试验 `plugin/`、放弃了的点子箱页面 `prototype/fallback.html` 和没被引用的 `prototype/assets/`，连同它们的 4 个测试文件（`npm test` 从 156 项变成 128 项）；删掉标了“存档”的两份旧版用户研究；ws-oauth、ws-topic-selection 移到 `docs/workstreams/completed/`；去掉文档里的个人邮箱、Cloudflare 账户号和 Google Cloud 项目号。全部提交、分支和 PR 里没扫到密钥或 Token。
 - 12-07 根 README 改写成给评委看的项目介绍，结构参考上一届获奖作品的仓库（是什么、怎么体验、怎么工作、开放能力、技术方案、本地运行、部署、配置和密钥、能力边界、第三方来源），附三张流程图（`docs/images/`）；原来写仓库维护的内容收进最后一节。按 main 的代码核对了事实，原 README 里“没有第三方依赖”等过时的说法去掉。
