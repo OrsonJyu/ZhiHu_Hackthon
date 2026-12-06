@@ -267,7 +267,7 @@ button.pick:hover { border-color: var(--ink-2); background: var(--wash); }
 .can-cut:hover span + span, .can-cut:focus-visible span + span { display: inline; color: #c8362b; }
 .conn.can-cut:hover i, .conn.can-cut:focus-visible i { background: #c8362b; }
 .conn.sure { color: var(--ink-2); }
-.steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 22px; }
+.steps { display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); gap: 14px; margin-top: 22px; }
 .step { display: grid; align-content: start; justify-items: start; gap: 10px; padding: 18px 20px 20px; border-radius: 14px; background: var(--wash); min-width: 0; transition: opacity .2s; }
 .step.later { opacity: .45; }
 .step > b { display: flex; align-items: center; gap: 9px; font-size: 14.5px; font-weight: 600; }
@@ -625,7 +625,7 @@ const UI = {
 };
 /* 作者自己的 AI，一次只连一个（D037）。ChatGPT 和 Codex 是一家：同一个连接器地址，命令行里多一条添加命令。
    app 是唤起桌面应用并填好那句话的链接（codex://new?prompt= 见 ChatGPT 桌面应用自己的链接校验），url 是网页版；没有 app 的（WorkBuddy）只能复制那句话。
-   WorkBuddy 的接法按腾讯 CodeBuddy 的官方文档写（自定义连接器里贴一段 JSON，type 写 http），还没有用真账号核对过 */
+   WorkBuddy 的接法按 12-06 用户在 WorkBuddy 5.12.3 上的截图写：连接器 → 自定义连接器 → 添加 MCP，贴一段 JSON（type 写 http）保存，再在列表里点“信任” */
 const TOOLS = {
   workbuddy: { name: "WorkBuddy", label: "WorkBuddy", icons: ["workbuddy"],
     config: u => JSON.stringify({ mcpServers: { zhixin: { type: "http", url: u } } }) },
@@ -1222,12 +1222,14 @@ function panel() {
       if (cutAsk === "ai:" + id) return `<span class="pick asking">${icos(a)}${a.label}<span class="conn sure">换成它？</span><button class="btn sm" data-do="ai" data-id="${id}">切换</button><button class="quiet" data-do="nocut">取消</button></span>`;
       return `<button class="pick" data-do="${ai ? "askcut" : "ai"}" data-id="${ai ? "ai:" + id : id}">${icos(a)}${a.label}</button>`; };
     const steps = t.config
-      ? [["打开连接器", `<p>在 WorkBuddy 里新建自定义连接器，贴上右边的配置；第一次用时点“信任”。</p>`], ["粘贴配置", copyBox(t.config(connectorUrl()))]]
+      ? [["添加 MCP", `<p>在 WorkBuddy「专家·技能·连接器」里进「连接器」，点右上角「自定义连接器」，再点「添加 MCP」。</p>`],
+         ["粘贴并保存", copyBox(t.config(connectorUrl()))],
+         ["点信任", `<p>回到列表，在 zhixin 下点「信任」。</p>`]]
       : [["打开 Plugins 页", `<p>在 ChatGPT 桌面应用里添加自定义 MCP 服务器，名称填“知新”，认证选 No authentication。</p>`], ["粘贴地址", copyBox(connectorUrl())]];
     return `<section class="panel of-agent" id="panel">
       <div class="picks">${AI_OPEN.map(pick).join("")}
         ${SOON.map(a => `<span class="pick off">${tile(a[0])}${a[1]}<em>即将支持</em></span>`).join("")}</div>
-      <div class="steps">${steps.map((x, i) => `<div class="step ${ai ? "ok" : ""}"><b>${n(i + 1)}${x[0]}</b>${x[1]}</div>`).join("")}</div></section>`;
+      <div class="steps" style="--n: ${steps.length}">${steps.map((x, i) => `<div class="step ${ai ? "ok" : ""}"><b>${n(i + 1)}${x[0]}</b>${x[1]}</div>`).join("")}</div></section>`;
   }
   /* 飞书是自建应用，只有我们自己的飞书团队能授权（D031）；Google Drive 没过 Google 审核，最多 100 个用户（D029）；flomo 的 MCP 只给 PRO 和 MAX 会员（D035） */
   const note = { feishu: "仅演示账号，即将支持开放", gdrive: "仅100位，后续支持开放", flomo: "需要 flomo 会员" };
