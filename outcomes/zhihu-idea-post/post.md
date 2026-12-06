@@ -20,7 +20,7 @@
 
 ## 事实出处
 
-- 一线作者、经验最值钱时间最少、三个卡点：`docs/workstreams/active/ws-topic-selection/user-research.md`（核心发现 1–2、痛点 1、2、6）。
+- 一线作者、经验最值钱时间最少、三个卡点：`docs/workstreams/completed/ws-topic-selection/user-research.md`（核心发现 1–2、痛点 1、2、6）。
 - 五步流程和知识来源：`prototype/README.md`“知识来源”一节，`docs/DECISIONS.md` D004。
 - AI 不写正文、不替作者发布：研究“边界”一节；开放接口没有发布能力。
 - 之后的方向（补进旧回答、不常用 AI 的作者）：研究“问题定义”2，12-03 兜底层讨论。
