@@ -806,13 +806,19 @@ const para = pts => pts.map(dot).join("");
 /* 经历的出处那一行：来源图标、时间、进展，后面可以再接几项 */
 const noteMeta = (n, more = [], lead = "") => `${n.icons ? `<span class="src">${n.icons}</span>` : ""}<span>${[lead, n.ph ? PHASE[n.ph] : "", ...more].filter(Boolean).join(" · ")}</span>${n.date ? `<time>${esc(n.date)}</time>` : ""}`;
 const cards = () => (R().card || {}).experiences || [];
-/* 顺序：配到提问的经历在前，没配到的靠后（同一档里照 AI 排的）。最新交来的一批提问还没到时先不往后排，免得它们来回跳 */
+/* 顺序：配到提问的经历在前，没配到的靠后（同一档里照 AI 排的）。
+   刚交来、提问还在路上的先不往后排，免得它们来回跳：只认“交来之后还没有新提问到，并且交来不到 5 分钟”的。
+   过了 5 分钟还没配到就照常靠后（AI 分几次交经历、或者交完提问又改写经历时，后交的那几条不会一直占着前排） */
+const WAIT_MATCH = 300000;
+let settle = 0;
 function notes() {
   const list = cards(), ms = R().matches || [];
   if (!ms.length) return list.map(shape);
-  const hit = new Set(ms.flatMap(m => [m.experience, ...(m.facets || []).map(f => f.experience)])), newest = Math.max(0, ...list.map(e => e.at || 0));
-  const pending = !ms.some(m => (m.at || 0) >= newest);
-  const back = e => hit.has(e.id) || (pending && (e.at || 0) === newest) ? 0 : 1;
+  const hit = new Set(ms.flatMap(m => [m.experience, ...(m.facets || []).map(f => f.experience)])), last = Math.max(0, ...ms.map(m => m.at || 0)), now = Date.now();
+  const waiting = e => !hit.has(e.id) && (e.at || 0) > last && now - e.at < WAIT_MATCH;
+  const until = Math.max(0, ...list.filter(waiting).map(e => e.at + WAIT_MATCH));
+  if (until && until !== settle) { settle = until; setTimeout(() => render(), until - now + 500); } /* 到点重排一次 */
+  const back = e => hit.has(e.id) || waiting(e) ? 0 : 1;
   return list.map((e, i) => [e, i]).sort((a, b) => back(a[0]) - back(b[0]) || a[1] - b[1]).map(x => shape(x[0]));
 }
 const asked = s => s ? `${s.slice(0, 4)}年${day(s)}` : "";
@@ -838,7 +844,7 @@ function questions() {
     const facets = (m.facets || []).map(f => ({ side: f.side, why: f.why || "", via: f.experience !== m.experience ? titleOf(f.experience) : "" }));
     /* ai：细节取回来了。hits、todo 给列表里那张卡用：哪几个方面有细节，哪几个还要作者补 */
     return { id: m.id, note: m.experience, reader: m.reader, date: asked(m.asked), fit: m.fit || "",
-      title: m.title, url: m.url, about: m.about || "", gap: m.gap || m.dots ? Object.assign({ text: m.gap }, m.dots) : null, mine: m.why,
+      title: m.title, url: m.url, about: m.about || "", gap: m.gap || m.dots ? Object.assign({ text: m.gap }, m.dots) : null, mine: (got && got.why) || m.why,
       /* 帮作者判断值不值得答的几个数：回答总数（AI 查过这个提问的回答才有）、搜到的回答里最高的赞同数、最近一条回答的月份 */
       stats: { total: m.total || 0, votes: m.votes || 0, last: m.last || "" },
       related: m.related.map(r => [r.title, r.url]), say: `用知新继续回答知乎上“${short}”这个提问`,

@@ -14,7 +14,7 @@ const FILE_NAME = /\.(md|markdown|txt)$/i;
 const zhihuToken = auth => auth && typeof auth.token === "string" && auth.expiresAt > Date.now() ? auth.token : null;
 const KEEP = ["sources", "notionAccessToken", "notionPages", "githubAccessToken", "feishuAccessToken", "googleRefreshToken", "zhihuAuthorization", "files"];
 // 只加不换：新一轮的经历和提问加在已有的前面，最多留这么多（超了先去掉最早的、没配上提问的）
-export const MAX_EXPERIENCES = 16, MAX_MATCHES = 24;
+export const MAX_EXPERIENCES = 24, MAX_MATCHES = 24;
 // 出处的来源类型：决定回去取细节时用哪种办法
 const SOURCE_KINDS = ["ChatGPT 对话", "Codex 会话", "Claude 对话", "Notion", "Google Drive", "GitHub", "飞书文档", "上传文件", "知乎回答", "其他"];
 // 知乎“问题发现”的额度全站每天只有 100 次（问题推荐和回答摘要共用）：一次配对里新取的推荐主题词、读回答的提问各有上限，取过的不再算
@@ -26,6 +26,7 @@ const replaced = (o, round) => !!round && !!o.round && o.round !== round && fami
 const FACET_FROM = { "提问问的": "asked", "读者追问过": "reader", "你的经历能补的": "yours", asked: "asked", reader: "reader", yours: "yours" };
 const CACHE_MS = 24 * 60 * 60 * 1000;
 
+const PHASE_KEEP = { done: 2, half: 1, open: 0 };
 const PHASES = { "有结果": "done", "做到一半": "half", "还在摸索": "open", done: "done", half: "half", open: "open" };
 const READERS = { "同行": "peer", "服务对象": "client", "客户": "client", "新人": "newbie", "想入行的人": "newbie", peer: "peer", client: "client", newbie: "newbie" };
 
@@ -387,7 +388,7 @@ export class SessionStore {
   // 返回值多带三项，不存：fresh 是这次交的经历的编号，updated 是其中改写了已有经历的，round_themes 是这次交的主题清单
   async putCard(input, connect = true, round = null) {
     const next = cleanCard(input);
-    const [old, oldMatches, pick] = await Promise.all([this.card(), this.s.get("matches"), this.s.get("pick")]);
+    const [old, oldMatches, pick, oldDetails] = await Promise.all([this.card(), this.s.get("matches"), this.s.get("pick"), this.s.get("details")]);
     const before = old ? old.experiences : [], now = Date.now();
     let seq = Math.max((old && old.seq) || 0, ...before.map(e => Number(String(e.id).slice(1)) || 0));
     const taken = new Set(), updated = [];
@@ -409,11 +410,15 @@ export class SessionStore {
     });
     const matched = new Set((oldMatches || []).flatMap(x => [x.experience, ...(x.facets || []).map(f => f.experience)]));
     let rest = before.filter(o => !taken.has(o.id) && !replaced(o, round));
-    // 超过上限：先去掉最早的、没配上提问的
+    // 超过上限：这次交的都留，以前的按值不值得留来去。从高到低：作者选过或取过细节的提问用到的 > 配到提问的 > 有结果的 > 做到一半的 > 还在摸索的；
+    // 同一档里留新的，同一批里留 AI 排在前面的
+    const used = new Set((oldMatches || []).filter(x => (pick && x.id === pick.id) || (oldDetails && oldDetails[x.id])).flatMap(x => [x.experience, ...(x.facets || []).map(f => f.experience)]));
+    const keep = o => [used.has(o.id) ? 1 : 0, matched.has(o.id) ? 1 : 0, PHASE_KEEP[o.phase] || 0, o.at || 0];
+    const less = (a, b) => { for (let k = 0; k < a.length; k++) if (a[k] !== b[k]) return a[k] < b[k]; return true; };
     while (fresh.length + rest.length > MAX_EXPERIENCES && rest.length) {
-      let i = rest.length - 1;
-      while (i >= 0 && matched.has(rest[i].id)) i--;
-      rest.splice(i >= 0 ? i : rest.length - 1, 1);
+      let i = 0;
+      for (let j = 1; j < rest.length; j++) if (less(keep(rest[j]), keep(rest[i]))) i = j;
+      rest.splice(i, 1);
     }
     const experiences = [...fresh, ...rest];
     const names = new Set((next.themes || []).map(t => t.name));
@@ -443,15 +448,17 @@ export class SessionStore {
   async putMatches(input, round = null) {
     const card = await this.card();
     if (!card) throw new Invalid("还没有经验卡：先调用 submit_experience_card。");
-    const [seen, done, old, pick] = await Promise.all(["seen", "answered", "matches", "pick"].map(k => this.s.get(k)));
+    const [seen, done, old, pick, details] = await Promise.all(["seen", "answered", "matches", "pick", "details"].map(k => this.s.get(k)));
     const r = cleanMatches(input, card, seen || {}, done || []);
     const now = Date.now();
     const fresh = r.matches.map(x => ({ ...x, at: now, ...(round ? { round } : {}) }));
     const ids = new Set(fresh.map(x => x.id));
     const rest = (old || []).filter(x => !ids.has(x.id) && !replaced(x, round));
+    // 超过上限：从最早的去起，作者选中的、取过细节的留到最后
+    const held = x => (pick && x.id === pick.id) || !!(details && details[x.id]);
     while (fresh.length + rest.length > MAX_MATCHES && rest.length) {
       let i = rest.length - 1;
-      if (pick && rest[i].id === pick.id) i--;
+      while (i >= 0 && held(rest[i])) i--;
       rest.splice(i >= 0 ? i : rest.length - 1, 1);
     }
     const all = [...fresh, ...rest];
@@ -553,7 +560,9 @@ export class SessionStore {
     if (questionId && task.match.id !== questionId) throw new Invalid("选中的提问变了，请在网页重新选择。");
     const angles = cleanDetails(input, task);
     const details = (await this.s.get("details")) || {};
-    details[task.match.id] = { angles, ...existing(input), at: Date.now() };
+    // why：细节取回来以后重写的那句“你能讲什么”。配提问时那句只看过一条经历的摘要，取回的几部分可能比它宽
+    const why = str(input && input.why_you, 90);
+    details[task.match.id] = { angles, ...existing(input), ...(why ? { why } : {}), at: Date.now() };
     await this.s.put("details", details);
     await this.bump();
     return { question: task.match, angles };

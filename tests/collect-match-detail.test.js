@@ -160,14 +160,49 @@ test('只加不换：带编号或标题对得上的改写原来那条，别的�
   await store.noteSeen([{ question_id: TRIP, title: '第一次去京都，五天怎么排行程？', url: `https://www.zhihu.com/question/${TRIP}`, answers_seen: 0, answer_excerpts: [], reader_comments: [] }]);
   await store.putMatches({ matches: [{ experience_id: 'x4', question_id: TRIP, why_you: '你排过。' }] });
   const things = ['装修选了水电全包', '给孩子挑了公立小学', '把博客从静态站迁到数据库', '半年读完十本经济学入门', '用表格管家庭预算', '学会了游泳换气', '给父母换了智能手机', '第一次自驾去川西',
-    '团建改成了徒步', '面试题换成现场改代码', '周报改成只写三句话', '搬家只请了半天假', '养猫半年的开销', '把通勤换成骑车', '退掉了健身房年卡', '戒掉了睡前刷手机'];
+    '团建改成了徒步', '面试题换成现场改代码', '周报改成只写三句话', '搬家只请了半天假', '养猫半年的开销', '把通勤换成骑车', '退掉了健身房年卡', '戒掉了睡前刷手机',
+    '阳台改成了小菜园', '年会节目自己剪视频', '把旧电脑改成下载机', '报税前先理一遍发票', '带父母第一次出国', '给团队写了值班手册', '换了三次键盘才合手', '用番茄钟管住了开会'];
   assert.equal(sameThing('代码审查改成只看测试和接口', '代码评审流程改成先看设计文档'), false, '只是相近的两件事不并成一件');
-  for (let round = 0; round < 2; round++) await store.putCard({ experiences: things.slice(round * 8, round * 8 + 8).map(t => exp(t)) });
+  for (let round = 0; round < 3; round++) await store.putCard({ experiences: things.slice(round * 8, round * 8 + 8).map(t => exp(t)) });
   const full = await store.card();
   assert.equal(full.experiences.length, MAX_EXPERIENCES);
   assert.ok(full.experiences.some(e => e.id === 'x4'), '配上提问的那条还在');
   assert.ok(!full.experiences.some(e => ['x1', 'x2', 'x3'].includes(e.id)), '最早的、没配上提问的先去掉');
   assert.equal((await store.s.get('matches')).length, 1);
+});
+
+test('超过上限时留哪些：这次交的都留；以前的先去掉还在摸索的，再去掉做到一半的，同一档里先去掉早的；配到提问的留到最后', async () => {
+  const store = new SessionStore(memoryStorage());
+  const names = n => Array.from({ length: n }, (_, i) => `第${'一二三四五六七八九十甲乙丙丁戊己庚辛壬癸子丑寅卯'[i]}件完全不同的事${i * 7919}`);
+  await store.putCard({ experiences: [exp('很早的一条有结果的经历'), exp('很早的一条还在摸索的经历', { confidence: '还在摸索' }), exp('很早的一条做到一半的经历', { confidence: '做到一半' }), exp('很早但配到提问的摸索', { confidence: '还在摸索' })] });
+  await store.noteSeen([{ question_id: TRIP, title: '第一次去京都，五天怎么排行程？', url: `https://www.zhihu.com/question/${TRIP}`, answers_seen: 0, answer_excerpts: [], reader_comments: [] }]);
+  await store.putMatches({ matches: [{ experience_id: 'x4', question_id: TRIP, why_you: '你排过。' }] });
+  await new Promise(r => setTimeout(r, 5));
+  const fill = names(MAX_EXPERIENCES - 3);
+  await store.putCard({ experiences: fill.slice(0, 12).map(t => exp(t)) });
+  let card = await store.putCard({ experiences: fill.slice(12).map(t => exp(t)) });
+  const titles = () => card.experiences.map(e => e.title);
+  assert.equal(card.experiences.length, MAX_EXPERIENCES);
+  assert.ok(!titles().includes('很早的一条还在摸索的经历'), '多出一条：先去掉还在摸索、没配到提问的');
+  assert.ok(titles().includes('很早的一条做到一半的经历') && titles().includes('很早的一条有结果的经历') && titles().includes('很早但配到提问的摸索'));
+  card = await store.putCard({ experiences: [exp('又来一条新的经历甲')] });
+  assert.ok(!titles().includes('很早的一条做到一半的经历') && titles().includes('很早的一条有结果的经历'), '再多一条：去掉做到一半的');
+  card = await store.putCard({ experiences: [exp('又来一条新的经历乙，和上一条不是一件事')] });
+  assert.ok(!titles().includes('很早的一条有结果的经历') && titles().includes('很早但配到提问的摸索'), '再多一条：去掉最早的有结果的；配到提问的还在');
+});
+
+test('取细节后重写“你能讲什么”：交了 why_you 就存下来，网页的高亮句用它', async () => {
+  const s = stack();
+  await s.tool('submit_experience_card', { experiences: [REVIEW_EXP] });
+  await s.found({ queries: ['AI 写代码后 Review 变慢怎么办'] });
+  await s.tool('submit_topic_matches', { matches: [{ experience_id: 'x1', question_id: REVIEW, why_you: '你把审查改成只看测试。' }] });
+  await s.post(`${API}/pick`, { question_id: REVIEW });
+  await s.tool('get_writing_task');
+  const sent = await s.tool('submit_writing_details', { why_you: '你把审查改成只看测试和接口，排队从一周降到两天。', angles: [{ heading: '为什么只审测试', details: ['排队从一周降到两天。'] }] });
+  assert.ok(!sent.isError, JSON.stringify(sent));
+  assert.equal((await s.get(API)).details[REVIEW].why, '你把审查改成只看测试和接口，排队从一周降到两天。');
+  assert.match(WRITE_RULES, /7\. 重写那句“你能讲什么”，放 why_you/);
+  assert.match(GUIDE, /这一次最多交 12 条：网页上已有的不算在这 12 条里/);
 });
 
 test('知新服务端的一轮：同一家模型里再交是接着加；换了一家从头跑，上一家交的换掉；以前几轮的留着', async () => {
