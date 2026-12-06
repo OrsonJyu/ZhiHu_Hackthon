@@ -18,7 +18,7 @@ next: flomo 接入（D033，分支 `claude/flomo-source`）开了 PR 等审：�
 
 ## 最近改动
 
-- 12-06 常用应用接上 flomo（D033，分支 `claude/flomo-source`）：经 flomo 官方的远程 MCP 读笔记，知新多一个 `flomo_search` 工具（调 `memo_search`，每轮最多 3 次），只调只读的工具。授权用 MCP 标准的动态注册加 PKCE，每次点“连接”先在 flomo 注册一个公开客户端，不用建应用、不用存 Secret。网页上那一行写“需要 flomo 会员”（MCP 只给 PRO、MAX 会员）；图标是自绘的便签线条。`npm test` 用假的 flomo 走完授权、搜索、过期和断开；真 flomo 只试过动态注册（201，试完删掉了），还没用会员账号走过授权和搜索。
+- 12-06 常用应用接上 flomo（D033，分支 `claude/flomo-source`）：经 flomo 官方的远程 MCP 读笔记，知新多一个 `flomo_search` 工具（调 `memo_search`，每轮最多 3 次），只调只读的工具。授权用 MCP 标准的动态注册加 PKCE，每次点“连接”先在 flomo 注册一个公开客户端，不用建应用、不用存 Secret。网页上那一行写“需要 flomo 会员”（MCP 只给 PRO、MAX 会员）；图标用 flomo 官方的绿色图形（取自 flomo 网页版，没有开源授权，只用来标明是 flomo）。`npm test` 用假的 flomo 走完授权、搜索、过期和断开；真 flomo 只试过动态注册（201，试完删掉了），还没用会员账号走过授权和搜索。
 - 12-06 常用应用里飞书文档和 Google Drive 的小字统一成“仅演示账号，即将支持开放”：飞书只有本企业成员能授权（D031），Google Drive 只有测试用户能授权（D029）。面板从 620px 加宽到 700px，小字排一行。
 - 12-06 Google Drive（D029）在正式站实测通过：用户用测试用户 ohsingjyu@gmail.com 连上 Google Drive，知新读到了 Drive 里的文件。按用户说的删掉文件选择器留下的东西：Worker 上的 `GOOGLE_API_KEY`、`GOOGLE_APP_ID`（正式站和测试站），Google Cloud 里的 API Key“知新网页 Picker”和 OAuth 客户端“知新网页”（30 天内能在“已删除凭证”里恢复）。Google Drive API 留着，Drive MCP 要用它。
 - 12-06 GitHub 的“连接”合成一步（D032，分支 `claude/github-one-step`）：点“连接”先到 GitHub App 的安装页选仓库，装完 GitHub 接着授权、回到知新；这个浏览器连上过的以后直接授权。12-06 合进 main，发到正式站（PR 39，版本 9dc2afc8），线上第一次连接给安装页地址、连过的给授权地址；还没用真实账号走完。

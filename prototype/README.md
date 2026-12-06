@@ -125,7 +125,7 @@
 
 "在 ChatGPT 中打开"唤起的是桌面应用：`codex://new?prompt=…` 会新开一个对话并填好那句话，这个格式是从桌面应用自己的链接校验里读出来的；旁边的"网页版"仍是 `chatgpt.com/?q=`。
 
-**第三方素材**（2026-12-05 换成各家当时最新的官方图标，只内联 SVG，不外链；商标归各自所有，这里只用来标明接的是哪一家）：ChatGPT、Codex、DeepSeek、WorkBuddy、Notion、GitHub 的图标来自 [Lobe Icons](https://github.com/lobehub/lobe-icons)（`@lobehub/icons-static-svg` 1.107.0，MIT）；Google Drive 来自 [gilbarbara/logos](https://github.com/gilbarbara/logos)（`@iconify-json/logos` 1.2.21，CC0 1.0），是 2026 年 4 月换的渐变那一版；飞书来自 [homarr-labs/dashboard-icons](https://github.com/homarr-labs/dashboard-icons)（Apache-2.0，`svg/lark.svg`）。flomo 没找到可用的官方图形，先不在“常用应用”里列。其余图标是自己画的通用图形，字体用系统自带的非衬线字体，不加载外部字体、库和图片。
+**第三方素材**（2026-12-05 换成各家当时最新的官方图标，只内联 SVG，不外链；商标归各自所有，这里只用来标明接的是哪一家）：ChatGPT、Codex、DeepSeek、WorkBuddy、Notion、GitHub 的图标来自 [Lobe Icons](https://github.com/lobehub/lobe-icons)（`@lobehub/icons-static-svg` 1.107.0，MIT）；Google Drive 来自 [gilbarbara/logos](https://github.com/gilbarbara/logos)（`@iconify-json/logos` 1.2.21，CC0 1.0），是 2026 年 4 月换的渐变那一版；飞书来自 [homarr-labs/dashboard-icons](https://github.com/homarr-labs/dashboard-icons)（Apache-2.0，`svg/lark.svg`）。flomo 没有开源图标库收录，用的是 flomo 网页版（`v.flomoapp.com`，打包脚本里的 `logoShape.svg`）里的官方图形，2026-12-06 取，填成它的品牌绿 `#30cf79`；没有开源授权，和别家一样只用来标明接的是 flomo。其余图标是自己画的通用图形，字体用系统自带的非衬线字体，不加载外部字体、库和图片。
 
 ## 网页自带工具（2026-12-01，待实测）
 
@@ -656,6 +656,6 @@ Client ID 和 client secret 在本文件夹用 `npx wrangler secret put GITHUB_C
 - **只调只读的工具**。授权范围只有一个 `mcp`，写笔记、改标签的工具也在里面，知新的代码里只调 `memo_search`。每轮先 `initialize`，服务器给了 `Mcp-Session-Id` 就带着调工具。
 - **令牌**：只存访问令牌和客户端 id，不存 refresh token。flomo 没写令牌多久过期，过期（MCP 回 401）后知新请作者断开再连接。断开时先删我们这边的令牌，再请 flomo 作废（`/oauth/revoke`）。
 - 授权、回调和断开和 Notion、GitHub、飞书用同一段代码：`/api/s/<token>/flomo` 发起或断开，`/api/flomo/callback` 回调，Cookie 是 `zhixin_flomo_oauth`。为了 flomo，这段代码多了一个可选的 `prepare()`：连接前先做的事（注册客户端、生成 verifier），结果存进待办记录，换令牌时交回。
-- 工具名和参数（`memo_search` 的 `keywords`、`limit`）官方文档没写，来自第三方项目 [imjszhang/js-knowledge-flomo](https://github.com/imjszhang/js-knowledge-flomo) 的 `cli/lib/flomo-mcp-client.js`，只参考，没有用它的代码。图标：flomo 没找到有开源授权的官方图形，用自绘的便签线条图标。
+- 工具名和参数（`memo_search` 的 `keywords`、`limit`）官方文档没写，来自第三方项目 [imjszhang/js-knowledge-flomo](https://github.com/imjszhang/js-knowledge-flomo) 的 `cli/lib/flomo-mcp-client.js`，只参考，没有用它的代码。图标是 flomo 官方的绿色图形，来源见上面“第三方素材”。
 
 **验证到哪一步**：`npm test` 有一项用假的 flomo 走完动态注册（注册失败时网页提示稍后再试）、授权页参数、换令牌（verifier 对得上 challenge）、同一次授权不能用两次、MCP 握手一次后带会话号搜笔记（SSE 格式的返回）、只调 `memo_search`、令牌过期的提示、搜不到的提示、每轮 3 次的上限、出处核对和断开时作废令牌。`wrangler deploy --dry-run` 打包通过。12-06 拿真的 flomo 试过：动态注册返回 201 和 client_id，授权页能打开（要登录 flomo 才看得到下一步），没带令牌调 MCP 回 401；试完把这个测试客户端删掉了。还没用有会员的真实 flomo 账号走过授权和搜索，`memo_search` 的参数和返回结构要真连上才知道对不对。
