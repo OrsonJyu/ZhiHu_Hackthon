@@ -15,6 +15,10 @@ import { ModelError } from "./guess-model.js";
 import { PANEL_URI, PANEL_MIME, PANEL_TOOL, PANEL_STATE_TOOL, withPanel, panelResource, panelPage, panelFallback } from "./panel.js";
 
 const VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
+// 全站共用的一份缓存（一个单独的存储对象）：知乎推荐来的提问和一个提问下的回答摘要是公开内容，和哪位作者无关。
+// “问题发现”全站每天只有 100 次，一轮整理要用十来次：同一个主题词、同一个提问，别的作者（或同一位作者清空以后）一天里取过就不再取。
+// 名字里带连字符，过不了令牌的格式检查，所以网页和连接器的地址都碰不到它
+export const SHARED_CACHE = "shared-zhihu-cache";
 const TOKEN = /^[a-z0-9]{16,40}$/;
 const MAX_BODY = 100 * 1024;
 const SERVER = { name: "zhihu-topics", title: "知新", version: "0.1.0" };
@@ -346,7 +350,7 @@ async function mcp(request, url, sessions, zhihu, pathToken, panel = false, noti
   // 配对：网页给的地址里带令牌；没带的（比如固定地址装的插件）用会话编号，发卡后把网页链接还给用户
   const header = (request.headers.get("mcp-session-id") || "").toLowerCase();
   const token = pathToken || (TOKEN.test(header) ? header : newToken());
-  const ctx = { session: sessions(token), zhihu, notion, ...apps, link: `${url.origin}/#s=${token}`, panel, token, origin: url.origin, ai };
+  const ctx = { session: sessions(token), shared: sessions(SHARED_CACHE), zhihu, notion, ...apps, link: `${url.origin}/#s=${token}`, panel, token, origin: url.origin, ai };
 
   const batch = Array.isArray(body.value);
   const messages = batch ? body.value : [body.value];
@@ -439,7 +443,7 @@ export async function callTool(name, args, ctx) {
           ? `网页上现在有 ${now.card} 条经验${now.matches ? `和 ${now.matches} 个配好的提问` : "，还没有配好的提问"}：\n${now.have.map(e => `- ${e.id}：${e.title}${e.theme ? `（${e.theme}）` : ""}${e.point ? `：${e.point}` : ""}`).join("\n")}\n这些会留着，不用重交。这次照常把最近半年看全，新整理出的经历会加在它们前面；同一件事不要重复交：讲的是上面某一条的同一件事，哪怕你这次起的标题不一样，也不要当成新的交，要改写或补充它就在提交时带上它的编号（id）。这次的一条把上面几条合成了一条、或者讲的是更完整的同一件事，就在 replaces 里写它们的编号：配好了提问或用户用过的会留着，其余换成你这条。新找到的提问也是加进去，原来的不会清掉。`
           : "网页上现在是空的：没有经验卡，也没有配好的提问。以前的对话里提交过的都不算数，这次要重新整理、重新提交、重新搜。";
         const names = now.sources.map(id => APPS[id]);
-        const note = (names.length ? `\n\n${sourcesNote(names)}` : "") + (now.notion || now.gdrive || now.github || now.feishu || now.files || now.zhihu ? `\n\n${connectedNote(now)}` : "");
+        const note = (names.length ? `\n\n${sourcesNote(names)}` : "") + (now.notion || now.gdrive || now.github || now.feishu || now.flomo || now.files || now.zhihu ? `\n\n${connectedNote(now)}` : "");
         return text(`当前状态：${status}\n${spanNote()}${note}\n\n${GUIDE}`);
       }
 
@@ -601,14 +605,23 @@ export async function callTool(name, args, ctx) {
         const fresh = (found, max) => found.filter(q => !seen.has(q.question_id) && seen.add(q.question_id)).slice(0, max);
         const results = [];
         const lens = LENS_NAMES[args.lens];
+        let failed = null;
         for (const query of queries) { // 接口有每秒频控，一条一条来
           let found, from = lens ? LENSES[lens].from : "知乎搜索", fellBack = false;
-          try { found = await ctx.zhihu.search(query, lens); }
-          catch (err) { // 筛选的写法知乎不认（参数错误）时，退回不筛选，照实说
-            if (!lens || !(err instanceof ZhihuError) || !/知乎接口返回错误/.test(err.message)) throw err;
-            found = await ctx.zhihu.search(query);
-            from = "知乎搜索";
-            fellBack = true;
+          try {
+            try { found = await ctx.zhihu.search(query, lens); }
+            catch (err) { // 筛选的写法知乎不认（参数错误）时，退回不筛选，照实说
+              if (!lens || !(err instanceof ZhihuError) || !/知乎接口返回错误/.test(err.message)) throw err;
+              found = await ctx.zhihu.search(query);
+              from = "知乎搜索";
+              fellBack = true;
+            }
+          } catch (err) {
+            // 一句没搜成（限流、超时）不连累别的句子：照实记在这一句上，接着搜下一句。凭证不对这类每句都会错的，直接报
+            if (!(err instanceof ZhihuError) || /鉴权失败|没有配置知乎凭证/.test(err.message)) throw err;
+            failed = err;
+            results.push({ query, from, questions: [], hint: "这一句这次没搜成：" + err.message });
+            continue;
           }
           const entry = { query, from, questions: fresh(found.questions, 6) };
           if (fellBack) entry.lens_unavailable = "这种筛选知乎暂时不认，下面是没筛选的结果。";
@@ -621,12 +634,14 @@ export async function callTool(name, args, ctx) {
           // 知乎推荐每天额度少：同一个主题词一天里只取一次
           const from = "知乎问题推荐（只有题目，没有回答摘要；可能混进不相干的题）";
           let found = await call("cached", "rec:" + topic);
+          // 别的配对一天里取过这个主题词：直接用，不占这一轮的次数
+          if (!found && (found = await sharedGet(ctx, "rec:" + topic))) await call("cache", "rec:" + topic, found);
           if (!found) {
             // 全站每天的额度少：一轮里新的主题词有上限；推荐取不到（限流、额度用完）不连累前面搜到的
             if (!(await call("spend", "rec"))) { results.push({ topic, from, questions: [], hint: "这一轮里知乎推荐的次数用完了（全站每天额度少）。改用 queries 搜。" }); continue; }
             try { found = await ctx.zhihu.recommend(topic, 10); }
             catch (err) { if (!(err instanceof ZhihuError)) throw err; results.push({ topic, from, questions: [], hint: "知乎推荐这次没取到：" + err.message }); continue; }
-            if (found.length) await call("cache", "rec:" + topic, found);
+            if (found.length) { await call("cache", "rec:" + topic, found); await sharedPut(ctx, "rec:" + topic, found); }
           }
           results.push({ topic, from, questions: fresh(found, 10) });
         }
@@ -646,6 +661,8 @@ export async function callTool(name, args, ctx) {
             results.push({ from, questions: [], hint: "知乎热榜这次没取到：" + err.message });
           }
         }
+        // 一个提问都没拿到、又有句子没搜成：把知乎的报错照实交回去，不说成“没有找到”
+        if (failed && !results.some(r => r.questions.length)) throw failed;
         // 每个提问带上“有没有人看”：服务端按拿得到的数算好，不让 AI 自己估
         for (const r of results) r.questions = r.questions.map(q => ({ ...q, attention: attentionOf(q, { hot: hotIds.has(q.question_id) }) }));
         const all = results.flatMap(r => r.questions);
@@ -742,10 +759,24 @@ async function driveToken(ctx, call, refresh) {
 async function answersOf(ctx, call, id, limited = false) {
   const hit = await call("cached", "ans:" + id);
   if (hit) return hit;
+  // 别的配对一天里读过这个提问的回答：直接用，不占这一轮的次数，也不占知乎的额度
+  const far = await sharedGet(ctx, "ans:" + id);
+  if (far) { await call("cache", "ans:" + id, far); return far; }
   if (limited && !(await call("spend", "ans"))) throw new ToolError("这一轮里读回答摘要的次数用完了（全站每天额度少）。没读过回答的提问照常可以提交，只是不填“现有回答缺什么”那几栏。");
   const got = await ctx.zhihu.answers(id);
-  if (got.answers.length) await call("cache", "ans:" + id, got);
+  if (got.answers.length) { await call("cache", "ans:" + id, got); await sharedPut(ctx, "ans:" + id, got); }
   return got;
+}
+
+// 全站共用的缓存：读不到、写不进都不影响这次调用（退回实时去取）
+// shortcut: 存进去的不清理，只会被同一个键的新结果盖掉；一天最多新增 100 条（知乎的额度就这么多），比赛期间不成问题，长期用要加清理
+async function sharedGet(ctx, key) {
+  if (!ctx.shared) return null;
+  try { const hit = await ctx.shared.call("cached", key); return hit && !hit.invalid ? hit : null; } catch (e) { return null; }
+}
+async function sharedPut(ctx, key, value) {
+  if (!ctx.shared) return;
+  try { await ctx.shared.call("cache", key, value); } catch (e) { /* 存不进不要紧 */ }
 }
 
 class ToolError extends Error {}

@@ -442,6 +442,11 @@ button.item:hover { background: var(--wash); }
 .say .to + blockquote { margin-top: 12px; }
 .say .reply { margin: 10px 0 20px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink-2); }
 .say form .draft { margin: 0 0 14px; background: transparent; }
+/* 知新这一轮的回话（列表上面的一条）：这一轮没给网页添东西，或者没跑完 */
+.heard { display: flex; align-items: flex-start; gap: 12px; margin: 0 0 18px; padding: 14px 18px; border-radius: 16px; background: var(--wash); font-size: 14px; line-height: 1.65; color: var(--ink-2); }
+.heard .orb { margin-top: 3px; }
+.heard p { flex: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.heard .btn, .heard .quiet { flex: none; }
 .wait { display: flex; align-items: center; gap: 9px; margin: 0 0 20px; font-size: 14px; color: var(--ink-2); }
 .wait.off::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; border: 1.5px solid var(--mute); }
 .wait.off { color: var(--ink); }
@@ -861,7 +866,10 @@ function awaiting() {
   const beat = Math.max(0, ...(R().log || []).filter(x => ["find", "answers"].includes(x.s)).map(x => x.at || 0));
   const until = e => Math.max(e.at || 0, beat) + WAIT_MATCH;
   const more = beat > last || agentSorting();
-  const wait = list.filter(e => !used.has(e.id) && ((e.at || 0) > last || more) && now < until(e));
+  /* 只等这一轮交来的经历，以前几轮没配到的不算。知新整理的经历：知新这一轮跑完就不会再有提问来，不等那 5 分钟
+     （不然跑完以后没配到的经历还会挂着“还在找提问”，图标和名字还是作者的 AI） */
+  const from = since("topics") - 1000, going = e => (e.tool || (R().card || {}).tool) === "知新" ? agentSorting() : true;
+  const wait = list.filter(e => !used.has(e.id) && (e.at || 0) >= from && going(e) && ((e.at || 0) > last || more) && now < until(e));
   const end = Math.max(0, ...wait.map(until));
   if (end && end !== settle) { settle = end; setTimeout(() => render(true), end - now + 500); } /* 到点重画一次 */
   return new Set(wait.map(e => e.id));
@@ -880,7 +888,7 @@ function notes() {
     if (!groups.has(t)) groups.set(t, []);
     groups.get(t).push(e);
   }
-  const round = roundOn() ? R().started : 0, out = [];
+  const round = roundOn() && !stuck() ? R().started : agentSorting() ? since("topics") : 0, out = [];
   let prev = 0;
   for (const g of groups.values()) {
     g.forEach((e, i) => out.push({ ...shape(e), gap: out.length > 0 && i === 0 && (g.length > 1 || prev > 1), was: !!round && (e.at || 0) < round }));
@@ -953,7 +961,7 @@ const vt = (kind, id) => kind + "-" + String(id).replace(/[^\w-]/g, "");
 function sig() {
   const r = R();
   /* log 也算：知新整理时，从开始到交来经历之间只有它在变（读了哪些资料），不算进来那行进度就一直停在“知新正在读……” */
-  return [S.view, S.ans && S.pick, JSON.stringify(r.agent), JSON.stringify(r.log || null), r.notion_connected, r.google_connected, r.github_connected, r.feishu_connected, r.flomo_connected, JSON.stringify(r.files || null), !!r.connected, r.ai, !!r.cut, !!r.started, stalled(), detailing(), working(), JSON.stringify(r.card || null), JSON.stringify(r.matches || null), JSON.stringify((r.details || {})[S.pick] || null)].join("|");
+  return [S.view, S.ans && S.pick, JSON.stringify(r.agent), JSON.stringify(r.log || null), r.notion_connected, r.google_connected, r.github_connected, r.feishu_connected, r.flomo_connected, JSON.stringify(r.files || null), !!r.connected, r.ai, !!r.cut, !!r.started, stuck(), detailing(), working(), JSON.stringify(r.card || null), JSON.stringify(r.matches || null), JSON.stringify((r.details || {})[S.pick] || null)].join("|");
 }
 /* AI 又开了新一轮（取规则比经验卡晚）：网页上那张卡是上一轮的，新的还在整理 */
 const stale = (r = R()) => !!(r.card && r.card_at && r.started > r.card_at);
@@ -966,7 +974,13 @@ const stalled = () => {
   const r = R(), last = Math.max(S.candAt || 0, r.started || 0, ...(r.log || []).map(x => x.at || 0));
   return r.card?.tool !== "知新" && !r.matches && r.candidates > 0 && Date.now() - last > STALL_MS;
 };
-let wasStalled = false, wasWorking = false;
+/* 作者的 AI 交来了经历，却一直没去找提问（一次都没搜过）：多半是它交完就停下来问作者了。过 5 分钟给一句让它接着做的话 */
+const idle = () => {
+  const r = R(), last = Math.max(r.started || 0, r.card_at || 0, ...(r.log || []).map(x => x.at || 0));
+  return !!r.card && r.card.tool !== "知新" && !stale() && !r.matches && !(r.candidates > 0) && linked() && Date.now() - last > ROUND_IDLE.questions;
+};
+const stuck = () => stalled() ? 1 : idle() ? 2 : 0;
+let wasStalled = 0, wasWorking = false;
 function apply(snap) {
   if ((S.remote && S.remote.v === snap.v)) return;
   const before = sig();
@@ -1003,7 +1017,7 @@ async function poll(now) {
   const waiting = busy(S.ans ? "deepin" : "notesin");
   if (P && wasBusy !== waiting) { wasBusy = waiting; render(true); } /* 发出去一阵没动静：把“发送”放回来 */
   if (document.hidden || S.view === "welcome") return;
-  if (stalled() !== wasStalled) { wasStalled = stalled(); render(true); } // 等够了：从“还在找提问”换成提醒
+  if (stuck() !== wasStalled) { wasStalled = stuck(); render(true); } // 等够了：从“还在找提问”换成提醒
   if (working() !== wasWorking) { wasWorking = working(); render(true); }
   if (clock() !== wasClock) { wasClock = clock(); render(true); }
   /* 没在等什么的时候慢一点问：提问都到了，或者 ChatGPT 还没连上来。开着“我的 AI”面板时是在等它连上，照常问 */
@@ -1179,11 +1193,11 @@ let agentKind = "topics";
 const agentWriting = () => (agentSending && agentKind === "writing") || (agentRunning() && R().agent?.kind === "writing");
 const agentSorting = () => (agentSending || agentRunning()) && !agentWriting();
 const hint = (text, live, extra) => `<div class="status ${live ? "live" : ""}"><p>${text}</p>${extra || ""}</div>`;
-const nudge = () => `
+const nudge = (say = "把挑好的提问发到知新网页", what = `找到了 ${R().candidates} 个候选的提问，还没发到这里`) => `
   <section class="say card">
-    <div class="to">${nameIn(tool().name, false)}找到了 ${R().candidates} 个候选的提问，还没发到这里。对它说</div>
-    <blockquote>“把挑好的提问发到知新网页”</blockquote>
-    <div class="row"><button class="btn" data-do="copy" data-text="把挑好的提问发到知新网页">复制</button></div>
+    <div class="to">${nameIn(tool().name, false)}${what}。对它说</div>
+    <blockquote>“${say}”</blockquote>
+    <div class="row"><button class="btn" data-do="copy" data-text="${say}">复制</button></div>
   </section>`;
 /* 经历到了、提问还没到：还在找 */
 const seeking = () => notes().length > 0 && !R().matches && (R().card?.tool !== "知新" || agentSorting());
@@ -1208,7 +1222,12 @@ function roundOn() {
 }
 /* 网页上这张卡是不是这一轮的：知新在跑的时候，要等它发来新卡才算 */
 const cardFresh = () => !!R().card && !stale() && (!agentSorting() || R().card_at !== S.runCard);
-const showNotes = () => notes().length > 0 && S.sel !== "connect" && (!working() || cardFresh() || roundOn());
+/* 再整理一轮时旧的经历照常摆着（只加不换）：作者的 AI 新开了一轮，或者知新在重新整理。两条路一样 */
+/* 已经在提醒“它停下了，对它说……”的时候（stuck），不再同时说它还在做 */
+const rerun = () => (roundOn() && !stuck()) || (agentSorting() && cards().length > 0);
+/* 这一轮做到哪一段：经历还没交来（topics），还是交来了、在找提问（seek） */
+const roundKind = () => (agentSorting() ? cardFresh() : R().card_at > R().started) ? "seek" : "topics";
+const showNotes = () => notes().length > 0 && S.sel !== "connect" && (!working() || cardFresh() || rerun());
 /* “我的经历”这个页签什么时候有：有经历、正在整理，或者知新这一轮有话要说（没整理出来、出错了）。都没有时列表区只有“猜你想答” */
 const hasMine = () => notes().length > 0 || working() || (!linked() && (!!agentError || !!(R().agent && (R().agent.messages || []).length)));
 const tab = () => P || hasMine() ? (S.tab || "mine") : "guess";
@@ -1234,7 +1253,8 @@ function slots() {
 /* 右边的按钮。一个来源都没有时是虚线，点了打开“我的 AI”；有来源是黑底；整理完缩成“重新整理”。
    接了自己的 AI 时，点它在下面展开一个面板：要对 AI 说的那句话和“放入输入框”；只接了应用或文件时，点了就请知新直接读，不用面板 */
 function go() {
-  if (working()) return `<button class="go busy" data-aim="go" disabled><i class="spin"></i>正在整理</button>`;
+  /* 作者的 AI 交来了经历、还在找提问的那一段也算正在整理：和知新那条路一样，免得中途又点一次、让它从头再来 */
+  if (working() || rerun()) return `<button class="go busy" data-aim="go" disabled><i class="spin"></i>正在整理</button>`;
   const done = notes().length > 0, open = S.panel === "go";
   return `<button class="go ${done ? "done" : any() ? "ready" : "off"} ${open ? "open" : ""}" data-aim="go" data-do="find"${linked() ? ` aria-expanded="${open}"` : ""}>${done ? `${UI.redo}重新整理` : "用我的经历找提问"}</button>`;
 }
@@ -1344,6 +1364,17 @@ function agentCard() {
     </section>`;
   return `<section class="say card solo"><blockquote>${esc(failed || "来源接好了，知新可以开始读")}</blockquote><div class="row"><button class="btn" data-do="find">${failed ? "再试一次" : "用我的经历找提问"}</button></div></section>`;
 }
+/* 已经有经历时，知新这一轮跑完了网页上却没多出东西（拿一个提问来对、没有对得上的经历；重新整理、没有新的），或者中途没跑完：
+   它的回话放在列表上面的一条里，说清为什么没变化。看过可以收起（S.heard 记下收起的是哪一轮） */
+function agentNote() {
+  const a = R().agent;
+  if (!a || a.kind === "writing" || agentSorting() || !["done", "error"].includes(a.status) || S.heard === a.at) return "";
+  const made = cards().some(e => (e.at || 0) >= a.at) || (R().matches || []).some(m => (m.at || 0) >= a.at);
+  const last = [...(a.messages || [])].reverse().find(m => m.role === "assistant");
+  if (a.status === "done" && (made || !last)) return "";
+  const text = a.status === "error" ? (made ? "这一轮没有跑完，已经整理出的在下面。" : "这一轮没有完成。") : last.text;
+  return `<section class="heard"><i class="orb"></i><p>${esc(text)}</p>${a.status === "error" ? `<button class="btn line sm" data-do="again">再试一次</button>` : ""}<button class="quiet" data-do="heard">知道了</button></section>`;
+}
 /* 我的经历。正在回答：左边那个提问，右边这段经历。有经历：左边选一条，右边是它对得上的提问，两栏上面各有一个名字。
    还没有：正在整理时是占位的灰块；只接了应用或文件是知新的回话。对话旁的面板里没有上面那一行入口，这里直接是要对 AI 说的那句话 */
 function mine() {
@@ -1353,8 +1384,8 @@ function mine() {
     const cur = curNote(), at = cur && cur.id, n = cur ? questionsOf(cur.id).filter(q => !S.gone.includes(q.id)).length : 0;
     const detail = cur ? forNote(cur) : "", kept = notes().filter(x => keepOn(x.id)).length;
     /* 重新整理时旧的经历留着（只加不换），左边标题换成这一轮做到哪一步：经历还没交来是“正在整理经历”，交来了是“还在找提问” */
-    const head = roundOn() ? `<span class="doing">${whoIcon("topics")}${nowLine(R().card_at > R().started ? "seek" : "topics")}</span>` : `<h3>我的经历${kept ? `<i>${kept}</i>` : ""}</h3>`;
-    return `<div class="heads"><div>${head}</div><div><h3>相关提问${n ? `<i>${n}</i>` : ""}</h3></div></div>
+    const head = rerun() ? `<span class="doing">${whoIcon("topics")}${nowLine(roundKind())}</span>` : `<h3>我的经历${kept ? `<i>${kept}</i>` : ""}</h3>`;
+    return `${agentNote()}<div class="heads"><div>${head}</div><div><h3>相关提问${n ? `<i>${n}</i>` : ""}</h3></div></div>
       <div class="panes"><aside class="side">${notes().map(n => noteItem(n, at) + under(at === n.id, detail)).join("")}</aside>${detail && !narrow() ? `<section class="main">${detail}</section>` : ""}</div>`;
   }
   if (P) return say(ASK);
@@ -1368,7 +1399,7 @@ function listHead() {
   return segTabs();
 }
 function segTabs() {
-  const t = tab(), busy = (working() && !showNotes()) || roundOn(), n = notes().length;
+  const t = tab(), busy = (working() && !showNotes()) || rerun(), n = notes().length;
   return `<div class="seg" role="tablist"><button role="tab" aria-selected="${t === "mine"}" class="${t === "mine" ? "on" : ""}" data-do="tab" data-id="mine">我的经历${busy ? `<i class="spin"></i>` : n ? `<i>${n}</i>` : ""}</button><button role="tab" aria-selected="${t === "guess"}" class="${t === "guess" ? "on" : ""}" data-do="tab" data-id="guess">${guessTitle()}</button></div>`;
 }
 /* 刚开始那一步怎么说：WorkBuddy 读的是关联的文件夹，不是对话 */
@@ -1376,7 +1407,10 @@ const LOOK = () => aiId() === "workbuddy" ? "开始读文件" : "开始回看对
 /* 这一轮从什么时候算起：取细节从取任务那一刻，整理和找提问从 AI 取规则（或知新开跑）那一刻 */
 function since(kind) {
   const r = R();
-  return kind === "writing" ? ((r.task && r.task.at) || 0) : Math.max(r.started || 0, agentSorting() ? ((r.agent && r.agent.at) || 0) : 0);
+  /* 取细节：知新在取时从它开跑算；作者的 AI 从它取这个提问的写作任务算。都还没有就是“现在”，免得把上一轮整理时读的资料数进来 */
+  const ran = agentRunning() ? (r.agent.at || 0) : Date.now(); /* 刚点下去、服务端还没排上：从现在算，不拿上一轮的时间 */
+  if (kind === "writing") return (agentWriting() && ran) || (r.task && r.task.id === S.pick && r.task.at) || Date.now();
+  return Math.max(r.started || 0, agentSorting() ? ran : 0);
 }
 /* 做到哪一步了：服务端记下作者的 AI（或知新）这一轮调过哪些工具（snapshot 的 log），这里挑最近的两三步连成一行，后面是用了多久。
    topics：整理经历和找提问；seek：经历到了、在找提问；writing：给选中的提问取细节 */
@@ -1519,6 +1553,7 @@ function forNote(n) {
   list.sort((a, b) => f(a) - f(b));
   if (list.length) return list.map(q => qcard(q)).join("");
   if (stalled()) return nudge();
+  if (idle()) return nudge("接着用知新给这些经历找提问", "交来了经历，还没去找提问");
   return seeking() || awaiting().has(n.id) ? hint(`<span class="doing">${whoIcon("seek")}${nowLine("seek")}</span>`) : hint("这件事暂时没有对得上的提问");
 }
 /* 一个提问的开头：谁在问、标题、几句话说清它在问什么，下面一排数帮作者判断值不值得答：
@@ -1662,10 +1697,13 @@ function recall(q) {
   if (madeBy(q) === "知新") {
     if (!agentAvailable()) return "";
     if (agentWriting()) return doing();
-    const failed = agentError || (R().agent?.status === "error" && R().agent?.kind === "writing" ? "这一次没有取到细节，可以再试一次。" : "");
+    const a = R().agent, mineRun = a?.kind === "writing" && (!a.question || a.question === q.id);
+    const failed = agentError || (a?.status === "error" && mineRun ? "这一次没有取到细节，可以再试一次。" : "");
+    /* 跑完了却没有细节交来（多半是资料里找不到，它在回话里说了缺什么）：把回话放出来，不是原样再摆一遍“请知新补细节” */
+    const said = !failed && a?.status === "done" && mineRun && a.question ? ([...(a.messages || [])].reverse().find(m => m.role === "assistant") || {}).text : "";
     return box(`<i class="ico plain">${UI.spark}</i>`, "让知新补上细节",
-      `<p>${esc(failed || "知新回到你的资料里，把当时的细节补到下面。")}</p>`,
-      `<button class="btn sm" data-do="agent-writing" ${text}>${failed ? "再试一次" : "请知新补细节"}</button>${skip}`);
+      `<p>${esc(failed || said || "知新回到你的资料里，把当时的细节补到下面。")}</p>`,
+      `<button class="btn sm" data-do="agent-writing" ${text}>${failed || said ? "再试一次" : "请知新补细节"}</button>${skip}`);
   }
   if (detailing() || (P && busy("deepin"))) return doing();
   if (P) return box(tile("chatgpt"), `让${nameIn(t.name)}补上细节`, `<blockquote>${esc(q.say)}</blockquote>`, `<button class="btn sm" data-do="tell" ${text} data-then="deepin">发送</button>${skip}`);
@@ -1961,6 +1999,9 @@ document.addEventListener("click", async ev => {
       if (!any()) { set({ panel: "agent" }, true); poll(true); break; }
       if (linked() && !P) { set({ panel: S.panel === "go" ? null : "go" }, true); break; }
       S.ans = false; sendAgent(AGENT_ASK); break;
+    /* 知新的回话：收起；没跑完的那一轮，把作者上一句话再发一次 */
+    case "heard": S.heard = (R().agent || {}).at || null; save(); render(true); break;
+    case "again": { const last = [...((R().agent || {}).messages || [])].reverse().find(m => m.role === "user"); sendAgent(last ? last.text : AGENT_ASK); break; }
     /* 猜你想答里的一个提问，拿去对经历 */
     case "askq": sendAgent(el.dataset.text); break;
     /* 从回答退回列表，停在这个提问对应的那条经历上 */

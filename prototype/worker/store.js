@@ -208,7 +208,7 @@ export function cleanDetails(input, task) {
     if (!heading) throw new Invalid(`第 ${i + 1} 个方面缺少 heading。`);
     if (used.has(heading)) continue;
     used.add(heading);
-    const details = (Array.isArray(a.details) ? a.details : []).map(d => str(d, 160)).filter(Boolean).slice(0, 6);
+    const details = (Array.isArray(a.details) ? a.details : []).map(d => str(d, 160)).filter(Boolean).slice(0, 4);
     const yours = str(a.yours, 300) || details.join(" "), ask = str(a.ask, 80);
     if (!yours && !ask) throw new Invalid(`第 ${i + 1} 个方面要么给 details（用户自己的细节），要么给 ask（请用户补的一句话）。`);
     const v = (task.voices || []).find(x => x.index === Number(a.reader_voice));
@@ -288,7 +288,7 @@ export class SessionStore {
     // candidates：这次找到过几道候选题。有候选却迟迟没有 matches，说明 AI 找完了没发过来，网页据此提醒
     // started：AI 取过规则的时间。取了规则却没有经验卡，多半是它整理完在等作者确认
     // card_at：经验卡发来的时间。比 started 早，说明 AI 又开了新一轮，这张卡是上一轮的
-    return { v: (m && m.v) || 0, started: (m && m.started) || null, card_at: (m && card && m.cardAt) || null, task: m && m.taskAt ? { id: m.taskFor, at: m.taskAt } : null, candidates: Object.keys(seen || {}).length, connected: !!(m && m.connected), cut: !!(m && m.cut), client: (m && m.client) || "", ai: (m && m.ai) || DEFAULT_AI, card: card ? { apps_read: [], apps_missing: [], ...card } : null, matches: matches || null, pick: pick || null, details: details || {}, sources: sources || [], notion_connected: !!notion, google_connected: !!google, github_connected: !!github, feishu_connected: !!feishu, flomo_connected: !!flomo, files: files || [], zhihu_linked_at: zhihuToken(zhihu) ? zhihu.at || 0 : null, agent: agent ? { status: agent.status, kind: agent.kind, messages: agent.messages, at: agent.at || null } : null, log: log || [] };
+    return { v: (m && m.v) || 0, started: (m && m.started) || null, card_at: (m && card && m.cardAt) || null, task: m && m.taskAt ? { id: m.taskFor, at: m.taskAt } : null, candidates: Object.keys(seen || {}).length, connected: !!(m && m.connected), cut: !!(m && m.cut), client: (m && m.client) || "", ai: (m && m.ai) || DEFAULT_AI, card: card ? { apps_read: [], apps_missing: [], ...card } : null, matches: matches || null, pick: pick || null, details: details || {}, sources: sources || [], notion_connected: !!notion, google_connected: !!google, github_connected: !!github, feishu_connected: !!feishu, flomo_connected: !!flomo, files: files || [], zhihu_linked_at: zhihuToken(zhihu) ? zhihu.at || 0 : null, agent: agent ? { status: agent.status, kind: agent.kind, messages: agent.messages, at: agent.at || null, ...(agent.questionId ? { question: agent.questionId } : {}) } : null, log: log || [] };
   }
 
   // 授权接入一个应用：app 是 "notion"、"github"、"feishu" 或 "flomo"，令牌存在 <app>AccessToken。
@@ -475,7 +475,10 @@ export class SessionStore {
       if (!e.points.length) merged.points = hit.points || [];
       const refs = new Set(e.sources.map(x => x.ref + "|" + x.date));
       merged.sources = [...e.sources, ...(hit.sources || []).filter(x => !refs.has(x.ref + "|" + x.date))].slice(0, 5);
-      if (round) merged.round = round; else delete merged.round;
+      // 这一轮（同一个任务）里交的经历才记成这一轮的。改写的是以前几轮或作者自己的 AI 交的经历时，不改它是哪一轮的：
+      // 不然这一家模型中途出错、换下一家从头跑时，它会被当成“上一家交的”连同名下的提问一起去掉
+      if (!round) delete merged.round;
+      else if (hit.round && family(hit.round) === family(round)) merged.round = round;
       return merged;
     });
     // 被这次的经历取代的旧经历（replaces）：重复的留优先级高的，和超过上限时用同一个 keep 比。
@@ -530,7 +533,10 @@ export class SessionStore {
     const [seen, done, old, pick, details] = await Promise.all(["seen", "answered", "matches", "pick", "details"].map(k => this.s.get(k)));
     const r = cleanMatches(input, card, seen || {}, done || []);
     const now = Date.now();
-    const fresh = r.matches.map(x => ({ ...x, at: now, ...(round ? { round } : {}) }));
+    // 同上：以前几轮配好的提问这一轮又交了一次，不改它是哪一轮的，换模型从头跑时留着
+    const was = new Map((old || []).map(x => [x.id, x]));
+    const roundOf = x => { const o = was.get(x.id); return !round ? null : o && !(o.round && family(o.round) === family(round)) ? o.round || null : round; };
+    const fresh = r.matches.map(x => { const rd = roundOf(x); return { ...x, at: now, ...(rd ? { round: rd } : {}) }; });
     const ids = new Set(fresh.map(x => x.id));
     const rest = (old || []).filter(x => !ids.has(x.id) && !replaced(x, round));
     // 超过上限：从最早的去起，作者选中的、取过细节的留到最后
