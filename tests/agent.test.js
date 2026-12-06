@@ -552,6 +552,27 @@ test("知新 agent：找提问每次可传 8 句和 3 个主题词，工具出�
   assert.ok(!failed.includes("500"), "其他报错的原文不给模型");
 });
 
+test("知新 agent：取细节时 Google Drive、GitHub、飞书文档读全文，整理经历时只读开头", async () => {
+  const reads = [];
+  const run = async kind => {
+    const tools = new Map(agentTools({
+      job: { kind, messages: [{ role: "user", text: "回顾" }] }, store: new SessionStore(storage()), zhihu: {}, signal: new AbortController().signal,
+      googleRefresh: "g", gdrive: { access: async () => "g-access", call: async (token, name) => name === "read_file_content" ? { fileContent: "灰".repeat(25000) } : { files: [{ id: "f1", title: "复盘" }] } },
+      githubToken: "gh", github: { recent: async () => [{ repo: "me/notes" }], read: async (token, repo, path, max) => { reads.push(["github", kind, max]); return { type: "file", text: "先审测试" }; } },
+      feishuToken: "fs", feishu: { recent: async () => [{ id: "dox1", title: "周记" }], read: async (token, id, max) => { reads.push(["feishu", kind, max]); return { text: "先审测试" }; } },
+    }).map(t => [t.name, t.execute]));
+    await tools.get("drive_recent_files")();
+    await tools.get("github_recent_repos")();
+    await tools.get("feishu_docs")({ query: "" });
+    await tools.get("github_read")({ repo: "me/notes", path: "review.md" });
+    await tools.get("feishu_read_doc")({ doc_id: "dox1" });
+    return JSON.parse(await tools.get("drive_read_file")({ file_id: "f1" })).text.length;
+  };
+  assert.equal(await run("topics"), 6000);
+  assert.equal(await run("writing"), 20000);
+  assert.deepEqual(reads, [["github", "topics", undefined], ["feishu", "topics", undefined], ["github", "writing", 20000], ["feishu", "writing", 20000]], "整理经历用各自默认的长度");
+});
+
 test("假 Google Drive：授权只存刷新令牌，agent 经 Drive MCP 列出、搜索、读取，断开时作废", async () => {
   const GCB = "/api/google/callback", READ = "https://www.googleapis.com/auth/drive.readonly", calls = [];
   const env = { GOOGLE_CLIENT_ID: "fake-gid", GOOGLE_CLIENT_SECRET: "fake-gsecret", GOOGLE_REDIRECT_URI: ORIGIN + GCB };

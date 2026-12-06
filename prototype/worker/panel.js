@@ -45,7 +45,7 @@ export const panelResource = origin => ({
   name: "topic_panel",
   title: "知新",
   mimeType: PANEL_MIME,
-  // cdnjs：上传 PDF 时网页从这里载入 pdf.js 取文字
+  // cdnjs：上传 PDF、Word、PPT 时网页从这里载入 pdf.js、JSZip 取文字
   _meta: { ui: { csp: { connectDomains: [origin], resourceDomains: ["https://cdnjs.cloudflare.com"] }, prefersBorder: false } },
 });
 

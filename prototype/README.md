@@ -125,7 +125,7 @@
 
 "在 ChatGPT 中打开"唤起的是桌面应用：`codex://new?prompt=…` 会新开一个对话并填好那句话，这个格式是从桌面应用自己的链接校验里读出来的；旁边的"网页版"仍是 `chatgpt.com/?q=`。
 
-**第三方素材**（2026-12-05 换成各家当时最新的官方图标，只内联 SVG，不外链；商标归各自所有，这里只用来标明接的是哪一家）：ChatGPT、Codex、DeepSeek、WorkBuddy、Notion、GitHub 的图标来自 [Lobe Icons](https://github.com/lobehub/lobe-icons)（`@lobehub/icons-static-svg` 1.107.0，MIT）；Google Drive 来自 [gilbarbara/logos](https://github.com/gilbarbara/logos)（`@iconify-json/logos` 1.2.21，CC0 1.0），是 2026 年 4 月换的渐变那一版；飞书来自 [homarr-labs/dashboard-icons](https://github.com/homarr-labs/dashboard-icons)（Apache-2.0，`svg/lark.svg`）。flomo 没有开源图标库收录，用的是 flomo 网页版（`v.flomoapp.com`，打包脚本里的 `logoShape.svg`）里的官方图形，2026-12-06 取，填成它的品牌绿 `#30cf79`；没有开源授权，和别家一样只用来标明接的是 flomo。其余图标是自己画的通用图形，字体用系统自带的非衬线字体，不加载外部字体和图片；只有上传 PDF 时从 cdnjs 载入 pdf.js（见“第三方组件”）。
+**第三方素材**（2026-12-05 换成各家当时最新的官方图标，只内联 SVG，不外链；商标归各自所有，这里只用来标明接的是哪一家）：ChatGPT、Codex、DeepSeek、WorkBuddy、Notion、GitHub 的图标来自 [Lobe Icons](https://github.com/lobehub/lobe-icons)（`@lobehub/icons-static-svg` 1.107.0，MIT）；Google Drive 来自 [gilbarbara/logos](https://github.com/gilbarbara/logos)（`@iconify-json/logos` 1.2.21，CC0 1.0），是 2026 年 4 月换的渐变那一版；飞书来自 [homarr-labs/dashboard-icons](https://github.com/homarr-labs/dashboard-icons)（Apache-2.0，`svg/lark.svg`）。flomo 没有开源图标库收录，用的是 flomo 网页版（`v.flomoapp.com`，打包脚本里的 `logoShape.svg`）里的官方图形，2026-12-06 取，填成它的品牌绿 `#30cf79`；没有开源授权，和别家一样只用来标明接的是 flomo。其余图标是自己画的通用图形，字体用系统自带的非衬线字体，不加载外部字体和图片；只有上传 PDF、Word、PPT 时从 cdnjs 载入 pdf.js、JSZip（见“第三方组件”）。
 
 ## 网页自带工具（2026-12-01，待实测）
 
@@ -255,6 +255,7 @@ npx wrangler deploy --dry-run --outdir /tmp/zhixin-worker-dry-run
 | Zod 4.1.12 | [colinhacks/zod](https://github.com/colinhacks/zod)，MIT |
 | Wrangler 4.170.0（本地开发工具） | [cloudflare/workers-sdk](https://github.com/cloudflare/workers-sdk)，MIT 或 Apache-2.0 |
 | PDF.js 4.10.38（网页上传 PDF 时从 cdnjs 载入，取文字） | [mozilla/pdf.js](https://github.com/mozilla/pdf.js)，Apache-2.0 |
+| JSZip 3.10.2（网页上传 Word、PPT 时从 cdnjs 载入，解开文件取文字） | [Stuk/jszip](https://github.com/Stuk/jszip)，MIT 或 GPL-3.0 二选一，这里按 MIT 用 |
 
 ## 知乎登录（2026-12-05）
 
@@ -360,7 +361,7 @@ Worker 用的 Secret 用 `npx wrangler secret put <名字>` 配，不进 Git，�
 |-|-|-|
 | 我的 AI | 三步：把连接器地址加进 ChatGPT 的 Plugins 页；等它连上；对它说一句（“放入输入框”） | 现在只有 ChatGPT · Codex |
 | 常用应用 | Notion、Google Drive、GitHub 走授权；飞书文档标“即将支持” | 授权在服务端；Notion 走它的接口，Google Drive 由知新 agent 经 Drive MCP 搜和读，见“Google Drive”一节；GitHub 走它的接口，见最后一节 |
-| 上传文件 | 点选或拖进来；面板下面的“清空”问一句后一次删掉全部 | `.md`、`.txt` 每个 2MB 以内，`.pdf` 每个 20MB 以内，最多 10 个，每个只留前 3 万字。PDF 在网页里用 pdf.js 取文字层，服务端只收文字；扫描版没有文字层，传不上去 |
+| 上传文件 | 点选或拖进来；面板下面的“清空”问一句后一次删掉全部 | `.md`、`.txt` 每个 2MB 以内，`.pdf`、`.docx`、`.pptx` 每个 20MB 以内，最多 10 个，每个只留前 3 万字。PDF 在网页里用 pdf.js 取文字层；Word、PPT 用 JSZip 解开，一段一行取文字，Word 的表格一行拼成一行，PPT 每页前面标“第几页”；服务端只收文字。扫描版 PDF 没有文字层，传不上去；老的 `.doc`、`.ppt` 不收 |
 
 **谁来整理**：接了自己的 AI 就由它整理，Notion 和文件通过连接器的 `list_connected_sources`、`read_connected_source` 交给它，网页不调服务端 agent。没接自己的 AI 时才用服务端的知新 agent（D005）：Notion 授权回来或文件传完，网页自动发起，作者不用再点。
 
@@ -590,7 +591,7 @@ Worker 用的 Secret 用 `npx wrangler secret put <名字>` 配，不进 Git，�
 
 - **权限**：`drive.readonly` 和 `drive.file`。`drive.readonly` 是 Google 的受限权限，没过 Google 的审核前授权页停在“测试”状态，只有测试用户名单里的账号能授权，网页上 Google Drive 那一行写着小字“仅100位，后续支持开放”（没审核前最多 100 个用户，测试和发布后共用这个名额）（现在只有 ohsingjyu@gmail.com），授权时会看到“Google 尚未验证此应用”，授权 7 天过期。作者在授权页上没勾读云盘的权限，就算没连上。
 - **令牌**：服务端只存刷新令牌，和 Notion 的令牌一样存在这次配对里，重置时留着，24 小时后随会话清掉；断开时先删掉再请 Google 作废。知新每轮用它换一个一小时的访问令牌，不存。
-- **agent 的三个工具**：`drive_recent_files`（最近修改的 8 个文件）、`drive_search_files`（Drive 搜索语法，比如 `fullText contains '复盘'`）、`drive_read_file`（只能读这一轮列出或搜到的文件，每轮最多 5 个，每个只给模型前 6,000 字）。分别调 Drive MCP 的 `list_recent_files`、`search_files`、`read_file_content`；`read_file_content` 读得懂 Google 文档、表格、幻灯片、PDF、Word、Excel、PPT。搜索语法写错时把 Drive 的报错交给模型改。出处写“Google Drive：文件名”。
+- **agent 的三个工具**：`drive_recent_files`（最近修改的 8 个文件）、`drive_search_files`（Drive 搜索语法，比如 `fullText contains '复盘'`）、`drive_read_file`（只能读这一轮列出或搜到的文件，每轮最多 5 个，整理经历时每个只给模型前 6,000 字，取细节时给 2 万字）。分别调 Drive MCP 的 `list_recent_files`、`search_files`、`read_file_content`；`read_file_content` 读得懂 Google 文档、表格、幻灯片、PDF、Word、Excel、PPT。搜索语法写错时把 Drive 的报错交给模型改。出处写“Google Drive：文件名”。
 - **用 `/mcp/v1self`**：主入口 `/mcp/v1` 遇到要用户确认的操作会弹表单（MCP form elicitation），服务端的 agent 接不了；`v1self` 只放不用确认的工具，读文件够用。
 - **作者自己的 AI 也读得到**（D036，12-06 起）：连接器的 `list_connected_sources`、`read_connected_source` 也给 Google Drive；最早的一版只给知新 agent。
 - **额度**：Drive MCP 在免费的 Standard Tier 每个项目每天 5,000 次，不需要付费账号，超了只会被拦下、不收费。
@@ -610,7 +611,7 @@ Worker 用的 Secret 用 `npx wrangler secret put <名字>` 配，不进 Git，�
 
 - **用 GitHub App 授权**，只要 Contents 和 Metadata 只读。不用 OAuth App：它读私有仓库要 `repo` 权限，连写权限一起给了。
 - **作者要把 App 装到自己的账号**，选好让知新读的仓库，“连接”时就在安装页上做。没装时一个仓库也读不到，公开仓库也不行；万一列仓库时一个都没有，知新会在对话里给安装地址（`GITHUB_APP_SLUG` 没填时只说“在 GitHub 上”）。
-- **知新的两个工具**：`github_recent_repos` 列出装了 App 的仓库，按最近推送排，最多 8 个；`github_read` 读其中一个仓库的目录或文件，目录给出里面的路径，文件给出正文（最多 4,000 字，不是 UTF-8 文字的当成空的）。只能读列出来的仓库，路径里不许有 `.`、`..` 和空段，每轮最多读 8 次。出处写“GitHub：仓库/路径”，和别的来源一样核对。
+- **知新的两个工具**：`github_recent_repos` 列出装了 App 的仓库，按最近推送排，最多 8 个；`github_read` 读其中一个仓库的目录或文件，目录给出里面的路径，文件给出正文（整理经历时最多 4,000 字，取细节时 2 万字，不是 UTF-8 文字的当成空的）。只能读列出来的仓库，路径里不许有 `.`、`..` 和空段，每轮最多读 8 次。出处写“GitHub：仓库/路径”，和别的来源一样核对。
 - **令牌 8 小时过期**。过期后知新会请作者断开再连接；这一版不存 refresh token，不自动续。
 - **不接 GitHub 的 MCP**：原因见 D030。
 - 授权、回调和断开和 Notion 用同一段代码：`/api/s/<token>/github` 发起或断开，`/api/github/callback` 回调，Cookie 是 `zhixin_github_oauth`。
@@ -633,7 +634,7 @@ Client ID 和 client secret 在本文件夹用 `npx wrangler secret put GITHUB_C
 “常用应用”里的飞书文档和 Notion、GitHub 一样点“连接”：网页跳到飞书的授权页，作者同意后回到知新，令牌存在服务端这次会话里，网页只知道连没连上。最早只由知新读；D036 起接了自己的 AI 时也经连接器交给它，GitHub 同样。断开时只删我们这边的令牌：飞书没有作废用户令牌的接口。
 
 - **用飞书企业自建应用授权**。自建应用只有本企业的成员能授权，企业外的飞书账号连不上（飞书报 20010）；要让任何人都能连得做商店应用，要审核，这一版不做。网页上飞书文档那一行的名字下面写着小字“仅演示账号，即将支持开放”。
-- **知新的两个工具**：`feishu_docs` 列文档，`query` 传空串时列云空间根目录里最近编辑的，传主题词时用飞书的搜索接口搜作者看得到的文档，只留文档（新旧版都算），最多 8 篇；`feishu_read_doc` 读其中一篇的纯文本（`docx/v1/documents/:id/raw_content`，最多 4,000 字）。只能读列出来或搜出来的，每轮最多读 5 篇。出处写“飞书文档：文档标题”，和别的来源一样核对。
+- **知新的两个工具**：`feishu_docs` 列文档，`query` 传空串时列云空间根目录里最近编辑的，传主题词时用飞书的搜索接口搜作者看得到的文档，只留文档（新旧版都算），最多 8 篇；`feishu_read_doc` 读其中一篇的纯文本（`docx/v1/documents/:id/raw_content`，整理经历时最多 4,000 字，取细节时 2 万字）。只能读列出来或搜出来的，每轮最多读 5 篇。出处写“飞书文档：文档标题”，和别的来源一样核对。
 - **读不到的**：知识库（wiki）里的文档搜不到也列不出；旧版文档（doc）读正文会失败，知新会换一篇。
 - **令牌 2 小时过期**。过期后知新会请作者断开再连接；这一版不存 refresh token，不自动续。
 - 授权、回调和断开和 Notion、GitHub 用同一段代码：`/api/s/<token>/feishu` 发起或断开，`/api/feishu/callback` 回调，Cookie 是 `zhixin_feishu_oauth`。授权地址 `open.feishu.cn/open-apis/authen/v1/authorize`、换令牌 `authen/v2/oauth/token`，照官方 [lark-openapi-mcp](https://github.com/larksuite/lark-openapi-mcp)（MIT）0.5.1 的写法，只参考，没有用它的代码。
@@ -657,7 +658,7 @@ Client ID 和 client secret 在本文件夹用 `npx wrangler secret put GITHUB_C
 | 反复出现的做法 | 归完主题后“横着再看一遍”：同一个做法、坑或判断在两件以上的事里出现过（可以跨主题），单独交一条；标题写做法本身，要点点出出现在哪几件事上，出处每件事各一个、至少两个，点不出两件具体的事不交。只是规则文字，存储和网页没改 | `worker/guide.js` 的 `WHAT_TO_TAKE`“怎么取”、`GUIDE` 和 `MATERIAL_PICK` 第一节第 4 步 |
 | 只加不换 | 再交经历时，带了已有编号或标题对得上的改写原来那条，别的加在前面，编号接着排；配好的提问、选中的提问、取过的细节都留着；最多留 24 条经历、24 个提问，规则里的“最多 12 条”说的是一次交的数，不算网页上已有的。超过上限时这次交的都留，以前的按这个顺序去：还在摸索的、做到一半的、有结果的，同一档里先去早的；配到提问的在它们之后，作者选过或取过细节的提问用到的留到最后。不会自动从头来：只有作者点“清空经历和提问”，或者会话从第一次用起满 24 小时整个清掉。服务端 agent 的一轮记成“任务编号/第几家模型”：同一家里再交是接着加，换了一家从头跑时只换这一轮上一家交的 | `store.js` 的 `putCard`、`putMatches`、`sameThing` |
 | 配提问 | 每个提问带 `attention`（按提出时间、最近回答、最高赞同、是否在热榜算）；`lens` 多“近期有回答”“高赞”，`hot: true` 看热榜；没读过回答的提问不收 `gap`、`covered`、`avoid`、`angle`；作者答过的提问去掉；`facets` 把一个提问的几面分给最多 3 条经历，写“读者追问过”要引得出见过的原话 | `zhihu.js` 的 `LENSES`、`attentionOf`；`store.js` 的 `cleanMatches`、`readEnough`、`noteAnswered` |
-| 取细节 | `get_writing_task` 交回这个提问用得上的几条经历和出处、侧重面、同主题的其他经历；每部分可以记来自哪条经历（`experience_id`）和可以附上的东西（`attachments`，只记是什么、在哪、说明什么）；取细节时文件读全（3 万字）、Notion 页面读 2 万字，Notion 可以按线索词搜 | `app.js` 的 `get_writing_task`；`store.js` 的 `task`、`cleanDetails`；`notion.js` |
+| 取细节 | `get_writing_task` 交回这个提问用得上的几条经历和出处、侧重面、同主题的其他经历；每部分可以记来自哪条经历（`experience_id`）和可以附上的东西（`attachments`，只记是什么、在哪、说明什么）；取细节时文件读全（3 万字），Notion 页面、Google Drive 文件、GitHub 文件、飞书文档读 2 万字，和作者自己的 AI 带 `full` 读的一样长；Notion 可以按线索词搜 | `app.js` 的 `get_writing_task`；`store.js` 的 `task`、`cleanDetails`；`notion.js` |
 | 省额度 | 知乎“问题发现”全站每天 100 次，推荐和回答摘要共用：同一个主题词、同一个提问一次配对里只取一次；每一轮整理里新的推荐主题词最多 4 个，配提问时读回答最多 6 个提问（取细节那一次不算）。按轮算（作者的 AI 每取一次规则算一轮，知新每个任务算一轮）：原来按整次配对算（6 和 8），经历只加不换以后第二、三轮会一个回答都读不了；推荐和热榜取不到时，搜索结果照常返回 | `store.js` 的 `cached`、`cache`；`app.js` 的 `answersOf` |
 | 取细节后重写高亮句 | `submit_writing_details` 多收一句 `why_you`：细节取回来以后按这几部分重写“你能讲什么”，存在 `details[提问].why`，网页的高亮句优先用它（配提问时那一句只看过一条经历的摘要） | `guide.js` 的 `WRITE_RULES` 第 7 步、`store.js` 的 `putDetails`、`index.html` 的 `questions` |
 | 盘点核对 | 一轮里第一次交来的经历（3 条以上）出处全在同一个月时，`submit_experience_card` 的回复里提醒一次：把最近半年别的月份也各列一遍，有就补交。只提醒，不拦。`submit_topic_matches` 的 `about`（提问者想知道什么）改成必填，只看题目就能写 | `app.js` 的 `submit_experience_card`、`guide.js` 的 `TOOLS` |
