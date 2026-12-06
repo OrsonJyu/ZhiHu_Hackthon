@@ -6,11 +6,9 @@
 
 为什么做、给谁用、和知乎社区怎么契合，写在产品说明计划书里。这份 README 讲代码：它怎么工作、怎么组织、怎么跑起来。
 
-| | |
-|---|---|
-| 体验 | https://zhihu.tanghao.space （电脑上的 Chrome，用自己的知乎账号登录） |
-| 演示视频 | 【视频链接】 |
-| 产品说明计划书 | 【知乎项目页链接】 |
+- 体验：https://zhihu.tanghao.space （电脑上的 Chrome，用自己的知乎账号登录）
+- 演示视频：【视频链接】
+- 产品说明计划书：【知乎项目页链接】
 
 ![知新首页：左边是整理好的经历，右边是为它配好的提问卡（人物和内容为虚构示例）](docs/images/home.png)
 
@@ -23,12 +21,12 @@
 
 两条路的结果都写进同一份会话存储，网页定时从 `/api/s/<会话>` 取回。AI 负责判断，服务端用代码把关：
 
-| 环节 | 连接器工具 | 用到的知乎开放接口 | 服务端代码把关 |
-|---|---|---|---|
-| 收集经历 | `start_topic_search` `list_connected_sources` `read_connected_source` `submit_experience_card` | 知乎登录后读用户的回答、收藏和收藏夹，帮 AI 回想 | 一次最多 12 条，每条 1 到 3 个要点 |
-| 配提问 | `find_zhihu_questions` `get_question_answers` `submit_topic_matches` | 知乎搜索（提问、回答摘要、读者评论）、问题发现（问题推荐、回答摘要）、知乎热榜 | 每次最多 8 个问句、3 个主题词；没读过回答的提问不写“现有回答缺什么”，引不出评论原话的不写“读者追问过”；用户答过的提问去掉 |
-| 取细节 | `get_writing_task` `submit_writing_details` | 全网搜索，提醒最近半年情况变了没有 | 分 2 到 5 部分，每部分 3 到 5 条细节，最多 3 个附件 |
-| 猜你想答 | 网页的 `/api/guess`（[`guess.js`](prototype/worker/guess.js)、[`guess-model.js`](prototype/worker/guess-model.js)） | 知乎登录后读用户的回答、文章、想法、提过的问题、收藏和收藏夹；知乎热榜 | 最多 20 个，自己的不够才用热榜补 |
+| 环节和连接器工具 | 用到的知乎开放接口 | 服务端代码把关 |
+|---|---|---|
+| **收集经历**<br>`start_topic_search`<br>`list_connected_sources`<br>`read_connected_source`<br>`submit_experience_card` | 知乎登录后读用户的回答、收藏和收藏夹，帮 AI 回想 | 一次最多 12 条，每条最多 3 个要点；知新自己整理时，出处必须是这次读到的素材 |
+| **配提问**<br>`find_zhihu_questions`<br>`get_question_answers`<br>`submit_topic_matches` | 知乎搜索（提问、回答摘要、读者评论）、问题发现（问题推荐、回答摘要）、知乎热榜 | 每次最多 8 个问句、3 个主题词；没读过回答的提问不写“现有回答缺什么”，引不出评论原话的不写“读者追问过”；用户答过的提问去掉 |
+| **取细节**<br>`get_writing_task`<br>`submit_writing_details` | 全网搜索，提醒最近半年情况变了没有 | 最多 5 部分，每部分最多 5 条细节、3 个附件 |
+| **猜你想答**<br>网页的 `/api/guess` | 知乎登录后读用户的回答、文章、想法、提过的问题、收藏和收藏夹；知乎热榜 | 最多 20 个，自己的不够才用热榜补 |
 
 ## 架构
 
@@ -37,24 +35,25 @@
 - **运行**：网页是一个不需要构建的单页（`prototype/index.html`），和服务端一起部署在 Cloudflare Workers 上。每次使用对应一份独立的 Durable Object 存储，放经历、提问、细节和授权，24 小时后清掉。
 - **知新整理程序**：每轮最多 30 步、10 分钟，全站每天 30 轮；模型按 Gemini、OpenAI、OpenAI 的顺序，出错依次接替。
 - **额度**：问题发现每个账号每天 100 次，最紧。推荐和回答摘要全站共用一份缓存；可以再配一个备用知乎账号，调用前先查额度，主账号的免费额度用完先用备用的。
-- **安全与隐私**：密钥只在服务端，不进仓库；会话令牌只存在本机浏览器；连接器只收脱敏摘要，不收对话原文和代码；应用授权都是只读，带一次性校验。
+- **安全与隐私**：密钥只在服务端，不进仓库；会话令牌只存在本机浏览器；规则要求 AI 只交脱敏后的摘要，不带对话原文和代码；应用授权都是只读，带一次性校验。
 
 ```text
-prototype/                  作品本体：网页 + Cloudflare Worker
-  index.html                网页（单文件）
-  wrangler.jsonc            Worker 配置：路由、Durable Object、非密钥变量
+prototype/                        作品本体：网页 + Cloudflare Worker
+  index.html                      网页（单文件）
+  wrangler.jsonc                  Worker 配置：路由、Durable Object、非密钥变量
   worker/
-    index.js · app.js       入口、Durable Object、路由（/mcp、/api、OAuth 回调）
-    guide.js                收集、配提问、取细节的规则和 9 个工具
-    agent.js · agent-session.js   知新整理程序、每日次数和时长
-    store.js                会话存储
-    zhihu.js · zhihu-login.js     知乎开放平台客户端、知乎登录
-    guess.js · guess-model.js     猜你想答
-    notion.js · gdrive.js · github.js · feishu.js · flomo.js   常用应用（只读）
-    panel.js                ChatGPT 插件的对话旁面板
-tests/                      自动化测试（node:test）
-.github/workflows/          测试、部署、仓库规范检查
-docs/                       赛事规则、决定记录、开发记录（workstreams）
+    index.js, app.js              入口、Durable Object、路由（/mcp、/api、OAuth 回调）
+    guide.js                      收集、配提问、取细节的规则和 9 个工具
+    agent.js, agent-session.js    知新整理程序、每日次数和时长
+    store.js                      会话存储和代码把关
+    zhihu.js, zhihu-login.js      知乎开放平台客户端、知乎登录
+    guess.js, guess-model.js      猜你想答
+    notion.js, gdrive.js, github.js, feishu.js, flomo.js
+                                  常用应用（只读）
+    panel.js                      ChatGPT 插件的对话旁面板
+tests/                            自动化测试（node:test）
+.github/workflows/                测试、部署、仓库规范检查
+docs/                             赛事规则、决定记录、开发记录（workstreams）
 ```
 
 ## 本地运行和测试
@@ -87,7 +86,7 @@ npx wrangler dev --local-upstream localhost:8787
 | `ZHIHU_ACCESS_SECRET` | 知乎搜索、问题发现、热榜、全网搜索 | 是 |
 | `ZHIHU_ACCESS_SECRET_2` | 另一个知乎账号的备用额度 | 否 |
 | `ZHIHU_OAUTH_APP_ID`、`ZHIHU_OAUTH_APP_KEY` | 知乎登录 | 是 |
-| `MODEL_API_KEY`、`MODEL2_API_KEY`、`MODEL3_API_KEY` | 知新整理程序和猜你想答用的模型 | 只用网页时需要 |
+| `MODEL2_API_KEY`、`MODEL3_API_KEY`、`MODEL_API_KEY` | 知新整理程序按这个顺序接替；`MODEL_API_KEY` 也给猜你想答用，没有时猜你想答改用关键词搜 | 知新自己整理时需要 |
 | `NOTION_*`、`GOOGLE_*`、`GITHUB_*`、`FEISHU_*` 的 ID 和 Secret | 接对应的常用应用；flomo 不用配 | 否 |
 | `CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID` | GitHub Actions 部署（仓库 Secret） | 自动部署时 |
 
@@ -116,7 +115,7 @@ npx wrangler dev --local-upstream localhost:8787
 | gilbarbara/logos | 1.2.21 | CC0 1.0 | Google Drive 图标 |
 | homarr-labs/dashboard-icons | — | Apache-2.0 | 飞书图标 |
 
-豆包和 flomo 的图标取自它们的官方应用。各家图标的商标归各自所有，这里只用来标明接的是哪一家。演示用的作者和经历，以及 README 里截图和示意图上的人物和内容，都是虚构的；知乎上的提问、回答和评论经知乎开放接口实时取得，只用摘要。
+豆包和 flomo 的图标取自它们的官方应用。各家图标的商标归各自所有，这里只用来标明接的是哪一家。演示用的作者和经历，以及 README 首页截图上的人物和内容，都是虚构的；知乎上的提问、回答和评论都经知乎开放接口取得，只用摘要。
 
 ## 维护这个仓库
 
