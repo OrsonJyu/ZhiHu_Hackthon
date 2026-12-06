@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>知新 开场第五版</title>
-<!-- 开场第五版。黑底的回答框特写，打了删、删了打 → 白色推过来，卡一下，再推过去 → 同一个框变成 AI 的输入框 → 状态 →
+<!-- 开场第五版。黑底的回答框特写，打了删、删了打 → 白色推过来，卡一下，再推过去；白的那边是另一个镜头：AI 输入框的全景，打一句话发出去 → 状态 →
      零件一件件出现，拼成知新的真实页面 → 一条经历和它配上的提问跳出来 → 写作页里推近，点几条要点、补一句，贴着页面下拉到底 → 标志。
      运镜照《Introducing ChatGPT Work》：零件特写、完整界面、在界面里推近和平移。
      真实页面是放在 iframe 里的 prototype/index.html（演示服务 tools/demo-server.mjs，数据是虚构的），所以本页要从演示服务打开：
@@ -34,6 +34,14 @@
   .ctext .caret { display: inline-block; width: 6px; height: 150px; margin-left: 8px; vertical-align: -26px; background: currentColor; }
   .cpill { position: absolute; right: 70px; top: 100px; height: 280px; border-radius: 999px; display: grid; place-items: center; font-size: 112px; font-weight: 600; overflow: hidden; }
   .cpill span, .cpill svg { grid-area: 1 / 1; }
+  /* 白的那份是全景：框小一号，整个在画面里 */
+  .lt .cbox { top: -160px; width: 3300px; height: 320px; border-radius: 110px; }
+  .lt .cclip { left: 110px; right: 300px; }
+  .lt .ctext { left: 70px; height: 320px; line-height: 320px; font-size: 112px; }
+  .lt .ctext .caret { width: 5px; height: 132px; vertical-align: -22px; }
+  .lt .cpill { right: 60px; top: 60px; width: 200px; height: 200px; }
+  .lt .cpill svg { width: 96px; height: 96px; }
+  .lt .cpill span { display: none; }
 
   /* 状态：图标加一行灰字，一道光扫过 */
   .srow { position: absolute; left: 0; right: 0; top: 478px; height: 124px; display: flex; align-items: center; justify-content: center; gap: 34px; }
@@ -114,39 +122,39 @@ for (const id of ['cD', 'cL']) $(id).innerHTML = `<div class="world"><div class=
 const LINES = [['其实我有一个想法', .6, .1], ['我觉得这件事情应该', 2.6, .095], ['应该怎么写呢', 4.6, .11]].map(([s, at, per], i) => { const ty = typed(s, at, per, i * 11); ty.del = ty.end + [.5, .45, .6][i]; SFX.push({ t: ty.del, kind: 'delete' }); return ty; });
 const LAST = typed('要是……', 6.9, .2, 40);
 const WIPE = 8.9, FLIP = WIPE + 1.2;          // 白色从 WIPE 开始推，FLIP 时整屏变白
-const CLEAR = FLIP + .2, AI = typed('用知新看看我最近的经历，能回答知乎上的哪些提问', FLIP + .6, .068, 60), SEND = AI.end + .35;
-SFX.push({ t: WIPE, kind: 'push' }, { t: WIPE + .75, kind: 'push2' }, { t: CLEAR + .2, kind: 'delete' }, { t: SEND, kind: 'send' });
+const AI = typed('用知新看看我最近的经历，能回答知乎上的哪些提问', FLIP + .45, .068, 60), SEND = AI.end + .4;
+SFX.push({ t: WIPE, kind: 'push' }, { t: WIPE + .75, kind: 'push2' }, { t: SEND, kind: 'send' });
 const DEL = .03;
-function composerText(t) {
-  if (t >= AI.at[0]) return [AI.chars.slice(0, count(AI, t)).join(''), busy(AI, t), false];
-  if (t >= CLEAR + .2) return ['', false, false];
-  if (t >= LAST.at[0]) return [LAST.chars.slice(0, count(LAST, t)).join(''), busy(LAST, t), t >= CLEAR];
+function darkText(t) {
+  if (t >= LAST.at[0]) return [LAST.chars.slice(0, count(LAST, t)).join(''), busy(LAST, t)];
   for (const l of LINES) { if (t < l.at[0]) break; const left = t < l.del ? count(l, t) : Math.max(0, l.chars.length - Math.floor((t - l.del) / DEL) - 1);
-    if (t < l.del + l.chars.length * DEL + .05) return [l.chars.slice(0, left).join(''), busy(l, t) || t >= l.del, false]; }
-  return ['', false, false];
+    if (t < l.del + l.chars.length * DEL + .05) return [l.chars.slice(0, left).join(''), busy(l, t) || t >= l.del]; }
+  return ['', false];
 }
-// 镜头：先贴得很近，“要是……”时拉开一点，露出右边的按钮；变白以后跟着打字往右
-const camA = t => track(t, [[0, [330, 1.3]], [7.3, [385, 1.3]], [8.5, [334, .9]], [FLIP, [322, .9]], [AI.end, [2400 - 1860 / 1.02, 1.02]], [SEND + .5, [2400 - 1860 / 1.04, 1.04]]]);
-function drawComposer(root, t, light) {
-  const [cam, s] = camA(t), [text, active, selected] = composerText(t), q = sel => root.querySelector(sel);
-  const out = p(t, SEND + .08, SEND + .4, eio);
+// 黑的一份：贴得很近的特写，“要是……”时拉开一点，露出右边的“发布”
+const camA = t => track(t, [[0, [330, 1.3]], [7.3, [385, 1.3]], [8.5, [334, .9]], [FLIP, [322, .9]]]);
+function drawDark(root, t) {
+  const [cam, s] = camA(t), [text, active] = darkText(t), q = sel => root.querySelector(sel);
+  q('.world').style.transform = `translate(${-cam * s}px, 540px) scale(${s})`;
+  const pill = q('.cpill'), on = !!text;
+  Object.assign(pill.style, { width: '440px', background: on ? '#eceae4' : '#232321', color: on ? '#141413' : '#6d6a64' });
+  pill.lastChild.style.opacity = 0;
+  q('.ct').textContent = text; q('.cph').textContent = text ? '' : '写回答…'; q('.cph').style.color = '#5c5a55';
+  q('.caret').style.opacity = blink(t, active);
+  q('.cclip').style.width = 2400 - 300 - 70 - 440 - 50 + 'px';
+  return (480 + q('.ct').offsetWidth + 30 - cam) * s; // 光标在画面上的位置
+}
+// 白的一份：换了一个镜头，整个输入框都在画面里（AI 的输入框），打出给知新的那句话，按发送
+function drawLight(root, t) {
+  const s = lerp(.5, .54, p(t, WIPE, SEND + .4, lin)), cam = 1650 - 960 / s, q = sel => root.querySelector(sel);
+  const out = p(t, SEND + .08, SEND + .4, eio), n = count(AI, t), press = Math.sin(Math.PI * clamp((t - SEND + .1) / .22));
   q('.world').style.transform = `translate(${-cam * s}px, ${540 - out * 50}px) scale(${s * (1 - .03 * out)})`;
   q('.world').style.opacity = 1 - out;
-  const morph = light ? p(t, WIPE + .4, WIPE + .72, eio) : 0, pw = lerp(440, 280, morph), pill = q('.cpill');
-  const press = Math.sin(Math.PI * clamp((t - SEND + .1) / .22));
-  Object.assign(pill.style, { width: pw + 'px', transform: `scale(${1 - .07 * press})` });
-  const on = !!text;
-  if (light) { pill.style.background = on || t < CLEAR ? '#1a1917' : '#dedbd3'; pill.style.color = '#faf9f6'; }
-  else { pill.style.background = on ? '#eceae4' : '#232321'; pill.style.color = on ? '#141413' : '#6d6a64'; }
-  pill.firstChild.style.opacity = 1 - morph; pill.lastChild.style.opacity = morph;
-  const ct = q('.ct'), ph = q('.cph');
-  ct.textContent = text; ct.style.background = selected ? 'rgba(10, 124, 255, .22)' : '';
-  ph.textContent = text ? '' : light ? '有问题，尽管问' : '写回答…'; ph.style.color = light ? '#c4c0b8' : '#5c5a55';
-  q('.caret').style.opacity = t >= SEND ? 0 : blink(t, active);
-  const clipW = 2400 - 300 - 70 - pw - 50;
-  q('.cclip').style.width = clipW + 'px';
-  q('.ctext').style.transform = `translateX(${Math.min(0, clipW - 180 - 60 - ct.offsetWidth)}px)`;
-  return (480 + ct.offsetWidth + 30 - cam) * s; // 光标在画面上的位置
+  const pill = q('.cpill');
+  Object.assign(pill.style, { background: n ? '#1a1917' : '#dedbd3', transform: `scale(${1 - .08 * press})` });
+  pill.firstChild.style.opacity = 0;
+  q('.ct').textContent = AI.chars.slice(0, n).join(''); q('.cph').textContent = n ? '' : '有问题，尽管问'; q('.cph').style.color = '#c4c0b8';
+  q('.caret').style.opacity = t >= SEND ? 0 : blink(t, busy(AI, t));
 }
 
 // ---------- 真实页面 ----------
@@ -276,7 +284,7 @@ function seek(t) {
   $('cursor').style.visibility = 'hidden';
 
   if (t < SC.A.b) {
-    const caretX = drawComposer($('cD'), t, false); drawComposer($('cL'), t, true);
+    const caretX = drawDark($('cD'), t); drawLight($('cL'), t);
     // 白色从右边推进来，在光标前卡住，往回弹一点，再一口气推过去
     const stop = caretX + 46, u = t - WIPE;
     const edge = u < 0 ? 1920 : u < .35 ? lerp(1920, stop, expo(u / .35)) : u < .75 ? stop + 34 * expo((u - .35) / .25) : lerp(stop + 34, -40, eio(clamp((u - .75) / .45)));
@@ -290,7 +298,7 @@ function seek(t) {
       el.lastChild.style.backgroundPosition = `${100 - ((t * 55) % 100) * 3}% 0`;
     });
   }
-  headline($('h1'), '把知乎带进你的 AI', t, SC.H1.a + .1);
+  headline($('h1'), '把你的经历带进知乎', t, SC.H1.a + .1);
   headline($('h2'), '找到正等你来答的提问', t, SC.H2.a + .1);
   if (HOME.doc && t >= P - .1 && t < SC.F.b + .1) drawHome(t);
   if (WRITE.doc && t >= W - .1 && t < SC.W.b + .1) drawWrite(t);
