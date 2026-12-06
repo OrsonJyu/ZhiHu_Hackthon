@@ -677,7 +677,7 @@ export async function callTool(name, args, ctx) {
         const bare = matches.filter(m => !m.about).map(m => m.title);
         const noAbout = bare.length ? `\n\n这 ${bare.length} 个提问没有填 about（提问的人可能想问什么），网页上这一行是空的：${bare.join("；")}。把这几个带上 about 再提交一次，其余栏位照原样填，同一个提问会盖掉刚才那份。` : "";
         const more = r.total > matches.length ? `网页上原有的 ${r.total - matches.length} 个提问还在。` : "";
-        return text(`已把 ${matches.length} 个提问放到网页上：\n${matches.map((m, i) => `${i + 1}. ${m.title}`).join("\n")}\n${more}${answered}${unread}${noAbout}\n\n网页：${ctx.link}\n\n告诉用户：提问已经在网页上了，请他回到网页选一个想回答的。不要替他写回答。`);
+        return text(`已把 ${matches.length} 个提问放到网页上：\n${matches.map((m, i) => `${i + 1}. ${m.title}`).join("\n")}\n${more}${answered}${unread}${noAbout}\n\n网页：${ctx.link}\n\n还有要推的提问就接着读、接着交，后交的会加进去。都交完了再告诉用户：提问已经在网页上了，请他回到网页选一个想回答的。不要替他写回答。`);
       }
 
       case "get_writing_task": {
