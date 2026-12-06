@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>知新 宣传片：转场和后半段</title>
+<!-- 开场（v5.html）之后的两段，一个页面两种用法，用地址里的 part 选：
+       ?part=bridge  标志 → 逆时针转半圈 → “实机演示”的版面（标题在上，下面是放录屏的窗口）
+       ?part=outro   “实机演示”的版面 → 逆时针转半圈 → 没接自己的 AI 时内置的知新怎么做 → 接下来要做的 → 结尾
+     转半圈：两个画面像贴在一个轮子的两头，轮子的轴在画面底边正中，逆时针转 180 度，下面那个就转上来了。
+     录屏不在这里：这里只画版面，窗口的位置在 window.VIDEO_RECT，合成时用 ffmpeg 把录屏叠进去。
+     真实页面和 v5.html 一样放在 iframe 里，所以也要从演示服务打开：
+       node tools/demo-server.mjs   然后打开 http://127.0.0.1:8787/promo/tail.html?part=outro
+     window.seek(秒) 画出那一帧（先等 window.READY）；#t=秒 停在那一刻；window.SFX 是音效时间表。 -->
+<style>
+  :root { --paper: #faf9f6; --ink: #1a1917; --ink-2: #55524c; --mute: #7f7b73; --line: #e6e3dc; --wash: #f4f2ec;
+    --claim: linear-gradient(90deg, #e9730c, #e64f6a 50%, #5b6bff);
+    --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", sans-serif; }
+  html, body { margin: 0; background: #000; }
+  #stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: var(--paper); font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: antialiased; }
+  /* 转半圈的轴在画面底边正中 */
+  .scene { position: absolute; inset: 0; visibility: hidden; background: var(--paper); overflow: hidden; transform-origin: 960px 1080px; }
+  .abs { position: absolute; }
+  .orb { display: block; flex: none; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #ffd054, transparent 60%), radial-gradient(circle at 75% 35%, #ff9e8c, transparent 58%),
+    radial-gradient(circle at 40% 80%, #c8a2ff, transparent 60%), radial-gradient(circle at 80% 80%, #78b2ff, transparent 62%), #fff; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .06), 0 8px 30px -10px rgba(0, 0, 0, .25); }
+  .center { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+  .head { font-size: 84px; font-weight: 600; letter-spacing: -.005em; line-height: 1.3; white-space: nowrap; }
+  /* 网页首页背后那片彩色的光 */
+  .aura { position: absolute; inset: 0; filter: blur(50px); background: radial-gradient(520px 340px at 34% 20%, rgba(255, 208, 84, .34), transparent 70%), radial-gradient(480px 320px at 47% 16%, rgba(255, 158, 140, .28), transparent 70%),
+    radial-gradient(600px 380px at 66% 22%, rgba(120, 178, 255, .32), transparent 70%), radial-gradient(460px 300px at 58% 36%, rgba(200, 162, 255, .24), transparent 70%); }
+  /* 和网页上的卡片一样：白底、细线、很淡的影子 */
+  .card { background: #fff; border-radius: 28px; box-shadow: inset 0 0 0 1px var(--line), 0 1px 2px rgba(0, 0, 0, .04), 0 24px 60px -34px rgba(0, 0, 0, .22); }
+  .win { display: grid; place-items: center; font-size: 30px; color: #c4c0b8; }
+  .tile { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 24px; background: #fff; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .08), 0 2px 4px rgba(0, 0, 0, .06); }
+  .tile svg { width: 44px; height: 44px; }
+  .next { left: 192px; top: 452px; width: 1536px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 48px; }
+  .next .card { padding: 44px 44px 48px; height: 330px; box-sizing: border-box; }
+  .next b { display: block; margin-top: 34px; font-size: 44px; font-weight: 700; letter-spacing: -.005em; }
+  .next p { margin: 16px 0 0; font-size: 29px; line-height: 1.55; color: var(--ink-2); }
+  .next .chip { position: absolute; right: 36px; top: 40px; padding: 8px 18px; border-radius: 999px; background: var(--wash); font-size: 23px; color: var(--mute); }
+  .next .card { position: relative; }
+  .claim { background: var(--claim); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  /* 画面下方的一行说明 */
+  #cap { position: absolute; left: 50%; bottom: 64px; z-index: 8; display: flex; align-items: center; gap: 18px; padding: 20px 34px 20px 24px; border-radius: 999px; background: #fff; white-space: nowrap;
+    font-size: 34px; font-weight: 500; box-shadow: inset 0 0 0 1px var(--line), 0 20px 50px -24px rgba(0, 0, 0, .3); visibility: hidden; }
+  #cap .orb { width: 40px; height: 40px; }
+  iframe { position: absolute; left: 0; top: 0; width: 1440px; height: 2000px; border: 0; transform-origin: 0 0; background: var(--paper); }
+</style>
+</head>
+<body>
+<div id="stage">
+  <!-- LG 开场最后的画面：标志和那句话 -->
+  <div class="scene" id="sLG">
+    <div class="abs orb" style="left:668px;top:372px;width:132px;height:132px"></div>
+    <div class="abs" style="left:840px;top:366px;font-size:144px;font-weight:800;letter-spacing:.02em;line-height:1">知新</div>
+    <div class="abs" style="left:0;right:0;top:600px;text-align:center;font-size:44px;font-weight:500;color:#55524c;letter-spacing:.04em">你做过的事，值得被看见。</div>
+  </div>
+  <!-- DM 实机演示的版面 -->
+  <div class="scene" id="sDM">
+    <div class="aura"></div>
+    <div class="abs" style="left:192px;top:50px;display:flex;align-items:center;gap:22px;height:72px"><i class="orb" style="width:54px;height:54px"></i><span id="dmT" style="font-size:58px;font-weight:700;letter-spacing:.01em"></span></div>
+    <div class="abs" id="dmS" style="right:192px;top:70px;font-size:30px;color:var(--mute)">接上自己的 AI，从经历到回答</div>
+    <div class="abs card win" id="win" style="left:192px;top:160px;width:1536px;height:864px"></div>
+  </div>
+  <!-- CH 大字；CB 知新正在读；CD 整理完 -->
+  <div class="scene" id="sCH"><div class="center"><div class="head" id="ch"></div></div></div>
+  <div class="scene" id="sCB"><iframe id="fc" tabindex="-1"></iframe></div>
+  <div class="scene" id="sCD"><iframe id="fd" tabindex="-1"></iframe></div>
+  <!-- D 接下来 -->
+  <div class="scene" id="sD">
+    <div class="aura"></div>
+    <div class="abs head" id="dT" style="left:192px;top:256px"></div>
+    <div class="abs next" id="next">
+      <div class="card"><span class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1917" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="chip">测试中</span><b>接更多 AI</b><p>豆包、WorkBuddy 已经在测试站跑通</p></div>
+      <div class="card"><span class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1917" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span><span class="chip">计划中</span><b>直接发到知乎</b><p>写完不用复制，一步发布</p></div>
+      <div class="card"><span class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1917" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16v10H9l-5 4z"/></svg></span><span class="chip">计划中</span><b>回答之后</b><p>读者追问了什么，提醒你补一段</p></div>
+    </div>
+  </div>
+  <!-- E 结尾 -->
+  <div class="scene" id="sE">
+    <div class="abs orb" id="eorb" style="left:668px;top:372px;width:132px;height:132px"></div>
+    <div class="abs" id="eword" style="left:840px;top:366px;font-size:144px;font-weight:800;letter-spacing:.02em;line-height:1">知新</div>
+    <div class="abs" id="etag" style="left:0;right:0;top:600px;text-align:center;font-size:44px;font-weight:500;color:#55524c;letter-spacing:.04em"></div>
+  </div>
+  <div id="cap"><i class="orb"></i><span></span></div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, k) => a + (b - a) * k;
+const lin = k => k;
+const expo = k => k >= 1 ? 1 : 1 - Math.pow(2, -10 * k);
+const eio = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+const p = (t, a, b, ease = expo) => ease(clamp((t - a) / (b - a)));
+// 一串关键帧之间按 eio 过渡：keys = [[秒, [数值…]], …]
+function track(t, keys) {
+  if (t <= keys[0][0]) return keys[0][1];
+  for (let i = 1; i < keys.length; i++) if (t < keys[i][0]) { const k = eio((t - keys[i - 1][0]) / (keys[i][0] - keys[i - 1][0])); return keys[i][1].map((v, j) => lerp(keys[i - 1][1][j], v, k)); }
+  return keys[keys.length - 1][1];
+}
+const SFX = [];
+// 大字一个个打出来，刚出来的那个字淡一点
+function headline(el, text, t, start, per = .07) { const cs = [...text], n = clamp(Math.floor((t - start) / per) + 1, 0, cs.length), age = t - (start + (n - 1) * per);
+  el.innerHTML = n ? `${cs.slice(0, n - 1).join('')}<span style="color:${age < .1 ? '#b3afa7' : 'inherit'}">${cs[n - 1]}</span>` : '&nbsp;'; }
+const keys = (text, start, per) => [...text].forEach((c, i) => SFX.push({ t: start + i * per, kind: 'key' }));
+// 从散开的位置落回原位
+function settle(el, t, start, dx = 0, dy = 0, dur = .9) { if (!el) return; const k = p(t, start, start + dur); el.style.opacity = k; el.style.translate = `${(1 - k) * dx}px ${(1 - k) * dy}px`; el.style.scale = .94 + .06 * k; }
+const TURN = 1.15;
+// 逆时针转半圈：a 转下去，b 从下面转上来；中间整体缩小一点
+function turn(t, at, a, b) { const k = (t - at) / TURN, e = eio(clamp(k)), th = -180 * e, s = 1 - .12 * Math.sin(Math.PI * e);
+  a.style.transform = `rotate(${th}deg) scale(${s})`; b.style.transform = `rotate(${th + 180}deg) scale(${s})`;
+  a.style.visibility = k < 1 ? 'visible' : 'hidden'; b.style.visibility = k > 0 ? 'visible' : 'hidden'; }
+// 整个画面往上送走，露出后面的（和开场结尾同一个动作）
+function lift(el, t, at) { Object.assign(el.style, { translate: `0 ${-1180 * p(t, at, at + .72, x => x * x * x)}px`, boxShadow: '0 30px 90px rgba(0, 0, 0, .22)' }); }
+const seen = (el, on) => el.style.visibility = on ? 'visible' : 'hidden';
+function caption(t, text, from, to) { if (t < from || t >= to) return; const c = $('cap'), k = p(t, from, from + .5) * (1 - p(t, to - .3, to, lin));
+  c.lastChild.textContent = text; Object.assign(c.style, { visibility: 'visible', opacity: k, transform: `translate(-50%, ${(1 - p(t, from, from + .5)) * 30}px)` }); }
+
+// ---------- 真实页面 ----------
+const BUSY = 'promodemo00000000002', DONE = 'promodemo00000000003';
+const until = (fn, ms = 20000) => new Promise((ok, no) => { const t0 = Date.now(); (function poll() { let v; try { v = fn(); } catch (e) {} if (v) ok(v); else if (Date.now() - t0 > ms) no(new Error('页面没准备好：' + fn)); else setTimeout(poll, 100); })(); });
+async function openPage(frame, token, ready) {
+  frame.src = '/#s=' + token;
+  await new Promise(r => frame.addEventListener('load', r, { once: true }));
+  await until(() => frame.contentDocument.querySelector(ready));
+  await new Promise(r => setTimeout(r, 300));
+  // 停掉页面自己的定时器、过渡和动画：每一帧的样子只由 seek 决定
+  const w = frame.contentWindow, d = frame.contentDocument;
+  for (let i = 1; i < 20000; i++) { w.clearInterval(i); w.clearTimeout(i); }
+  const st = d.createElement('style');
+  st.textContent = '*, *::before, *::after { transition: none !important; animation: none !important; } html { scrollbar-width: none; } .side { overflow: visible !important; max-height: none !important; position: static !important; }';
+  d.head.appendChild(st);
+}
+// 摄影机：页面上的 (cx, cy) 放在画面正中，放大 s 倍
+const camera = (frame, [cx, cy, s]) => frame.style.transform = `translate(${960 - cx * s}px, ${540 - cy * s}px) scale(${s})`;
+
+const PART = (/part=([a-z]+)/.exec(location.search) || [0, 'outro'])[1];
+window.VIDEO_RECT = { x: 192, y: 160, w: 1536, h: 864, radius: 28 };
+if (/mark/.test(location.search)) $('win').textContent = '录屏放在这里';
+const D_ = {};
+let seek;
+
+if (PART === 'bridge') {
+  // 标志停一下 → 转半圈 → 标题打出来
+  const T = .35, TITLE = T + TURN - .15;
+  window.DURATION = 3.2;
+  SFX.push({ t: T, kind: 'turn' }); keys('实机演示', TITLE, .09);
+  seek = t => {
+    turn(t, T, $('sLG'), $('sDM'));
+    headline($('dmT'), '实机演示', t, TITLE, .09);
+    $('dmS').style.opacity = p(t, TITLE + .5, TITLE + 1, lin);
+  };
+  window.READY = Promise.resolve();
+} else {
+  // 实机演示的版面 → 转半圈 → 大字 → 知新正在读 → 整理完 → 接下来 → 结尾
+  const T = .3, CH = T + TURN - .15, CB = 3.5, CD = 7.4, D = 11.6, E = 18, HEAD = '没接自己的 AI，也可以', NEXT = '接下来', TAG = '把你的经历带进知乎';
+  window.DURATION = 23;
+  $('dmT').textContent = '实机演示';
+  SFX.push({ t: T, kind: 'turn' }, { t: D, kind: 'lift' }, { t: E, kind: 'lift' }); keys(HEAD, CH, .075); keys(NEXT, D + .55, .1); keys(TAG, E + 1.5, .085);
+  for (const d of [.1, .35, .6, 1]) SFX.push({ t: CD + d + .3, kind: 'tok' });
+  for (const d of [.9, 1.15, 1.4]) SFX.push({ t: D + d + .3, kind: 'tok' });
+  seek = t => {
+    for (const id of ['sCB', 'sCD', 'sD', 'sE', 'cap']) seen($(id), false);
+    turn(t, T, $('sDM'), $('sCH'));
+    if (t >= CB) seen($('sCH'), false);
+    headline($('ch'), HEAD, t, CH, .075);
+    // 知新正在读：先看三个入口（自己的 AI 没接，应用接了），顺着线到“正在整理”，再落到进度那一行
+    seen($('sCB'), t >= CB && t < CD);
+    const cam = track(t, [[CB, [470, 283, 2.3]], [CB + 1.3, [500, 283, 2.3]], [CB + 2.3, [1010, 296, 2.3]], [CB + 3.4, [740, 440, 1.85]], [CD, [735, 446, 1.83]], [CD + 1.7, [720, 478, 1.32]], [D, [720, 486, 1.34]]]);
+    camera($('fc'), cam); camera($('fd'), cam);
+    // 整理完：同一个机位硬切过去，经历和提问一件件落下，镜头拉开
+    seen($('sCD'), t >= CD && t < D + .8);
+    if (D_.items) { D_.items.forEach((el, i) => settle(el, t, CD + .1 + i * .25, -50, 30)); D_.cards.forEach((el, i) => settle(el, t, CD + 1 + i * .3, 70, 40)); D_.heads.forEach(el => el.style.opacity = p(t, CD, CD + .5, lin)); }
+    $('sCD').style.zIndex = 3; lift($('sCD'), t, D);
+    caption(t, '内置的知新，读你接好的应用和上传的文件', CB + .4, CD - .1);
+    caption(t, '一样整理出经历，配好提问', CD + .9, D);
+    // 接下来
+    seen($('sD'), t >= D && t < E + .8);
+    $('sD').style.zIndex = 2; lift($('sD'), t, E);
+    $('dT').innerHTML = `<span class="claim">${[...NEXT].slice(0, clamp(Math.floor((t - D - .55) / .1) + 1, 0, 3)).join('') || '&nbsp;'}</span>`;
+    [...$('next').children].forEach((el, i) => settle(el, t, D + .9 + i * .25, 0, 70));
+    // 结尾：标志本来就在后面，露出来以后字再出来
+    seen($('sE'), t >= E);
+    const u = t - E;
+    $('eorb').style.transform = `scale(${lerp(.9, 1, p(u, .1, .9))})`;
+    const rev = p(u, .75, 1.5, eio);
+    Object.assign($('eword').style, { opacity: rev, clipPath: `inset(-10% ${100 - 100 * rev}% -10% 0)` });
+    $('etag').textContent = [...TAG].slice(0, clamp(Math.floor((u - 1.5) / .085) + 1, 0, [...TAG].length)).join('') || ' ';
+  };
+  window.READY = (async () => {
+    await openPage($('fc'), BUSY, 'button.go.busy');
+    await openPage($('fd'), DONE, 'article.q.card .mine');
+    const A = sel => [...$('fd').contentDocument.querySelectorAll(sel)];
+    Object.assign(D_, { items: A('.side > *'), cards: A('article.q'), heads: [...A('.heads'), ...A('.lhead')] });
+    seek(START);
+  })();
+}
+window.seek = seek; window.SFX = SFX.sort((a, b) => a.t - b.t);
+const START = +(/#t=([\d.]+)/.exec(location.hash) || [0, 0])[1];
+if (PART === 'bridge') seek(START);
+if (!/#t=/.test(location.hash) && !/render/.test(location.search)) READY.then(() => { const t0 = performance.now(); (function loop(now) { seek(((now - t0) / 1000) % (DURATION + 1)); requestAnimationFrame(loop); })(t0); });
+</script>
+</body>
+</html>

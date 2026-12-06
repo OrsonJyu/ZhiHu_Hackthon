@@ -68,31 +68,34 @@ async function tool(name, args = {}) {
 }
 const post = (action, body) => call(new Request(`${BASE}/api/s/${TOKEN}/${action}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }));
 
+// 示例答主的经验卡：三条经历
+const CARD = {
+  tool: 'Codex', apps_read: ['Notion', 'flomo'],
+  author: { domain: '后端开发', role: '小组负责人' },
+  experiences: [
+    { title: '代码审查改成只审测试和接口', theme: '用 AI 写代码', confidence: '有结果',
+      points: ['组里用上 AI 写代码后，提交量翻了一倍，审查排队要一周。', '改成人只审测试和接口，实现交给 AI 互审，再抽查。', '排队从一周降到两天，三个月里线上问题没有变多。'],
+      situation: '六个人的后端小组，用 Codex 写代码三个月，想让审查不再拖慢上线。', practice: '人只看测试有没有覆盖需求、接口有没有变，实现部分让两个 AI 互审。',
+      rejected: '试过限制每次提交的行数，大家开始拆碎提交，反而更难看懂。', outcome: '审查排队从一周降到两天。',
+      sources: [{ ref: '审查流程调整', date: '2026-11-18', kind: 'Codex 会话', clues: ['互审', '排队两天', '只审测试'] }, { ref: '11 月小组复盘', date: '2026-11-28', kind: 'Notion' }] },
+    { title: '给新人定了“先讲思路再提交”', theme: '用 AI 写代码', confidence: '做到一半',
+      points: ['新人用 AI 写得很快，但说不清代码为什么这样写。', '规定提交前先用三句话讲思路，讲不清就先别提交。', '两个月后，新人自己能指出 AI 写错的地方了。'],
+      situation: '组里来了两个应届生，想让他们用 AI 的同时还能长本事。',
+      sources: [{ ref: '新人带教记录', date: '2026-10-21', kind: 'Notion' }] },
+    { title: '按天气倒排京都五天的行程', theme: '日本旅行', confidence: '有结果',
+      points: ['出发前一周看天气，把下雨的两天排给博物馆和室内。', '寺庙都排在早上七点前，避开旅行团。', '五天走了十二个地方，没有一天在雨里排队。'],
+      situation: '十月第一次去京都，正赶上台风季。',
+      sources: [{ ref: '京都行程', date: '2026-10-02', kind: 'flomo' }] },
+  ],
+};
+
 async function seed() {
   // 网页上显示接好了 Notion 和 flomo：存假的令牌，演示服务不会拿它去请求
   await storage(TOKEN).put('notionAccessToken', 'demo');
   await storage(TOKEN).put('flomoAccessToken', 'demo');
   await call(new Request(`${BASE}/mcp/${TOKEN}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: ++rpc, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'openai-mcp', version: '1.0.0' } } }) }));
   await tool('start_topic_search');
-  await tool('submit_experience_card', {
-    tool: 'Codex', apps_read: ['Notion', 'flomo'],
-    author: { domain: '后端开发', role: '小组负责人' },
-    experiences: [
-      { title: '代码审查改成只审测试和接口', theme: '用 AI 写代码', confidence: '有结果',
-        points: ['组里用上 AI 写代码后，提交量翻了一倍，审查排队要一周。', '改成人只审测试和接口，实现交给 AI 互审，再抽查。', '排队从一周降到两天，三个月里线上问题没有变多。'],
-        situation: '六个人的后端小组，用 Codex 写代码三个月，想让审查不再拖慢上线。', practice: '人只看测试有没有覆盖需求、接口有没有变，实现部分让两个 AI 互审。',
-        rejected: '试过限制每次提交的行数，大家开始拆碎提交，反而更难看懂。', outcome: '审查排队从一周降到两天。',
-        sources: [{ ref: '审查流程调整', date: '2026-11-18', kind: 'Codex 会话', clues: ['互审', '排队两天', '只审测试'] }, { ref: '11 月小组复盘', date: '2026-11-28', kind: 'Notion' }] },
-      { title: '给新人定了“先讲思路再提交”', theme: '用 AI 写代码', confidence: '做到一半',
-        points: ['新人用 AI 写得很快，但说不清代码为什么这样写。', '规定提交前先用三句话讲思路，讲不清就先别提交。', '两个月后，新人自己能指出 AI 写错的地方了。'],
-        situation: '组里来了两个应届生，想让他们用 AI 的同时还能长本事。',
-        sources: [{ ref: '新人带教记录', date: '2026-10-21', kind: 'Notion' }] },
-      { title: '按天气倒排京都五天的行程', theme: '日本旅行', confidence: '有结果',
-        points: ['出发前一周看天气，把下雨的两天排给博物馆和室内。', '寺庙都排在早上七点前，避开旅行团。', '五天走了十二个地方，没有一天在雨里排队。'],
-        situation: '十月第一次去京都，正赶上台风季。',
-        sources: [{ ref: '京都行程', date: '2026-10-02', kind: 'flomo' }] },
-    ],
-  });
+  await tool('submit_experience_card', CARD);
   await tool('find_zhihu_questions', { queries: ['代码审查 AI 变慢', '新人 AI 编程 成长', 'AI 代码 事故 责任', '京都 五天 行程'] });
   await tool('submit_topic_matches', { matches: [
     { experience_id: 'x1', question_id: REVIEW, fit: '直接回答', reader: '同行',
@@ -134,7 +137,25 @@ async function seed() {
   ] });
 }
 
+// 另外两个会话：没接自己的 AI，只接了 Notion 和 flomo，由内置的知新整理。BUSY 是读到一半，DONE 是整理完、提问也配好了
+const BUSY = 'promodemo00000000002', DONE = 'promodemo00000000003';
+async function seedAgent(token, done) {
+  const st = storage(token), store = new SessionStore(st);
+  await st.put('notionAccessToken', 'demo');
+  await st.put('flomoAccessToken', 'demo');
+  await st.put('agent', { id: 'demo', status: done ? 'done' : 'running', kind: 'topics', at: Date.now(),
+    messages: [{ role: 'user', text: '回顾我接入的资料，整理经历并找提问' }, ...(done ? [{ role: 'assistant', text: '这一轮已完成。' }] : [])] });
+  for (const kind of ['notion', 'notion', 'flomo']) await store.note('read', { kind });
+  if (!done) return;
+  const main = await new SessionStore(storage(TOKEN)).snapshot();
+  await store.putCard({ ...CARD, tool: '知新', experiences: CARD.experiences.map(e => ({ ...e, sources: e.sources.map(x => x.kind === 'Codex 会话' ? { ...x, kind: 'Notion' } : x) })) }, false, 'demo/0');
+  await store.noteSeen(QUESTIONS);
+  await st.put('matches', main.matches);
+  await store.bump();
+}
 await seed();
+await seedAgent(BUSY, false);
+await seedAgent(DONE, true);
 createServer(async (req, res) => {
   const u = new URL(req.url, BASE);
   let r;
