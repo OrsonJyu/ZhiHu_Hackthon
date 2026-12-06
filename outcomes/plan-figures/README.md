@@ -16,5 +16,5 @@
 | `fig6.png` | 三类人走向知乎、新回答再带出下一位作者的循环图 | `src/fig6.html` |
 
 - **截图**：用宣传视频分支 `OrsonJyu/promo-video-final` 的演示服务（`outcomes/promo-video/tools/demo-server.mjs`，存储、知乎和知乎登录都是假的），页面和服务端换成 main 上 40adda0 的 `prototype/`。Chrome 1440 宽、两倍清晰度；时区设成 Europe/Berlin，问候语才是“晚上好”。`fig4.png` 在第一部分下面替作者写了一句，隐藏了底部的复制栏。
-- **示意图**：在浏览器里打开 `src/` 下的页面，截 `#fig` 元素，两倍清晰度。配色取自网页的 `--paper`、`--ink`、`--claim`。
+- **示意图**：在浏览器里打开 `src/` 下的页面，截 `#fig` 元素，两倍清晰度。应用图标在 `src/icons/`，是从原来的 `prototype/assets/sources/` 复制过来的（那个目录在仓库公开前整理时删了）。配色取自网页的 `--paper`、`--ink`、`--claim`。
 - `fig3.png` 左边的 ChatGPT 对话是画出来的，不是真实截图，图上写明了“示意”；下面紧跟一张实机截图 `fig3-real.png`。
