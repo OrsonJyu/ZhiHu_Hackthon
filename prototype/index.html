@@ -556,9 +556,9 @@ button.item:hover { background: var(--wash); }
 .part .via { margin-top: 2px; }
 /* 可以附上的东西：不是按钮，只是告诉你手上有什么能配进这一段，所以不套底色、不带动作图标。
    左边是它在哪的图标（Notion、GitHub、文件、表格、截图），中间是名字和它说明了什么，右边是具体在哪（图标已经说了来源，这里不再写一遍） */
-.att { list-style: none; margin: 8px 0 0 -12px; padding: 0; display: grid; justify-items: start; gap: 6px; }
-.attach { display: flex; align-items: center; gap: 3px; max-width: 100%; padding: 3px 12px 3px 7px; border-radius: 8px; background: var(--wash); font-size: 14px; line-height: 1.7; color: var(--mute); }
-.attach .ico { width: 16px; height: 16px; border-radius: 4px; box-shadow: none; background: none; color: var(--mute); }
+.att { list-style: none; margin: 8px 0 0; padding: 0; display: grid; justify-items: start; gap: 6px; }
+.attach { display: flex; align-items: center; gap: 3px; max-width: 100%; padding: 3px 12px 3px 8px; border-radius: 8px; background: var(--wash); font-size: 14px; line-height: 1.7; color: var(--ink-2); }
+.attach .ico { width: 16px; height: 16px; border-radius: 4px; box-shadow: none; background: none; color: var(--ink-2); }
 .attach .ico svg { width: 14px; height: 14px; }
 .attach .ico.full svg, .attach .ico.logo svg { width: 16px; height: 16px; }
 .attach > span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -1774,7 +1774,7 @@ function block(b, last) {
       <textarea class="draft" rows="1" data-draft="${esc(k)}" aria-label="${esc(name || "这一段")}" placeholder="${esc(b.ask || "这一点你想怎么说")}">${esc(d)}</textarea>`}
     </section>${ins(k, last)}`;
 }
-/* 可以附上的东西：是什么、说明了什么、在哪，一行灰字垫一层浅灰底，排在细节下面、和细节对齐，图标在小圆点的位置。
+/* 可以附上的东西：是什么、说明了什么、在哪，一行字垫一层浅灰底，排在细节下面，左边和小标题、细节的小圆点对齐，字的颜色和细节一样。
    文件本身不在知新这里，作者自己截图或贴进回答；这里只是摆出来提醒，不能点。
    图标按出处认：写着 Notion、GitHub、飞书、flomo、Google Drive 的用它们的图标；其余按名字猜是表格、截图还是文档。
    图标已经说了来源，右边那行字里开头的来源名（“Notion：”“文件：”）就去掉 */
