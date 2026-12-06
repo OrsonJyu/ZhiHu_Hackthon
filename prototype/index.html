@@ -249,8 +249,12 @@ mark { background: linear-gradient(transparent 58%, var(--mark) 58%); color: inh
 .icos .sep { width: 1px; height: 18px; margin: 0 6px; background: var(--line); }
 .picks { display: flex; gap: 10px; flex-wrap: wrap; }
 .pick { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 8px; padding-right: 16px; border-radius: 16px; border: 1px solid var(--line); font-size: 14.5px; font-weight: 500; }
+button.pick { background: transparent; transition: border-color .15s, background .15s; }
+button.pick:hover { border-color: var(--ink-2); background: var(--wash); }
 .pick.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); padding-right: 8px; }
-.pick.on .conn { margin-left: 6px; }
+.pick.asking { padding-right: 8px; }
+.pick.on .conn, .pick.asking .conn { margin-left: 6px; }
+.pick .btn.sm { height: 30px; padding: 0 14px; font-size: 13px; }
 .pick.off, .app.off { color: var(--mute); }
 .pick.off .ico, .app.off .ico { opacity: .55; }
 .pick em, .app em { font-size: 12px; font-weight: 400; color: var(--mute); }
@@ -571,7 +575,8 @@ const API0 = /^https?:$/.test(location.protocol) ? "" : "https://zhihu.tanghao.s
    这时不用登录和连接；页面上要对 AI 说的话，点一下就直接发进旁边的对话 */
 const P = window.JXT_PANEL || null;
 const API = P ? P.origin : API0;
-const connectorUrl = () => (API || location.origin) + "/mcp/" + S.token;
+/* 每个 AI 一个地址（D037）：服务端靠地址认是谁来的，只让网页上现在选的那个 AI 读写。ChatGPT 用不带后缀的老地址 */
+const connectorUrl = (ai = aiId()) => (API || location.origin) + "/mcp/" + S.token + (ai === "chatgpt" ? "" : "/" + ai);
 
 /* 各家的官方图标，都是 2026-12-05 取的当时最新一版，商标归各自所有，这里只用来标明“接的是哪一家”：
    ChatGPT、Codex、DeepSeek、WorkBuddy、Notion、GitHub 来自 Lobe Icons（@lobehub/icons-static-svg 1.107.0，MIT）；
@@ -618,10 +623,13 @@ const UI = {
   link: svg('<path d="M10 14l4-4M11.500 7l2-2a4 4 0 0 1 5.500 5.500l-2 2M12.500 17l-2 2A4 4 0 0 1 5 13.500l2-2"/>'),
   find: svg('<circle cx="11" cy="11" r="6.500"/><path d="m16 16 4 4"/>'),
 };
-/* 只接 ChatGPT（Codex 和它是一家：同一个连接器地址，命令行里多一条添加命令）。
-   app 是唤起桌面应用并填好那句话的链接（codex://new?prompt= 见 ChatGPT 桌面应用自己的链接校验），url 是网页版 */
+/* 作者自己的 AI，一次只连一个（D037）。ChatGPT 和 Codex 是一家：同一个连接器地址，命令行里多一条添加命令。
+   app 是唤起桌面应用并填好那句话的链接（codex://new?prompt= 见 ChatGPT 桌面应用自己的链接校验），url 是网页版；没有 app 的（WorkBuddy）只能复制那句话。
+   WorkBuddy 的接法按腾讯 CodeBuddy 的官方文档写（自定义连接器里贴一段 JSON，type 写 http），还没有用真账号核对过 */
 const TOOLS = {
-  chatgpt: { name: "ChatGPT", app: q => "codex://new?prompt=" + encodeURIComponent(q), url: q => "https://chatgpt.com/?q=" + encodeURIComponent(q),
+  workbuddy: { name: "WorkBuddy", label: "WorkBuddy", icons: ["workbuddy"],
+    config: u => JSON.stringify({ mcpServers: { zhixin: { type: "http", url: u } } }) },
+  chatgpt: { name: "ChatGPT", label: "ChatGPT · Codex", icons: ["chatgpt", "codex"], app: q => "codex://new?prompt=" + encodeURIComponent(q), url: q => "https://chatgpt.com/?q=" + encodeURIComponent(q),
     where: "Plugins 页，添加自定义 MCP 服务器（Add custom MCP server）", cli: "Codex", cmd: u => "codex mcp add zhihu-topics --url " + u },
 };
 
@@ -761,7 +769,14 @@ window.addEventListener("hashchange", () => { if (adopt()) { render(); poll(true
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const R = () => S.remote || {};
-const tool = () => TOOLS.chatgpt;
+/* 现在选的是哪个 AI：服务端记着（换浏览器窗口也一样）。在 ChatGPT 应用里打开本页、或者在它的面板里时，旁边那个 AI 就是 ChatGPT */
+const aiId = () => !P && !inApp() && Object.hasOwn(TOOLS, R().ai) ? R().ai : "chatgpt";
+const tool = () => TOOLS[aiId()];
+/* 那句话怎么到 AI 那里：能唤起应用的放进输入框，不能的复制过去 */
+const sendHint = () => tool().app ? `在 ${esc(tool().name)} 里按下发送` : `在 ${esc(tool().name)} 里粘贴、发送`;
+const putBtn = (text, then, on, cls = "btn") => tool().app
+  ? `<a class="${cls} ${on ? "line" : ""}" href="${esc(tool().app(text))}" data-do="opened" data-then="${then}">${on ? "再放一次" : "放入输入框"}</a>`
+  : `<button class="${cls} ${on ? "line" : ""}" data-do="copy" data-text="${esc(text)}" data-then="${then}">${on ? "再复制一次" : "复制"}</button>`;
 const keepOn = id => S.keep[id] !== false;
 /* 窄窗口（AI 应用的侧栏、分屏）里不分左右两栏：细节排在选中的那一项下面 */
 const narrowMq = matchMedia("(max-width: 860px)");
@@ -788,11 +803,11 @@ function whence(sources) {
 const dot = s => /[。！？.!?…]$/.test(s) ? s : s + "。";
 /* 这条经历从哪来：出处里写了应用名就是那个应用，写了“文件：”是上传的文件，“知乎回答”是知乎，其余是和自己的 AI 的对话。
    返回几个小图标，和最早的那一天 */
-function origin(sources, tool) {
+function origin(sources, tool, ai) {
   const ref = s => (s.ref || "").toLowerCase(), has = name => sources.some(s => ref(s).includes(name.toLowerCase()));
   const icons = [];
   const chat = sources.some(s => !/^文件[：:]/.test(s.ref || "") && !APP_NAMES.concat("知乎回答").some(n => ref(s).includes(n.toLowerCase())));
-  if (chat && tool !== "知新") icons.push(tile("chatgpt"));
+  if (chat && tool !== "知新") icons.push(tile((TOOLS[ai] || TOOLS.chatgpt).icons[0]));
   for (const [id, name] of APPS) if (has(name)) icons.push(tile(id));
   if (sources.some(s => /^文件[：:]/.test(s.ref || ""))) icons.push(`<i class="ico plain">${UI.doc}</i>`);
   const dates = sources.map(s => s.date).filter(Boolean).sort();
@@ -803,7 +818,7 @@ const shape = e => {
   /* 要点 1 到 3 条：为什么值得讲、别人能拿走什么。上一版的卡把“为什么值得讲”单独放在 worth 里，排到最前面；
      更早的卡两样都没有，用做法和结果那两句顶一条 */
   const points = [e.worth, ...(e.points || [])].filter(Boolean).slice(0, 3);
-  const o = origin(e.sources || [], e.tool || (R().card || {}).tool);
+  const o = origin(e.sources || [], e.tool || (R().card || {}).tool, e.ai);
   return { id: e.id, ph: e.phase || null, title: e.title, points: points.length ? points : [body || e.situation].filter(Boolean), when: e.when || when(e.sources || []), ...whence(e.sources || []), icons: o.icons, date: o.date };
 };
 /* 要点连成一段：每条补上句号，读起来是几句话，不是一串碎片 */
@@ -903,7 +918,7 @@ const vt = (kind, id) => kind + "-" + String(id).replace(/[^\w-]/g, "");
 /* ---------- 和服务端同步 ---------- */
 function sig() {
   const r = R();
-  return [S.view, S.ans && S.pick, JSON.stringify(r.agent), r.notion_connected, r.google_connected, r.github_connected, r.feishu_connected, r.flomo_connected, JSON.stringify(r.files || null), !!r.connected, !!r.cut, !!r.started, stalled(), detailing(), working(), JSON.stringify(r.card || null), JSON.stringify(r.matches || null), JSON.stringify((r.details || {})[S.pick] || null)].join("|");
+  return [S.view, S.ans && S.pick, JSON.stringify(r.agent), r.notion_connected, r.google_connected, r.github_connected, r.feishu_connected, r.flomo_connected, JSON.stringify(r.files || null), !!r.connected, r.ai, !!r.cut, !!r.started, stalled(), detailing(), working(), JSON.stringify(r.card || null), JSON.stringify(r.matches || null), JSON.stringify((r.details || {})[S.pick] || null)].join("|");
 }
 /* AI 又开了新一轮（取规则比经验卡晚）：网页上那张卡是上一轮的，新的还在整理 */
 const stale = (r = R()) => !!(r.card && r.card_at && r.started > r.card_at);
@@ -1145,8 +1160,9 @@ const tab = () => P || hasMine() ? (S.tab || "mine") : "guess";
 const workText = () => agentSorting()
   ? `知新正在读${and([...authed().map(appName), ...(files().length ? ["文件"] : [])]) || "你的资料"}`
   : `${esc(tool().name)} 正在整理经历`;
-/* 还没支持、先占位的两家 */
-const SOON = [["deepseek", "DeepSeek"], ["workbuddy", "WorkBuddy"]];
+/* 现在能选的 AI，按这个顺序排；后面是还没支持、先占位的 */
+const AI_OPEN = ["chatgpt", "workbuddy"];
+const SOON = [["deepseek", "DeepSeek"]];
 /* 手绘的连线，中间绕一个圈。默认是来源和“找提问”之间那根：横着拉伸，线宽不变 */
 const WIRE = "M2 26 C 20 28, 36 28, 52 22 C 62 18, 70 8, 63 5 C 56 2, 50 10, 54 18 C 58 27, 74 30, 90 26 C 102 23, 110 20, 118 20";
 const wireSvg = (d = WIRE) => d === WIRE
@@ -1156,7 +1172,7 @@ const wireSvg = (d = WIRE) => d === WIRE
 function slots() {
   const one = (id, on, icons, name) => `<button class="slot ${on ? "on" : ""} ${S.panel === id ? "open" : ""}" data-do="panel" data-id="${id}" data-aim="${id}" aria-expanded="${S.panel === id}"><span class="icos">${icons}</span><span class="nm">${name}</span><i class="end">${on ? UI.ok : UI.plus}</i></button>`;
   const ai = linked(), app = hasApp(), f = files();
-  return one("agent", ai, (ai ? ["chatgpt", "codex"] : ["chatgpt", "codex", "deepseek", "workbuddy"]).map(tile).join(""), ai ? "ChatGPT · Codex" : "我的 AI")
+  return one("agent", ai, (ai ? tool().icons : ["chatgpt", "codex", "deepseek", "workbuddy"]).map(tile).join(""), ai ? tool().label : "我的 AI")
     + one("app", app, (app ? authed() : APPS.map(a => a[0])).map(tile).join(""), app ? authed().map(appName).join(" · ") : "常用应用")
     + one("file", f.length > 0, `<i class="ico plain">${f.length ? UI.doc : UI.up}</i>`, f.length ? esc(f[0].name) + (f.length > 1 ? ` 等 ${f.length} 个` : "") : "上传文件");
 }
@@ -1174,11 +1190,11 @@ function tellBody(text) {
   const t = tool(), on = S.waiting, slow = on && late();
   /* 网页上接好的应用（Notion、Google Drive、GitHub、飞书文档、flomo）和传的文件，自己的 AI 经连接器都读得到（D036） */
   const also = [...authed().map(id => tile(id)), files().length ? `<i class="ico plain">${UI.doc}</i>` : ""].join("");
-  return `<span class="icos" role="img" aria-label="对 ${esc(t.name)} 说">${tile("chatgpt")}${tile("codex")}${also ? `<i class="sep"></i>${also}` : ""}</span>
+  return `<span class="icos" role="img" aria-label="对 ${esc(t.name)} 说">${t.icons.map(tile).join("")}${also ? `<i class="sep"></i>${also}` : ""}</span>
     <blockquote>${esc(text)}</blockquote>
-    ${on ? `<div class="wait ${slow ? "off" : "live"}"><span>${slow ? `还没收到 ${esc(t.name)} 的回应` : `在 ${esc(t.name)} 里按下发送`}</span></div>` : ""}
-    <div class="row"><a class="btn ${on ? "line" : ""}" href="${esc(t.app(text))}" data-do="opened" data-then="notesin">${on ? "再放一次" : "放入输入框"}</a>
-      <button class="quiet" data-do="copy" data-text="${esc(text)}" data-then="notesin">复制</button>
+    ${on ? `<div class="wait ${slow ? "off" : "live"}"><span>${slow ? `还没收到 ${esc(t.name)} 的回应` : sendHint()}</span></div>` : ""}
+    <div class="row">${putBtn(text, "notesin", on)}
+      ${t.app ? `<button class="quiet" data-do="copy" data-text="${esc(text)}" data-then="notesin">复制</button>` : ""}
       ${slow ? `<span class="grow"></span><button class="quiet" data-do="panel" data-id="agent">检查连接</button>` : ""}</div>`;
 }
 /* 连接状态：一个点加两个字，放在面板最上面那一排（自己的 AI 那一格、Notion 那一格）里 */
@@ -1193,18 +1209,25 @@ function panel() {
   const ai = linked();
   if (S.panel === "go") return ai ? `<section class="panel tell" id="panel">${tellBody(ASK)}</section>` : "";
   if (S.panel === "agent") {
-    /* 连接状态和断开都在最上面“ChatGPT · Codex”那一格里。断开以后地址还在作者的 ChatGPT 里，但经它读不到也写不进，
+    /* 一次只连一个 AI（D037）：最上面一排里选中的那一格带着连接状态；点另一格就换成它，原来那个已经连着时先问一句。
+       换了以后原来那个 AI 读不到也写不进，已有的经历都留着。
+       连接状态和断开都在选中的那一格里。断开以后地址还在作者的 ChatGPT 里，但经它读不到也写不进，
        那一格变成“已断开”和“重新连接”。还没连上时是一个在跳的点：加好以后它自己变成“已连接” */
     const t = tool(), n = i => `<i class="num">${ai ? UI.ok : i}</i>`, cut = !ai && !!R().cut;
     const state = ai ? (R().connected ? cutter("agent", "unagent") : connState("ok", "已连接"))
       : cut ? connState("off", "已断开") + `<button class="btn sm" data-do="reagent">重新连接</button>` : connState("", "等待连接");
+    const icos = a => `<span class="icos">${a.icons.map(tile).join("")}</span>`;
+    const pick = id => { const a = TOOLS[id];
+      if (id === aiId()) return `<span class="pick on">${icos(a)}${a.label}${state}</span>`;
+      if (cutAsk === "ai:" + id) return `<span class="pick asking">${icos(a)}${a.label}<span class="conn sure">换成它？</span><button class="btn sm" data-do="ai" data-id="${id}">切换</button><button class="quiet" data-do="nocut">取消</button></span>`;
+      return `<button class="pick" data-do="${ai ? "askcut" : "ai"}" data-id="${ai ? "ai:" + id : id}">${icos(a)}${a.label}</button>`; };
+    const steps = t.config
+      ? [["打开连接器", `<p>在 WorkBuddy 里新建自定义连接器，贴上右边的配置；第一次用时点“信任”。</p>`], ["粘贴配置", copyBox(t.config(connectorUrl()))]]
+      : [["打开 Plugins 页", `<p>在 ChatGPT 桌面应用里添加自定义 MCP 服务器，名称填“知新”，认证选 No authentication。</p>`], ["粘贴地址", copyBox(connectorUrl())]];
     return `<section class="panel of-agent" id="panel">
-      <div class="picks"><span class="pick on"><span class="icos">${tile("chatgpt")}${tile("codex")}</span>${t.name} · ${t.cli}${state}</span>
+      <div class="picks">${AI_OPEN.map(pick).join("")}
         ${SOON.map(a => `<span class="pick off">${tile(a[0])}${a[1]}<em>即将支持</em></span>`).join("")}</div>
-      <div class="steps">
-        <div class="step ${ai ? "ok" : ""}"><b>${n(1)}打开 Plugins 页</b><p>在 ChatGPT 桌面应用里添加自定义 MCP 服务器，名称填“知新”，认证选 No authentication。</p></div>
-        <div class="step ${ai ? "ok" : ""}"><b>${n(2)}粘贴地址</b>${copyBox(connectorUrl())}</div>
-      </div></section>`;
+      <div class="steps">${steps.map((x, i) => `<div class="step ${ai ? "ok" : ""}"><b>${n(i + 1)}${x[0]}</b>${x[1]}</div>`).join("")}</div></section>`;
   }
   /* 飞书是自建应用，只有我们自己的飞书团队能授权（D031）；Google Drive 没过 Google 审核，最多 100 个用户（D029）；flomo 的 MCP 只给 PRO 和 MAX 会员（D035） */
   const note = { feishu: "仅演示账号，即将支持开放", gdrive: "仅100位，后续支持开放", flomo: "需要 flomo 会员" };
@@ -1247,7 +1270,7 @@ function guess() {
   return `<div class="cols">${list.map(q => {
     const [icon, kindWhy] = WHY[q.kind] || WHY.hot, why = q.why || kindWhy, ask = `用知新看看我有没有经历能回答知乎上的这个提问：${q.title} ${q.url}`;
     return `<article class="rec"><span class="why">${icon ? UI[icon] : ""}${why}</span><h3><a href="${esc(q.url)}" target="_blank" rel="noopener">${esc(q.title)}</a></h3>${q.summary ? `<p>${esc(q.summary)}</p>` : ""}
-      ${own ? `<a class="foot" href="${esc(tool().app(ask))}" data-do="opened" data-then="notesin">去回答${UI.arrow}</a>` : mate ? `<button class="foot" data-do="askq" data-text="${esc(ask)}">去回答${UI.arrow}</button>` : ""}</article>`;
+      ${own ? (tool().app ? `<a class="foot" href="${esc(tool().app(ask))}" data-do="opened" data-then="notesin">去回答${UI.arrow}</a>` : `<button class="foot" data-do="copy" data-text="${esc(ask)}" data-then="notesin" data-toast="已复制，到 ${esc(tool().name)} 里粘贴、发送">去回答${UI.arrow}</button>`) : mate ? `<button class="foot" data-do="askq" data-text="${esc(ask)}">去回答${UI.arrow}</button>` : ""}</article>`;
   }).join("")}</div>`;
 }
 
@@ -1322,7 +1345,7 @@ function progress(kind) {
 }
 /* 正在做的事说成一句话：谁，做到了哪一步，还在做什么。图标是正在干活的那一方（ChatGPT 或知新） */
 const byZhixin = kind => kind === "writing" ? madeBy(qOf(S.pick)) === "知新" : agentSorting();
-const whoIcon = kind => `<span class="who">${byZhixin(kind) ? `<i class="orb"></i>` : tile("chatgpt")}</span>`;
+const whoIcon = kind => `<span class="who">${byZhixin(kind) ? `<i class="orb"></i>` : tile(tool().icons[0])}</span>`;
 function nowLine(kind) {
   const who = byZhixin(kind) ? "知新" : tool().name, sp = /[A-Za-z]$/.test(who) ? " " : "";
   let steps = progress(kind);
@@ -1389,7 +1412,7 @@ const detailing = () => !!R().task && R().task.id === S.pick && !(R().details ||
 let placedAt = 0;
 const late = () => Date.now() - placedAt > 60000;
 const waitText = kind => sorting(kind) ? `${esc(tool().name)} 正在整理经历，好了会出现在这里`
-  : late() ? `还没收到 ${esc(tool().name)} 的回应` : `在 ${esc(tool().name)} 里按下发送`;
+  : late() ? `还没收到 ${esc(tool().name)} 的回应` : sendHint();
 
 /* 请作者的 AI 整理经历的那句话，和把它放进输入框的按钮 */
 function say(text) {
@@ -1401,19 +1424,18 @@ function say(text) {
   const alt = first ? `<button class="quiet" data-do="select" data-id="${first.id}">返回</button>` : "";
   /* AI 已经在干活就不摆按钮；放过一次还没动静，按钮退成“再放一次” */
   const working = sorting(done) && recent(R().started), on = S.waiting || sorting(done) || working;
-  const put = `class="btn ${on ? "line" : ""}" data-do="opened" data-then="${done}"`, label = on ? "再放一次" : "放入输入框";
   /* codex://new?prompt= 把话填进 ChatGPT 桌面应用的输入框：在应用右侧栏里打开本页时也一样（12-03 在 Work 和 Codex 里都试过）。
      普通浏览器里没装桌面应用的人走网页版 */
   return `
   <section class="say card solo">
-    <span class="who" role="img" aria-label="对 ${esc(t.name)} 说">${ICON.chatgpt}</span>
+    <span class="who" role="img" aria-label="对 ${esc(t.name)} 说">${ICON[t.icons[0]]}</span>
     <blockquote>${esc(text)}</blockquote>
     ${on ? `<div class="wait ${S.waiting && !sorting(done) && !working && late() ? "off" : "live"}"><span>${waitText(done)}</span></div>` : ""}
     <div class="row">
       ${P ? `<button class="btn" data-do="tell" data-text="${esc(text)}" data-then="${done}">发送</button>`
-      : working ? "" : `<a ${put} href="${esc(t.app(text))}">${label}</a>`}
+      : working ? "" : putBtn(text, done, on)}
       ${!P && !working && on && late() && !linked() ? `<button class="quiet" data-do="panel" data-id="agent">检查连接</button>`
-      : P || working || beside() ? "" : `<a class="quiet" href="${esc(t.url(text))}" target="_blank" rel="noopener" data-do="opened" data-then="${done}">用网页版 ↗</a>`}
+      : P || working || beside() || !t.url ? "" : `<a class="quiet" href="${esc(t.url(text))}" target="_blank" rel="noopener" data-do="opened" data-then="${done}">用网页版 ↗</a>`}
       <span class="grow"></span>${alt}
     </div>
   </section>`;
@@ -1560,6 +1582,10 @@ let recallHow = "paste";
 const madeBy = q => (cards().find(e => e.id === (q && q.note)) || {}).tool || R().card?.tool;
 const threadOf = q => (cards().find(e => e.id === (q && q.note)) || {}).thread || R().card?.thread;
 const recallable = q => madeBy(q) === "知新" ? agentAvailable() : true;
+/* 这条经历是不是以前接的另一个 AI 整理的（D037）：一次只连一个 AI，换了以后由现在这个来取细节。
+   它回不去原来那段对话，所以不说“回原对话”：话直接给现在这个 AI，它用经历里已经记下的和读得到的资料来取，缺的问作者 */
+const aiOf = q => { const e = cards().find(e => e.id === (q && q.note)) || {}; return e.ai || "chatgpt"; };
+const moved = q => madeBy(q) !== "知新" && aiOf(q) !== aiId();
 /* “让 AI 补上细节”这一块：可选的一步，所以写明白它做什么（把一句话发回整理这段经历的那段对话，AI 回看当时的细节，按这个提问分好方面送到下面），
    也写明白可以不做、直接写（“直接写”收起这一块）。在等、在取的时候，这一块换成进度：做到哪一步、用了多久 */
 function recall(q) {
@@ -1577,10 +1603,12 @@ function recall(q) {
   }
   if (detailing() || (P && busy("deepin"))) return doing();
   if (P) return box(tile("chatgpt"), `让 ${esc(t.name)} 补上细节`, `<blockquote>${esc(q.say)}</blockquote>`, `<button class="btn sm" data-do="tell" ${text} data-then="deepin">发送</button>${skip}`);
-  if (S.waiting) return box(whoIcon("writing"), late() ? `还没收到 ${esc(t.name)} 的回应` : recallHow === "new" ? `在 ${esc(t.name)} 里按下发送` : "在原来的对话里粘贴、发送",
-    `<p>细节到了会出现在下面。</p>`, `<button class="quiet" data-do="recall" ${text}>再复制一次</button>${skip}`);
+  if (S.waiting) return box(whoIcon("writing"), late() ? `还没收到 ${esc(t.name)} 的回应` : recallHow === "new" ? `在 ${esc(t.name)} 里按下发送` : recallHow === "copy" ? `在 ${esc(t.name)} 里粘贴、发送` : "在原来的对话里粘贴、发送",
+    `<p>细节到了会出现在下面。</p>`, `<button class="quiet" data-do="recall" data-how="${recallHow === "paste" ? "paste" : "copy"}" ${text}>再复制一次</button>${skip}`);
   /* 只复制，不替作者打开对话：codex://threads/<编号> 会先弹一个“打开 ChatGPT？”，打开的也不一定是原来那段，话更填不进去（12-06 用户在 Codex 里实测） */
-  return box(tile("chatgpt"), `让 ${esc(t.name)} 补上细节`,
+  if (moved(q)) return box(tile(t.icons[0]), `让 ${esc(t.name)} 补上细节`, `<blockquote>${esc(q.say)}</blockquote>`,
+    (t.app ? `<a class="btn sm" href="${esc(t.app(q.say))}" data-do="opened" data-then="deepin">放入输入框</a>` : `<button class="btn sm" data-do="recall" data-how="copy" ${text}>复制</button>`) + skip);
+  return box(tile(t.icons[0]), `让 ${esc(t.name)} 补上细节`,
     `<p>把这句话发回原来那段对话，${esc(t.name)} 会把当时的细节补到下面。</p><blockquote>${esc(q.say)}</blockquote>`,
     `<button class="btn sm" data-do="recall" ${text}>复制，回原对话粘贴</button>${skip}`);
 }
@@ -1779,7 +1807,7 @@ document.addEventListener("click", async ev => {
   /* 账号面板开着：点面板外面收起；点面板里的按钮，做完也收起 */
   if (menu && !(el && el.dataset.do === "menu") && !(ev.target.closest(".pop") && !el)) { menu = false; if (!el || !el.dataset.do) { render(true); return; } }
   /* 来源面板开着：点面板外面任何地方都收起它。点的是入口本身或“找提问”，交给下面照常处理（换一个面板或收起） */
-  if (cutAsk && !(el && ["askcut", "unagent", "unnotion", "ungdrive", "ungithub", "unfeishu", "unflomo", "unfiles"].includes(el.dataset.do))) { cutAsk = ""; if (!el || !el.dataset.do) { render(true); return; } }
+  if (cutAsk && !(el && ["askcut", "ai", "unagent", "unnotion", "ungdrive", "ungithub", "unfeishu", "unflomo", "unfiles"].includes(el.dataset.do))) { cutAsk = ""; if (!el || !el.dataset.do) { render(true); return; } }
   if (S.panel && !ev.target.closest("#panel") && !(el && ["panel", "find"].includes(el.dataset.do))) {
     set({ panel: null }, true);
     if (!el || !el.dataset.do || el.closest("#area")) return;
@@ -1821,7 +1849,11 @@ document.addEventListener("click", async ev => {
       break; }
     /* 断开自己的 AI：从这一刻起它经连接器读不到也写不进；地址还留在它那边，重新连接点一下就行 */
     case "unagent": { cutAsk = ""; const r = await send("link", { disconnect: true });
-      if (r?.ok) { toast("已断开，ChatGPT 读不到这里的内容了"); await poll(true); } else toast("没有断开，请重试。");
+      if (r?.ok) { toast(`已断开，${tool().name} 读不到这里的内容了`); await poll(true); } else toast("没有断开，请重试。");
+      break; }
+    /* 选另一个 AI：一次只连一个。服务端记下以后，原来那个 AI 的地址就读不到也写不进了；面板换成新 AI 的接法，等它来连 */
+    case "ai": { cutAsk = ""; const r = await send("link", { ai: id });
+      if (r?.ok) { S.waiting = false; save(); await poll(true); } else { toast("没有换成，请重试。"); render(true); }
       break; }
     case "reagent": { const r = await send("link", { connect: true });
       if (r?.ok) await poll(true); else toast("没有连上，请重试。");
@@ -1836,7 +1868,7 @@ document.addEventListener("click", async ev => {
     case "askq": sendAgent(el.dataset.text); break;
     /* 从回答退回列表，停在这个提问对应的那条经历上 */
     case "back": leave(); break;
-    case "copy": copy(el.dataset.text); if (el.dataset.then) awaitAI(el.dataset.then); break;
+    case "copy": copy(el.dataset.text, el.dataset.toast || (el.dataset.then && !tool().app ? `已复制，到 ${tool().name} 里粘贴、发送` : undefined)); if (el.dataset.then) awaitAI(el.dataset.then); break;
     case "tell": tell(el.dataset.text, el.dataset.then); break;
     /* 点了“放入输入框”（是个链接，话由链接带进 ChatGPT）：面板留着，说在等什么；AI 一动手它自己收起。
        从别处放进去的（猜你想答里的“用我的经历答”）没有面板，冒一句提示 */
@@ -1845,7 +1877,7 @@ document.addEventListener("click", async ev => {
       else if (!el.closest("#panel")) toast(`已放进 ${tool().name} 的输入框，按下发送`, 2600);
       awaitAI(el.dataset.then); break;
     /* 回原对话取细节：复制那句话（按钮是链接时，它同时把原对话打开），然后等 AI 把细节发来 */
-    case "recall": recallHow = "paste"; copy(el.dataset.text, "已复制，回到整理经历的那段对话里粘贴"); awaitAI("deepin"); break;
+    case "recall": recallHow = el.dataset.how === "copy" ? "copy" : "paste"; copy(el.dataset.text, recallHow === "copy" ? `已复制，到 ${tool().name} 里粘贴、发送` : "已复制，回到整理经历的那段对话里粘贴"); awaitAI("deepin"); break;
     /* 回答页上“让 AI 补上细节”那一块：直接写就收起它，写的地方拿到光标；想补的时候再打开 */
     case "skip": S.skip = (S.skip || []).filter(x => x !== id).concat(id); S.waiting = false; save(); render(true); { const ta = document.querySelector(".part.lead .draft"); if (ta) ta.focus(); } break;
     case "unskip": S.skip = (S.skip || []).filter(x => x !== id); save(); render(true); break;
@@ -1943,7 +1975,7 @@ async function siteTools() {
   let seq = 0;
   const greeted = new Set();
   const rpc = async (method, params) => {
-    const r = await fetch(connectorUrl(), { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
+    const r = await fetch(connectorUrl("chatgpt"), { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({ jsonrpc: "2.0", id: ++seq, method, params: params || {} }) });
     const reply = await r.json();
     if (reply.error) throw new Error(reply.error.message || "连接器出错");

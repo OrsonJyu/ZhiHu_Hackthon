@@ -7,6 +7,8 @@ export const TTL_MS = 24 * 60 * 60 * 1000;
 export const AUTH_STATE_MS = 10 * 60 * 1000;
 export const APPS = { flomo: "flomo", notion: "Notion", feishu: "飞书文档", gdrive: "Google Drive", github: "GitHub" };
 // 上传的文件：只收 .md、.txt 和 .pdf（PDF 由网页读出文字再发来），一份最多留这么多字，一次配对最多几份。正文一份一个键，免得超过单个键的大小上限
+// 作者自己的 AI：一次只连一个（D037）。每个 AI 有自己的连接器地址，服务端靠地址认是谁来的；/mcp/<令牌> 这个旧地址算 ChatGPT（Codex 和它是一家）
+export const AIS = { chatgpt: "ChatGPT", workbuddy: "WorkBuddy" }, DEFAULT_AI = "chatgpt";
 export const FILE_CHARS = 30000, MAX_FILES = 10;
 const FILE_NAME = /\.(md|markdown|txt|pdf)$/i;
 // 重置时留下的：接好的来源和登录，和经历、题无关
@@ -84,7 +86,7 @@ export function cleanCard(input) {
   const author = input.author && typeof input.author === "object" ? { domain: str(input.author.domain, 60), role: str(input.author.role, 60) } : null;
   const appNames = v => (Array.isArray(v) ? v : []).filter(x => typeof x === "string").map(x => str(x, 20)).filter(Boolean).slice(0, 6);
   const thread = str(input.thread_id, 40);
-  return { experiences, ...(themes.length ? { themes } : {}), author, tool: str(input.tool, 40), apps_read: appNames(input.apps_read), apps_missing: appNames(input.apps_missing), ...(THREAD.test(thread) ? { thread } : {}) };
+  return { experiences, ...(themes.length ? { themes } : {}), author, tool: str(input.tool, 40), ...(Object.hasOwn(AIS, input.ai) ? { ai: input.ai } : {}), apps_read: appNames(input.apps_read), apps_missing: appNames(input.apps_missing), ...(THREAD.test(thread) ? { thread } : {}) };
 }
 
 // 两个标题是不是同一件事：去掉标点后一样，或者相邻两个字的组合四分之三以上重合（多一个“把”字、换一个词这种）。
@@ -229,16 +231,28 @@ export class SessionStore {
 
   // 客户端握手或列工具时调用：网页据此显示“已连上”
   // 作者在网页上断开了自己的 AI（cut）之后不再记“已连上”，并把这一点告诉调用方，好让它拒绝工具调用
-  async hello(client) {
-    const m = await this.meta();
+  // via：这次是从哪个 AI 的地址来的。不是网页上现在选的那个，就不记“已连上”，并告诉调用方现在连的是谁（other），好让它拒绝工具调用
+  async hello(client, via = DEFAULT_AI) {
+    const m = await this.meta(), ai = m.ai || DEFAULT_AI;
+    if (via !== ai) return { other: ai };
     if (m.cut) return { cut: true };
     if (m.connected && (!client || m.client === client)) return;
-    await this.bump({ connected: true, client: client || m.client });
+    // known：这个 AI 在这次会话里连上过。换到别的 AI 再换回来时，地址还在它那边，不用等它再来敲一次门
+    await this.bump({ connected: true, client: client || m.client, known: { ...(m.known || {}), [ai]: true } });
   }
 
   // 断开自己的 AI：连接器地址还在作者的 ChatGPT 里（我们删不掉），但从这一刻起经它读不到也写不进任何东西，直到作者在网页上重新连接
   async dropAgent() { await this.bump({ connected: false, client: "", cut: true }); }
   async allowAgent() { if ((await this.meta()).cut) await this.bump({ cut: false }); }
+  // 选哪个 AI：一次只连一个。换一个就是断开原来的、等新的来连：原来那个 AI 的地址从这一刻起读不到也写不进；已有的经历、提问和细节都留着
+  async chooseAgent(ai) {
+    if (!Object.hasOwn(AIS, ai)) throw new Invalid("还不支持这个 AI。");
+    const m = await this.meta();
+    const was = m.ai || DEFAULT_AI;
+    if (was === ai) { if (m.cut) await this.bump({ cut: false }); return; }
+    const known = { ...(m.known || {}), ...(m.connected ? { [was]: true } : {}) };
+    await this.bump({ ai, connected: !!known[ai], client: "", cut: false, known });
+  }
 
   // AI 取规则时调用：记下开始时间，并把网页上现在真有什么告诉它，免得它凭上一轮的记忆以为已经提交过
   async start() {
@@ -269,7 +283,7 @@ export class SessionStore {
     // candidates：这次找到过几道候选题。有候选却迟迟没有 matches，说明 AI 找完了没发过来，网页据此提醒
     // started：AI 取过规则的时间。取了规则却没有经验卡，多半是它整理完在等作者确认
     // card_at：经验卡发来的时间。比 started 早，说明 AI 又开了新一轮，这张卡是上一轮的
-    return { v: (m && m.v) || 0, started: (m && m.started) || null, card_at: (m && card && m.cardAt) || null, task: m && m.taskAt ? { id: m.taskFor, at: m.taskAt } : null, candidates: Object.keys(seen || {}).length, connected: !!(m && m.connected), cut: !!(m && m.cut), client: (m && m.client) || "", card: card ? { apps_read: [], apps_missing: [], ...card } : null, matches: matches || null, pick: pick || null, details: details || {}, sources: sources || [], notion_connected: !!notion, google_connected: !!google, github_connected: !!github, feishu_connected: !!feishu, flomo_connected: !!flomo, files: files || [], zhihu_linked_at: zhihuToken(zhihu) ? zhihu.at || 0 : null, agent: agent ? { status: agent.status, kind: agent.kind, messages: agent.messages, at: agent.at || null } : null, log: log || [] };
+    return { v: (m && m.v) || 0, started: (m && m.started) || null, card_at: (m && card && m.cardAt) || null, task: m && m.taskAt ? { id: m.taskFor, at: m.taskAt } : null, candidates: Object.keys(seen || {}).length, connected: !!(m && m.connected), cut: !!(m && m.cut), client: (m && m.client) || "", ai: (m && m.ai) || DEFAULT_AI, card: card ? { apps_read: [], apps_missing: [], ...card } : null, matches: matches || null, pick: pick || null, details: details || {}, sources: sources || [], notion_connected: !!notion, google_connected: !!google, github_connected: !!github, feishu_connected: !!feishu, flomo_connected: !!flomo, files: files || [], zhihu_linked_at: zhihuToken(zhihu) ? zhihu.at || 0 : null, agent: agent ? { status: agent.status, kind: agent.kind, messages: agent.messages, at: agent.at || null } : null, log: log || [] };
   }
 
   // 授权接入一个应用：app 是 "notion"、"github"、"feishu" 或 "flomo"，令牌存在 <app>AccessToken。
@@ -435,7 +449,8 @@ export class SessionStore {
     let seq = Math.max((old && old.seq) || 0, ...before.map(e => Number(String(e.id).slice(1)) || 0));
     const taken = new Set(), updated = [];
     // 每条经历记下是谁整理的、在哪段对话里整理的：经历一批批加进来，回原对话取细节时各回各的
-    const by = { ...(next.tool ? { tool: next.tool } : {}), ...(next.thread ? { thread: next.thread } : {}) };
+    // ai 是经哪个 AI 的地址交来的（知新自己整理的没有）：换了 AI 以后，取细节时据此知道这条是不是别的 AI 整理的
+    const by = { ...(next.tool ? { tool: next.tool } : {}), ...(next.ai ? { ai: next.ai } : {}), ...(next.thread ? { thread: next.thread } : {}) };
     const fresh = next.experiences.map(({ want, id, ...e }) => {
       const free = o => !taken.has(o.id);
       const hit = before.find(o => free(o) && o.id === want && rewrites(o, e)) || before.find(o => free(o) && sameThing(o.title, e.title));
@@ -550,7 +565,7 @@ export class SessionStore {
   }
 
   async task() {
-    const [card, matches, pick] = await Promise.all(["card", "matches", "pick"].map(k => this.s.get(k)));
+    const [card, matches, pick, meta] = await Promise.all([...["card", "matches", "pick"].map(k => this.s.get(k)), this.meta()]);
     if (!card) return { error: "还没有经验卡：请用户先说“用知新看看我最近的经历，能回答知乎上的哪些提问”。" };
     if (!matches || !matches.length) return { error: "还没有配好的提问：先完成 find_zhihu_questions 和 submit_topic_matches。" };
     if (!pick) return { error: "用户还没有在网页上选提问：请他先在「知新」网页上点“回答这个提问”。" };
@@ -563,7 +578,7 @@ export class SessionStore {
     const ids = [...new Set([m.experience, ...(m.facets || []).map(f => f.experience)])].filter(by);
     const themes = new Set(ids.map(id => by(id).theme).filter(Boolean));
     const related = card.experiences.filter(e => !ids.includes(e.id) && e.theme && themes.has(e.theme)).slice(0, 4);
-    return { match: m, experience: main, experiences: ids.map(by), related, seen: (seen || {})[m.id] || null, voices: (voices || {})[m.id] || null };
+    return { match: m, experience: main, experiences: ids.map(by), related, seen: (seen || {})[m.id] || null, voices: (voices || {})[m.id] || null, ai: meta.ai || DEFAULT_AI };
   }
 
   // 记下这次实时找到的提问，配的时候据此核对题目和链接；只留最近见到的 MAX_SEEN 个
@@ -629,6 +644,6 @@ export class SessionStore {
     for (const [i, k] of KEEP.entries()) if (kept[i] != null) await this.s.put(k, kept[i]);
     for (const [i, f] of files.entries()) if (texts[i] != null) await this.s.put("file:" + f.id, texts[i]);
     const personal = kept.some((v, i) => v != null && KEEP[i] !== "sources");
-    if (m.connected || m.cut || kept.some(v => v != null)) await this.bump({ created: personal ? m.created : Date.now(), v: m.v, connected: m.connected, client: m.client, ...(m.cut ? { cut: true } : {}), ...(m.owner ? { owner: m.owner } : {}) });
+    if (m.connected || m.cut || m.ai || kept.some(v => v != null)) await this.bump({ created: personal ? m.created : Date.now(), v: m.v, connected: m.connected, client: m.client, ...(m.ai ? { ai: m.ai } : {}), ...(m.known ? { known: m.known } : {}), ...(m.cut ? { cut: true } : {}), ...(m.owner ? { owner: m.owner } : {}) });
   }
 }

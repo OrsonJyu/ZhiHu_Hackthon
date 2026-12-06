@@ -5,7 +5,7 @@
 // notion、github、feishu、flomo 是 Notion、GitHub、飞书、flomo 接口的客户端；login() 取这个浏览器当前登录的知乎账号（没登录是 null），只有线上的入口会传。
 // gdrive 是 Google Drive 的客户端（授权和 Drive MCP），线上的入口才传。
 import { INSTRUCTIONS, GUIDE, PICK_RULES, WRITE_RULES, TOOLS, sourcesNote, connectedNote, halfYear, spanNote } from "./guide.js";
-import { APPS, AUTH_STATE_MS, FILE_CHARS, buildVoices } from "./store.js";
+import { APPS, AIS, DEFAULT_AI, AUTH_STATE_MS, FILE_CHARS, buildVoices } from "./store.js";
 import { PAGE_CHARS_FULL } from "./notion.js";
 import { GOOGLE_CALLBACK, GOOGLE_COOKIE } from "./gdrive.js";
 import { flomoMemos } from "./flomo.js";
@@ -53,6 +53,8 @@ export async function handle(request, sessions, zhihu, page, notion, login, brai
   // 作者在网页上接的应用，他自己的 AI 经连接器也读得到（D036）：把这几个客户端一起交给连接器
   const apps = { gdrive, github, feishu, flomo };
   if ((m = /^\/mcp\/([^/]+)\/panel$/.exec(path))) return mcp(request, url, sessions, zhihu, m[1], page || true, notion, apps);
+  // /mcp/<令牌>/<AI> 是给某一个 AI 的地址：一次只连一个 AI，服务端靠地址认这次是谁来的（D037）。不带 AI 的旧地址算 ChatGPT
+  if ((m = /^\/mcp\/([^/]+)\/([a-z]+)$/.exec(path)) && Object.hasOwn(AIS, m[2])) return mcp(request, url, sessions, zhihu, m[1], false, notion, apps, m[2]);
   if ((m = /^\/mcp(?:\/([^/]+))?$/.exec(path))) return mcp(request, url, sessions, zhihu, m[1], false, notion, apps);
   const clients = { notion, github, feishu, flomo };
   for (const app in AUTH_APPS) if (path === callbackOf(app)) return authCallback(request, sessions, url, app, clients[app]);
@@ -214,6 +216,8 @@ async function api(request, sessions, token, action, zhihu, url, clients, login,
     const v = (await readJson(request)).value || {};
     if (v.disconnect === true) await session.call("dropAgent");
     else if (v.connect === true) await session.call("allowAgent");
+    // 选哪个 AI：一次只连一个，换一个就断开原来的
+    else if (typeof v.ai === "string") { if (!Object.hasOwn(AIS, v.ai)) return json({ error: "还不支持这个 AI。" }, 400); await session.call("chooseAgent", v.ai); }
     else return json({ error: "bad request" }, 400);
     return json({ ok: true });
   }
@@ -329,7 +333,7 @@ async function googleCallback(request, sessions, url, gdrive) {
   } });
 }
 
-async function mcp(request, url, sessions, zhihu, pathToken, panel = false, notion = null, apps = {}) {
+async function mcp(request, url, sessions, zhihu, pathToken, panel = false, notion = null, apps = {}, ai = DEFAULT_AI) {
   if (pathToken && !TOKEN.test(pathToken)) return json({ error: "bad token" }, 404);
   if (request.method === "GET") return new Response(null, { status: 405, headers: { Allow: "POST, DELETE", ...CORS } }); // 不提供服务端推送
   if (request.method === "DELETE") return new Response(null, { status: 204, headers: CORS });
@@ -342,7 +346,7 @@ async function mcp(request, url, sessions, zhihu, pathToken, panel = false, noti
   // 配对：网页给的地址里带令牌；没带的（比如固定地址装的插件）用会话编号，发卡后把网页链接还给用户
   const header = (request.headers.get("mcp-session-id") || "").toLowerCase();
   const token = pathToken || (TOKEN.test(header) ? header : newToken());
-  const ctx = { session: sessions(token), zhihu, notion, ...apps, link: `${url.origin}/#s=${token}`, panel, token, origin: url.origin };
+  const ctx = { session: sessions(token), zhihu, notion, ...apps, link: `${url.origin}/#s=${token}`, panel, token, origin: url.origin, ai };
 
   const batch = Array.isArray(body.value);
   const messages = batch ? body.value : [body.value];
@@ -367,7 +371,7 @@ async function rpc(method, params, ctx) {
   switch (method) {
     case "initialize": {
       const client = params.clientInfo && (params.clientInfo.title || params.clientInfo.name);
-      await ctx.session.call("hello", String(client || "").slice(0, 40));
+      await ctx.session.call("hello", String(client || "").slice(0, 40), ctx.ai);
       return {
         protocolVersion: VERSIONS.includes(params.protocolVersion) ? params.protocolVersion : VERSIONS[0],
         capabilities: ctx.panel ? { tools: { listChanged: false }, resources: {} } : { tools: { listChanged: false } },
@@ -377,10 +381,12 @@ async function rpc(method, params, ctx) {
     }
     case "notifications/initialized": case "notifications/cancelled": return null;
     case "ping": return {};
-    case "tools/list": await ctx.session.call("hello", ""); return { tools: ctx.panel ? withPanel(TOOLS) : TOOLS };
+    case "tools/list": await ctx.session.call("hello", "", ctx.ai); return { tools: ctx.panel ? withPanel(TOOLS) : TOOLS };
     case "tools/call": {
       // 作者在网页上断开了自己的 AI：工具一律不执行，读不到资料，也写不进网页
-      const seen = await ctx.session.call("hello", "");
+      const seen = await ctx.session.call("hello", "", ctx.ai);
+      // 一次只连一个 AI：网页上现在选的不是这个 AI，工具也一律不执行，并告诉它去哪儿换
+      if (seen && seen.other) return text(`用户在「知新」网页上现在连的是 ${AIS[seen.other]}。知新一次只连一个 AI，所以你这边现在读不到也发不过去。要换成由你来做，请他回到知新网页，在“我的 AI”里选 ${AIS[ctx.ai]}。`, true);
       if (seen && seen.cut) return text("用户已经在「知新」网页上断开了这个连接，现在读不到也发不过去。请他回到知新网页，在“我的 AI”里点“重新连接”。", true);
       return callTool(params.name, params.arguments || {}, ctx);
     }
@@ -562,7 +568,7 @@ export async function callTool(name, args, ctx) {
       }
 
       case "submit_experience_card": {
-        const card = await call("putCard", args);
+        const card = await call("putCard", { ...args, ai: ctx.ai });
         // fresh：这次交的经历。网页上原有的留着，只加不换
         const fresh = card.fresh ? card.experiences.filter(e => card.fresh.includes(e.id)) : card.experiences;
         const changed = new Set(card.updated || []);
@@ -684,7 +690,9 @@ export async function callTool(name, args, ctx) {
         const voices = buildVoices(task.seen, answers);
         await call("setVoices", m.id, voices);
         await mark("task", { answers: (answers || (task.seen && task.seen.answer_excerpts) || []).length, voices: voices.length });
-        const full = x => ({ id: x.id, title: x.title, theme: x.theme || undefined, worth: x.worth || undefined, points: x.points && x.points.length ? x.points : undefined, situation: x.situation, change: x.change, practice: x.practice, rejected: x.rejected, outcome: x.outcome, confidence: phaseName[x.phase], sources: x.sources });
+        // 这条经历是用户以前接的另一个 AI 整理的：出处里的对话在那个 AI 里，现在这个 AI 回不去，照实告诉它
+        const elsewhere = x => x.tool && x.tool !== "知新" && (x.ai || DEFAULT_AI) !== task.ai ? { from_other_ai: AIS[x.ai || DEFAULT_AI] } : {};
+        const full = x => ({ id: x.id, title: x.title, ...elsewhere(x), theme: x.theme || undefined, worth: x.worth || undefined, points: x.points && x.points.length ? x.points : undefined, situation: x.situation, change: x.change, practice: x.practice, rejected: x.rejected, outcome: x.outcome, confidence: phaseName[x.phase], sources: x.sources });
         const list = task.experiences && task.experiences.length ? task.experiences : [e];
         const out = {
           question: { title: m.title, url: m.url, asked: m.asked || undefined, reader: readerName[m.reader], about: m.about || undefined, gap: m.gap || undefined },
@@ -693,7 +701,7 @@ export async function callTool(name, args, ctx) {
           // 这个提问用得上的经历，最对得上的在最前；每条带出处，靠它回去挖细节
           experiences: list.map(full),
           // 同一个主题下的其他经历：对这个提问有帮助的细节可以延伸过去取
-          ...(task.related && task.related.length ? { related_experiences: task.related.map(x => ({ id: x.id, title: x.title, points: x.points && x.points.length ? x.points : undefined, sources: x.sources })) } : {}),
+          ...(task.related && task.related.length ? { related_experiences: task.related.map(x => ({ id: x.id, title: x.title, ...elsewhere(x), points: x.points && x.points.length ? x.points : undefined, sources: x.sources })) } : {}),
           reader_voices: voices,
           // 这个提问下已有回答的摘要（知乎开放接口给的就是摘要）：用来看别人已经讲了什么
           existing_answers: (answers || (task.seen && task.seen.answer_excerpts) || []).slice(0, 20).map(a => String(a).replace(/\s+/g, " ").slice(0, 160)),

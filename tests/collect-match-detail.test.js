@@ -484,3 +484,59 @@ test('知乎推荐一天里同一个主题词只取一次；Notion 可以按线�
   const whole = JSON.parse((await s.tool('read_connected_source', { kind: 'file', id: 'f1', full: true })).content[0].text.split('\n\n以上是')[0]);
   assert.deepEqual([brief.text.length, brief.truncated, whole.text.length, whole.truncated], [12000, true, 20000, false]);
 });
+
+test('一次只连一个 AI（D037）：每个 AI 一个地址，只认网页上选的那个；换了以后经历留着，旧 AI 整理的经历由现在这个取细节', async () => {
+  const s = stack();
+  const call = (path, init) => handle(new Request(BASE + path, init), t => ({ call: (op, ...a) => s.store()[op](...a) }), s.zhihu, null, null);
+  const link = (body, origin = BASE) => call(`${API}/link`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: origin }, body: JSON.stringify(body) });
+  let n = 100;
+  const via = async (ai, method, params) => (await (await s.post(`${MCP}/${ai}`, { jsonrpc: '2.0', id: ++n, method, params })).json()).result;
+  const tool = (ai, name, args = {}) => via(ai, 'tools/call', { name, arguments: args });
+
+  // 没选过：默认是 ChatGPT，老地址（不带 AI）和 /chatgpt 都算它；WorkBuddy 的地址连不上、也写不进
+  await s.tool('submit_experience_card', { tool: 'Codex', experiences: [REVIEW_EXP, exp('给新人定了“先讲思路再提交”', { theme: '用 AI 写代码' })] });
+  assert.deepEqual([(await s.get(API)).ai, (await s.get(API)).connected], ['chatgpt', true]);
+  await via('workbuddy', 'initialize', { protocolVersion: '2025-06-18', clientInfo: { name: 'WorkBuddy' } });
+  assert.equal((await s.get(API)).client, '', '不是现在选的 AI 来握手，不改“连的是谁”');
+  const refused = await tool('workbuddy', 'submit_experience_card', { experiences: [exp('不该写进去')] });
+  assert.equal(refused.isError, true);
+  assert.match(refused.content[0].text, /现在连的是 ChatGPT.*一次只连一个 AI.*选 WorkBuddy/s);
+  assert.equal((await s.get(API)).card.experiences.length, 2);
+  assert.equal((await s.post(`${MCP}/nosuchai`, { jsonrpc: '2.0', id: 1, method: 'ping' })).status, 404);
+
+  // 在网页上换成 WorkBuddy：只认本站网页；换了以后原来的经历都在，ChatGPT 的地址读不到也写不进
+  assert.equal((await link({ ai: 'workbuddy' }, 'https://elsewhere.test')).status, 403);
+  assert.equal((await link({ ai: 'deepseek' })).status, 400);
+  assert.equal((await link({ ai: 'workbuddy' })).status, 200);
+  let snap = await s.get(API);
+  assert.deepEqual([snap.ai, snap.connected, snap.card.experiences.length], ['workbuddy', false, 2]);
+  const old = await s.tool('list_connected_sources');
+  assert.equal(old.isError, true);
+  assert.match(old.content[0].text, /现在连的是 WorkBuddy.*选 ChatGPT/s);
+  await via('workbuddy', 'tools/list', {});
+  assert.equal((await s.get(API)).connected, true);
+
+  // WorkBuddy 再交一条：记下是它整理的；取细节时，ChatGPT 那时整理的经历标明出自另一个 AI，它自己的不标
+  await tool('workbuddy', 'submit_experience_card', { tool: 'WorkBuddy', experiences: [exp('用 AI 重写了内部的发布脚本', { theme: '用 AI 写代码' })] });
+  snap = await s.get(API);
+  assert.deepEqual(snap.card.experiences.map(e => [e.id, e.ai]).sort(), [['x1', 'chatgpt'], ['x2', 'chatgpt'], ['x3', 'workbuddy']]);
+  await tool('workbuddy', 'find_zhihu_questions', { queries: ['代码审查 变慢'] });
+  await tool('workbuddy', 'submit_topic_matches', { matches: [{ experience_id: 'x1', question_id: REVIEW, about: '审查排起了队，想知道慢在哪。', why_you: '你把审查改成只看测试和接口。', facets: [
+    { side: '慢在哪', experience_id: 'x1', from: '提问问的' }, { side: '脚本怎么办', experience_id: 'x3', from: '你的经历能补的' },
+  ] }] });
+  await s.post(`${API}/pick`, { question_id: REVIEW });
+  const task = await tool('workbuddy', 'get_writing_task');
+  const data = JSON.parse(task.content[0].text.split('\n\n接下来')[0]);
+  assert.deepEqual(data.experiences.map(e => [e.id, e.from_other_ai]), [['x1', 'ChatGPT'], ['x3', undefined]]);
+  assert.deepEqual(data.related_experiences.map(e => [e.id, e.from_other_ai]), [['x2', 'ChatGPT']]);
+  assert.match(WRITE_RULES, /经历带着 from_other_ai 的：.*你回不去.*也不要请用户回那个 AI.*用 ask 问用户/s);
+
+  // 换回 ChatGPT：它在这次会话里连上过，地址还在它那边，直接算连着；清空经历不改选的是谁
+  assert.equal((await link({ ai: 'chatgpt' })).status, 200);
+  snap = await s.get(API);
+  assert.deepEqual([snap.ai, snap.connected], ['chatgpt', true]);
+  assert.equal((await tool('workbuddy', 'list_connected_sources')).isError, true);
+  assert.equal((await link({ ai: 'workbuddy' })).status, 200);
+  assert.equal((await s.post(`${API}/reset`, {})).status, 200);
+  assert.equal((await s.get(API)).ai, 'workbuddy');
+});
