@@ -903,7 +903,8 @@ const vt = (kind, id) => kind + "-" + String(id).replace(/[^\w-]/g, "");
 /* ---------- 和服务端同步 ---------- */
 function sig() {
   const r = R();
-  return [S.view, S.ans && S.pick, JSON.stringify(r.agent), r.notion_connected, r.google_connected, r.github_connected, r.feishu_connected, r.flomo_connected, JSON.stringify(r.files || null), !!r.connected, !!r.cut, !!r.started, stalled(), detailing(), working(), JSON.stringify(r.card || null), JSON.stringify(r.matches || null), JSON.stringify((r.details || {})[S.pick] || null)].join("|");
+  /* log 也算：知新整理时，从开始到交来经历之间只有它在变（读了哪些资料），不算进来那行进度就一直停在“知新正在读……” */
+  return [S.view, S.ans && S.pick, JSON.stringify(r.agent), JSON.stringify(r.log || null), r.notion_connected, r.google_connected, r.github_connected, r.feishu_connected, r.flomo_connected, JSON.stringify(r.files || null), !!r.connected, !!r.cut, !!r.started, stalled(), detailing(), working(), JSON.stringify(r.card || null), JSON.stringify(r.matches || null), JSON.stringify((r.details || {})[S.pick] || null)].join("|");
 }
 /* AI 又开了新一轮（取规则比经验卡晚）：网页上那张卡是上一轮的，新的还在整理 */
 const stale = (r = R()) => !!(r.card && r.card_at && r.started > r.card_at);
