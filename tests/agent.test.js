@@ -50,7 +50,7 @@ function fixture() {
       return Response.json({ results: [p, ...Array(9).fill({ ...p, id: "other" })] });
     }
     assert.equal(path, "/v1/pages/" + PAGE_ID + "/markdown");
-    return Response.json({ markdown: "每次先审测试。".repeat(600) });
+    return Response.json({ markdown: "每次先审测试。".repeat(1000) });
   });
   const github = githubClient({
     GITHUB_CLIENT_ID: "fake-gh-id", GITHUB_CLIENT_SECRET: "fake-gh-secret", GITHUB_REDIRECT_URI: ORIGIN + "/api/github/callback", GITHUB_APP_SLUG: "zhixin-test",
@@ -167,11 +167,12 @@ test("假 Notion、知乎与 agent：排队、读取素材、配题、写作和�
     const tools = new Map(agentTools(context).map(t => [t.name, t.execute]));
     assert.ok(!tools.has("publish_answer"));
     assert.ok(!tools.has("submit_writing_details"));
+    assert.match(await tools.get("notion_search_pages")({ query: "审查" }), /审查周记/, "可以按词搜 Notion 页面");
     const recent = JSON.parse(await tools.get("notion_recent_pages")());
-    assert.equal(recent.length, 8);
+    assert.equal(recent.length, 10);
     assert.equal(recent[0].title, "审查周记");
     const page = JSON.parse(await tools.get("notion_read_page")({ page_id: recent[0].id }));
-    assert.equal(page.text.length, 4000);
+    assert.equal(page.text.length, 6000);
     assert.equal(page.truncated, true);
     for (const kind of ["contents", "top", "collections", "followees"]) {
       const [data] = JSON.parse(await tools.get("zhihu_user_data")({ kind }));
@@ -199,6 +200,8 @@ test("假 Notion、知乎与 agent：排队、读取素材、配题、写作和�
   assert.equal(snap.connected, false, "不会把知新误标为已连接 ChatGPT");
   assert.deepEqual(snap.card.apps_read, ["Notion", "知乎"]);
   assert.deepEqual(snap.matches.map(m => m.id), [NEW_ID]);
+  const job = (await s.get("agent")).id;
+  assert.deepEqual([snap.card.experiences[0].round, snap.matches[0].round], [job + "/0", job + "/0"], "经历和提问记着是知新哪一轮、第几家模型交的：换一家重跑时只换这一轮上一家交的");
   for (const value of ["fake-author-token", "fake-notion-token", "fake-secret"]) assert.ok(!JSON.stringify(snap).includes(value));
   assert.equal(f.zhihuRequests.length, 5);
   assert.equal(f.zhihuRequests[0].url.searchParams.get("ContentType"), "answer");

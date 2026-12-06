@@ -57,11 +57,39 @@ const monthOfSeconds = v => { const n = Number(v); return Number.isFinite(n) && 
 
 // 知乎搜索的筛选（接口的 SortBy，一次只能按一个字段筛）。不传就是按相关度
 //   old：只看一年多没改过的回答。搜到的提问，现有回答可能已经过时，作者的新做法正好补上
-//   talked：只看评论 10 条以上的回答。读者在评论里追问，说明有人在等
+//   talked：只看评论 3 条以上的回答。读者在评论里追问，说明有人在等。
+//     12-06 在线上实测：门槛 10 条配完整问句太狠（一句 0 个、一句 1 个结果），所以降到 3 条，并只配短主题词
+//   fresh：只看最近 90 天写的或改过的回答，找近期还有人在答的提问
+//   liked：只看 100 个以上赞同的回答，找有人看的提问
+//   fresh、liked 的写法和已经验证过的 old、talked 同一个格式，但还没在真实接口上跑过；知乎不认时调用方退回不筛选
 export const LENSES = {
   old: { sortBy: () => `EditTime:none:(,${secondsAgo(365)})`, from: "知乎搜索（只看一年多没改过的回答）" },
-  talked: { sortBy: () => "CommentCount:none:(10,)", from: "知乎搜索（只看评论 10 条以上的回答）" },
+  talked: { sortBy: () => "CommentCount:none:(3,)", from: "知乎搜索（只看评论 3 条以上的回答）" },
+  fresh: { sortBy: () => `EditTime:none:(${secondsAgo(90)},)`, from: "知乎搜索（只看最近 90 天写的或改过的回答）" },
+  liked: { sortBy: () => "VoteUpCount:none:(100,)", from: "知乎搜索（只看 100 个以上赞同的回答）" },
 };
+
+// “有没有人看”：知乎不给提问的关注数和浏览量，用拿得到的几个数代替，由服务端算好交给 AI，免得它自己估。
+// asked、last_answer 是月份（YYYY-MM），所以“90 天内”按差不超过 3 个月算
+const monthsAgo = (month, now = Date.now()) => {
+  const m = /^(\d{4})-(\d{2})$/.exec(month || "");
+  if (!m) return null;
+  const d = new Date(now);
+  return (d.getUTCFullYear() - Number(m[1])) * 12 + (d.getUTCMonth() + 1 - Number(m[2]));
+};
+export function attentionOf(q, { hot = false, now = Date.now() } = {}) {
+  const asked = monthsAgo(q.asked, now), last = monthsAgo(q.last_answer, now), votes = q.top_votes || 0;
+  const signs = [
+    asked != null && asked <= 3 ? "90 天内的新提问" : "",
+    last != null && last <= 3 ? "近 90 天有新回答" : "",
+    votes >= 100 ? `最高赞同 ${votes}` : "",
+    hot ? "在热榜上" : "",
+  ].filter(Boolean);
+  if (signs.length) return signs.join("，");
+  // 知乎推荐来的提问只有标题，没有回答的数据
+  if (!q.answers_seen && !q.answers_listed && !votes) return "还没有数据";
+  return votes >= 10 ? `有人看过（最高赞同 ${votes}），近期不活跃` : "没什么人看";
+}
 
 export const USER_KINDS = ["contents", "top", "works", "collections", "followees", "favlists"];
 // 用户数据每类最多取几条
@@ -235,12 +263,15 @@ export function zhihuClient(env, { fetch: doFetch = fetch, gapMs = 1100 } = {}) 
       }
       return out;
     },
-    // 一道题下现有回答的摘要，和这道题一共有多少个回答
+    // 一道题下现有回答的摘要。12-06 实测：接口的 Paging 里只有 IsEnd 和 NextOffset，没有回答总数；
+    // 所以只知道“是不是还有更多”（more）。total 留着：哪天接口给了总数就能用上
     async answers(questionId, limit = 20) {
       const data = await call("/content/question_answers", { QuestionUrl: urlOf(questionId), Limit: limit });
-      const total = Number(pick(data.Paging || {}, "Totals", "Total"));
+      const paging = data.Paging || {};
+      const total = Number(pick(paging, "Totals", "Total"));
+      const end = pick(paging, "IsEnd", "is_end");
       const last = Math.max(0, ...items(data).map(a => answeredAt(a) || 0));
-      return { answers: items(data).map(a => clean(pick(a, "Summary", "ContentText", "summary"), 160)).filter(Boolean), total: Number.isFinite(total) && total > 0 ? total : null, ...(last ? { last: monthOf(last) } : {}) };
+      return { answers: items(data).map(a => clean(pick(a, "Summary", "ContentText", "summary"), 160)).filter(Boolean), total: Number.isFinite(total) && total > 0 ? total : null, more: end === false, ...(last ? { last: monthOf(last) } : {}) };
     },
   };
 }

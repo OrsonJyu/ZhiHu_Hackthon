@@ -150,7 +150,7 @@ test('开始找题：选过知识来源才在当前状态之后说明怎么读�
 
   await s.post(`/api/s/${TOKEN}/sources`, { sources: ['flomo', 'notion', 'feishu', 'gdrive', 'github'] });
   const text = await guide();
-  assert.match(text, /^当前状态：[^\n]+\n\n[^\n]+flomo、Notion、飞书文档、Google Drive、GitHub/);
+  assert.match(text, /^当前状态：[^\n]+\n今天是 \d{4}-\d{2}-\d{2}。“最近半年”指 \d{4}-\d{2} 到 \d{4}-\d{2}[^\n]+\n\n[^\n]+flomo、Notion、飞书文档、Google Drive、GitHub/);
   assert.match(text, /最近半年/);
   assert.match(text, /apps_read/);
   assert.match(text, /apps_missing/);
@@ -162,7 +162,9 @@ test('开始找题：经历不限工作，聊天应用要分几次回想（D012�
   assert.match(text, /工作和生活都算/);
   assert.match(text, /逐月回想/);
   assert.match(text, /他提的要求、改动和取舍算他的做法/);
-  assert.match(text, /同一个项目或同一件事最多取 2 条/);
+  assert.match(text, /每个主题 1 到 3 条/);
+  assert.doesNotMatch(text, /3 到 8 条|凑不出 3 条/, '两句互相打架的数量要求去掉了（队友三模型实测）');
+  assert.match(text, /领域里通用的词保留原词/, '大白话不等于把 Agent 这类通用词换掉');
   assert.doesNotMatch(text, /和工作有关的对话|生活琐事、娱乐、和专业无关的都丢掉|和专业无关的，直接放掉/);
 });
 
@@ -274,9 +276,9 @@ test('完整流程：取规则、发经验卡、找题、发配对、选题、�
   const task = await s.tool(MCP, 'get_writing_task');
   const taskData = JSON.parse(task.content[0].text.split('\n\n接下来')[0]);
   assert.equal(taskData.question.title, review.title);
-  assert.equal(taskData.experience.sources[0].ref, '审查流程调整');
+  assert.equal(taskData.experiences[0].sources[0].ref, '审查流程调整');
   assert.ok(taskData.reader_voices.length > 0, '带上读者原话');
-  assert.deepEqual(s.zhihu.calls.answers, [REVIEW, REVIEW], '取写作任务时再实时取一次这道题的回答');
+  assert.deepEqual(s.zhihu.calls.answers, [REVIEW], '回答摘要每天额度少：这次配对里取过的不再取');
   assert.deepEqual(taskData.reader_voices.map(v => v.from), ['这个提问下的评论', '这个提问下的一条回答', '这个提问下的一条回答']);
 
   const voice = taskData.reader_voices[0];
@@ -307,7 +309,8 @@ test('完整流程：取规则、发经验卡、找题、发配对、选题、�
   assert.equal(angles[2].ask, '现在还卡在哪？');
   assert.deepEqual([got.covered, got.avoid, got.angle], [['推荐工具', '定流程规范'], '不用再列工具清单，已经有很多回答列过。', '你有改之前和改之后的排队时间。'], '已有回答讲了什么、不必再写什么、作者的不同，跟着细节一起到网页');
   const one = await s.tool(MCP, 'submit_writing_details', { angles: [{ heading: '同一个', yours: '甲' }, { heading: '同一个', yours: '乙' }] });
-  assert.equal(one.isError, true, '去掉同名的以后不足两个方面，不收');
+  assert.equal(one.isError, false, '只有一面值得写就只有一部分，不凑数');
+  assert.deepEqual((await s.get(`/api/s/${TOKEN}`)).details[review.question_id].angles.map(a => a.yours), ['甲'], '同名的只留第一个');
 });
 
 test('输入不对时返回能看懂的错误，不改动已有数据', async () => {
@@ -329,15 +332,23 @@ test('输入不对时返回能看懂的错误，不改动已有数据', async ()
   assert.equal(unknown.isError, true);
 });
 
-test('重新发卡会清掉旧的配对；重置只清数据，配对和已连上的状态留着', async () => {
+test('重新发卡只加不换：同一件事沿用编号，配好的提问留着；重置只清数据，配对和已连上的状态留着', async () => {
   const s = stack();
   await s.tool(MCP, 'submit_experience_card', CARD);
   await s.tool(MCP, 'find_zhihu_questions', { queries: ['代码审查'] });
   await s.tool(MCP, 'submit_topic_matches', { matches: [{ experience_id: 'x1', question_id: REVIEW, why_you: '你……' }] });
   assert.equal((await s.get(`/api/s/${TOKEN}`)).matches.length, 1);
   await s.tool(MCP, 'submit_experience_card', CARD);
-  assert.equal((await s.get(`/api/s/${TOKEN}`)).matches, null);
-  assert.match((await s.tool(MCP, 'start_topic_search')).content[0].text, /^当前状态：网页上现在有 2 条经验，还没有配好的提问/);
+  let now = await s.get(`/api/s/${TOKEN}`);
+  assert.deepEqual([now.card.experiences.map(e => e.id), now.matches.length], [['x1', 'x2'], 1], '同样两件事再交一次：不重复，编号不变，配好的提问还在');
+  const status = (await s.tool(MCP, 'start_topic_search')).content[0].text;
+  assert.match(status, /^当前状态：网页上现在有 2 条经验和 1 个配好的提问：\n- x1：/);
+  assert.match(status, /这些会留着，不用重交/);
+  const added = await s.tool(MCP, 'submit_experience_card', { experiences: [{ title: '按天气倒排京都五天的行程', points: ['你先定了不能改的那一天'], situation: '五天的行程。', confidence: '有结果' }] });
+  assert.match(added.content[0].text, /已收到 1 条经验，网页会自动刷新；网页上原有的 2 条还在。\n- x3：/);
+  now = await s.get(`/api/s/${TOKEN}`);
+  assert.deepEqual(now.card.experiences.map(e => e.id), ['x3', 'x1', 'x2'], '新的一条加在前面，编号接着往后排');
+  assert.equal(now.matches.length, 1);
   await s.post(`/api/s/${TOKEN}/reset`, {});
   const snap = await s.get(`/api/s/${TOKEN}`);
   assert.equal(snap.started, null, '重置后“已经开始整理”也清掉');
@@ -550,7 +561,7 @@ test('知乎客户端：带凭证实时调搜索接口，结果按问题归并',
 test('知乎客户端：回答列表、限流重试、各种错误', async () => {
   const ok = mockFetch([{ Code: 30001, Message: 'second limit exceeded' }, { Code: 0, Data: { Items: [{ Summary: '第一条回答的摘要。' }, { Summary: '' }], Paging: { IsEnd: false, NextOffset: 20, Totals: 26 } } }]);
   const client = zhihuClient({ ZHIHU_ACCESS_SECRET: 's' }, { fetch: ok.fetch, gapMs: 0 });
-  assert.deepEqual(await client.answers(REVIEW), { answers: ['第一条回答的摘要。'], total: 26 });
+  assert.deepEqual(await client.answers(REVIEW), { answers: ['第一条回答的摘要。'], total: 26, more: true }, 'more：后面还有回答（真实接口只给 IsEnd，不给总数）');
   assert.equal(ok.requests.length, 2, '被限流后重试一次');
   assert.equal(ok.requests[0].url.searchParams.get('QuestionUrl'), `https://www.zhihu.com/question/${REVIEW}`);
 
@@ -590,10 +601,14 @@ test('知乎客户端：搜索可以按老回答、讨论多筛；作者的回�
   await client.search('签证', 'old');
   await client.search('签证', 'talked');
   await client.search('签证');
-  const [old, talked, plain] = m.requests.map(r => r.url.searchParams.get('SortBy'));
+  await client.search('签证', 'fresh');
+  await client.search('签证', 'liked');
+  const [old, talked, plain, fresh, liked] = m.requests.map(r => r.url.searchParams.get('SortBy'));
+  assert.ok(Math.abs(Number(/^EditTime:none:\((\d+),\)$/.exec(fresh)[1]) - (now - 90 * 86400)) < 60, '近期有回答：只看最近 90 天写的或改过的');
+  assert.equal(liked, 'VoteUpCount:none:(100,)');
   const cut = Number(/^EditTime:none:\(,(\d+)\)$/.exec(old)[1]);
   assert.ok(Math.abs(cut - (now - 365 * 86400)) < 60, '老回答：只看一年多没改过的');
-  assert.deepEqual([talked, plain], ['CommentCount:none:(10,)', null]);
+  assert.deepEqual([talked, plain], ['CommentCount:none:(3,)', null], '讨论多：12-06 线上实测 10 条太狠，降到 3 条');
 
   const top = mockFetch([{ Code: 0, Data: { Items: [
     { ContentType: 'answer', Url: 'https://www.zhihu.com/question/2081315796362474610/answer/2', CreatedAt: 1709251200, LikeCount: 320, CommentCount: 12, FavoriteCount: 40, Title: '代码审查为什么变慢', Summary: '<p>摘要</p>' },
