@@ -26,3 +26,4 @@ Google Drive / 我的云端硬盘 / Zhihu Hackthon
 
 | 路径 | 内容 |
 |---|---|
+| `library/outcomes/promo-video/zhixin-film-final.mp4` | 宣传视频定稿（2026-12-07，1920×1080，3 分 29 秒，52 MB）。源文件和剪法在仓库 `outcomes/promo-video/`，见 [ws-promo-video](workstreams/active/ws-promo-video/README.md) |
