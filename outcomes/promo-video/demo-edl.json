@@ -9,11 +9,12 @@
   "a_proxy": "../../library/localfiles/promo-video/demo-src/a-proxy.mp4",
   "b": "../../library/localfiles/promo-video/demo-src/b.mov"
  },
+ "xfade": 0.3,
  "shots": [
   {
    "what": "登录页，点“用知乎登录”",
    "src": "a",
-   "from": 2.3,
+   "from": 1.0,
    "to": 4.6,
    "speed": 1,
    "base": 166,
@@ -31,7 +32,7 @@
    "src": "a",
    "from": 5.2,
    "to": 9.4,
-   "speed": 3.5,
+   "speed": 1.5,
    "base": 166,
    "view": [
     0,
@@ -45,7 +46,7 @@
    "what": "进到首页",
    "src": "a",
    "from": 9.4,
-   "to": 10.8,
+   "to": 12.4,
    "speed": 1,
    "base": 166,
    "view": [
@@ -59,8 +60,8 @@
    "what": "点开“我的 AI”，复制连接地址",
    "src": "a",
    "from": 22.0,
-   "to": 25.2,
-   "speed": 1.1,
+   "to": 27.0,
+   "speed": 1,
    "base": 166,
    "view": [
     0,
@@ -90,7 +91,7 @@
    "src": "a",
    "from": 31,
    "to": 49,
-   "speed": 6,
+   "speed": 3.5,
    "base": 166,
    "view": [
     0,
@@ -124,7 +125,7 @@
    "what": "提示“知新 现已连接”",
    "src": "a",
    "from": 48.8,
-   "to": 51.0,
+   "to": 51.3,
    "speed": 1,
    "base": 166,
    "view": [
@@ -148,7 +149,7 @@
    "src": "a",
    "from": 86,
    "to": 98,
-   "speed": 4,
+   "speed": 2.5,
    "base": 166,
    "view": [
     0,
@@ -164,7 +165,7 @@
    "src": "a",
    "from": 110.6,
    "to": 114.6,
-   "speed": 1.2,
+   "speed": 1,
    "base": 166,
    "view": [
     400,
@@ -186,7 +187,7 @@
    "src": "a",
    "from": 115.4,
    "to": 119.6,
-   "speed": 2,
+   "speed": 1.2,
    "base": 166,
    "view": [
     0,
@@ -209,7 +210,7 @@
    "src": "a",
    "from": 120,
    "to": 133.8,
-   "speed": 6,
+   "speed": 4,
    "base": 166,
    "view": [
     0,
@@ -238,7 +239,7 @@
    "src": "a",
    "from": 136.0,
    "to": 138.9,
-   "speed": 1.2,
+   "speed": 1,
    "base": 166,
    "view": [
     400,
@@ -253,7 +254,7 @@
    "src": "a",
    "from": 139.2,
    "to": 141.6,
-   "speed": 1.5,
+   "speed": 1,
    "base": 166,
    "view": [
     0,
@@ -273,7 +274,7 @@
    "src": "a",
    "from": 151.6,
    "to": 154.2,
-   "speed": 1.5,
+   "speed": 1,
    "base": 166,
    "view": [
     0,
@@ -288,7 +289,7 @@
    "src": "a",
    "from": 172.2,
    "to": 175,
-   "speed": 1.5,
+   "speed": 1,
    "base": 166,
    "view": [
     0,
@@ -303,7 +304,7 @@
    "src": "a",
    "from": 210.0,
    "to": 214.0,
-   "speed": 1.2,
+   "speed": 1,
    "base": 166,
    "view": [
     0,
@@ -319,7 +320,7 @@
    "src": "a",
    "from": 215.6,
    "to": 228.4,
-   "speed": 3,
+   "speed": 2,
    "base": 166,
    "view": [
     0,
@@ -335,7 +336,7 @@
    "src": "a",
    "from": 229,
    "to": 320,
-   "speed": 35,
+   "speed": 22,
    "base": 166,
    "view": [
     2176,
@@ -358,7 +359,7 @@
    "src": "a",
    "from": 320,
    "to": 436,
-   "speed": 50,
+   "speed": 35,
    "base": 166,
    "view": [
     0,
@@ -379,7 +380,7 @@
    "src": "a",
    "from": 436,
    "to": 447.5,
-   "speed": 3,
+   "speed": 2.5,
    "base": 166,
    "view": [
     0,
@@ -395,7 +396,7 @@
    "src": "a",
    "from": 462,
    "to": 483,
-   "speed": 7,
+   "speed": 4.5,
    "base": 166,
    "view": [
     0,
@@ -416,7 +417,7 @@
    "src": "a",
    "from": 566.0,
    "to": 576.5,
-   "speed": 3,
+   "speed": 2.5,
    "base": 166,
    "view": [
     0,
@@ -438,7 +439,7 @@
    "src": "a",
    "from": 578.5,
    "to": 589,
-   "speed": 2,
+   "speed": 1.6,
    "base": 166,
    "view": [
     640,
@@ -459,7 +460,7 @@
    "src": "a",
    "from": 591.5,
    "to": 596.5,
-   "speed": 2.5,
+   "speed": 1.5,
    "base": 240,
    "view": [
     0,
@@ -474,7 +475,7 @@
    "src": "a",
    "from": 600.5,
    "to": 620,
-   "speed": 6,
+   "speed": 4.5,
    "base": 232,
    "view": [
     0,
@@ -489,7 +490,7 @@
    "src": "a",
    "from": 626.0,
    "to": 630.6,
-   "speed": 1.2,
+   "speed": 1,
    "base": 232,
    "view": [
     0,
@@ -505,7 +506,7 @@
    "src": "a",
    "from": 653.8,
    "to": 660.8,
-   "speed": 1.5,
+   "speed": 1.2,
    "base": 232,
    "view": [
     0,
@@ -521,7 +522,7 @@
    "src": "a",
    "from": 661,
    "to": 777,
-   "speed": 40,
+   "speed": 32,
    "base": 232,
    "view": [
     0,
@@ -536,7 +537,7 @@
    "src": "a",
    "from": 777,
    "to": 785,
-   "speed": 2.5,
+   "speed": 2,
    "base": 232,
    "view": [
     0,
@@ -551,7 +552,7 @@
    "src": "a",
    "from": 797.5,
    "to": 816.5,
-   "speed": 5,
+   "speed": 3.5,
    "base": 232,
    "view": [
     640,
@@ -573,7 +574,7 @@
    "src": "a",
    "from": 826,
    "to": 862,
-   "speed": 10,
+   "speed": 7,
    "base": 232,
    "view": [
     640,
@@ -588,7 +589,6 @@
     1736,
     976
    ],
-   "proxy": false,
    "at": "tc"
   },
   {
@@ -596,7 +596,7 @@
    "src": "a",
    "from": 862,
    "to": 1048,
-   "speed": 60,
+   "speed": 50,
    "base": 232,
    "view": [
     0,
@@ -615,7 +615,7 @@
   {
    "what": "点“复制并去知乎回答”",
    "src": "a",
-   "from": 1057.5,
+   "from": 1056.5,
    "to": 1060.3,
    "speed": 1,
    "base": 232,
@@ -633,7 +633,7 @@
    "src": "a",
    "from": 1062.0,
    "to": 1065.5,
-   "speed": 1.5,
+   "speed": 1.1,
    "base": 240,
    "view": [
     0,
@@ -648,7 +648,7 @@
    "src": "b",
    "from": 0.3,
    "to": 9.4,
-   "speed": 3,
+   "speed": 2,
    "base": 240,
    "view": [
     0,
@@ -663,7 +663,7 @@
    "src": "b",
    "from": 9.4,
    "to": 11.5,
-   "speed": 1,
+   "speed": 0.8,
    "base": 240,
    "view": [
     0,
@@ -679,7 +679,7 @@
    "src": "b",
    "from": 11.5,
    "to": 14.2,
-   "speed": 1,
+   "speed": 0.85,
    "base": 240,
    "view": [
     0,
@@ -702,7 +702,7 @@
    "src": "b",
    "from": 20.9,
    "to": 21.8,
-   "speed": 0.35,
+   "speed": 0.28,
    "base": 240,
    "view": [
     0,
