@@ -103,7 +103,7 @@ function track(t, keys) {
 // ---------- 镜头表 ----------
 const SC = {}, CUES = [], SFX = [];
 { let at = 0; for (const [name, d, cue] of [['A', 13.3, '黑：只有键盘声。8.9 秒白色推进来，卡一下，9.65 秒推过去，10.1 秒撞到底、切到全景'], ['S', 2.8, '等待：悬着'], ['H1', 1.8, '大字'], ['P', 5.7, '零件拼成界面：展开，4.8 秒处拼好'],
-    ['F', 5.3, '同一个镜头推近：经历里的三处和提问的三面一对一亮起'], ['W', 10.6, '写：点、补一句、一路下拉，推到最高'], ['E', 4, '标志：落下来，收住']]) {
+    ['F', 5.3, '同一个镜头推近：经历里的三处和提问的三面一对一亮起'], ['W', 9.56, '写：点、补一句、一路下拉，推到最高；最后 0.14 秒点“复制”'], ['E', 5.54, '界面往上送走，露出后面的标志；2.22 秒处落和弦，一句话打出来']]) {
   SC[name] = { a: at, b: at + d, el: $('s' + name) }; CUES.push({ t: +at.toFixed(2), scene: name, cue }); at += d; }
   SC.F.el = SC.P.el; window.DURATION = at; }
 
@@ -237,8 +237,8 @@ for (const d of [.05, .55, .9, 1.5, 3.3]) SFX.push({ t: P + d + .3, kind: 'tok' 
 const PICK = [[0, W + 1.76], [1, W + 2.05], [2, W + 2.35], [3, W + 6.17], [4, W + 6.46]];
 for (const [, at] of PICK) SFX.push({ t: at, kind: 'pick' });
 const MORE = typed('后来试过限制提交的行数，反而更难看懂。', W + 3, .058, 80);
-const COPY = W + 9.4;           // 落在拍子上，音乐在这一下停住，隔一拍标志出来
-SFX.push({ t: COPY, kind: 'click' }, { t: E, kind: 'chime' });
+const COPY = W + 8.82;          // 落在小节的第一拍：最满的一段到这里收，界面跟着往上走
+SFX.push({ t: COPY, kind: 'click' }, { t: E, kind: 'lift' });
 const TAG = '你做过的事，值得被看见。';
 
 function drawHome(t) {
@@ -287,7 +287,7 @@ function drawWrite(t) {
   const fr = Wr.facts.map(rc), dock = rc(Wr.go), p1 = rc(Wr.parts[0]), p2 = rc(Wr.parts[1]);
   // 鼠标：一条条点过去
   const spots = [[W + 1.1, [1300, p1.y + 250]], ...PICK.slice(0, 3).map(([i, at]) => [at, [fr[i].x + 150 + i * 36, fr[i].cy + 4]]), [W + 3.1, [1215, p1.y + p1.h - 30]], [W + 5.5, [1215, p1.y + p1.h + 60]],
-    ...PICK.slice(3).map(([i, at]) => [at, [fr[i].x + 170 + (i - 3) * 40, fr[i].cy + 4]]), [W + 7.3, [1100, p2.y + p2.h]], [W + 8.4, [1000, dock.y - 60]], [COPY - .05, [dock.x + dock.w * .55, dock.cy + 6]]];
+    ...PICK.slice(3).map(([i, at]) => [at, [fr[i].x + 170 + (i - 3) * 40, fr[i].cy + 4]]), [W + 7, [1100, p2.y + p2.h]], [W + 7.9, [1000, dock.y - 60]], [COPY - .05, [dock.x + dock.w * .55, dock.cy + 6]]];
   const hover = PICK.findIndex(([i, at]) => t > at - .22 && t < at + .3);
   Wr.facts.forEach((f, i) => { const pk = PICK.find(([j]) => j === i), used = pk && t >= pk[1], hot = hover >= 0 && PICK[hover][0] === i;
     f.classList.toggle('used', !!used); f.style.background = hot ? 'var(--wash)' : ''; f.style.scale = pk ? 1 - .025 * pressAt(t, pk[1]) : 1; });
@@ -296,14 +296,14 @@ function drawWrite(t) {
   const k1 = p(t, W0, W0 + .75), k2 = p(t, W0 + .12, W0 + .9);
   Wr.ask.style.translate = `${(1 - k1) * 456}px 0`; Wr.sheet.style.translate = `${(1 - k2) * 150}px 0`; Wr.sheet.style.opacity = Wr.dock.style.opacity = k2; Wr.crumb.style.opacity = k2;
   // 摄影机：推近到第一段，写完贴着页面往下拉
-  camera($('fb'), track(t, [[W0, [722, 800, 1.66]], [W0 + .7, [726, 800, 1.68]], [W + 1.3, [948, p1.y + 130, 2.45]], [W + 5.1, [948, p1.y + 170, 2.5]], [W + 6, [948, p2.y + 130, 2.5]], [W + 7, [948, p2.y + 150, 2.5]], [W + 8.7, [900, dock.cy - 70, 2.5]], [SC.W.b, [890, dock.cy - 62, 2.56]]]));
+  camera($('fb'), track(t, [[W0, [722, 800, 1.66]], [W0 + .7, [726, 800, 1.68]], [W + 1.3, [948, p1.y + 130, 2.45]], [W + 5.1, [948, p1.y + 170, 2.5]], [W + 6, [948, p2.y + 130, 2.5]], [W + 6.9, [948, p2.y + 150, 2.5]], [W + 8.2, [900, dock.cy - 70, 2.5]], [SC.W.b + .8, [890, dock.cy - 62, 2.56]]]));
   const c = track(t, spots);
-  cursorAt(c[0], c[1], Math.max(...PICK.map(([, at]) => pressAt(t, at)), pressAt(t, COPY)), t >= W + 1.1);
+  cursorAt(c[0], c[1], Math.max(...PICK.map(([, at]) => pressAt(t, at)), pressAt(t, COPY)), t >= W + 1.1 && t < SC.W.b);
 }
 
 function seek(t) {
   for (const k in SC) SC[k].el.style.visibility = 'hidden';
-  for (const k in SC) if (t >= SC[k].a && (t < SC[k].b || k === 'E')) SC[k].el.style.visibility = 'visible';
+  for (const k in SC) if (t >= SC[k].a && (t < SC[k].b + (k === 'W' ? .8 : 0) || k === 'E')) SC[k].el.style.visibility = 'visible';
   $('cursor').style.visibility = 'hidden';
 
   if (t < SC.A.b) {
@@ -323,13 +323,15 @@ function seek(t) {
   }
   headline($('h1'), '把你的经历带进知乎', t, SC.H1.a + .1);
   if (HOME.doc && t >= P - .1 && t < SC.F.b + .1) drawHome(t);
-  if (WRITE.doc && t >= W0 - .1 && t < SC.W.b + .1) drawWrite(t);
+  if (WRITE.doc && t >= W0 - .1 && t < SC.W.b + .85) drawWrite(t);
+  // 点了“复制”，整个界面往上送走，露出后面的标志
+  Object.assign(SC.W.el.style, { translate: `0 ${-1180 * p(t, E, E + .72, x => x * x * x)}px`, zIndex: 2, boxShadow: '0 30px 90px rgba(0, 0, 0, .22)' });
   if (t >= E) {
     const u = t - E;
-    $('eorb').style.transform = `scale(${p(u, 0, .5, back)})`;
-    const rev = p(u, .2, 1, eio);
+    $('eorb').style.transform = `scale(${lerp(.9, 1, p(u, .1, .9))})`;
+    const rev = p(u, .75, 1.5, eio);
     Object.assign($('eword').style, { opacity: rev, clipPath: `inset(-10% ${100 - 100 * rev}% -10% 0)` });
-    const n = clamp(Math.floor((u - 1.2) / .085) + 1, 0, [...TAG].length);
+    const n = clamp(Math.floor((u - 2.22) / .085) + 1, 0, [...TAG].length);
     $('etag').textContent = [...TAG].slice(0, n).join('') || ' ';
   }
 }
