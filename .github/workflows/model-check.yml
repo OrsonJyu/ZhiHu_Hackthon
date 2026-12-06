@@ -1,0 +1,32 @@
+# 用真实 Key 检查知新的三家模型服务（D025）各自能不能跑通，见 tests/model-check.mjs。只手动运行，每家发一句话，花费很少。
+# Key 来自仓库 Secret：MODEL2_API_KEY（Gemini）、MODEL3_API_KEY（OpenAI-Eric）、MODEL_API_KEY（OpenAI，要检查就也存一份到仓库 Secret）。没配的跳过。
+# 在 Actions → Model check 点 Run workflow；分支 claude/model-check 上的推送也会跑一次。
+name: Model check
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/model-check]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: prototype/package-lock.json
+      - run: npm ci --prefix prototype
+      # 写明 shell: bash 才带 pipefail，有一家没通时这一步算失败
+      - run: node tests/model-check.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+        env:
+          MODEL2_API_KEY: ${{ secrets.MODEL2_API_KEY }}
+          MODEL3_API_KEY: ${{ secrets.MODEL3_API_KEY }}
+          MODEL_API_KEY: ${{ secrets.MODEL_API_KEY }}
