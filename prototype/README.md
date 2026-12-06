@@ -660,6 +660,7 @@ Client ID 和 client secret 在本文件夹用 `npx wrangler secret put GITHUB_C
 | 省额度 | 知乎“问题发现”全站每天 100 次，推荐和回答摘要共用：同一个主题词、同一个提问一次配对里只取一次；新的推荐主题词最多 6 个，配提问时读回答最多 8 个提问（取细节那一次不算）；推荐和热榜取不到时，搜索结果照常返回 | `store.js` 的 `cached`、`cache`；`app.js` 的 `answersOf` |
 | 取细节后重写高亮句 | `submit_writing_details` 多收一句 `why_you`：细节取回来以后按这几部分重写“你能讲什么”，存在 `details[提问].why`，网页的高亮句优先用它（配提问时那一句只看过一条经历的摘要） | `guide.js` 的 `WRITE_RULES` 第 7 步、`store.js` 的 `putDetails`、`index.html` 的 `questions` |
 | 盘点核对 | 一轮里第一次交来的经历（3 条以上）出处全在同一个月时，`submit_experience_card` 的回复里提醒一次：把最近半年别的月份也各列一遍，有就补交。只提醒，不拦。`submit_topic_matches` 的 `about`（提问者想知道什么）改成必填，只看题目就能写 | `app.js` 的 `submit_experience_card`、`guide.js` 的 `TOOLS` |
+| 提问卡的“可能想问” | 提问标题下面那一行（`about`）是 AI 的推断，不是知乎的数据（接口不给提问描述）。规则改成综合三样来推：题目、读到的已有回答和评论、作者的经历；网页在前面写“可能想问：”，AI 自己这样开头的不重复，“提问者想知道”这类说法去掉 | `guide.js` 的 `PICK_RULES`、`TOOLS`，`index.html` 的 `maybe`、`qhead` |
 | 网页：滚动和等提问 | 左边一列（`.side`）自己会滚，重画是整块换掉：`render` 记下每一屏（经历列表、某个提问的回答页）左列滚到了哪，换完放回去；平移时影子那一份也放回去；选另一条经历时，只有右边一栏的开头已经滚出去一大截才回到开头。后交的经历提问还没到时，右边显示“还在找提问”（`awaiting`：从交来算 5 分钟，AI 还在搜、在读回答就顺延）。“让 AI 补上细节”的按钮只复制那句话，不再打开 `codex://threads/…` | `index.html` 的 `render`、`slide`、`awaiting`、`forNote`、`recall` |
 | 网页 | 名下有提问的经历排最前，只在别的提问里当侧重面用到的其次，没配到的最后（刚交来、提问还没到的经历只在交来 5 分钟内留在前排，过后照常靠后）；取细节前，回答页把侧重面摆在经历下面；取回后每段标出来自哪条别的经历、列出可以附上的东西；每条经历各记是谁整理的、在哪段对话里整理的，“回原对话”各回各的 | `index.html` 的 `notes`、`partsOf`、`sheet`、`block` |
 

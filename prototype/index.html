@@ -1441,9 +1441,12 @@ function signals(q) {
   ].filter(Boolean);
   return (cells.length ? `<div class="sig" style="--n:${cells.length}">${cells.join("")}</div>` : "") + (!(g && g.n) && g && g.text ? `<div class="share"><span>${esc(g.text)}</span></div>` : "");
 }
+/* 标题下面那一行是 AI 的推断（按题目、读到的回答和作者的经历），不是提问的人的原话：前面写明“可能想问”。AI 自己已经这样开头的不重复，
+   “提问者想知道”这种说法也去掉，读起来是一句 */
+const maybe = s => String(s || "").replace(/^\s*(可能想问|他可能想问|提问者可能想问)[：:，,]?\s*/, "").replace(/提问(者|的人)(想知道|想了解|想问)/g, "").replace(/^[，,、\s]+/, "");
 function qhead(q, extra) {
   const meta = [q.reader ? READER[q.reader] + "在问" : "", extra].filter(Boolean).join(" · ");
-  return `${meta || q.date ? `<div class="meta mrow"><span>${meta}</span>${q.date ? `<time>${esc(q.date)}</time>` : ""}</div>` : ""}<h3><a href="${esc(q.url)}" target="_blank" rel="noopener">${esc(q.title)}</a></h3>${q.about ? `<p class="about">${esc(q.about)}</p>` : ""}${signals(q)}`;
+  return `${meta || q.date ? `<div class="meta mrow"><span>${meta}</span>${q.date ? `<time>${esc(q.date)}</time>` : ""}</div>` : ""}<h3><a href="${esc(q.url)}" target="_blank" rel="noopener">${esc(q.title)}</a></h3>${q.about ? `<p class="about">可能想问：${esc(maybe(q.about))}</p>` : ""}${signals(q)}`;
 }
 const alsoAnswers = q => q.related.length ? `<details class="more"><summary class="fold">写一篇，还能回答 ${q.related.length} 个相近的提问</summary>${q.related.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join("")}</details>` : "";
 /* 列表里的一个提问。上半张是提问；下半张是我：对得上多少，和一句“为什么是你”（细节取回来以后，换成每个方面的小标题和一条细节） */

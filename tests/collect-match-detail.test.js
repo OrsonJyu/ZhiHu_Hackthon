@@ -4,6 +4,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { readFile } from 'node:fs/promises';
 
 import { handle } from '../prototype/worker/app.js';
 import { SessionStore, Invalid, MAX_EXPERIENCES, sameThing, readEnough } from '../prototype/worker/store.js';
@@ -184,6 +185,20 @@ test('盘点核对：一轮里第一次交的经历（3 条以上）全出自同
   const spread = (await wide.tool('submit_experience_card', { experiences: [one('旅行流水按交易当天汇率算', '2026-10-07'), one('一张小票拆成共同和个人消费', '2026-09-28'), one('先定截图尺寸再估成本', '2026-08-04')] })).content[0].text;
   assert.doesNotMatch(spread, /盘点核对/);
   assert.deepEqual(TOOLS.find(t => t.name === 'submit_topic_matches').inputSchema.properties.matches.items.required, ['experience_id', 'why_you', 'about']);
+});
+
+test('提问卡标题下那一行是推断：规则要 AI 综合题目、读到的回答和作者的经历来推；网页在前面写“可能想问”，AI 自己写了也不重复', async () => {
+  for (const rules of [PICK_RULES, TOOLS.find(t => t.name === 'submit_topic_matches').inputSchema.properties.matches.items.properties.about.description]) {
+    assert.match(rules, /推断提问的人可能想问什么/);
+    assert.match(rules, /已有回答和评论/);
+    assert.match(rules, /用户的经历/);
+  }
+  const page = await readFile(new URL('../prototype/index.html', import.meta.url), 'utf8');
+  assert.ok(page.includes('<p class="about">可能想问：${esc(maybe(q.about))}</p>'));
+  const maybe = new Function(`${page.match(/^const maybe = .*$/m)[0]}; return maybe;`)();
+  assert.equal(maybe('刚接手一个老项目，想知道代码审查从哪开始'), '刚接手一个老项目，想知道代码审查从哪开始');
+  assert.equal(maybe('可能想问：几个人一起旅行怎么分账才不吵'), '几个人一起旅行怎么分账才不吵');
+  assert.equal(maybe('提问者想知道，几个人一起旅行怎么分账才不吵'), '几个人一起旅行怎么分账才不吵');
 });
 
 test('会话只认第一次绑上的知乎账号：别的账号绑不上来，原来那个账号的登录过期了也一样；清空经历后还认', async () => {
