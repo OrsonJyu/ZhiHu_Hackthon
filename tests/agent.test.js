@@ -142,6 +142,9 @@ function fixture() {
   return { request, post, snap, alarm, sessions, notionRequests, githubRequests, feishuRequests, flomoRequests, flomoState, zhihuRequests, quota };
 }
 
+// 知新读到素材时记下的步骤（网页进度那行“知新读了 Notion 2 页……”就看它）
+const readKinds = snap => [...new Set(snap.log.filter(x => x.s === "read").map(x => x.n.kind))];
+
 async function authorize(f) {
   const { post, request } = f;
   const init = await post("notion", {});
@@ -215,6 +218,7 @@ test("假 Notion、知乎与 agent：排队、读取素材、配题、写作和�
   assert.equal(snap.card.tool, "知新");
   assert.equal(snap.connected, false, "不会把知新误标为已连接 ChatGPT");
   assert.deepEqual(snap.card.apps_read, ["Notion", "知乎"]);
+  assert.deepEqual(readKinds(snap), ["notion"]);
   assert.deepEqual(snap.matches.map(m => m.id), [NEW_ID]);
   const job = (await s.get("agent")).id;
   assert.deepEqual([snap.card.experiences[0].round, snap.matches[0].round], [job + "/0", job + "/0"], "经历和提问记着是知新哪一轮、第几家模型交的：换一家重跑时只换这一轮上一家交的");
@@ -287,6 +291,7 @@ test("假 GitHub：先装再授权、只读装了 App 的仓库、出处核对�
   });
   snap = await f.snap();
   assert.deepEqual(snap.card.apps_read, ["GitHub"]);
+  assert.deepEqual(readKinds(snap), ["github"]);
   assert.ok(f.githubRequests.slice(1).every(r => r.options.headers.Authorization === "Bearer fake-github-token" && r.options.headers["User-Agent"]));
 
   const again = new URL((await (await f.post("github", { installed: true })).json()).url);
@@ -332,6 +337,7 @@ test("假飞书：授权、列最近文档和搜索、只读列出过的、出�
   });
   snap = await f.snap();
   assert.deepEqual(snap.card.apps_read, ["飞书文档"]);
+  assert.deepEqual(readKinds(snap), ["feishu"]);
   assert.ok(snap.card.apps_missing.includes("Notion") && !snap.card.apps_missing.includes("飞书文档"));
   assert.ok(f.feishuRequests.slice(1).every(r => r.options.headers.Authorization === "Bearer fake-feishu-token"));
   const search = f.feishuRequests.find(r => r.url.pathname.endsWith("/search/object"));
@@ -388,6 +394,7 @@ test("假 flomo：动态注册加 PKCE 授权、经 MCP 搜笔记、只调 memo_
   });
   snap = await f.snap();
   assert.deepEqual(snap.card.apps_read, ["flomo"]);
+  assert.deepEqual(readKinds(snap), ["flomo"]);
   assert.ok(snap.card.apps_missing.includes("Notion") && !snap.card.apps_missing.includes("flomo"));
   const mcp = f.flomoRequests.filter(r => r.url.pathname === "/mcp").map(r => ({ headers: r.options.headers, msg: JSON.parse(r.body) }));
   assert.equal(mcp.filter(r => r.msg.method === "initialize").length, 1, "一轮只握手一次");
