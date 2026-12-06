@@ -8,7 +8,7 @@
 
 - 体验：https://zhihu.tanghao.space （电脑上的 Chrome，用自己的知乎账号登录）
 - 演示视频：https://zhihu.tanghao.space/video （3 分 29 秒）
-- 产品说明计划书：https://my.feishu.cn/docx/WyBAdTnjaoXPRJx0pqqcCvtjn9G
+- 产品说明计划书：https://www.zhihu.com/hackathon/project/90206?activity_code=zhihu_hackathon_2026_p3
 
 ![知新首页：左边是整理好的经历，右边是为它配好的提问卡（人物和内容为虚构示例）](docs/images/home.png)
 
