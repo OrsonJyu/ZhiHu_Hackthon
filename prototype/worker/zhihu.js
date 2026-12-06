@@ -4,7 +4,8 @@
 // 备用 Access Secret（D041）：ZHIHU_ACCESS_SECRET_2，可以不配。
 //   知乎的每日免费额度按知乎账号算：同一个账号下的几个 Secret 共用额度，北京时间零点重置（文档中心「服务价格」）。
 //   所以备用的要是另一个知乎账号（比如队友的）的 Secret，同一个账号再建一个没用。
-//   什么时候换：主 Secret 某类额度今天用完了（知乎回 30001 且查额度剩 0，或回 30002），或者鉴权失败，就用备用的把这一次重发。
+//   什么时候换：主 Secret 某类免费额度今天用完了就先用备用的（知乎免费额度用完后会扣账号余额、不拒绝，所以要先查 /quota），
+//   两个的免费额度都用完才回到主的扣余额；知乎真拒绝了（30001 且查额度剩 0、30002、鉴权失败）也换另一个把这一次重发。
 //   限流（每秒频控）、风控（30003）、参数错误不换：换了也一样，或者不该绕过去。
 //   哪些接口能换：只有公开数据的知乎搜索、全网搜索、热榜、问题发现（推荐和回答摘要）。
 //   带知乎登录 Token 的用户数据（回答、收藏、关注）只用主 Secret：按登录的人取数据，额度一天 1 万次够用，
@@ -193,28 +194,65 @@ export function zhihuClient(env, { fetch: doFetch = fetch, gapMs = 1100, bench =
     else bench.set(keyOf(secret, group), { until: Math.min(nextBeijingMidnight(t), t + QUOTA_BENCH_MS), message: refused.message });
   }
 
-  // 先找一个没在歇着的 Secret 调；它额度用完或鉴权失败，记下来换下一个。都不行就把最后一个的原因告诉对方
+  // 先找一个没在歇着的 Secret 调；它额度用完或鉴权失败，记下来换下一个。都不行就把最后一个的原因告诉对方。
+  // 配了备用的时候先用还有免费额度的（D041，用户定）：主账号免费额度用完了先换备用的，两个都用完才让主账号扣余额。
+  // 知乎免费额度用完后不拒绝，而是从账号余额里扣（12-06 测试站实测：主账号“问题发现”100/100，读回答照样成功），
+  // 所以光等知乎拒绝换不过去，要先查剩多少免费额度
   async function call(path, params, oauthToken) {
     if (!secrets.length) throw new ZhihuError(NOT_CONFIGURED);
     const group = GROUP[path] || path;
     const pool = !oauthToken && SWITCHABLE.has(group) ? secrets : secrets.slice(0, 1);
+    const tried = new Set();
     let reason = "";
-    for (let i = 0; i < pool.length; i++) {
-      const resting = benched(pool[i], group);
-      if (resting) { reason = resting.message; continue; }
-      try {
-        return await once(pool[i], path, params, oauthToken);
-      } catch (e) {
-        if (!(e instanceof Refused)) throw e;
-        // 带登录 Token 时鉴权失败多半是登录过期了，不算在 Secret 头上
-        if (oauthToken && e.kind === "auth") throw new ZhihuError(e.message);
-        putOnBench(pool[i], group, e);
-        reason = e.message;
-        // 留一行给 `wrangler tail`：只说第几个、哪类额度，不记 Secret
-        if (i + 1 < pool.length) console.warn(`zhihu: secret #${i + 1} ${e.kind === "auth" ? "auth failed" : group + " quota used up"}, trying backup`);
+    // 第一遍只用还有免费额度的，第二遍谁都行（先主后备）
+    for (const paid of pool.length > 1 ? [false, true] : [true]) {
+      for (let i = 0; i < pool.length; i++) {
+        const secret = pool[i];
+        if (tried.has(secret)) continue;
+        const resting = benched(secret, group);
+        if (resting) { reason = resting.message; tried.add(secret); continue; }
+        if (!paid && !(await hasFree(secret, group, i))) continue;
+        tried.add(secret);
+        try {
+          const data = await once(secret, path, params, oauthToken);
+          spentFree(secret, group);
+          return data;
+        } catch (e) {
+          if (!(e instanceof Refused)) throw e;
+          // 带登录 Token 时鉴权失败多半是登录过期了，不算在 Secret 头上
+          if (oauthToken && e.kind === "auth") throw new ZhihuError(e.message);
+          putOnBench(secret, group, e);
+          reason = e.message;
+          // 留一行给 `wrangler tail`：只说第几个、哪类额度，不记 Secret
+          if (pool.length > 1) console.warn(`zhihu: secret #${i + 1} ${e.kind === "auth" ? "auth failed" : group + " quota used up"}, trying the other`);
+        }
       }
     }
     throw new ZhihuError(reason);
+  }
+
+  // 这个 Secret 这类接口今天还有没有免费额度：查一次 /quota（不耗额度），记一会儿，之后每用一次减一。
+  // 剩得多记 10 分钟，剩 20 次以内只记 1 分钟（别的实例也在用，快用完时多查几次，少扣几次余额）。查不到就当还有
+  const FREE_LONG_MS = 10 * 60e3, FREE_SHORT_MS = 60e3;
+  async function hasFree(secret, group, i) {
+    const key = "free|" + keyOf(secret, group);
+    let f = bench.get(key);
+    if (!f || f.until <= now()) {
+      let left = Infinity;
+      try {
+        const rows = await once(secret, "/quota", { APIIDs: group });
+        const row = (Array.isArray(rows) ? rows : []).find(r => r.APIID === group);
+        if (row && Number.isFinite(Number(row.RemainingQuota))) left = Number(row.RemainingQuota);
+      } catch (e) { /* 查不到就当还有，让真实调用去试 */ }
+      f = { left, until: now() + (left > 20 ? FREE_LONG_MS : FREE_SHORT_MS) };
+      bench.set(key, f);
+      if (left <= 0) console.warn(`zhihu: secret #${i + 1} free ${group} quota used up today`);
+    }
+    return f.left > 0;
+  }
+  function spentFree(secret, group) {
+    const f = bench.get("free|" + keyOf(secret, group));
+    if (f && f.left > 0) f.left--;
   }
 
   // 用一个 Secret 调一次接口。被每秒频控挡了等一下重试（最多两次）；额度用完、鉴权失败抛 Refused，由 call 决定换不换
