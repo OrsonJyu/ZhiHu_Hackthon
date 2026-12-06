@@ -23,6 +23,12 @@ const MATERIAL_RULES = `你是「知新」，在网页上和知乎作者对话�
 缺少一手经验时在对话里问作者，不能编造。整理、找提问和回答的细节都用工具保存到知新网页。只有工具成功后才告诉作者已保存。
 始终脱敏，不复述私人材料，搜索词不能含私人信息。不得替作者发布或撰写回答正文。`;
 
+// 取细节的规则（WRITE_RULES）是和作者自己的 AI 共用的，里面的工具名和“回对话里找”是说给它听的。这里说清在知新这边各是什么
+const WRITING_HERE = `下面的规则和作者自己的 AI 共用，在你这里这样对应：
+- 规则里说的 read_connected_source、list_connected_sources，就是你手上的 notion_read_page、notion_search_pages、drive_read_file、drive_search_files、github_read、feishu_read_doc、feishu_docs、flomo_search、read_uploaded_file。取细节时这些工具读的已经是全文，不用带 full。
+- 出处是对话、会话或本机文件的经历（作者自己的 AI 整理的），原来的对话你读不到：不要假装回想，只用这条经历已经记下的内容和你读得到的资料，缺的细节用 ask 问作者。
+- 出处里的那份资料这次没连接、读不到时，同样只用已记下的内容，缺的用 ask。`;
+
 const SOURCE_TOOLS = [
   ["notion_recent_pages", "按最近编辑时间列出授权的 Notion 页面。", {}],
   ["notion_search_pages", "按一个词在授权的 Notion 里搜页面（两三个词）。取细节时按线索词找相关的页面用。", { query: { type: "string" } }],
@@ -42,7 +48,7 @@ const SOURCE_TOOLS = [
   }],
 ];
 
-export function agentTools({ job, store, notion, notionToken, gdrive, googleRefresh, github, githubToken, feishu, feishuToken, flomo, flomoToken, zhihu, zhihuToken, signal, attempt }) {
+export function agentTools({ job, store, shared = null, notion, notionToken, gdrive, googleRefresh, github, githubToken, feishu, feishuToken, flomo, flomoToken, zhihu, zhihuToken, signal, attempt }) {
   let recentRepos, listed = false, notionReads = 0, notionSearches = 0, githubReads = 0, feishuReads = 0, flomoSearches = 0, fileReads = 0, driveToken, driveReads = 0;
   const known = []; // 列过或搜到过的 Notion 页面：只让模型读这里面的
   const driveFiles = new Map(), feishuDocs = new Map();
@@ -54,7 +60,10 @@ export function agentTools({ job, store, notion, notionToken, gdrive, googleRefr
   // 经验的出处只能是这次实际读到的素材，挡住模型凭空编的经历
   const readRefs = new Set();
   // shortcut: 作者自己的话不到 40 字（多半只是一句指令）时不算素材；以后可改成让模型引用原话再核对
-  if (job.messages.filter(m => m.role === "user").map(m => m.text).join("").length >= 40) readRefs.add("知新对话");
+  // 网页替作者发的几句固定的话（请知新整理、拿一个提问来对经历、继续回答某个提问）不是作者讲的经历，不算：
+  // 带着提问标题和链接的那句本身就超过 40 字，算进来的话模型能拿“知新对话”当出处，凭提问的标题编一条经历
+  const CANNED = /^(回顾我接入的资料|用知新(看看|继续回答))/;
+  if (job.messages.filter(m => m.role === "user" && !CANNED.test(m.text)).map(m => m.text).join("").length >= 40) readRefs.add("知新对话");
   const norm = ref => String(ref || "").replace(/:/g, "：").replace(/\s+/g, "");
   // 读到一份素材：记下读过的来源和出处，再记一步给网页的进度（“知新读了 Notion 2 页、flomo 笔记”）。记步骤失败不影响读到的内容
   const read = (app, ref, kind) => { appsRead.add(app); readRefs.add(ref); return store.note("read", { kind }).catch(() => {}); };
@@ -111,7 +120,7 @@ export function agentTools({ job, store, notion, notionToken, gdrive, googleRefr
     // 每次几句、几个主题词和连接器一样，由 callTool 截
     if (t.name === "find_zhihu_questions" && ++searches > MAX_SEARCHES) return "本轮找提问的次数已用完。";
     if (t.name === "get_question_answers" && ++answerReads > MAX_ANSWER_READS) return "本轮的回答摘要读取次数已用完。";
-    const result = await callTool(t.name, args, { session, zhihu, link: "知新网页" });
+    const result = await callTool(t.name, args, { session, shared, zhihu, link: "知新网页" });
     return result.content.map(c => c.text).join("\n");
   }));
   for (const [name, description, properties] of SOURCE_TOOLS) {
@@ -257,13 +266,13 @@ export async function runAgent(env, context, doFetch = fetch) {
     import("@openai/agents"), import("openai"),
   ]);
   const writing = context.job.kind === "writing";
-  const rules = writing ? "先调用 get_writing_task，根据匹配的经验和出处取回答的细节。\n" + WRITE_RULES : MATERIAL_PICK + "\n\n" + SHARED_RULES;
+  const rules = writing ? "先调用 get_writing_task，根据匹配的经验和出处取回答的细节。\n" + WRITING_HERE + "\n" + WRITE_RULES : MATERIAL_PICK + "\n\n" + SHARED_RULES;
   const uploaded = (await context.store.access()).files.length;
   const linked = [context.notionToken && "Notion", context.googleRefresh && "Google Drive", context.githubToken && "GitHub", context.feishuToken && "飞书文档", context.flomoToken && "flomo", uploaded && `上传的文件（${uploaded} 个）`, context.zhihuToken && "知乎"].filter(Boolean);
   // 只加不换：网页上已有的经历留着，告诉模型有哪些，免得重复交
   const have = ((await context.store.card())?.experiences || []).map(e => `${e.id}：${e.title}${e.points?.[0] ? `（${e.points[0]}）` : ""}`);
   const status = `${spanNote()}\n本次已连接：${linked.join("、") || "无"}。已连接的来源先用工具读再整理；作者要你读的来源没连接时直接告诉作者，不要拿别的内容代替。`
-    + (have.length && !writing ? `\n网页上已有 ${have.length} 条经历（${have.join("；")}）。这些会留着，不用重交；同一件事不要重复交：讲的是其中某一条的同一件事，哪怕这次起的标题不一样，也不要当成新的交，要改写或补充它就在提交时带上它的编号（id）。` : "");
+    + (have.length && !writing ? `\n网页上已有 ${have.length} 条经历（${have.join("；")}）。这些会留着，不用重交；同一件事不要重复交：讲的是其中某一条的同一件事，哪怕这次起的标题不一样，也不要当成新的交，要改写或补充它就在提交时带上它的编号（id）；把几条合成了一条、或者讲的是更完整的同一件事，就在 replaces 里写它们的编号。` : "");
   const runner = new Runner({ tracingDisabled: true, traceIncludeSensitiveData: false });
   const services = modelServices(env);
   for (const [i, p] of services.entries()) {

@@ -5,7 +5,7 @@
 // notion、github、feishu、flomo 是 Notion、GitHub、飞书、flomo 接口的客户端；login() 取这个浏览器当前登录的知乎账号（没登录是 null），只有线上的入口会传。
 // gdrive 是 Google Drive 的客户端（授权和 Drive MCP），线上的入口才传。
 import { INSTRUCTIONS, GUIDE, PICK_RULES, WRITE_RULES, TOOLS, sourcesNote, connectedNote, halfYear, spanNote } from "./guide.js";
-import { APPS, AUTH_STATE_MS, FILE_CHARS, buildVoices } from "./store.js";
+import { APPS, AIS, DEFAULT_AI, AUTH_STATE_MS, FILE_CHARS, buildVoices } from "./store.js";
 import { PAGE_CHARS_FULL } from "./notion.js";
 import { GOOGLE_CALLBACK, GOOGLE_COOKIE } from "./gdrive.js";
 import { flomoMemos } from "./flomo.js";
@@ -15,6 +15,10 @@ import { ModelError } from "./guess-model.js";
 import { PANEL_URI, PANEL_MIME, PANEL_TOOL, PANEL_STATE_TOOL, withPanel, panelResource, panelPage, panelFallback } from "./panel.js";
 
 const VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
+// 全站共用的一份缓存（一个单独的存储对象）：知乎推荐来的提问和一个提问下的回答摘要是公开内容，和哪位作者无关。
+// “问题发现”全站每天只有 100 次，一轮整理要用十来次：同一个主题词、同一个提问，别的作者（或同一位作者清空以后）一天里取过就不再取。
+// 名字里带连字符，过不了令牌的格式检查，所以网页和连接器的地址都碰不到它
+export const SHARED_CACHE = "shared-zhihu-cache";
 const TOKEN = /^[a-z0-9]{16,40}$/;
 const MAX_BODY = 100 * 1024;
 const SERVER = { name: "zhihu-topics", title: "知新", version: "0.1.0" };
@@ -53,6 +57,8 @@ export async function handle(request, sessions, zhihu, page, notion, login, brai
   // 作者在网页上接的应用，他自己的 AI 经连接器也读得到（D036）：把这几个客户端一起交给连接器
   const apps = { gdrive, github, feishu, flomo };
   if ((m = /^\/mcp\/([^/]+)\/panel$/.exec(path))) return mcp(request, url, sessions, zhihu, m[1], page || true, notion, apps);
+  // /mcp/<令牌>/<AI> 是给某一个 AI 的地址：一次只连一个 AI，服务端靠地址认这次是谁来的（D037）。不带 AI 的旧地址算 ChatGPT
+  if ((m = /^\/mcp\/([^/]+)\/([a-z]+)$/.exec(path)) && Object.hasOwn(AIS, m[2])) return mcp(request, url, sessions, zhihu, m[1], false, notion, apps, m[2]);
   if ((m = /^\/mcp(?:\/([^/]+))?$/.exec(path))) return mcp(request, url, sessions, zhihu, m[1], false, notion, apps);
   const clients = { notion, github, feishu, flomo };
   for (const app in AUTH_APPS) if (path === callbackOf(app)) return authCallback(request, sessions, url, app, clients[app]);
@@ -214,6 +220,8 @@ async function api(request, sessions, token, action, zhihu, url, clients, login,
     const v = (await readJson(request)).value || {};
     if (v.disconnect === true) await session.call("dropAgent");
     else if (v.connect === true) await session.call("allowAgent");
+    // 选哪个 AI：一次只连一个，换一个就断开原来的
+    else if (typeof v.ai === "string") { if (!Object.hasOwn(AIS, v.ai)) return json({ error: "还不支持这个 AI。" }, 400); await session.call("chooseAgent", v.ai); }
     else return json({ error: "bad request" }, 400);
     return json({ ok: true });
   }
@@ -329,7 +337,7 @@ async function googleCallback(request, sessions, url, gdrive) {
   } });
 }
 
-async function mcp(request, url, sessions, zhihu, pathToken, panel = false, notion = null, apps = {}) {
+async function mcp(request, url, sessions, zhihu, pathToken, panel = false, notion = null, apps = {}, ai = DEFAULT_AI) {
   if (pathToken && !TOKEN.test(pathToken)) return json({ error: "bad token" }, 404);
   if (request.method === "GET") return new Response(null, { status: 405, headers: { Allow: "POST, DELETE", ...CORS } }); // 不提供服务端推送
   if (request.method === "DELETE") return new Response(null, { status: 204, headers: CORS });
@@ -342,7 +350,7 @@ async function mcp(request, url, sessions, zhihu, pathToken, panel = false, noti
   // 配对：网页给的地址里带令牌；没带的（比如固定地址装的插件）用会话编号，发卡后把网页链接还给用户
   const header = (request.headers.get("mcp-session-id") || "").toLowerCase();
   const token = pathToken || (TOKEN.test(header) ? header : newToken());
-  const ctx = { session: sessions(token), zhihu, notion, ...apps, link: `${url.origin}/#s=${token}`, panel, token, origin: url.origin };
+  const ctx = { session: sessions(token), shared: sessions(SHARED_CACHE), zhihu, notion, ...apps, link: `${url.origin}/#s=${token}`, panel, token, origin: url.origin, ai };
 
   const batch = Array.isArray(body.value);
   const messages = batch ? body.value : [body.value];
@@ -367,7 +375,7 @@ async function rpc(method, params, ctx) {
   switch (method) {
     case "initialize": {
       const client = params.clientInfo && (params.clientInfo.title || params.clientInfo.name);
-      await ctx.session.call("hello", String(client || "").slice(0, 40));
+      await ctx.session.call("hello", String(client || "").slice(0, 40), ctx.ai);
       return {
         protocolVersion: VERSIONS.includes(params.protocolVersion) ? params.protocolVersion : VERSIONS[0],
         capabilities: ctx.panel ? { tools: { listChanged: false }, resources: {} } : { tools: { listChanged: false } },
@@ -377,10 +385,12 @@ async function rpc(method, params, ctx) {
     }
     case "notifications/initialized": case "notifications/cancelled": return null;
     case "ping": return {};
-    case "tools/list": await ctx.session.call("hello", ""); return { tools: ctx.panel ? withPanel(TOOLS) : TOOLS };
+    case "tools/list": await ctx.session.call("hello", "", ctx.ai); return { tools: ctx.panel ? withPanel(TOOLS) : TOOLS };
     case "tools/call": {
       // 作者在网页上断开了自己的 AI：工具一律不执行，读不到资料，也写不进网页
-      const seen = await ctx.session.call("hello", "");
+      const seen = await ctx.session.call("hello", "", ctx.ai);
+      // 一次只连一个 AI：网页上现在选的不是这个 AI，工具也一律不执行，并告诉它去哪儿换
+      if (seen && seen.other) return text(`用户在「知新」网页上现在连的是 ${AIS[seen.other]}。知新一次只连一个 AI，所以你这边现在读不到也发不过去。要换成由你来做，请他回到知新网页，在“我的 AI”里选 ${AIS[ctx.ai]}。`, true);
       if (seen && seen.cut) return text("用户已经在「知新」网页上断开了这个连接，现在读不到也发不过去。请他回到知新网页，在“我的 AI”里点“重新连接”。", true);
       return callTool(params.name, params.arguments || {}, ctx);
     }
@@ -430,10 +440,10 @@ export async function callTool(name, args, ctx) {
         const now = await call("start");
         // 只加不换：已有的经历和提问留着，这次整理的加进去
         const status = now.card
-          ? `网页上现在有 ${now.card} 条经验${now.matches ? `和 ${now.matches} 个配好的提问` : "，还没有配好的提问"}：\n${now.have.map(e => `- ${e.id}：${e.title}${e.theme ? `（${e.theme}）` : ""}${e.point ? `：${e.point}` : ""}`).join("\n")}\n这些会留着，不用重交。这次照常把最近半年看全，新整理出的经历会加在它们前面；同一件事不要重复交：讲的是上面某一条的同一件事，哪怕你这次起的标题不一样，也不要当成新的交，要改写或补充它就在提交时带上它的编号（id）。新找到的提问也是加进去，原来的不会清掉。`
+          ? `网页上现在有 ${now.card} 条经验${now.matches ? `和 ${now.matches} 个配好的提问` : "，还没有配好的提问"}：\n${now.have.map(e => `- ${e.id}：${e.title}${e.theme ? `（${e.theme}）` : ""}${e.point ? `：${e.point}` : ""}`).join("\n")}\n这些会留着，不用重交。这次照常把最近半年看全，新整理出的经历会加在它们前面；同一件事不要重复交：讲的是上面某一条的同一件事，哪怕你这次起的标题不一样，也不要当成新的交，要改写或补充它就在提交时带上它的编号（id）。这次的一条把上面几条合成了一条、或者讲的是更完整的同一件事，就在 replaces 里写它们的编号：配好了提问或用户用过的会留着，其余换成你这条。新找到的提问也是加进去，原来的不会清掉。`
           : "网页上现在是空的：没有经验卡，也没有配好的提问。以前的对话里提交过的都不算数，这次要重新整理、重新提交、重新搜。";
         const names = now.sources.map(id => APPS[id]);
-        const note = (names.length ? `\n\n${sourcesNote(names)}` : "") + (now.notion || now.gdrive || now.github || now.feishu || now.files || now.zhihu ? `\n\n${connectedNote(now)}` : "");
+        const note = (names.length ? `\n\n${sourcesNote(names)}` : "") + (now.notion || now.gdrive || now.github || now.feishu || now.flomo || now.files || now.zhihu ? `\n\n${connectedNote(now)}` : "");
         return text(`当前状态：${status}\n${spanNote()}${note}\n\n${GUIDE}`);
       }
 
@@ -562,7 +572,7 @@ export async function callTool(name, args, ctx) {
       }
 
       case "submit_experience_card": {
-        const card = await call("putCard", args);
+        const card = await call("putCard", { ...args, ai: ctx.ai });
         // fresh：这次交的经历。网页上原有的留着，只加不换
         const fresh = card.fresh ? card.experiences.filter(e => card.fresh.includes(e.id)) : card.experiences;
         const changed = new Set(card.updated || []);
@@ -575,13 +585,16 @@ export async function callTool(name, args, ctx) {
         await mark("card", { experiences: fresh.length });
         const lines = fresh.map(e => `- ${e.id}：${e.title}（${phaseName[e.phase]}${changed.has(e.id) ? "，改写了已有的这条" : ""}）`).join("\n");
         const kept = card.experiences.length - fresh.length;
+        // replaces：被这次的经历取代的旧经历，去掉了哪些、因为配好了提问或用户用过而留着的有哪些
+        const swap = (card.dropped || []).length || (card.kept || []).length
+          ? `\n\n${(card.dropped || []).length ? `被这次的经历取代、已去掉：${card.dropped.join("、")}。` : ""}${(card.kept || []).length ? `配好了提问或用户用过、留着：${card.kept.join("、")}。` : ""}` : "";
         const apps = card.apps_read.length || card.apps_missing.length
           ? `\n\n已读应用：${card.apps_read.join("、") || "无"}。未接上的应用：${card.apps_missing.join("、") || "无"}。` : "";
         // 主题清单里没有交经历的主题：提醒再看一眼，不强求补
         const used = new Set(fresh.map(e => e.theme).filter(Boolean));
         const empty = (card.round_themes || []).map(t => t.name).filter(n => !used.has(n));
         const themes = empty.length ? `\n\n这几个主题没有交经历：${empty.join("、")}。再看一眼里面是不是真的没有过得了三个问题的事；有就再调用一次 submit_experience_card 补上（只交新的），没有就不用补。` : "";
-        return text(`已收到 ${fresh.length} 条经验，网页会自动刷新${kept > 0 ? `；网页上原有的 ${kept} 条还在` : ""}。\n${lines}${apps}${themes}${narrow}\n\n网页：${ctx.link}\n\n下一步：调用 find_zhihu_questions 找提问，挑好后调用 submit_topic_matches 发到网页，用上面的编号填 experience_id。到 submit_topic_matches 成功才算做完，不要中途停下来在对话里列。`);
+        return text(`已收到 ${fresh.length} 条经验，网页会自动刷新${kept > 0 ? `；网页上原有的 ${kept} 条还在` : ""}。\n${lines}${swap}${apps}${themes}${narrow}\n\n网页：${ctx.link}\n\n下一步：调用 find_zhihu_questions 找提问，挑好后调用 submit_topic_matches 发到网页，用上面的编号填 experience_id。到 submit_topic_matches 成功才算做完，不要中途停下来在对话里列。`);
       }
 
       case "find_zhihu_questions": {
@@ -592,14 +605,23 @@ export async function callTool(name, args, ctx) {
         const fresh = (found, max) => found.filter(q => !seen.has(q.question_id) && seen.add(q.question_id)).slice(0, max);
         const results = [];
         const lens = LENS_NAMES[args.lens];
+        let failed = null;
         for (const query of queries) { // 接口有每秒频控，一条一条来
           let found, from = lens ? LENSES[lens].from : "知乎搜索", fellBack = false;
-          try { found = await ctx.zhihu.search(query, lens); }
-          catch (err) { // 筛选的写法知乎不认（参数错误）时，退回不筛选，照实说
-            if (!lens || !(err instanceof ZhihuError) || !/知乎接口返回错误/.test(err.message)) throw err;
-            found = await ctx.zhihu.search(query);
-            from = "知乎搜索";
-            fellBack = true;
+          try {
+            try { found = await ctx.zhihu.search(query, lens); }
+            catch (err) { // 筛选的写法知乎不认（参数错误）时，退回不筛选，照实说
+              if (!lens || !(err instanceof ZhihuError) || !/知乎接口返回错误/.test(err.message)) throw err;
+              found = await ctx.zhihu.search(query);
+              from = "知乎搜索";
+              fellBack = true;
+            }
+          } catch (err) {
+            // 一句没搜成（限流、超时）不连累别的句子：照实记在这一句上，接着搜下一句。凭证不对这类每句都会错的，直接报
+            if (!(err instanceof ZhihuError) || /鉴权失败|没有配置知乎凭证/.test(err.message)) throw err;
+            failed = err;
+            results.push({ query, from, questions: [], hint: "这一句这次没搜成：" + err.message });
+            continue;
           }
           const entry = { query, from, questions: fresh(found.questions, 6) };
           if (fellBack) entry.lens_unavailable = "这种筛选知乎暂时不认，下面是没筛选的结果。";
@@ -612,12 +634,14 @@ export async function callTool(name, args, ctx) {
           // 知乎推荐每天额度少：同一个主题词一天里只取一次
           const from = "知乎问题推荐（只有题目，没有回答摘要；可能混进不相干的题）";
           let found = await call("cached", "rec:" + topic);
+          // 别的配对一天里取过这个主题词：直接用，不占这一轮的次数
+          if (!found && (found = await sharedGet(ctx, "rec:" + topic))) await call("cache", "rec:" + topic, found);
           if (!found) {
             // 全站每天的额度少：一轮里新的主题词有上限；推荐取不到（限流、额度用完）不连累前面搜到的
             if (!(await call("spend", "rec"))) { results.push({ topic, from, questions: [], hint: "这一轮里知乎推荐的次数用完了（全站每天额度少）。改用 queries 搜。" }); continue; }
             try { found = await ctx.zhihu.recommend(topic, 10); }
             catch (err) { if (!(err instanceof ZhihuError)) throw err; results.push({ topic, from, questions: [], hint: "知乎推荐这次没取到：" + err.message }); continue; }
-            if (found.length) await call("cache", "rec:" + topic, found);
+            if (found.length) { await call("cache", "rec:" + topic, found); await sharedPut(ctx, "rec:" + topic, found); }
           }
           results.push({ topic, from, questions: fresh(found, 10) });
         }
@@ -637,6 +661,8 @@ export async function callTool(name, args, ctx) {
             results.push({ from, questions: [], hint: "知乎热榜这次没取到：" + err.message });
           }
         }
+        // 一个提问都没拿到、又有句子没搜成：把知乎的报错照实交回去，不说成“没有找到”
+        if (failed && !results.some(r => r.questions.length)) throw failed;
         // 每个提问带上“有没有人看”：服务端按拿得到的数算好，不让 AI 自己估
         for (const r of results) r.questions = r.questions.map(q => ({ ...q, attention: attentionOf(q, { hot: hotIds.has(q.question_id) }) }));
         const all = results.flatMap(r => r.questions);
@@ -684,7 +710,9 @@ export async function callTool(name, args, ctx) {
         const voices = buildVoices(task.seen, answers);
         await call("setVoices", m.id, voices);
         await mark("task", { answers: (answers || (task.seen && task.seen.answer_excerpts) || []).length, voices: voices.length });
-        const full = x => ({ id: x.id, title: x.title, theme: x.theme || undefined, worth: x.worth || undefined, points: x.points && x.points.length ? x.points : undefined, situation: x.situation, change: x.change, practice: x.practice, rejected: x.rejected, outcome: x.outcome, confidence: phaseName[x.phase], sources: x.sources });
+        // 这条经历是用户以前接的另一个 AI 整理的：出处里的对话在那个 AI 里，现在这个 AI 回不去，照实告诉它
+        const elsewhere = x => x.tool && x.tool !== "知新" && (x.ai || DEFAULT_AI) !== task.ai ? { from_other_ai: AIS[x.ai || DEFAULT_AI] } : {};
+        const full = x => ({ id: x.id, title: x.title, ...elsewhere(x), theme: x.theme || undefined, worth: x.worth || undefined, points: x.points && x.points.length ? x.points : undefined, situation: x.situation, change: x.change, practice: x.practice, rejected: x.rejected, outcome: x.outcome, confidence: phaseName[x.phase], sources: x.sources });
         const list = task.experiences && task.experiences.length ? task.experiences : [e];
         const out = {
           question: { title: m.title, url: m.url, asked: m.asked || undefined, reader: readerName[m.reader], about: m.about || undefined, gap: m.gap || undefined },
@@ -693,7 +721,7 @@ export async function callTool(name, args, ctx) {
           // 这个提问用得上的经历，最对得上的在最前；每条带出处，靠它回去挖细节
           experiences: list.map(full),
           // 同一个主题下的其他经历：对这个提问有帮助的细节可以延伸过去取
-          ...(task.related && task.related.length ? { related_experiences: task.related.map(x => ({ id: x.id, title: x.title, points: x.points && x.points.length ? x.points : undefined, sources: x.sources })) } : {}),
+          ...(task.related && task.related.length ? { related_experiences: task.related.map(x => ({ id: x.id, title: x.title, ...elsewhere(x), points: x.points && x.points.length ? x.points : undefined, sources: x.sources })) } : {}),
           reader_voices: voices,
           // 这个提问下已有回答的摘要（知乎开放接口给的就是摘要）：用来看别人已经讲了什么
           existing_answers: (answers || (task.seen && task.seen.answer_excerpts) || []).slice(0, 20).map(a => String(a).replace(/\s+/g, " ").slice(0, 160)),
@@ -731,10 +759,24 @@ async function driveToken(ctx, call, refresh) {
 async function answersOf(ctx, call, id, limited = false) {
   const hit = await call("cached", "ans:" + id);
   if (hit) return hit;
+  // 别的配对一天里读过这个提问的回答：直接用，不占这一轮的次数，也不占知乎的额度
+  const far = await sharedGet(ctx, "ans:" + id);
+  if (far) { await call("cache", "ans:" + id, far); return far; }
   if (limited && !(await call("spend", "ans"))) throw new ToolError("这一轮里读回答摘要的次数用完了（全站每天额度少）。没读过回答的提问照常可以提交，只是不填“现有回答缺什么”那几栏。");
   const got = await ctx.zhihu.answers(id);
-  if (got.answers.length) await call("cache", "ans:" + id, got);
+  if (got.answers.length) { await call("cache", "ans:" + id, got); await sharedPut(ctx, "ans:" + id, got); }
   return got;
+}
+
+// 全站共用的缓存：读不到、写不进都不影响这次调用（退回实时去取）
+// shortcut: 存进去的不清理，只会被同一个键的新结果盖掉；一天最多新增 100 条（知乎的额度就这么多），比赛期间不成问题，长期用要加清理
+async function sharedGet(ctx, key) {
+  if (!ctx.shared) return null;
+  try { const hit = await ctx.shared.call("cached", key); return hit && !hit.invalid ? hit : null; } catch (e) { return null; }
+}
+async function sharedPut(ctx, key, value) {
+  if (!ctx.shared) return;
+  try { await ctx.shared.call("cache", key, value); } catch (e) { /* 存不进不要紧 */ }
 }
 
 class ToolError extends Error {}

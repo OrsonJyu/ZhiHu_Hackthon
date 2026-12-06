@@ -134,6 +134,42 @@ test('收集：主题清单和出处的类型、编号、线索词存下来；�
   assert.ok(!('want' in card.experiences[0]));
 });
 
+test('能读本机文件夹的 AI（WorkBuddy）：规则有第三类，只读关联的文件夹和自己接的腾讯文档、ima，不读邮箱和别的 AI 的记录；这几种出处存得下', async () => {
+  assert.match(GUIDE, /你能读用户电脑上关联给你的文件夹（WorkBuddy、豆包工作这类办公助手）/);
+  assert.match(GUIDE, /你自己的记忆和以前的任务有就先看.*是空的就直接跳过，不要硬想/);
+  assert.match(GUIDE, /不要出这些文件夹，也不要去翻别的 AI 的记录/);
+  assert.match(GUIDE, /你自己接好了腾讯文档、ima 知识库的.*邮箱不读/);
+  // 一条经历切多大按材料分、不按工具分，写在两条路共用的第二节：有记录的一次决定一条；只有文件的按项目拼，一个项目先一条、最多两条；两样都有以对话为主线
+  // 12-06 用户定：一条经历是一件事（有起因、经过、结果的一条线），材料只决定这条线去哪里拼，条数不跟着记录多少走
+  assert.match(SHARED_RULES, /一条经历多大：一件事一条。一件事是一条有头有尾的线/);
+  assert.match(SHARED_RULES, /同一件事聊过好几次、试过好几个办法、做过好几次决定，都合进这一条。不要一段对话、一次尝试、一个决定各交一条/);
+  assert.match(SHARED_RULES, /条数跟着事情走，不跟着记录多少走/);
+  assert.match(SHARED_RULES, /这条线去哪里拼，看这件事手上有什么材料，不看你是哪个工具/);
+  assert.match(SHARED_RULES, /有对话或任务记录的事（用户和你聊过、让你做过）：经过都在记录里。把讲这件事的几段对话放在一起看/);
+  assert.doesNotMatch(SHARED_RULES, /一条经历是一次决定或一个转折/);
+  assert.match(SHARED_RULES, /只有文件、笔记、文档、页面的事.*一份文件不算一件事。按项目归.*先读总览类的（README、计划、进度或状态、日志、目录页）.*一个项目先交一条讲整件事的.*一个项目最多两条/);
+  // 一份周记、日记里记了几件不相干的事：按事分开，不因为“按项目拼”把它们并成一两条（只传了一个文件的作者不该只得到一两条经历）
+  assert.match(SHARED_RULES, /一份材料里记了几件不相干的事（周记、日记、零散的笔记），按事分开，每件事各算各的，下面的条数也是每件事各算/);
+  assert.match(SHARED_RULES, /两样都有：以对话或任务记录为主线，文件只用来补数字和结果，写进同一条的 sources，不单独成条/);
+  assert.match(GUIDE, /任务记录里的事按第二节“有对话或任务记录的事”取/);
+  assert.match(GUIDE, /再按项目挑着读，怎么读、一个项目交几条见第二节“只有文件、笔记、文档、页面的事”/);
+  assert.match(MATERIAL_PICK, /第二节“一条经历多大”那里，这些来源都按“只有文件、笔记、文档、页面的事”取/);
+  assert.match(GUIDE, /ref 写“本机文件：文件在关联文件夹里的相对路径”，id 也填这个相对路径，不写用户名和完整路径/);
+  assert.match(WRITE_RULES, /你能读用户电脑上关联给你的文件夹（WorkBuddy、豆包工作这类办公助手）：出处是“本机文件：”开头的，按 id 里的相对路径把那份文件整份读完/);
+  assert.ok(WRITE_RULES.indexOf('出处是“本机文件：”') < WRITE_RULES.indexOf('经历带着 from_other_ai 的'), '本机文件的读法排在“别的 AI 整理的经历”前面');
+  const kinds = TOOLS.find(t => t.name === 'submit_experience_card').inputSchema.properties.experiences.items.properties.sources.items.properties.kind.enum;
+  for (const k of ['WorkBuddy 任务', '本机文件', '腾讯文档', 'ima 笔记']) assert.ok(kinds.includes(k), k);
+  const s = stack();
+  await s.tool('submit_experience_card', { tool: 'WorkBuddy', experiences: [exp('周报改成先写结论', { sources: [
+    { ref: '本机文件：周报/2026-11.md', date: '2026-11-20', kind: '本机文件', id: '周报/2026-11.md', clues: ['先写结论'] },
+    { ref: '腾讯文档：团队周报模板', date: '2026-11-10', kind: '腾讯文档' },
+    { ref: 'ima：读书会笔记', date: '2026-10-08', kind: 'ima 笔记' },
+  ] })] });
+  const { card } = await s.get(API);
+  assert.deepEqual(card.experiences[0].sources.map(x => x.kind), ['本机文件', '腾讯文档', 'ima 笔记']);
+  assert.equal(card.experiences[0].sources[0].id, '周报/2026-11.md');
+});
+
 test('只加不换：带编号或标题对得上的改写原来那条，别的加在前面；没填的栏位留旧的；超过上限先去掉没配上提问的旧经历', async () => {
   assert.equal(sameThing('代码审查改成只看测试和接口', '代码审查改成只看测试和接口。'), true);
   assert.equal(sameThing('代码审查改成只看测试和接口', '把代码审查改成只看测试和接口'), true);
@@ -170,6 +206,25 @@ test('只加不换：带编号或标题对得上的改写原来那条，别的�
   assert.ok(full.experiences.some(e => e.id === 'x4'), '配上提问的那条还在');
   assert.ok(!full.experiences.some(e => ['x1', 'x2', 'x3'].includes(e.id)), '最早的、没配上提问的先去掉');
   assert.equal((await store.s.get('matches')).length, 1);
+});
+
+test('重复的留优先级高的：AI 用 replaces 说取代了已有的哪几条，配上提问的留着，别的换成新的、出处并过来；不沾边、不存在的编号不算', async () => {
+  const store = new SessionStore(memoryStorage());
+  await store.putCard({ tool: 'WorkBuddy', experiences: [
+    exp('消息全来自一个聊天，怎么分任务', { theme: '个人 Agent', sources: [{ ref: '本机文件：agent/ROUTING.md', date: '2026-11-26' }] }),
+    exp('记账任务撑到 12 万 token 才压缩', { theme: '个人 Agent', sources: [{ ref: '本机文件：agent/ledger.md', date: '2026-12-02' }] }),
+    exp('南岛单程租车，两个方向差七百', { theme: '旅行', sources: [{ ref: '本机文件：trip/car.pdf', date: '2026-07-19' }] }),
+  ] });
+  await store.noteSeen([{ question_id: TRIP, title: '个人怎么低成本搭自己的 AI Agent？', url: `https://www.zhihu.com/question/${TRIP}`, answers_seen: 0, answer_excerpts: [], reader_comments: [] }]);
+  await store.putMatches({ matches: [{ experience_id: 'x1', question_id: TRIP, why_you: '你拆过路由。' }] });
+  const next = await store.putCard({ tool: 'WorkBuddy', experiences: [
+    { ...exp('自己搭了个随身 AI 助手', { theme: '个人 Agent', sources: [{ ref: '本机文件：agent/README.md', date: '2026-12-05' }] }), replaces: ['x1', 'x2', 'x3', 'x9', 'x4'] },
+  ] });
+  assert.deepEqual(next.experiences.map(e => e.id), ['x4', 'x1', 'x3']);
+  assert.deepEqual([next.dropped, next.kept], [['x2'], ['x1']], '配上提问的 x1 留着，没配上的 x2 被替换；x3 不沾边、x9 不存在、x4 是自己，都不算');
+  assert.deepEqual(next.experiences[0].sources.map(x => x.ref), ['本机文件：agent/README.md', '本机文件：agent/ledger.md'], '被替换的那条的出处并过来');
+  assert.equal(next.experiences[0].replaces, undefined, 'replaces 不存');
+  assert.equal((await store.s.get('matches'))[0].experience, 'x1', '配好的提问不动');
 });
 
 test('盘点核对：一轮里第一次交的经历（3 条以上）全出自同一个月，提醒把别的月份也列一遍；只提醒一次，出自几个月的不提醒', async () => {
@@ -483,4 +538,119 @@ test('知乎推荐一天里同一个主题词只取一次；Notion 可以按线�
   const brief = JSON.parse((await s.tool('read_connected_source', { kind: 'file', id: 'f1' })).content[0].text.split('\n\n以上是')[0]);
   const whole = JSON.parse((await s.tool('read_connected_source', { kind: 'file', id: 'f1', full: true })).content[0].text.split('\n\n以上是')[0]);
   assert.deepEqual([brief.text.length, brief.truncated, whole.text.length, whole.truncated], [12000, true, 20000, false]);
+});
+
+test('一次只连一个 AI（D037）：每个 AI 一个地址，只认网页上选的那个；换了以后经历留着，旧 AI 整理的经历由现在这个取细节', async () => {
+  const s = stack();
+  const call = (path, init) => handle(new Request(BASE + path, init), t => ({ call: (op, ...a) => s.store()[op](...a) }), s.zhihu, null, null);
+  const link = (body, origin = BASE) => call(`${API}/link`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: origin }, body: JSON.stringify(body) });
+  let n = 100;
+  const via = async (ai, method, params) => (await (await s.post(`${MCP}/${ai}`, { jsonrpc: '2.0', id: ++n, method, params })).json()).result;
+  const tool = (ai, name, args = {}) => via(ai, 'tools/call', { name, arguments: args });
+
+  // 没选过：默认是 ChatGPT，老地址（不带 AI）和 /chatgpt 都算它；WorkBuddy 的地址连不上、也写不进
+  await s.tool('submit_experience_card', { tool: 'Codex', experiences: [REVIEW_EXP, exp('给新人定了“先讲思路再提交”', { theme: '用 AI 写代码' })] });
+  assert.deepEqual([(await s.get(API)).ai, (await s.get(API)).connected], ['chatgpt', true]);
+  await via('workbuddy', 'initialize', { protocolVersion: '2025-06-18', clientInfo: { name: 'WorkBuddy' } });
+  assert.equal((await s.get(API)).client, '', '不是现在选的 AI 来握手，不改“连的是谁”');
+  const refused = await tool('workbuddy', 'submit_experience_card', { experiences: [exp('不该写进去')] });
+  assert.equal(refused.isError, true);
+  assert.match(refused.content[0].text, /现在连的是 ChatGPT.*一次只连一个 AI.*选 WorkBuddy/s);
+  assert.equal((await s.get(API)).card.experiences.length, 2);
+  assert.equal((await s.post(`${MCP}/nosuchai`, { jsonrpc: '2.0', id: 1, method: 'ping' })).status, 404);
+
+  // 在网页上换成 WorkBuddy：只认本站网页；换了以后原来的经历都在，ChatGPT 的地址读不到也写不进
+  assert.equal((await link({ ai: 'workbuddy' }, 'https://elsewhere.test')).status, 403);
+  assert.equal((await link({ ai: 'deepseek' })).status, 400);
+  assert.equal((await link({ ai: 'workbuddy' })).status, 200);
+  let snap = await s.get(API);
+  assert.deepEqual([snap.ai, snap.connected, snap.card.experiences.length], ['workbuddy', false, 2]);
+  const old = await s.tool('list_connected_sources');
+  assert.equal(old.isError, true);
+  assert.match(old.content[0].text, /现在连的是 WorkBuddy.*选 ChatGPT/s);
+  await via('workbuddy', 'tools/list', {});
+  assert.equal((await s.get(API)).connected, true);
+
+  // WorkBuddy 再交一条：记下是它整理的；取细节时，ChatGPT 那时整理的经历标明出自另一个 AI，它自己的不标
+  await tool('workbuddy', 'submit_experience_card', { tool: 'WorkBuddy', experiences: [exp('用 AI 重写了内部的发布脚本', { theme: '用 AI 写代码' })] });
+  snap = await s.get(API);
+  assert.deepEqual(snap.card.experiences.map(e => [e.id, e.ai]).sort(), [['x1', 'chatgpt'], ['x2', 'chatgpt'], ['x3', 'workbuddy']]);
+  await tool('workbuddy', 'find_zhihu_questions', { queries: ['代码审查 变慢'] });
+  await tool('workbuddy', 'submit_topic_matches', { matches: [{ experience_id: 'x1', question_id: REVIEW, about: '审查排起了队，想知道慢在哪。', why_you: '你把审查改成只看测试和接口。', facets: [
+    { side: '慢在哪', experience_id: 'x1', from: '提问问的' }, { side: '脚本怎么办', experience_id: 'x3', from: '你的经历能补的' },
+  ] }] });
+  await s.post(`${API}/pick`, { question_id: REVIEW });
+  const task = await tool('workbuddy', 'get_writing_task');
+  const data = JSON.parse(task.content[0].text.split('\n\n接下来')[0]);
+  assert.deepEqual(data.experiences.map(e => [e.id, e.from_other_ai]), [['x1', 'ChatGPT'], ['x3', undefined]]);
+  assert.deepEqual(data.related_experiences.map(e => [e.id, e.from_other_ai]), [['x2', 'ChatGPT']]);
+  assert.match(WRITE_RULES, /经历带着 from_other_ai 的：.*你回不去.*也不要请用户回那个 AI.*用 ask 问用户/s);
+
+  // 换回 ChatGPT：它在这次会话里连上过，地址还在它那边，直接算连着；清空经历不改选的是谁
+  assert.equal((await link({ ai: 'chatgpt' })).status, 200);
+  snap = await s.get(API);
+  assert.deepEqual([snap.ai, snap.connected], ['chatgpt', true]);
+  assert.equal((await tool('workbuddy', 'list_connected_sources')).isError, true);
+  assert.equal((await link({ ai: 'workbuddy' })).status, 200);
+  assert.equal((await s.post(`${API}/reset`, {})).status, 200);
+  assert.equal((await s.get(API)).ai, 'workbuddy');
+});
+
+test('“用知新继续回答”时 AI 先取了一次规则再取写作任务：撤回那一轮，网页不显示“正在整理”；真的新一轮不撤回', async () => {
+  const s = stack();
+  const tick = () => new Promise(r => setTimeout(r, 5));
+  await s.tool('start_topic_search'); await tick();
+  await s.tool('submit_experience_card', { tool: 'Codex', experiences: [REVIEW_EXP] }); await tick();
+  await s.tool('find_zhihu_questions', { queries: ['代码审查 变慢'] }); await tick();
+  await s.tool('submit_topic_matches', { matches: [{ experience_id: 'x1', question_id: REVIEW, about: '审查排起了队，想知道慢在哪。', why_you: '你把审查改成只看测试和接口。' }] }); await tick();
+  const before = await s.get(API);
+  await s.post(`${API}/pick`, { question_id: REVIEW }); await tick();
+  await s.tool('start_topic_search'); await tick();
+  assert.ok((await s.get(API)).started > before.card_at, '取规则那一刻看着像新一轮');
+  assert.equal((await s.tool('get_writing_task')).isError, false);
+  let snap = await s.get(API);
+  assert.equal(snap.started, before.started, '撤回到原来那一轮');
+  assert.ok(snap.card_at > snap.started);
+  assert.ok(snap.log.some(x => x.s === 'matches') && snap.log.some(x => x.s === 'task'), '上一轮的步骤和取细节的步骤都在');
+  assert.match(TOOLS.find(t => t.name === 'start_topic_search').description, /用知新继续回答……这个提问”时不用调用它，直接调用 get_writing_task/);
+
+  // 真的新一轮：取了规则、交了经历，之后再取写作任务也不撤回
+  await s.tool('start_topic_search'); await tick();
+  await s.tool('submit_experience_card', { tool: 'Codex', experiences: [TRIP_EXP] }); await tick();
+  const round = (await s.get(API)).started;
+  await s.tool('get_writing_task');
+  assert.equal((await s.get(API)).started, round);
+});
+
+test('挑经历的门槛：一次性的小事不收，拿不准的不交', () => {
+  assert.match(SHARED_RULES, /一次性的小事也不算：只是让你查个信息、问个事实（价格、营业时间、放不放假、快递到哪了），一次设置或格式调整，交代你做事时顺手定的小规矩/);
+  assert.match(SHARED_RULES, /拿不准的不交：宁可少几条，也不要拿碎事把列表填满/);
+  assert.match(MATERIAL_PICK + SHARED_RULES, /撑得起一段回答/);
+});
+
+test('豆包工作和 WorkBuddy 同一类（能读本机文件夹）：有自己的地址，换过去以后交的经历记成它的，出处能写“豆包工作任务”；云电脑上读不到本机文件就请用户换本地电脑', async () => {
+  const s = stack();
+  const call = (path, init) => handle(new Request(BASE + path, init), t => ({ call: (op, ...a) => s.store()[op](...a) }), s.zhihu, null, null);
+  const link = body => call(`${API}/link`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: BASE }, body: JSON.stringify(body) });
+  let n = 200;
+  const via = async (method, params) => (await (await s.post(`${MCP}/doubao`, { jsonrpc: '2.0', id: ++n, method, params })).json()).result;
+  const tool = (name, args = {}) => via('tools/call', { name, arguments: args });
+  assert.match(GUIDE, /你自己的记忆和以前的任务有就先看（用户从别的地方导进来的对话和记忆也算你自己的）/);
+  assert.match(GUIDE, /没关联文件夹、工作区是空的也照样看，不用让用户换地方，也不用等他点头：看用户的桌面和文稿.*读之前先在对话里说一句“我准备看桌面和文稿里的这几个文件夹：……”，说完直接开始读，不用等回答，用户喊停就停/);
+  assert.doesNotMatch(GUIDE, /一次问用户读哪几个/);
+  assert.match(GUIDE, /任务记录再多也不要停在这里，文件夹一定要看.*名额先留给文件夹里的项目，不要让任务记录占满/);
+  assert.match(GUIDE, /在云电脑上跑、读不到用户电脑上的文件时，请用户把任务换成在“本地电脑”上跑/);
+
+  const refused = await tool('submit_experience_card', { experiences: [exp('不该写进去')] });
+  assert.match(refused.content[0].text, /现在连的是 ChatGPT.*选 豆包工作/s);
+  assert.equal((await link({ ai: 'doubao' })).status, 200);
+  await via('tools/list', {});
+  await tool('submit_experience_card', { tool: '豆包工作', experiences: [exp('把季度复盘改成按客户分', { sources: [
+    { ref: '豆包工作任务：整理季度复盘', date: '2026-11-28', kind: '豆包工作任务' },
+    { ref: '本机文件：复盘/2026Q4.md', date: '2026-11-30', kind: '本机文件', id: '复盘/2026Q4.md' },
+  ] })] });
+  const snap = await s.get(API);
+  assert.deepEqual([snap.ai, snap.connected], ['doubao', true]);
+  assert.deepEqual(snap.card.experiences.map(e => [e.ai, e.sources.map(x => x.kind)]), [['doubao', ['豆包工作任务', '本机文件']]]);
+  assert.equal((await s.tool('list_connected_sources')).isError, true, 'ChatGPT 的地址这时连不上');
 });

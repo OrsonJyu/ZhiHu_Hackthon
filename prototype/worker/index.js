@@ -1,6 +1,6 @@
 // Cloudflare Worker 入口：/mcp、/api 和知乎登录（/auth/zhihu）走这里，其余路径由静态资源（index.html）直接响应。
 import { DurableObject } from "cloudflare:workers";
-import { handle } from "./app.js";
+import { handle, SHARED_CACHE } from "./app.js";
 import { handleZhihuLogin, currentZhihuLogin } from "./zhihu-login.js";
 import { SessionStore, Invalid } from "./store.js";
 import { zhihuClient } from "./zhihu.js";
@@ -13,7 +13,7 @@ import { enqueueAgent, reserveAgentRun, sessionAlarm } from "./agent-session.js"
 import { modelServices, runAgent } from "./agent.js";
 import { guessModel } from "./guess-model.js";
 
-const OPS = new Set(["hello", "start", "snapshot", "putCard", "putMatches", "setPick", "setSources", "task", "putDetails", "reset", "noteSeen", "noteAnswers", "setVoices", "beginAuth", "claimAuth", "finishAuth", "dropAuth", "beginGoogle", "claimGoogle", "finishGoogle", "dropGoogle", "dropAgent", "allowAgent", "putFile", "dropFile", "clearFiles", "readFile", "access", "notePages", "pages", "note", "noteAnswered", "cached", "cache", "spend", "driveAccess", "saveDriveAccess", "noteListed", "listed"]);
+const OPS = new Set(["hello", "start", "snapshot", "putCard", "putMatches", "setPick", "setSources", "task", "putDetails", "reset", "noteSeen", "noteAnswers", "setVoices", "beginAuth", "claimAuth", "finishAuth", "dropAuth", "beginGoogle", "claimGoogle", "finishGoogle", "dropGoogle", "dropAgent", "allowAgent", "chooseAgent", "putFile", "dropFile", "clearFiles", "readFile", "access", "notePages", "pages", "note", "noteAnswered", "cached", "cache", "spend", "driveAccess", "saveDriveAccess", "noteListed", "listed"]);
 
 // 一个令牌一个对象，数据 24 小时后由闹钟清掉
 export class Session extends DurableObject {
@@ -40,7 +40,7 @@ export class Session extends DurableObject {
 
   async alarm() {
     await sessionAlarm(this.ctx.storage, context => runAgent(this.env, {
-      ...context, notion: notionClient(this.env), github: githubClient(this.env), feishu: feishuClient(this.env), flomo: flomoClient(), gdrive: gdriveClient(this.env), zhihu: zhihuClient(this.env),
+      ...context, shared: this.env.SESSIONS.get(this.env.SESSIONS.idFromName(SHARED_CACHE)), notion: notionClient(this.env), github: githubClient(this.env), feishu: feishuClient(this.env), flomo: flomoClient(), gdrive: gdriveClient(this.env), zhihu: zhihuClient(this.env),
     }).catch(e => {
       // 网页只看到“出错了”。这里留一行给 `wrangler tail` 排查：只记状态码、错误类型和模型服务报错的前 200 字，不记素材
       console.error("agent run failed", e?.status ?? "", e?.code ?? e?.name ?? "", String(e?.error?.message ?? e?.message ?? "").slice(0, 200));
