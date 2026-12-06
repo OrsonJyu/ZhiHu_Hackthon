@@ -36,7 +36,7 @@ for (let i = 0; i < edl.shots.length; i++) {
   if (i + 1 < lo || i + 1 > hi) continue;
   const speed = s.speed ?? 1, dur = (s.to - s.from) / speed;
   // 加速 8 倍以上的用缩小一半的代理片，解码快得多
-  const proxy = speed >= 8 && edl.sources[s.src + '_proxy'], k = proxy ? .5 : 1, src = proxy || edl.sources[s.src];
+  const proxy = speed >= 8 && s.proxy !== false && edl.sources[s.src + '_proxy'], k = proxy ? .5 : 1, src = proxy || edl.sources[s.src];
   const BW = 3456 * k, BH = 1944 * k, by = s.base * k, sc = v => v.map(n => Math.round(n * k));
   const to = sc(s.view), from = sc(s.from_view || s.view);
   const e = `(1-cos(PI*min(on/${FPS * ZIN},1)))/2`, mix = (a, b) => a === b ? `${a}` : `(${a}+(${b - a})*${e})`;
