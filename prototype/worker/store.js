@@ -68,6 +68,7 @@ export function cleanCard(input) {
       return { ref: str(s && s.ref, 80), date: str(s && s.date, 20), ...(SOURCE_KINDS.includes(kind) ? { kind } : {}), ...(id ? { id } : {}), ...(clues.length ? { clues } : {}) };
     }).filter(s => s.ref || s.date);
     const theme = str(e.theme, 24), want = str(e.id, 8);
+    const replaces = [...new Set((Array.isArray(e.replaces) ? e.replaces : []).map(x => str(x, 8)).filter(x => /^x\d+$/.test(x)))].slice(0, 8);
     return {
       id: "x" + (i + 1), title, phase,
       // 列表里给作者看的：1 到 3 个要点（为什么值得讲、别人能拿走什么）。worth 是上一版的写法，旧卡里还有。下面几项是经过，配提问和取细节时用
@@ -77,6 +78,8 @@ export function cleanCard(input) {
       ...(theme ? { theme } : {}),
       // want：AI 说“这是在改写网页上已有的那一条”。只在合并时用，不存
       ...(/^x\d+$/.test(want) ? { want } : {}),
+      // replaces：AI 说“这条取代了网页上已有的这几条”（讲的是同一件事，或者把几条碎的合成了一条）。只在合并时用，不存
+      ...(replaces.length ? { replaces } : {}),
     };
   });
   // 盘点出的主题清单：只用来核对盘点得全不全（哪些主题没有交经历），不显示在网页上
@@ -441,7 +444,8 @@ export class SessionStore {
   // 只加不换：这次交的经历加在已有的前面，已有的留着，配好的提问、选中的提问和取过的细节也留着。
   // 同一件事（带了已有的编号，或者标题对得上）沿用原来的编号，新内容盖旧内容、没填的栏位留旧的；别的算新经历，编号接着往后排。
   // round 是知新服务端 agent 的一轮，写成“任务编号/第几家模型”：同一家里再交是接着加；换了模型服务这一轮从头跑，上一家交的、这次没再出现的去掉。
-  // 返回值多带三项，不存：fresh 是这次交的经历的编号，updated 是其中改写了已有经历的，round_themes 是这次交的主题清单
+  // 返回值多带几项，不存：fresh 是这次交的经历的编号，updated 是其中改写了已有经历的，dropped 是被这次的经历取代、去掉的旧经历，
+  // kept 是 AI 说取代了、但优先级高留着的旧经历，round_themes 是这次交的主题清单
   async putCard(input, connect = true, round = null) {
     const next = cleanCard(input);
     const [old, oldMatches, pick, oldDetails] = await Promise.all([this.card(), this.s.get("matches"), this.s.get("pick"), this.s.get("details")]);
@@ -451,7 +455,14 @@ export class SessionStore {
     // 每条经历记下是谁整理的、在哪段对话里整理的：经历一批批加进来，回原对话取细节时各回各的
     // ai 是经哪个 AI 的地址交来的（知新自己整理的没有）：换了 AI 以后，取细节时据此知道这条是不是别的 AI 整理的
     const by = { ...(next.tool ? { tool: next.tool } : {}), ...(next.ai ? { ai: next.ai } : {}), ...(next.thread ? { thread: next.thread } : {}) };
-    const fresh = next.experiences.map(({ want, id, ...e }) => {
+    // 已有经历值不值得留，从高到低：作者选过或取过细节的提问用到的 > 配到提问的 > 有结果的 > 做到一半的 > 还在摸索的；同一档里留新的
+    const matched = new Set((oldMatches || []).flatMap(x => [x.experience, ...(x.facets || []).map(f => f.experience)]));
+    const used = new Set((oldMatches || []).filter(x => (pick && x.id === pick.id) || (oldDetails && oldDetails[x.id])).flatMap(x => [x.experience, ...(x.facets || []).map(f => f.experience)]));
+    const keep = o => [used.has(o.id) ? 1 : 0, matched.has(o.id) ? 1 : 0, PHASE_KEEP[o.phase] || 0, o.at || 0];
+    const less = (a, b) => { for (let k = 0; k < a.length; k++) if (a[k] !== b[k]) return a[k] < b[k]; return true; };
+    const asked = new Set();
+    const fresh = next.experiences.map(({ want, replaces, id, ...e }) => {
+      for (const r of replaces || []) asked.add(r);
       const free = o => !taken.has(o.id);
       const hit = before.find(o => free(o) && o.id === want && rewrites(o, e)) || before.find(o => free(o) && sameThing(o.title, e.title));
       if (!hit) return { id: "x" + (++seq), ...e, ...by, at: now, ...(round ? { round } : {}) };
@@ -465,13 +476,22 @@ export class SessionStore {
       if (round) merged.round = round; else delete merged.round;
       return merged;
     });
-    const matched = new Set((oldMatches || []).flatMap(x => [x.experience, ...(x.facets || []).map(f => f.experience)]));
-    let rest = before.filter(o => !taken.has(o.id) && !replaced(o, round));
-    // 超过上限：这次交的都留，以前的按值不值得留来去。从高到低：作者选过或取过细节的提问用到的 > 配到提问的 > 有结果的 > 做到一半的 > 还在摸索的；
-    // 同一档里留新的，同一批里留 AI 排在前面的
-    const used = new Set((oldMatches || []).filter(x => (pick && x.id === pick.id) || (oldDetails && oldDetails[x.id])).flatMap(x => [x.experience, ...(x.facets || []).map(f => f.experience)]));
-    const keep = o => [used.has(o.id) ? 1 : 0, matched.has(o.id) ? 1 : 0, PHASE_KEEP[o.phase] || 0, o.at || 0];
-    const less = (a, b) => { for (let k = 0; k < a.length; k++) if (a[k] !== b[k]) return a[k] < b[k]; return true; };
+    // 被这次的经历取代的旧经历（replaces）：重复的留优先级高的，和超过上限时用同一个 keep 比。
+    // 作者选过或取过细节的、配到提问的（含只当侧重面用到的）旧经历比刚交来的新经历高，留着（kept）；同一档里新的赢，旧的被替换（dropped），
+    // 它的出处并进取代它的那条，回头取细节还找得到。只认网页上已有、这次没被合并、又和新的那条沾边（同出处、标题有重合或同一主题）的编号：
+    // AI 填错一个编号不至于删掉作者的经历（D033 只加不换）
+    const dropped = [], kept = [];
+    for (const o of before) {
+      if (taken.has(o.id) || !asked.has(o.id)) continue;
+      const heir = fresh.find((e, i) => (next.experiences[i].replaces || []).includes(o.id) && (rewrites(o, e) || (!!o.theme && o.theme === e.theme)));
+      if (!heir) continue;
+      if (!less(keep(o), keep(heir))) { kept.push(o.id); continue; }
+      dropped.push(o.id);
+      const refs = new Set(heir.sources.map(x => x.ref + "|" + x.date));
+      heir.sources = [...heir.sources, ...(o.sources || []).filter(x => !refs.has(x.ref + "|" + x.date))].slice(0, 5);
+    }
+    let rest = before.filter(o => !taken.has(o.id) && !dropped.includes(o.id) && !replaced(o, round));
+    // 超过上限：这次交的都留，以前的按上面的 keep 去，同一批里留 AI 排在前面的
     while (fresh.length + rest.length > MAX_EXPERIENCES && rest.length) {
       let i = 0;
       for (let j = 1; j < rest.length; j++) if (less(keep(rest[j]), keep(rest[i]))) i = j;
@@ -495,7 +515,7 @@ export class SessionStore {
       if (pick && !kept.some(x => x.id === pick.id)) await this.s.delete("pick");
     }
     await this.bump({ ...(connect ? { connected: true } : {}), cardAt: now });
-    return { ...card, fresh: fresh.map(e => e.id), updated, round_themes: next.themes || [] };
+    return { ...card, fresh: fresh.map(e => e.id), updated, dropped, kept, round_themes: next.themes || [] };
   }
 
   async card() { return (await this.s.get("card")) || null; }

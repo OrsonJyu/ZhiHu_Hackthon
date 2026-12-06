@@ -376,6 +376,10 @@ button.item:hover { background: var(--wash); }
 .item.note .pts { font-size: 14px; line-height: 1.65; color: var(--mute); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .item.note.on .pts { color: var(--ink-2); -webkit-line-clamp: unset; display: block; }
 .item.note .n { display: flex; align-items: center; gap: 6px; margin-top: 3px; }
+.item.note.gap { margin-top: 14px; }
+.heads .doing { font-size: 13.5px; gap: 8px; color: var(--ink-2); }
+.heads .doing .who .ico { width: 18px; height: 18px; border-radius: 5px; }
+.item.note.was:not(.on):not(:hover) { opacity: .5; }
 .item.off { border: 1px solid var(--line); color: var(--mute); }
 .item.off .t { font-weight: 400; }
 /* 来源：小图标。对话是自己的 AI，应用是它的图标，文件是文档图标 */
@@ -627,7 +631,8 @@ const UI = {
    app 是唤起桌面应用并填好那句话的链接（codex://new?prompt= 见 ChatGPT 桌面应用自己的链接校验），url 是网页版；没有 app 的（WorkBuddy）只能复制那句话。
    WorkBuddy 的接法按 12-06 用户在 WorkBuddy 5.12.3 上的截图写：连接器 → 自定义连接器 → 添加 MCP，贴一段 JSON（type 写 http）保存，再在列表里点“信任” */
 const TOOLS = {
-  workbuddy: { name: "WorkBuddy", label: "WorkBuddy", icons: ["workbuddy"],
+  // where：WorkBuddy 只读关联给任务的文件夹，任务要建在关联了文件夹的分组里，建在外面工作区是空的
+  workbuddy: { name: "WorkBuddy", label: "WorkBuddy", icons: ["workbuddy"], where: "进关联了文件夹的分组，新建任务",
     config: u => JSON.stringify({ mcpServers: { zhixin: { type: "http", url: u } } }) },
   chatgpt: { name: "ChatGPT", label: "ChatGPT · Codex", icons: ["chatgpt", "codex"], app: q => "codex://new?prompt=" + encodeURIComponent(q), url: q => "https://chatgpt.com/?q=" + encodeURIComponent(q),
     where: "Plugins 页，添加自定义 MCP 服务器（Add custom MCP server）", cli: "Codex", cmd: u => "codex mcp add zhihu-topics --url " + u },
@@ -773,7 +778,7 @@ const R = () => S.remote || {};
 const aiId = () => !P && !inApp() && Object.hasOwn(TOOLS, R().ai) ? R().ai : "chatgpt";
 const tool = () => TOOLS[aiId()];
 /* 那句话怎么到 AI 那里：能唤起应用的放进输入框，不能的复制过去 */
-const sendHint = () => tool().app ? `在 ${esc(tool().name)} 里按下发送` : `在 ${esc(tool().name)} 里粘贴、发送`;
+const sendHint = () => tool().app ? `在 ${esc(tool().name)} 里按下发送` : tool().where ? `在 ${esc(tool().name)} 里${esc(tool().where)}，粘贴、发送` : `在 ${esc(tool().name)} 里粘贴、发送`;
 const putBtn = (text, then, on, cls = "btn") => tool().app
   ? `<a class="${cls} ${on ? "line" : ""}" href="${esc(tool().app(text))}" data-do="opened" data-then="${then}">${on ? "再放一次" : "放入输入框"}</a>`
   : `<button class="${cls} ${on ? "line" : ""}" data-do="copy" data-text="${esc(text)}" data-then="${then}">${on ? "再复制一次" : "复制"}</button>`;
@@ -847,12 +852,25 @@ function awaiting() {
 }
 function notes() {
   const list = cards(), ms = R().matches || [];
-  if (!ms.length) return list.map(shape);
   /* own：名下摆着提问的经历。side：只在别的提问里当一个侧重面用到，自己名下没有提问，作者点开看不到提问，所以排在 own 后面、完全没配到的前面 */
   const own = new Set(ms.map(m => m.experience)), side = new Set(ms.flatMap(m => (m.facets || []).map(f => f.experience)));
-  const wait = awaiting(), waiting = e => wait.has(e.id);
-  const back = e => own.has(e.id) || waiting(e) ? 0 : side.has(e.id) ? 1 : 2;
-  return list.map((e, i) => [e, i]).sort((a, b) => back(a[0]) - back(b[0]) || a[1] - b[1]).map(x => shape(x[0]));
+  const wait = ms.length ? awaiting() : new Set();
+  const back = e => !ms.length || own.has(e.id) || wait.has(e.id) ? 0 : side.has(e.id) ? 1 : 2;
+  /* 同一个主题的挨在一起，不加主题标题（主题名是 AI 每轮自己起的，不稳）：一个主题跟着它排得最前的那条走，组里照旧按上面排；
+     不止一条的组前后空开一点。was：这一轮还在整理时，这一轮以前的经历淡一点，新交来的照常 */
+  const groups = new Map();
+  for (const [e] of list.map((e, i) => [e, i]).sort((a, b) => back(a[0]) - back(b[0]) || a[1] - b[1])) {
+    const t = e.theme || "#" + e.id;
+    if (!groups.has(t)) groups.set(t, []);
+    groups.get(t).push(e);
+  }
+  const since = roundOn() ? R().started : 0, out = [];
+  let prev = 0;
+  for (const g of groups.values()) {
+    g.forEach((e, i) => out.push({ ...shape(e), gap: out.length > 0 && i === 0 && (g.length > 1 || prev > 1), was: !!since && (e.at || 0) < since }));
+    prev = g.length;
+  }
+  return out;
 }
 const asked = s => s ? `${s.slice(0, 4)}年${day(s)}` : "";
 /* 草稿一格一个键：提问编号加这一格的名字。开头那一格叫 free，其余用方面的小标题 */
@@ -1150,10 +1168,19 @@ const hasApp = () => authed().length > 0;
 const and = list => list.length > 1 ? list.slice(0, -1).join("、") + "和" + list.at(-1) : list.join("");
 const any = () => linked() || hasApp() || files().length > 0;
 /* 正在整理：知新在跑，或者作者的 AI 取了规则、经验卡还没到 */
-const working = () => (agentSorting() || (sorting("notesin") && recent(R().started)));
+const working = () => (agentSorting() || (sorting("notesin") && (recent(R().started) || roundOn())));
+/* 作者的 AI 这一轮还在做：取了规则（started），这一轮还没交提问，最近 15 分钟里还有动静。
+   WorkBuddy 这类先在本机读文件的，取了规则以后好几分钟不调用知新，所以按最后一次动静算，不按开始算 */
+const ROUND_IDLE = 15 * 60e3;
+function roundOn() {
+  const r = R(), log = r.log || [];
+  if (!r.started || agentSorting()) return false;
+  const last = Math.max(r.started, ...log.map(x => x.at || 0));
+  return !log.some(x => x.s === "matches" && (x.at || 0) >= r.started) && Date.now() - last < ROUND_IDLE;
+}
 /* 网页上这张卡是不是这一轮的：知新在跑的时候，要等它发来新卡才算 */
 const cardFresh = () => !!R().card && !stale() && (!agentSorting() || R().card_at !== S.runCard);
-const showNotes = () => notes().length > 0 && S.sel !== "connect" && (!working() || cardFresh());
+const showNotes = () => notes().length > 0 && S.sel !== "connect" && (!working() || cardFresh() || roundOn());
 /* “我的经历”这个页签什么时候有：有经历、正在整理，或者知新这一轮有话要说（没整理出来、出错了）。都没有时列表区只有“猜你想答” */
 const hasMine = () => notes().length > 0 || working() || (!linked() && (!!agentError || !!(R().agent && (R().agent.messages || []).length)));
 const tab = () => P || hasMine() ? (S.tab || "mine") : "guess";
@@ -1302,7 +1329,9 @@ function mine() {
   if (showNotes()) {
     const cur = curNote(), at = cur && cur.id, n = cur ? questionsOf(cur.id).filter(q => !S.gone.includes(q.id)).length : 0;
     const detail = cur ? forNote(cur) : "", kept = notes().filter(x => keepOn(x.id)).length;
-    return `<div class="heads"><div><h3>我的经历${kept ? `<i>${kept}</i>` : ""}</h3></div><div><h3>相关提问${n ? `<i>${n}</i>` : ""}</h3></div></div>
+    /* 重新整理时旧的经历留着（只加不换），左边标题换成这一轮做到哪一步：经历还没交来是“正在整理经历”，交来了是“还在找提问” */
+    const head = roundOn() ? `<span class="doing">${whoIcon("topics")}${nowLine(R().card_at > R().started ? "seek" : "topics")}</span>` : `<h3>我的经历${kept ? `<i>${kept}</i>` : ""}</h3>`;
+    return `<div class="heads"><div>${head}</div><div><h3>相关提问${n ? `<i>${n}</i>` : ""}</h3></div></div>
       <div class="panes"><aside class="side">${notes().map(n => noteItem(n, at) + under(at === n.id, detail)).join("")}</aside>${detail && !narrow() ? `<section class="main">${detail}</section>` : ""}</div>`;
   }
   if (P) return say(ASK);
@@ -1316,7 +1345,7 @@ function listHead() {
   return segTabs();
 }
 function segTabs() {
-  const t = tab(), busy = working() && !showNotes(), n = notes().length;
+  const t = tab(), busy = (working() && !showNotes()) || roundOn(), n = notes().length;
   return `<div class="seg" role="tablist"><button role="tab" aria-selected="${t === "mine"}" class="${t === "mine" ? "on" : ""}" data-do="tab" data-id="mine">我的经历${busy ? `<i class="spin"></i>` : n ? `<i>${n}</i>` : ""}</button><button role="tab" aria-selected="${t === "guess"}" class="${t === "guess" ? "on" : ""}" data-do="tab" data-id="guess">${guessTitle()}</button></div>`;
 }
 /* 做到哪一步了：服务端记下作者的 AI（或知新）这一轮调过哪些工具（snapshot 的 log），这里挑最近的两三步连成一行，后面是用了多久。
@@ -1446,7 +1475,7 @@ function say(text) {
 function noteItem(n, at) {
   if (!keepOn(n.id)) return `<div class="item off"><span class="t">${esc(n.title)}</span><button class="quiet" data-do="keep" data-id="${n.id}">恢复</button></div>`;
   const count = questionsOf(n.id).filter(q => !S.gone.includes(q.id)).length, on = at === n.id;
-  return `<button class="item note ${on ? "on" : ""}" style="view-transition-name:${vt("n", n.id)}" aria-pressed="${on}" data-do="select" data-id="${n.id}"><span class="t">${esc(n.title)}</span>${n.points.length ? `<span class="pts">${esc(para(n.points))}</span>` : ""}<span class="n">${noteMeta(n, [count ? `${count} 个相关提问` : ""])}</span></button>`;
+  return `<button class="item note ${on ? "on" : ""} ${n.gap ? "gap" : ""} ${n.was ? "was" : ""}" style="view-transition-name:${vt("n", n.id)}" aria-pressed="${on}" data-do="select" data-id="${n.id}"><span class="t">${esc(n.title)}</span>${n.points.length ? `<span class="pts">${esc(para(n.points))}</span>` : ""}<span class="n">${noteMeta(n, [count ? `${count} 个相关提问` : ""])}</span></button>`;
 }
 /* 选中的这条经历对得上的提问：能直接回答的排在只能回答一部分的前面。提问还没到时，说清在等什么 */
 function forNote(n) {

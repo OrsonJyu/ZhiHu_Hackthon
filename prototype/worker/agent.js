@@ -262,7 +262,7 @@ export async function runAgent(env, context, doFetch = fetch) {
   // 只加不换：网页上已有的经历留着，告诉模型有哪些，免得重复交
   const have = ((await context.store.card())?.experiences || []).map(e => `${e.id}：${e.title}${e.points?.[0] ? `（${e.points[0]}）` : ""}`);
   const status = `${spanNote()}\n本次已连接：${linked.join("、") || "无"}。已连接的来源先用工具读再整理；作者要你读的来源没连接时直接告诉作者，不要拿别的内容代替。`
-    + (have.length && !writing ? `\n网页上已有 ${have.length} 条经历（${have.join("；")}）。这些会留着，不用重交；同一件事不要重复交：讲的是其中某一条的同一件事，哪怕这次起的标题不一样，也不要当成新的交，要改写或补充它就在提交时带上它的编号（id）。` : "");
+    + (have.length && !writing ? `\n网页上已有 ${have.length} 条经历（${have.join("；")}）。这些会留着，不用重交；同一件事不要重复交：讲的是其中某一条的同一件事，哪怕这次起的标题不一样，也不要当成新的交，要改写或补充它就在提交时带上它的编号（id）；把几条合成了一条、或者讲的是更完整的同一件事，就在 replaces 里写它们的编号。` : "");
   const runner = new Runner({ tracingDisabled: true, traceIncludeSensitiveData: false });
   const services = modelServices(env);
   for (const [i, p] of services.entries()) {

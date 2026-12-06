@@ -203,6 +203,25 @@ test('只加不换：带编号或标题对得上的改写原来那条，别的�
   assert.equal((await store.s.get('matches')).length, 1);
 });
 
+test('重复的留优先级高的：AI 用 replaces 说取代了已有的哪几条，配上提问的留着，别的换成新的、出处并过来；不沾边、不存在的编号不算', async () => {
+  const store = new SessionStore(memoryStorage());
+  await store.putCard({ tool: 'WorkBuddy', experiences: [
+    exp('消息全来自一个聊天，怎么分任务', { theme: '个人 Agent', sources: [{ ref: '本机文件：agent/ROUTING.md', date: '2026-11-26' }] }),
+    exp('记账任务撑到 12 万 token 才压缩', { theme: '个人 Agent', sources: [{ ref: '本机文件：agent/ledger.md', date: '2026-12-02' }] }),
+    exp('南岛单程租车，两个方向差七百', { theme: '旅行', sources: [{ ref: '本机文件：trip/car.pdf', date: '2026-07-19' }] }),
+  ] });
+  await store.noteSeen([{ question_id: TRIP, title: '个人怎么低成本搭自己的 AI Agent？', url: `https://www.zhihu.com/question/${TRIP}`, answers_seen: 0, answer_excerpts: [], reader_comments: [] }]);
+  await store.putMatches({ matches: [{ experience_id: 'x1', question_id: TRIP, why_you: '你拆过路由。' }] });
+  const next = await store.putCard({ tool: 'WorkBuddy', experiences: [
+    { ...exp('自己搭了个随身 AI 助手', { theme: '个人 Agent', sources: [{ ref: '本机文件：agent/README.md', date: '2026-12-05' }] }), replaces: ['x1', 'x2', 'x3', 'x9', 'x4'] },
+  ] });
+  assert.deepEqual(next.experiences.map(e => e.id), ['x4', 'x1', 'x3']);
+  assert.deepEqual([next.dropped, next.kept], [['x2'], ['x1']], '配上提问的 x1 留着，没配上的 x2 被替换；x3 不沾边、x9 不存在、x4 是自己，都不算');
+  assert.deepEqual(next.experiences[0].sources.map(x => x.ref), ['本机文件：agent/README.md', '本机文件：agent/ledger.md'], '被替换的那条的出处并过来');
+  assert.equal(next.experiences[0].replaces, undefined, 'replaces 不存');
+  assert.equal((await store.s.get('matches'))[0].experience, 'x1', '配好的提问不动');
+});
+
 test('盘点核对：一轮里第一次交的经历（3 条以上）全出自同一个月，提醒把别的月份也列一遍；只提醒一次，出自几个月的不提醒', async () => {
   const one = (title, date) => exp(title, { sources: [{ ref: title, date }] });
   const s = stack();

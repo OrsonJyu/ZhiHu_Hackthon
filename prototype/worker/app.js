@@ -436,7 +436,7 @@ export async function callTool(name, args, ctx) {
         const now = await call("start");
         // 只加不换：已有的经历和提问留着，这次整理的加进去
         const status = now.card
-          ? `网页上现在有 ${now.card} 条经验${now.matches ? `和 ${now.matches} 个配好的提问` : "，还没有配好的提问"}：\n${now.have.map(e => `- ${e.id}：${e.title}${e.theme ? `（${e.theme}）` : ""}${e.point ? `：${e.point}` : ""}`).join("\n")}\n这些会留着，不用重交。这次照常把最近半年看全，新整理出的经历会加在它们前面；同一件事不要重复交：讲的是上面某一条的同一件事，哪怕你这次起的标题不一样，也不要当成新的交，要改写或补充它就在提交时带上它的编号（id）。新找到的提问也是加进去，原来的不会清掉。`
+          ? `网页上现在有 ${now.card} 条经验${now.matches ? `和 ${now.matches} 个配好的提问` : "，还没有配好的提问"}：\n${now.have.map(e => `- ${e.id}：${e.title}${e.theme ? `（${e.theme}）` : ""}${e.point ? `：${e.point}` : ""}`).join("\n")}\n这些会留着，不用重交。这次照常把最近半年看全，新整理出的经历会加在它们前面；同一件事不要重复交：讲的是上面某一条的同一件事，哪怕你这次起的标题不一样，也不要当成新的交，要改写或补充它就在提交时带上它的编号（id）。这次的一条把上面几条合成了一条、或者讲的是更完整的同一件事，就在 replaces 里写它们的编号：配好了提问或用户用过的会留着，其余换成你这条。新找到的提问也是加进去，原来的不会清掉。`
           : "网页上现在是空的：没有经验卡，也没有配好的提问。以前的对话里提交过的都不算数，这次要重新整理、重新提交、重新搜。";
         const names = now.sources.map(id => APPS[id]);
         const note = (names.length ? `\n\n${sourcesNote(names)}` : "") + (now.notion || now.gdrive || now.github || now.feishu || now.files || now.zhihu ? `\n\n${connectedNote(now)}` : "");
@@ -581,13 +581,16 @@ export async function callTool(name, args, ctx) {
         await mark("card", { experiences: fresh.length });
         const lines = fresh.map(e => `- ${e.id}：${e.title}（${phaseName[e.phase]}${changed.has(e.id) ? "，改写了已有的这条" : ""}）`).join("\n");
         const kept = card.experiences.length - fresh.length;
+        // replaces：被这次的经历取代的旧经历，去掉了哪些、因为配好了提问或用户用过而留着的有哪些
+        const swap = (card.dropped || []).length || (card.kept || []).length
+          ? `\n\n${(card.dropped || []).length ? `被这次的经历取代、已去掉：${card.dropped.join("、")}。` : ""}${(card.kept || []).length ? `配好了提问或用户用过、留着：${card.kept.join("、")}。` : ""}` : "";
         const apps = card.apps_read.length || card.apps_missing.length
           ? `\n\n已读应用：${card.apps_read.join("、") || "无"}。未接上的应用：${card.apps_missing.join("、") || "无"}。` : "";
         // 主题清单里没有交经历的主题：提醒再看一眼，不强求补
         const used = new Set(fresh.map(e => e.theme).filter(Boolean));
         const empty = (card.round_themes || []).map(t => t.name).filter(n => !used.has(n));
         const themes = empty.length ? `\n\n这几个主题没有交经历：${empty.join("、")}。再看一眼里面是不是真的没有过得了三个问题的事；有就再调用一次 submit_experience_card 补上（只交新的），没有就不用补。` : "";
-        return text(`已收到 ${fresh.length} 条经验，网页会自动刷新${kept > 0 ? `；网页上原有的 ${kept} 条还在` : ""}。\n${lines}${apps}${themes}${narrow}\n\n网页：${ctx.link}\n\n下一步：调用 find_zhihu_questions 找提问，挑好后调用 submit_topic_matches 发到网页，用上面的编号填 experience_id。到 submit_topic_matches 成功才算做完，不要中途停下来在对话里列。`);
+        return text(`已收到 ${fresh.length} 条经验，网页会自动刷新${kept > 0 ? `；网页上原有的 ${kept} 条还在` : ""}。\n${lines}${swap}${apps}${themes}${narrow}\n\n网页：${ctx.link}\n\n下一步：调用 find_zhihu_questions 找提问，挑好后调用 submit_topic_matches 发到网页，用上面的编号填 experience_id。到 submit_topic_matches 成功才算做完，不要中途停下来在对话里列。`);
       }
 
       case "find_zhihu_questions": {
