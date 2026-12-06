@@ -37,7 +37,7 @@ body {
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
 }
-.page { max-width: 1040px; margin: 0 auto; padding-block: 48px 72px; display: grid; gap: 56px; }
+.page { max-width: 1040px; margin: 0 auto; padding-block: 48px 72px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 56px; }
 .prose { max-width: 46em; min-width: 0; }
 h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; line-height: 1.35; margin: 0; }
 h1 { font-size: clamp(30px, 5vw, 44px); font-weight: 700; letter-spacing: 0.01em; }
@@ -63,12 +63,13 @@ header { display: grid; gap: 18px; }
 .sw-diff { background: var(--diff-soft); border-color: var(--diff); border-style: dashed; }
 
 .same { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
-.same a { display: grid; gap: 6px; padding: 16px 18px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; color: inherit; text-decoration: none; min-width: 0; }
+.same a { display: grid; align-content: start; gap: 6px; padding: 16px 18px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; color: inherit; text-decoration: none; min-width: 0; }
 .same a:hover { border-color: var(--ink); }
 .same b { font-family: var(--f-display); font-size: 17px; }
 .same small { color: var(--muted); font-size: 14px; line-height: 1.6; }
 
-section { display: grid; gap: 20px; scroll-margin-top: 16px; }
+section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; scroll-margin-top: 16px; }
+.page > *, section > * { min-width: 0; }
 .sec-head { display: grid; gap: 8px; }
 .where { font-family: var(--f-mono); font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
 
@@ -78,6 +79,7 @@ figure { margin: 0; display: grid; gap: 10px; min-width: 0; }
 figcaption { font-size: 14px; color: var(--muted); max-width: 46em; line-height: 1.7; }
 
 ul.facts, ol.tools { margin: 0; padding-left: 1.3em; display: grid; gap: 8px; }
+ul.facts { list-style-type: disc; }
 ol.tools li::marker { font-family: var(--f-mono); color: var(--muted); }
 .tools-wrap { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px 28px; }
 .tools-wrap h3 { margin-bottom: 8px; }
@@ -170,7 +172,7 @@ svg a:focus { outline: none; }
     <div class="eyebrow">知新 · 规则说明</div>
     <h1>两条路，同一套规则</h1>
     <p class="lead">知新有两种用法：作者把自己的 AI（ChatGPT、Codex 等）经连接器接上，由它来整理；或者不接，由知新服务端的 agent 来整理。这一页先一步步讲作者上传文件以后知新怎么处理，再讲两条路在哪些地方完全一样，哪些地方有意做得不同。</p>
-    <div class="meta"><span>以 main 的 <span class="mono">323ae14</span> 为准</span><span>2026-12-06</span><span>代码在 <span class="mono">prototype/worker/</span> 和 <span class="mono">prototype/index.html</span></span></div>
+    <div class="meta"><span>以 main 的 <span class="mono">10ad46a</span> 为准</span><span>2026-12-06</span><span>代码在 <span class="mono">prototype/worker/</span> 和 <span class="mono">prototype/index.html</span></span></div>
     <div class="legend" aria-label="图例">
       <span><i class="sw sw-ai"></i>作者自己的 AI</span>
       <span><i class="sw sw-zx"></i>知新服务端 agent</span>
@@ -1152,7 +1154,7 @@ svg a:focus { outline: none; }
 
   <footer>
     <span>代码位置：网页取文字在 <span class="mono">prototype/index.html</span>；规则在 <span class="mono">prototype/worker/guide.js</span>；连接器的工具在 <span class="mono">app.js</span>；知新服务端 agent 在 <span class="mono">agent.js</span>；文件存取在 <span class="mono">store.js</span>。</span>
-    <span>以 main 的 323ae14 为准（2026-12-06）。代码改了以后，这一页不会自动更新。</span>
+    <span>以 main 的 10ad46a 为准（2026-12-06）。代码改了以后，这一页不会自动更新。</span>
   </footer>
 </div>
 </body>
