@@ -172,6 +172,14 @@
         "shift": -0.13,
         "gain": 0.45
       }
+    ],
+    "turn": [
+      {
+        "file": "pixabay/whoosh-382724.mp3",
+        "shift": 0.05,
+        "gain": 0.4,
+        "rate": 0.85
+      }
     ]
   },
   "tonic": 523.25

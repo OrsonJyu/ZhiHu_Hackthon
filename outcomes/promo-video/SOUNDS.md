@@ -35,3 +35,5 @@
 ## 曲子
 
 Google Flow Music 生成的《Product Reveal (Piano-Led)》，剪法在 `score-v5.json`，授权和生成记录见 [配乐单](music-brief.md) 第 8 节。
+
+后三段（转场、实机演示、结尾）用同一首曲子，剪法在 `score-tail.json`：实机演示下面垫曲子的中段，压低 9 分贝；结尾转场时提到原来的音量，最后的和弦落在标志露出来的那一刻。转半圈的那一声用的是上面“推”的同一个 Pixabay 气声（`whoosh-382724`），放慢到 0.85 倍。实机录屏本身没有声音。
