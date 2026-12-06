@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>知新 开场第四版</title>
+<!-- 开场第四版。感觉：深夜，一个人对着亮起的屏幕（黑白）；颜色只跟着知新的珠子出现。
+     镜头语言照《Introducing GPT-5》：界面按真实大小放在正中、四周留白；镜头之间硬切；动的只有内容：打字、灰字状态换词、结果一行行流出来；大字居中逐字打出。
+     window.seek(秒) 画出那一帧；window.SFX 是音效时间表，window.CUES 是给作曲用的提示点。#t=秒 停在那一刻。数据是虚构的。 -->
+<style>
+  :root { --paper: #faf9f6; --ink: #1a1917; --ink-2: #55524c; --mute: #7f7b73; --line: #e6e3dc; --wash: #f4f2ec;
+    --claim: linear-gradient(90deg, #e9730c, #e64f6a 50%, #5b6bff); --shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 16px 44px -22px rgba(0, 0, 0, .18);
+    --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", sans-serif; }
+  html, body { margin: 0; background: #000; }
+  #stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: var(--paper); font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: antialiased; }
+  .scene { position: absolute; inset: 0; visibility: hidden; background: var(--paper); }
+  .push { position: absolute; inset: 0; transform-origin: 50% 50%; }
+  .abs { position: absolute; }
+  .orb { border-radius: 50%; background: radial-gradient(circle at 30% 30%, #ffd054, transparent 60%), radial-gradient(circle at 75% 35%, #ff9e8c, transparent 58%),
+    radial-gradient(circle at 40% 80%, #c8a2ff, transparent 60%), radial-gradient(circle at 80% 80%, #78b2ff, transparent 62%), #fff; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .06), 0 8px 30px -10px rgba(0, 0, 0, .25); }
+  .caret { display: inline-block; width: 2px; height: 1.15em; margin-left: 2px; vertical-align: -.2em; background: currentColor; }
+  .center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .head { font-size: 84px; font-weight: 600; letter-spacing: -.005em; line-height: 1.3; white-space: nowrap; }
+
+  /* 深夜 */
+  #sN { background: #0b0b0a; color: #eceae4; }
+  #glow { left: 160px; top: 28px; width: 1600px; height: 1000px; background: radial-gradient(closest-side, rgba(255, 255, 255, .1), rgba(255, 255, 255, .03) 55%, transparent); }
+  #grain { left: 0; top: 0; width: 1920px; height: 1080px; opacity: .045; mix-blend-mode: screen; }
+  .box { position: absolute; left: 470px; width: 980px; box-sizing: border-box; display: flex; align-items: center; gap: 18px; padding: 0 20px 0 36px; border-radius: 28px; font-size: 30px; }
+  .box .tx { flex: 1; min-width: 0; line-height: 46px; }
+  .pill { flex: none; display: grid; place-items: center; height: 56px; padding: 0 26px; border-radius: 999px; font-size: 24px; font-weight: 600; white-space: nowrap; }
+
+  /* 灰字状态：一道光从左扫到右 */
+  .status { position: absolute; left: 0; right: 0; top: 496px; text-align: center; font-size: 60px; font-weight: 600; line-height: 1.4; white-space: nowrap;
+    background: linear-gradient(90deg, #a8a49c 0%, #a8a49c 42%, #e9e6df 50%, #a8a49c 58%, #a8a49c 100%); background-size: 300% 100%;
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+
+  /* 卡片 */
+  .card { box-sizing: border-box; background: #fff; border: 1.5px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); }
+  .note { width: 860px; padding: 30px 36px 28px; }
+  .note .t { font-size: 32px; font-weight: 600; line-height: 1.45; }
+  .note .pts { margin-top: 8px; font-size: 24px; line-height: 1.7; color: var(--ink-2); }
+  .srcs { display: flex; gap: 12px; margin-top: 16px; }
+  .src { display: flex; align-items: center; gap: 9px; height: 40px; padding: 0 14px 0 6px; border-radius: 12px; background: var(--wash); font-size: 20px; color: var(--ink-2); white-space: nowrap; }
+  .ico { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: #fff; color: #111; box-shadow: inset 0 0 0 .75px rgba(0, 0, 0, .1), 0 1px 2px rgba(0, 0, 0, .08); overflow: hidden; }
+  .ico svg { width: 18px; height: 18px; }
+  .label { font-size: 22px; color: var(--mute); }
+  .q { width: 1010px; padding: 44px 52px 46px; }
+  .q h3 { margin: 10px 0 0; font-size: 34px; white-space: nowrap; font-weight: 600; line-height: 1.45; }
+  .dots { display: flex; gap: 9px; margin-top: 22px; }
+  .dots i { width: 20px; height: 20px; box-sizing: border-box; border-radius: 50%; border: 2px solid #d6d2c9; }
+  .claim { width: fit-content; font-weight: 600; background: var(--claim); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; white-space: nowrap; }
+  .rule { height: 1.5px; background: var(--line); margin: 34px 0 30px; }
+</style>
+</head>
+<body>
+<div id="stage">
+
+  <!-- N 深夜：知乎的回答框，打了删、删了打 -->
+  <div class="scene" id="sN">
+    <div class="push" id="pN" style="transform-origin:960px 528px">
+      <div class="abs" id="glow"></div>
+      <div class="abs" id="nq" style="left:506px;top:372px;font-size:26px;line-height:1.5;color:#8f8c85">为什么团队引入 AI 编程助手后，代码审查反而变慢了？<div style="font-size:20px;color:#5f5d58;margin-top:4px">26 个回答</div></div>
+      <div class="box" id="nbox" style="top:480px;height:96px">
+        <div class="tx"><span id="ntx"></span><span class="caret" id="ncaret"></span><span id="nph" style="color:#5c5a55">写回答…</span></div>
+        <div class="pill" id="npub">发布</div>
+      </div>
+    </div>
+    <canvas class="abs" id="grain" width="960" height="540"></canvas>
+  </div>
+
+  <!-- I 知新 -->
+  <div class="scene" id="sI">
+    <div class="abs orb" id="iorb"></div>
+    <div class="abs" id="iword" style="left:0;top:0;font-size:132px;font-weight:800;letter-spacing:.02em;line-height:1">知新</div>
+  </div>
+
+  <div class="scene" id="sH1"><div class="center"><div class="head" id="h1"></div></div></div>
+
+  <!-- C 对自己的 AI 说一句话 -->
+  <div class="scene" id="sC">
+    <div class="box card" id="cbox" style="top:492px;height:96px;padding:0 20px 0 28px;border-radius:30px">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#7f7b73" stroke-width="1.8" stroke-linecap="round" style="flex:none"><path d="M12 5v14M5 12h14"/></svg>
+      <div class="tx"><span id="ctx"></span><span class="caret" id="ccaret"></span><span id="cph" style="color:#bdb9b1">有问题，尽管问</span></div>
+      <div id="csend" style="flex:none;display:grid;place-items:center;width:56px;height:56px;border-radius:50%"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></div>
+    </div>
+  </div>
+
+  <!-- S 灰字状态 -->
+  <div class="scene" id="sS">
+    <div class="status" id="st0">正在回顾你最近的对话</div>
+    <div class="status" id="st1">读了 Notion 2 页、flomo 笔记</div>
+    <div class="status" id="st2">整理出 3 条经历</div>
+  </div>
+
+  <!-- K 经历 -->
+  <div class="scene" id="sK">
+    <div class="push" id="pK"><div class="center" style="gap:18px">
+      <div class="label" id="klabel" style="width:860px">我的经历 · 3</div>
+      <div class="card note" id="k1">
+        <div class="t" id="k1t">代码审查改成只审测试和接口</div>
+        <div class="pts" id="k1p">组里用上 AI 写代码后，提交量翻了一倍，审查排队要一周。改成人只审测试和接口，实现交给 AI 互审，再抽查。排队从一周降到两天。</div>
+        <div class="srcs" id="k1s"><span class="src"><span class="ico" data-i="chatgpt"></span>Codex 会话 · 11月18日</span><span class="src"><span class="ico" data-i="notion"></span>Notion · 11月小组复盘</span></div>
+      </div>
+      <div class="card note" id="k2">
+        <div class="t">给新人定了“先讲思路再提交”</div>
+        <div class="srcs"><span class="src"><span class="ico" data-i="notion"></span>Notion · 新人带教记录</span></div>
+      </div>
+      <div class="card note" id="k3">
+        <div class="t">按天气倒排京都五天的行程</div>
+        <div class="srcs"><span class="src"><span class="ico" data-i="flomo"></span>flomo · 10月2日</span></div>
+      </div>
+    </div></div>
+  </div>
+
+  <div class="scene" id="sH2"><div class="center"><div class="head" id="h2"></div></div></div>
+
+  <!-- Q 提问 -->
+  <div class="scene" id="sQ">
+    <div class="push" id="pQ"><div class="center">
+      <div class="card q" id="qcard">
+        <div class="label" style="display:flex;justify-content:space-between"><span>知乎 · 同行在问</span><span>2025年10月</span></div>
+        <h3 id="qt">为什么团队引入 AI 编程助手后，代码审查反而变慢了？</h3>
+        <div id="qsig" style="overflow:hidden"><div style="height:34px"></div>
+          <div style="display:flex;align-items:baseline;gap:14px"><span style="font-size:84px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums" id="qn">0</span><span style="font-size:36px;color:#7f7b73">/ 26</span><span class="label" style="margin-left:10px;font-size:24px">个回答讲了自己的亲身经历</span></div>
+          <div class="dots" id="qdots"></div>
+        </div>
+        <div id="qmine" style="overflow:hidden">
+          <div class="rule"></div>
+          <div class="label">你的经历 · 能直接回答</div>
+          <div class="claim" id="qclaim" style="margin-top:10px;font-size:32px;line-height:1.5">你把审查改成只审测试和接口，排队从一周降到两天。</div>
+        </div>
+      </div>
+    </div></div>
+  </div>
+
+  <div class="scene" id="sH3"><div class="center"><div class="head" id="h3"></div></div></div>
+
+  <!-- W 写：和深夜同一个位置的框，这次一口气写下去 -->
+  <div class="scene" id="sW">
+    <div class="push" id="pW" style="transform-origin:960px 528px">
+      <div class="abs label" id="wl" style="left:506px;top:222px">回答的细节 · 取自你的 Codex 会话</div>
+      <div class="abs" id="wh" style="left:506px;top:262px;font-size:32px;font-weight:600">慢的其实是审查</div>
+      <div class="abs" id="wb" style="left:506px;top:322px;font-size:25px;line-height:46px;color:#55524c">
+        <div>· 六个人的后端小组，用 Codex 写代码三个月。</div>
+        <div>· 提交量翻了一倍，审查排队从一天拉长到一周。</div>
+        <div>· 写代码的时间少了一半，等审查的时间多了三倍。</div>
+      </div>
+      <div class="box card" id="wbox" style="top:480px;align-items:flex-start;padding:25px 36px">
+        <div class="tx"><span id="wtx"></span><span class="caret" id="wcaret"></span><span id="wph" style="color:#bdb9b1">这一点你想怎么说</span></div>
+      </div>
+      <div class="abs" id="wrow" style="left:470px;width:980px;display:flex;align-items:center;justify-content:space-between">
+        <div class="pill" id="wgo" style="height:64px;padding:0 32px;font-size:25px">复制并去知乎回答 ↗</div>
+        <div class="label" id="wcount">0 字</div>
+      </div>
+      <svg class="abs" id="cursor" width="34" height="46" viewBox="0 0 24 32" style="left:0;top:0"><path d="M2 2l19 18h-9.5l5.5 10-4 2-5.5-10L2 28z" fill="#1a1917" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>
+    </div>
+  </div>
+
+  <!-- E 标志 -->
+  <div class="scene" id="sE">
+    <div class="abs orb" id="eorb" style="left:668px;top:372px;width:132px;height:132px"></div>
+    <div class="abs" id="eword" style="left:840px;top:366px;font-size:144px;font-weight:800;letter-spacing:.02em;line-height:1">知新</div>
+    <div class="abs" id="etag" style="left:0;right:0;top:600px;text-align:center;font-size:44px;font-weight:500;color:#55524c;letter-spacing:.04em"></div>
+  </div>
+</div>
+<script src="icons.js"></script>
+<script>
+for (const el of document.querySelectorAll('[data-i]')) el.innerHTML = ICON[el.dataset.i];
+const $ = id => document.getElementById(id);
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, k) => a + (b - a) * k;
+const lin = k => k;
+const expo = k => k >= 1 ? 1 : 1 - Math.pow(2, -10 * k);
+const eio = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+const back = k => { const c = 1.4; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
+const p = (t, a, b, ease = expo) => ease(clamp((t - a) / (b - a)));
+
+// 镜头表：名字和时长（秒），前后硬切
+const SC = {}, CUES = [], SFX = [];
+{ let at = 0; for (const [name, d, cue] of [['N', 10.2, '深夜，只有键盘声'], ['I', 1.9, '知新出现：第一个音'], ['H1', 2, ''], ['C', 3, '打字，发送'], ['S', 3.2, '等待：悬着'], ['K', 4.4, '经历出来：展开'],
+    ['H2', 2, ''], ['Q', 5, '提问：数字'], ['H3', 2, ''], ['W', 5.6, '一口气写下去：推到最高'], ['E', 4.2, '标志：落下来，收住']]) {
+  SC[name] = { a: at, b: at + d, el: $('s' + name) }; if (cue) CUES.push({ t: +at.toFixed(2), cue }); at += d; }
+  window.DURATION = at; }
+
+// 打字：每个字的间隔有一点快慢（固定的伪随机，每次渲染一样）
+const jit = i => .7 + .6 * ((Math.sin(i * 12.9898 + 3) * 43758.5453) % 1 + 1) % 1;
+function typed(text, start, per, seed = 0) { const at = []; let t = start; [...text].forEach((c, i) => { at.push(t); SFX.push({ t, kind: 'key' }); t += per * jit(i + seed); }); return { chars: [...text], at, end: t }; }
+const count = (s, t) => s.at.filter(x => x <= t).length;
+const blink = (t, busy) => busy || Math.floor(t * 2) % 2 === 0 ? 1 : 0;
+const busy = (s, t) => s.at.some(x => x <= t && t - x < .35);
+
+// 一行行流出来的字：拆成一个个字，各自淡入
+function split(el) { const text = el.textContent; el.textContent = ''; return [...text].map(c => { const s = document.createElement('span'); s.textContent = c; el.appendChild(s); return s; }); }
+const flow = (spans, t, start, per = .022, fade = .28) => spans.forEach((s, i) => s.style.opacity = p(t, start + i * per, start + i * per + fade, lin));
+// 从虚到实地出现
+function focusIn(el, t, start, dur = .75, dy = 26) { const k = p(t, start, start + dur); el.style.opacity = k; el.style.transform = `translateY(${(1 - k) * dy}px) scale(${.97 + .03 * k})`; el.style.filter = k < 1 ? `blur(${(1 - k) * 10}px)` : 'none'; }
+// 居中的大字，逐字打出，最新的一个字浅一点
+function headline(el, text, t, start, per = .075) { const n = clamp(Math.floor((t - start) / per) + 1, 0, [...text].length), cs = [...text]; const age = t - (start + (n - 1) * per);
+  el.innerHTML = n ? `${cs.slice(0, n - 1).join('')}<span style="color:${age < .1 ? '#b3afa7' : 'inherit'}">${cs[n - 1]}</span>` : '&nbsp;'; }
+
+// ---------- 深夜 ----------
+const N = SC.N.a;
+const LINES = [['其实我有一个想法', 2.2, .11], ['我觉得这件事情应该', 4.25, .1], ['应该怎么写呢', 6.2, .12]].map(([s, at, per], i) => { const ty = typed(s, N + at, per, i * 11); ty.del = ty.end + [.5, .45, .6][i]; SFX.push({ t: ty.del, kind: 'delete' }); return ty; });
+const LAST = typed('要是……', N + 8.3, .2, 40);
+const DEL = .034;
+function nightText(t) {
+  if (t >= LAST.at[0]) return [LAST.chars.slice(0, count(LAST, t)).join(''), busy(LAST, t)];
+  for (const l of LINES) { if (t < l.at[0]) break; const left = t < l.del ? count(l, t) : Math.max(0, l.chars.length - Math.floor((t - l.del) / DEL) - 1);
+    if (t < l.del + l.chars.length * DEL + .05) return [l.chars.slice(0, left).join(''), busy(l, t) || t >= l.del]; }
+  return ['', false];
+}
+// 胶片颗粒：每帧换一张，按帧号取伪随机
+const gctx = $('grain').getContext('2d'), gimg = gctx.createImageData(960, 540);
+function grain(frame) { let s = (frame * 9301 + 49297) % 233280 || 1; const d = gimg.data; for (let i = 0; i < d.length; i += 4) { s = (s * 16807) % 2147483647; const v = s & 255; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; } gctx.putImageData(gimg, 0, 0); }
+
+// ---------- 其余镜头的时间 ----------
+const CT = typed('用知新看看我最近的经历，能回答知乎上的哪些提问', SC.C.a + .35, .07, 60), SEND = SC.C.a + 2.4;
+SFX.push({ t: SEND, kind: 'send' });
+const K = SC.K.a, Q = SC.Q.a, W = SC.W.a, E = SC.E.a;
+const k1t = split($('k1t')), k1p = split($('k1p')), qt = split($('qt'));
+for (let i = 0; i < 26; i++) $('qdots').appendChild(document.createElement('i'));
+const dots = [...$('qdots').children];
+for (let i = 0; i < 3; i++) SFX.push({ t: Q + 1.75 + i * .22, kind: 'tick' });
+const WT = typed('我们组也试过限制每次提交的行数，大家把提交拆得更碎，反而更难看懂，第二周就停了。', W + 1.75, .052, 80), CLICK = W + 4.75;
+SFX.push({ t: CLICK, kind: 'click' }); SFX.push({ t: SC.I.a, kind: 'chime' }); SFX.push({ t: E, kind: 'chime' });
+const WRAP = WT.at[30]; // 一行放得下 30 个字，第 31 个字换行，框跟着长高
+const TAG = '你做过的事，值得被看见。';
+
+function seek(t) {
+  for (const k in SC) SC[k].el.style.visibility = t >= SC[k].a && (t < SC[k].b || k === 'E') ? 'visible' : 'hidden';
+
+  if (t < SC.N.b) {
+    // 屏幕亮起：先闪一下，再慢慢亮
+    const on = .35 * p(t, 1.2, 1.26, lin) - .15 * p(t, 1.26, 1.34, lin) + .8 * p(t, 1.4, 2.3, eio);
+    $('glow').style.opacity = on * (.92 + .08 * Math.sin(t * 1.7));
+    $('nbox').style.background = `rgba(28, 28, 26, ${on})`;
+    $('nbox').style.boxShadow = `inset 0 0 0 1px rgba(255, 255, 255, ${.1 * on})`;
+    $('nq').style.opacity = on; $('nph').style.opacity = on;
+    const [text, active] = nightText(t);
+    $('ntx').textContent = text; $('nph').style.display = text ? 'none' : '';
+    $('ncaret').style.opacity = t < .35 ? 0 : blink(t, active);
+    const lit = text ? 1 : 0;
+    Object.assign($('npub').style, { opacity: on, background: lit ? '#eceae4' : '#232321', color: lit ? '#141413' : '#6d6a64' });
+    $('pN').style.transform = `scale(${lerp(1, 1.07, p(t, 0, SC.N.b, lin))})`;
+    grain(Math.round(t * 30));
+  }
+
+  if (t >= SC.I.a && t < SC.I.b) {
+    const u = t - SC.I.a, pop = p(u, 0, .5, back), slide = p(u, .45, 1.15, eio), d = 120 * pop;
+    Object.assign($('iorb').style, { width: d + 'px', height: d + 'px', left: lerp(960, 746, slide) - d / 2 + 'px', top: 540 - d / 2 + 'px' });
+    const rev = p(u, .6, 1.3, eio);
+    Object.assign($('iword').style, { transform: `translate(${lerp(880, 846, rev)}px, 474px)`, opacity: rev, clipPath: `inset(-10% ${100 - 100 * rev}% -10% 0)` });
+  }
+
+  headline($('h1'), '把知乎带进你的 AI', t, SC.H1.a + .12);
+  headline($('h2'), '找到正等你来答的提问', t, SC.H2.a + .12);
+  headline($('h3'), '细节备好，你来写', t, SC.H3.a + .12);
+
+  if (t >= SC.C.a && t < SC.C.b) {
+    const n = count(CT, t);
+    $('ctx').textContent = CT.chars.slice(0, n).join(''); $('cph').style.display = n ? 'none' : '';
+    $('ccaret').style.opacity = t >= SEND ? 0 : blink(t, busy(CT, t));
+    const press = Math.sin(Math.PI * clamp((t - SEND + .1) / .22));
+    Object.assign($('csend').style, { background: n ? '#1a1917' : '#e6e3dc', transform: `scale(${1 - .1 * press})` });
+    const inn = p(t, SC.C.a, SC.C.a + .5), out = p(t, SEND + .08, SEND + .45, eio);
+    Object.assign($('cbox').style, { opacity: inn * (1 - out), transform: `translateY(${(1 - inn) * 18 - out * 26}px) scale(${1 - .03 * out})` });
+  }
+
+  if (t >= SC.S.a && t < SC.S.b) {
+    // 换词：新的一句从左边露出来，旧的一句同时从左边收走
+    const starts = [SC.S.a, SC.S.a + 1.05, SC.S.a + 2.15];
+    ['st0', 'st1', 'st2'].forEach((id, i) => {
+      const el = $(id), a = p(t, starts[i], starts[i] + .5, eio), b = i < 2 ? p(t, starts[i + 1], starts[i + 1] + .5, eio) : 0;
+      const m = b > 0 ? `linear-gradient(90deg, transparent ${b * 130 - 30}%, #000 ${b * 130}%)` : `linear-gradient(90deg, #000 ${a * 130 - 30}%, transparent ${a * 130}%)`;
+      el.style.webkitMaskImage = el.style.maskImage = m;
+      el.style.backgroundPosition = `${100 - ((t * 55) % 100) * 3}% 0`;
+    });
+  }
+
+  if (t >= K && t < SC.K.b) {
+    $('klabel').style.opacity = p(t, K, K + .4, lin);
+    focusIn($('k1'), t, K + .05);
+    flow(k1t, t, K + .2, .03); flow(k1p, t, K + .6, .016);
+    focusIn($('k1s'), t, K + 1.7, .5, 10);
+    focusIn($('k2'), t, K + 2.1); focusIn($('k3'), t, K + 2.5);
+    $('pK').style.transform = `scale(${lerp(1, 1.03, p(t, K, SC.K.b, lin))})`;
+  }
+
+  if (t >= Q && t < SC.Q.b) {
+    focusIn($('qcard'), t, Q, .7);
+    flow(qt, t, Q + .25, .028);
+    // 卡片跟着内容长高
+    $('qsig').style.maxHeight = 190 * p(t, Q + .95, Q + 1.5, eio) + 'px'; $('qmine').style.maxHeight = 220 * p(t, Q + 2.75, Q + 3.35, eio) + 'px';
+    $('qsig').style.opacity = p(t, Q + 1.1, Q + 1.5, lin);
+    dots.forEach((d, i) => { d.style.opacity = p(t, Q + 1.15 + i * .018, Q + 1.35 + i * .018, lin);
+      const f = i < 3 ? p(t, Q + 1.75 + i * .22, Q + 2.05 + i * .22, back) : 0;
+      d.style.background = f > 0 ? '#1a1917' : 'transparent'; d.style.borderColor = f > 0 ? '#1a1917' : '#d6d2c9'; d.style.transform = `scale(${f > 0 ? .6 + .4 * f : 1})`; });
+    $('qn').textContent = [Q + 1.75, Q + 1.97, Q + 2.19].filter(x => x <= t).length;
+    const m = p(t, Q + 2.9, Q + 3.4);
+    $('qmine').style.opacity = m; $('qmine').style.transform = `translateY(${(1 - m) * 14}px)`;
+    const w = p(t, Q + 3.2, Q + 4.2, eio);
+    $('qclaim').style.webkitMaskImage = $('qclaim').style.maskImage = `linear-gradient(90deg, #000 ${w * 115 - 15}%, transparent ${w * 115}%)`;
+    $('pQ').style.transform = `scale(${lerp(1, 1.035, p(t, Q, SC.Q.b, lin))})`;
+  }
+
+  if (t >= W && t < SC.W.b) {
+    $('wl').style.opacity = p(t, W, W + .4, lin);
+    focusIn($('wh'), t, W + .05, .6, 14);
+    [...$('wb').children].forEach((d, i) => focusIn(d, t, W + .35 + i * .28, .6, 14));
+    focusIn($('wbox'), t, W + 1.1, .6, 14); focusIn($('wrow'), t, W + 1.25, .6, 14);
+    const n = count(WT, t), h = lerp(96, 142, p(t, WRAP - .04, WRAP + .3));
+    $('wtx').textContent = WT.chars.slice(0, n).join(''); $('wph').style.display = n ? 'none' : '';
+    $('wcaret').style.opacity = t < W + 1.4 ? 0 : blink(t, busy(WT, t));
+    $('wbox').style.height = h + 'px'; $('wrow').style.top = 480 + h + 26 + 'px';
+    $('wcount').textContent = n + ' 字';
+    const press = Math.sin(Math.PI * clamp((t - CLICK + .06) / .24));
+    Object.assign($('wgo').style, { background: n ? '#1a1917' : '#ebe8e1', color: n ? '#faf9f6' : '#aba79f', transform: `scale(${1 - .05 * press})` });
+    const c = p(t, CLICK - 1, CLICK - .1, eio);
+    $('cursor').style.transform = `translate(${lerp(1180, 640, c)}px, ${lerp(1010, 480 + h + 62, c)}px) scale(${1 - .1 * press})`;
+    $('cursor').style.opacity = p(t, CLICK - 1, CLICK - .8, lin);
+    $('pW').style.transform = `scale(${lerp(1, 1.035, p(t, W, SC.W.b, lin))})`;
+  }
+
+  if (t >= E) {
+    const u = t - E, pop = p(u, 0, .5, back);
+    $('eorb').style.transform = `scale(${pop})`;
+    const rev = p(u, .2, 1, eio);
+    Object.assign($('eword').style, { opacity: rev, clipPath: `inset(-10% ${100 - 100 * rev}% -10% 0)` });
+    const n = clamp(Math.floor((u - 1.3) / .09) + 1, 0, [...TAG].length);
+    $('etag').textContent = [...TAG].slice(0, n).join('') || ' ';
+  }
+}
+window.seek = seek; window.SFX = SFX.sort((a, b) => a.t - b.t); window.CUES = CUES;
+const at = /#t=([\d.]+)/.exec(location.hash);
+if (at) seek(+at[1]);
+else if (!/render/.test(location.search)) { const t0 = performance.now(); (function loop(now) { seek(((now - t0) / 1000) % (DURATION + 1)); requestAnimationFrame(loop); })(t0); }
+</script>
+</body>
+</html>
