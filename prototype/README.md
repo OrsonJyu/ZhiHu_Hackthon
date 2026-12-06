@@ -1,6 +1,6 @@
 # prototype
 
-参赛作品的网页 Demo。
+参赛作品「知新」的网页和服务端。项目介绍、架构和运行方法看根目录的 [README](../README.md)；本文件是开发过程中逐版记下的设计和实现记录，按时间往下排，前面的版本有的已被后面取代。
 
 ## 理想层选题原型
 
@@ -67,7 +67,7 @@
 
 12-05 新首页起，网页不再让作者勾选应用：Notion 改由网页授权、经连接器交给作者的 AI（见“首页”一节），`sources` 接口留着但网页不调。
 
-点子箱（`fallback.html`）里“接入作者自己的记录”的方向已被这一版取代：不由我们接应用，而是作者的 agent 自己读。文件留作记录。
+点子箱（`fallback.html`）里“接入作者自己的记录”的方向已被这一版取代：不由我们接应用，而是作者的 agent 自己读。页面 12-07 从仓库删掉了，要看去 Git 历史。
 
 ### 背后的流程
 
@@ -162,13 +162,13 @@ ChatGPT 桌面应用的内置浏览器支持 WebMCP（官方叫 site tools，说
   - 数据照旧向服务器轮询；连不上时经宿主调 `get_panel_state`，拿到的是同一份。
   - 面板可能存不住本地数据（沙箱），所以每次打开都按服务器状态重新落位。写到一半的草稿在这种情况下不会保留。
 - AI 重新开始一轮时（`start_topic_search` 的时间比经验卡晚），网页认得出手上那张卡是上一轮的，先显示"在整理经验"，不拿旧数据充数。普通网页也用这条规则。
-- 仓库根目录的 `plugin/zhihu-topics/` 是插件本体（`plugin.json` 和 `mcp.json`）。`node plugin/install.mjs` 把它装到本机的个人插件源：复制到 `~/.codex/plugins/`，生成一个只留在本机的配对令牌，登记到 `~/.agents/plugins/marketplace.json`。不进公开目录，不用审核。重启桌面应用后在 Plugins 里安装。`--remove` 卸掉。
+- 当时仓库根目录的 `plugin/zhihu-topics/` 是插件本体（`plugin.json` 和 `mcp.json`，12-07 从仓库删掉，主路线改成连接器，要看去 Git 历史）。`node plugin/install.mjs` 把它装到本机的个人插件源：复制到 `~/.codex/plugins/`，生成一个只留在本机的配对令牌，登记到 `~/.agents/plugins/marketplace.json`。不进公开目录，不用审核。重启桌面应用后在 Plugins 里安装。`--remove` 卸掉。
 
 **格式依据**（2026-12-01 逐字读过）：[MCP Apps 草案](https://github.com/modelcontextprotocol/ext-apps/blob/main/specification/draft/apps.mdx)、[OpenAI MCP Extensions 规范](https://github.com/openai/mcp-extensions/blob/main/docs/spec.md)、[Package your plugin](https://developers.openai.com/plugins/build/plugins)。
 
 **验证到哪一步**
 
-- 自动测试：`tests/connector.test.js`（插件地址、面板内容、新一轮的判断）、`tests/plugin-install.test.js`。
+- 自动测试：`tests/connector.test.js`（插件地址、面板内容、新一轮的判断）；安装脚本的测试 `tests/plugin-install.test.js` 随 `plugin/` 一起删了。
 - 模拟宿主：一个带沙箱 iframe 的网页充当宿主，用真实浏览器走完整流程（发送、收经验、找题、选题、再发送、收写作角度、开知乎链接），宿主只认单个内容、宿主拒绝、服务器连不上三种情况也跑过。
 - 本地 `wrangler dev`：`resources/read` 经静态资源绑定取到了网页。
 - 真实应用（12-01，ChatGPT 桌面应用 26.1120 的 Codex 对话，整页版）：面板自动开在对话旁；ChatGPT 经插件写入经验和题，页面跟着从"在整理经验"换到经验、再换到题，中间不用刷新；在一道题上点"写这道"再点"发送"，这句话直接进了对话，ChatGPT 接着取细节并把写作角度提交到服务器。两个方向的联动都通。
@@ -192,7 +192,7 @@ ChatGPT 桌面应用的内置浏览器支持 WebMCP（官方叫 site tools，说
 **已知的缺口**：插件的连接器地址里带着令牌，靠安装脚本在每台机器上生成。要进公开目录就不能这样做，得换成登录（OAuth）来认人。
 
 
-## 兜底层：点子箱假交互（2026-12-03，接入作者记录的方向已被 12-04 的“知识来源”取代，文件留作记录）
+## 兜底层：点子箱假交互（2026-12-03，接入作者记录的方向已被 12-04 的“知识来源”取代；`fallback.html` 和 `assets/` 12-07 从仓库删掉，下文按当时写）
 
 `fallback.html` 是兜底层的可点击模型，给不常用 AI agent、或常收藏很少写的知乎作者用。设想是在知乎个人页“收藏”旁开一个入口「点子箱」，接入作者自己的记录（flomo、Notion、粘贴、语音）和知乎上的收藏、想法、回答，挑出“我做过的”，问三句成经验，再对上知乎上有人在问的题。全部是虚构示例数据，不调接口、不存数据；右上角“讲解”打开每一屏的说明（用户在做什么、用到什么数据、谁来做、对应知新的哪一步、真实能力还是示意）。部署后地址是 `/fallback.html`。
 
@@ -202,9 +202,9 @@ ChatGPT 桌面应用的内置浏览器支持 WebMCP（官方叫 site tools，说
 - “从哪里看”换成点子箱接入的来源；
 - 多两步：分拣（收藏、点赞是别人的话，只能当线索，由作者标“我遇到过”）和问三句（回答整理成经验卡，字段和 `cleanCard` 一样）。
 
-**来源和接口边界**：知乎登录（OAuth）能读到创作列表（回答、文章、想法、提问的标题和摘要）、关注和近期收藏，见 `server/zhihu/user-data.js`；读不到点赞，页面上标为功能提案。flomo 官方接口只能写，读取靠导出包；Notion 有官方远程 MCP 和 REST API，页面上标“即将支持”。
+**来源和接口边界**：知乎登录（OAuth）能读到创作列表（回答、文章、想法、提问的标题和摘要）、关注和近期收藏，见当时的 `server/zhihu/user-data.js`（12-07 已删）；读不到点赞，页面上标为功能提案。flomo 官方接口只能写，读取靠导出包；Notion 有官方远程 MCP 和 REST API，页面上标“即将支持”。
 
-**材料和分工**：内容稿 [fallback-flow](../docs/workstreams/active/ws-topic-selection/fallback-flow.md)（Claude）；文案稿 [fallback-copy](../docs/workstreams/active/ws-topic-selection/fallback-copy.md)（Antigravity）；流程图 `assets/fallback/overview-flow.svg`，已内联进页面（Codex，同时确认这一版不需要后端）；页面由 Claude 的子代理照 `index.html` 的视觉和写法实现。
+**材料和分工**：内容稿 [fallback-flow](../docs/workstreams/completed/ws-topic-selection/fallback-flow.md)（Claude）；文案稿 [fallback-copy](../docs/workstreams/completed/ws-topic-selection/fallback-copy.md)（Antigravity）；流程图 `assets/fallback/overview-flow.svg`，已内联进页面（Codex，同时确认这一版不需要后端）；页面由 Claude 的子代理照 `index.html` 的视觉和写法实现。
 
 **验证到哪一步**：两位示例作者都从总览走到“写”，控制台没有报错；1400px 和 390px 宽度下没有横向滚动，讲解层开着也一样；暗色主题重画没有报错。没在 Safari、Firefox 里测，也没测读屏。
 
@@ -592,7 +592,7 @@ Worker 用的 Secret 用 `npx wrangler secret put <名字>` 配，不进 Git，�
 
 “常用应用”里的 Google Drive 和 Notion 一样走授权：点“连接”，跳到 Google 的授权页，作者同意后回到知新，没接自己的 AI 时知新 agent 自动开始读。读的时候不是我们自己调 Drive 接口，而是经 Google 官方的 **Drive MCP 服务器**（`https://drivemcp.googleapis.com/mcp/v1self`）：agent 自己搜作者的云盘、挑相关的读。同一天上午做的文件选择器版本（D028，作者挑文件、网页读出文字走上传文件）被这一版取代，代码已删掉。
 
-- **权限**：`drive.readonly` 和 `drive.file`。`drive.readonly` 是 Google 的受限权限，没过 Google 的审核前授权页停在“测试”状态，只有测试用户名单里的账号能授权，网页上 Google Drive 那一行写着小字“仅100位，后续支持开放”（没审核前最多 100 个用户，测试和发布后共用这个名额）（现在只有 ohsingjyu@gmail.com），授权时会看到“Google 尚未验证此应用”，授权 7 天过期。作者在授权页上没勾读云盘的权限，就算没连上。
+- **权限**：`drive.readonly` 和 `drive.file`。`drive.readonly` 是 Google 的受限权限，没过 Google 的审核前授权页停在“测试”状态，只有测试用户名单里的账号能授权，网页上 Google Drive 那一行写着小字“仅100位，后续支持开放”（没审核前最多 100 个用户，测试和发布后共用这个名额）（现在只有团队自己的一个账号），授权时会看到“Google 尚未验证此应用”，授权 7 天过期。作者在授权页上没勾读云盘的权限，就算没连上。
 - **令牌**：服务端只存刷新令牌，和 Notion 的令牌一样存在这次配对里，重置时留着，24 小时后随会话清掉；断开时先删掉再请 Google 作废。知新每轮用它换一个一小时的访问令牌，不存。
 - **agent 的三个工具**：`drive_recent_files`（最近修改的 8 个文件）、`drive_search_files`（Drive 搜索语法，比如 `fullText contains '复盘'`）、`drive_read_file`（只能读这一轮列出或搜到的文件，每轮最多 5 个，整理经历时每个只给模型前 6,000 字，取细节时给 2 万字）。分别调 Drive MCP 的 `list_recent_files`、`search_files`、`read_file_content`；`read_file_content` 读得懂 Google 文档、表格、幻灯片、PDF、Word、Excel、PPT。搜索语法写错时把 Drive 的报错交给模型改。出处写“Google Drive：文件名”。
 - **用 `/mcp/v1self`**：主入口 `/mcp/v1` 遇到要用户确认的操作会弹表单（MCP form elicitation），服务端的 agent 接不了；`v1self` 只放不用确认的工具，读文件够用。
@@ -600,7 +600,7 @@ Worker 用的 Secret 用 `npx wrangler secret put <名字>` 配，不进 Git，�
 - **额度**：Drive MCP 在免费的 Standard Tier 每个项目每天 5,000 次，不需要付费账号，超了只会被拦下、不收费。
 - **Drive 的内容会交给所配的模型服务**（Gemini、OpenAI）整理，和 Notion 页面一样。
 
-**Google Cloud 里配好的**（项目 `zhixin-516818`，Google 账号 ohsingjyu@gmail.com，没绑付费账号）：启用 Google Drive API、Drive MCP API（`drivemcp.googleapis.com`）；授权页“知新”，外部用户；数据访问里有 `drive.readonly`（受限）和 `drive.file`；OAuth 客户端“知新 agent（Drive MCP）”，Web 应用，勾了“将此客户端用于 AI 赋能的智能体”（Google 要求调 Workspace MCP 的客户端勾这一项），重定向 URI 登记了正式站、测试站和 `http://localhost:8787` 的 `/api/google/callback`。客户端 ID 和密钥存成 `GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET`，正式站和测试站都配了。D028 用过的“知新网页”客户端、API Key 和 Worker 上的 `GOOGLE_API_KEY`、`GOOGLE_APP_ID` 已在 12-06 删掉。
+**Google Cloud 里配好的**（团队的 Google Cloud 项目，没绑付费账号）：启用 Google Drive API、Drive MCP API（`drivemcp.googleapis.com`）；授权页“知新”，外部用户；数据访问里有 `drive.readonly`（受限）和 `drive.file`；OAuth 客户端“知新 agent（Drive MCP）”，Web 应用，勾了“将此客户端用于 AI 赋能的智能体”（Google 要求调 Workspace MCP 的客户端勾这一项），重定向 URI 登记了正式站、测试站和 `http://localhost:8787` 的 `/api/google/callback`。客户端 ID 和密钥存成 `GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET`，正式站和测试站都配了。D028 用过的“知新网页”客户端、API Key 和 Worker 上的 `GOOGLE_API_KEY`、`GOOGLE_APP_ID` 已在 12-06 删掉。
 
 **本机试**：`.dev.vars` 里写 `GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET` 和 `GOOGLE_REDIRECT_URI=http://localhost:8787/api/google/callback`，运行 `npx wrangler dev --port 8787 --local-upstream localhost:8787`（不加 `--local-upstream` 时请求地址会变成正式域名，回调对不上，点“连接”提示尚未配置）。
 
@@ -628,7 +628,7 @@ Worker 用的 Secret 用 `npx wrangler secret put <名字>` 配，不进 Git，�
 5. Where can this GitHub App be installed 选 Any account，建好后点 Generate a new client secret。
 6. 页面顶上会提示先 generate a private key 才能安装 App：生成一个。我们的代码用不到它（只用作者授权的令牌），下载的 `.pem` 不进仓库、不存进 Worker，删掉或放进密码管理器都行。
 
-Client ID 和 client secret 在本文件夹用 `npx wrangler secret put GITHUB_CLIENT_ID --env=""`、`npx wrangler secret put GITHUB_CLIENT_SECRET --env=""` 存进正式站，再用 `--env test` 存进测试站。本机 Wrangler 能管多个 Cloudflare 账户时，先 `export CLOUDFLARE_ACCOUNT_ID=14d2661a68811026cc841a6ab1bc5307`（部署两个站的账户）：不指定时 Wrangler 可能用缓存里的另一个账户，那里没有 `zhihu-demo`，它会问要不要新建一个，答 yes 就把 Secret 存进了新建的空 Worker。GitHub 仓库 Secret 的名字不能用 `GITHUB_` 开头，所以这两个不走 D026 随发布存进去的那条路。
+Client ID 和 client secret 在本文件夹用 `npx wrangler secret put GITHUB_CLIENT_ID --env=""`、`npx wrangler secret put GITHUB_CLIENT_SECRET --env=""` 存进正式站，再用 `--env test` 存进测试站。本机 Wrangler 能管多个 Cloudflare 账户时，先 `export CLOUDFLARE_ACCOUNT_ID=<部署两个站的账户 ID>`（在 Cloudflare 后台能查到）：不指定时 Wrangler 可能用缓存里的另一个账户，那里没有 `zhihu-demo`，它会问要不要新建一个，答 yes 就把 Secret 存进了新建的空 Worker。GitHub 仓库 Secret 的名字不能用 `GITHUB_` 开头，所以这两个不走 D026 随发布存进去的那条路。
 
 **验证到哪一步**：`npm test` 有一项用假的 GitHub 走完授权、列仓库、读目录和文件、带 `..` 的路径不发请求、令牌过期的提示、出处核对和断开。本机 `wrangler dev` 里：没配时点“连接”提示尚未配置，别的站发来的请求被拒；在浏览器里把快照改成已连接，入口显示“GitHub”加勾、那一行显示“已连接”，两个都连上时入口写“Notion · GitHub”，点断开提示“已断开 GitHub”。GitHub App 已建，还没存 Secret，没用真的 GitHub 账号走过。
 

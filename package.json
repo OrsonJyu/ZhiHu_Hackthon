@@ -2,14 +2,12 @@
   "name": "zhihu-hackthon",
   "version": "0.1.0",
   "private": true,
-  "description": "知乎黑客松 S3 参赛作品：知乎 OAuth 登录后端（无第三方依赖）",
+  "description": "知乎黑客松 S3 参赛作品「知新」。作品在 prototype/，这里是仓库级的测试入口",
   "type": "module",
   "engines": {
     "node": ">=20.12"
   },
   "scripts": {
-    "start": "node server/index.js",
-    "dev:mock": "ZHIHU_MOCK=1 node server/index.js",
     "test": "node --test tests/*.test.js"
   }
 }

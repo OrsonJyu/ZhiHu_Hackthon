@@ -1,7 +1,7 @@
 ---
 id: ws-oauth
 type: workstream
-status: active
+status: completed
 aliases: [OAuth, 知乎登录, 知乎 OAuth, zhihu login]
 related: [hackathon-s3, ws-topic-selection]
 ---
@@ -18,13 +18,10 @@ related: [hackathon-s3, ws-topic-selection]
 
 12-05 已领到 App ID / App Key（项目只存了草稿、没发布就有）。登录接进了线上网页的 Cloudflare Worker：`prototype/worker/zhihu-login.js`，网页欢迎页、顶栏和设置面板都有入口，说明见 [prototype](../../../../prototype/README.md) 的“知乎登录”一节。回调地址定为 `https://zhihu.tanghao.space/auth/zhihu/callback`。12-05 已部署到 zhihu.tanghao.space，用真实知乎账号联调登录成功（昵称、头像能显示）。
 
-`server/` 是最早写的 Node 版（为 AI Works 准备），协议和安全做法一样；网页改部署在 Cloudflare 后，线上用的是 Worker 版。
+最早写过一个 Node 版（为 AI Works 准备，协议和安全做法一样）；网页改部署在 Cloudflare 后，线上用的是 Worker 版。12-07 仓库公开前，Node 版的 `server/`、`public/`、`.env.example` 和它的测试从仓库删掉了，要看去 Git 历史。
 
-- Worker 版：`prototype/worker/zhihu-login.js`，测试 `tests/zhihu-login.test.js`。
-- Node 版代码：`server/`（入口 `server/index.js`），页面 `public/index.html`，测试 `tests/`。
-- 配置模板：[.env.example](../../../../.env.example)。`.env` 不进 Git。
-- 本地试跑：`npm run dev:mock`，打开 `http://localhost:3000`，用内置的假知乎走完登录。数据全是虚构的。
-- 测试：`npm test`，覆盖授权、回调、会话、登出、过期、拒绝授权、重放、开放跳转和配置错误。
+- Worker 版：`prototype/worker/zhihu-login.js`，测试 `tests/zhihu-login.test.js`、`tests/zhihu-login-relay.test.js`。
+- 本地试跑和配置见根目录 [README](../../../../README.md) 的“本地运行和测试”。
 
 ## 要求
 

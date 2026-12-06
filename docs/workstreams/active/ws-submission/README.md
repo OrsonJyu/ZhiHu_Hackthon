@@ -8,7 +8,7 @@ related: [hackathon-s3, ws-topic-selection, ws-oauth]
 
 # 知乎S3-配置提交流程
 
-更新：2026-11-28。[飞书版本](https://my.feishu.cn/docx/MrWzdGrN9os55IxzuEAcPITXnWd)是团队讨论用的副本，内容以本文为准。赛事规则见 [HACKATHON](../../../HACKATHON.md)，OAuth 接入见 [ws-oauth](../ws-oauth/README.md)，接口实测见 [zhihu-cli-test](../ws-topic-selection/zhihu-cli-test.md)。
+更新：2026-11-28。[飞书版本](https://my.feishu.cn/docx/MrWzdGrN9os55IxzuEAcPITXnWd)是团队讨论用的副本，内容以本文为准。赛事规则见 [HACKATHON](../../../HACKATHON.md)，OAuth 接入见 [ws-oauth](../../completed/ws-oauth/README.md)，接口实测见 [zhihu-cli-test](../../completed/ws-topic-selection/zhihu-cli-test.md)。
 
 ## 一句话结论
 
