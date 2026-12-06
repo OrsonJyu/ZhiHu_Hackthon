@@ -64,6 +64,7 @@ export async function handle(request, sessions, zhihu, page, notion, login, brai
   for (const app in AUTH_APPS) if (path === callbackOf(app)) return authCallback(request, sessions, url, app, clients[app]);
   if (path === GOOGLE_CALLBACK) return googleCallback(request, sessions, url, gdrive);
   if (path === "/api/hot") return hot(request, zhihu, url);
+  if (path === "/api/quota") return quota(request, zhihu, login);
   if (path === "/api/guess") return guess(request, zhihu, url, login, brain);
   if ((m = /^\/api\/s\/([^/]+)(?:\/(pick|reset|find|sources|agent|notion|google|github|feishu|flomo|files|link))?$/.exec(path))) return api(request, sessions, m[1], m[2], zhihu, url, clients, login, gdrive);
   return json({ error: "not found" }, 404);
@@ -88,6 +89,15 @@ async function hotList(zhihu, url) {
   if (edge && list.length) await edge.put(key, cacheable({ questions: list }, HOT_TTL));
   return list;
 }
+// 主、备用两个知乎 Access Secret 今天各类额度用了多少（D041）。只给登录了知乎的人看，不返回 Secret；查询不耗额度
+async function quota(request, zhihu, login) {
+  if (request.method !== "GET") return json({ error: "method not allowed" }, 405);
+  const me = login ? await login().catch(() => null) : null;
+  if (!me) return json({ error: "login required" }, 401);
+  if (!zhihu.configured || typeof zhihu.quota !== "function") return json({ secrets: [] });
+  return json({ secrets: await zhihu.quota() });
+}
+
 async function hot(request, zhihu, url) {
   if (request.method !== "GET") return json({ error: "method not allowed" }, 405);
   try { return json({ questions: await hotList(zhihu, url) }); }
