@@ -482,6 +482,12 @@ export async function callTool(name, args, ctx) {
         // fresh：这次交的经历。网页上原有的留着，只加不换
         const fresh = card.fresh ? card.experiences.filter(e => card.fresh.includes(e.id)) : card.experiences;
         const changed = new Set(card.updated || []);
+        // 盘点核对：这一轮第一次交来的经历（3 条以上）全出自同一个月，多半是只看了最近的记录。提醒一次，不拦
+        const firstCard = !((await call("snapshot")).log || []).some(x => x.s === "card");
+        const months = new Set(fresh.flatMap(e => (e.sources || []).map(x => (/^(\d{4}-\d{2})/.exec(x.date || "") || [])[1])).filter(Boolean));
+        const span = (() => { const d = new Date(), ym = x => `${x.getUTCFullYear()}-${String(x.getUTCMonth() + 1).padStart(2, "0")}`; return [ym(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 6, 1))), ym(d)]; })();
+        const narrow = firstCard && fresh.length >= 3 && months.size === 1
+          ? `\n\n盘点核对：这次交的 ${fresh.length} 条都出自 ${[...months][0]}。最近半年是 ${span[0]} 到 ${span[1]}：别的月份如果还没有逐个列过，现在回去每个月各列一遍（只看标题和用户开头的几句话），有过得了三个问题的事就再调用一次 submit_experience_card 补交（只交新的）；都列过了、确实没有，就照常往下做。` : "";
         await mark("card", { experiences: fresh.length });
         const lines = fresh.map(e => `- ${e.id}：${e.title}（${phaseName[e.phase]}${changed.has(e.id) ? "，改写了已有的这条" : ""}）`).join("\n");
         const kept = card.experiences.length - fresh.length;
@@ -491,7 +497,7 @@ export async function callTool(name, args, ctx) {
         const used = new Set(fresh.map(e => e.theme).filter(Boolean));
         const empty = (card.round_themes || []).map(t => t.name).filter(n => !used.has(n));
         const themes = empty.length ? `\n\n这几个主题没有交经历：${empty.join("、")}。再看一眼里面是不是真的没有过得了三个问题的事；有就再调用一次 submit_experience_card 补上（只交新的），没有就不用补。` : "";
-        return text(`已收到 ${fresh.length} 条经验，网页会自动刷新${kept > 0 ? `；网页上原有的 ${kept} 条还在` : ""}。\n${lines}${apps}${themes}\n\n网页：${ctx.link}\n\n下一步：调用 find_zhihu_questions 找提问，挑好后调用 submit_topic_matches 发到网页，用上面的编号填 experience_id。到 submit_topic_matches 成功才算做完，不要中途停下来在对话里列。`);
+        return text(`已收到 ${fresh.length} 条经验，网页会自动刷新${kept > 0 ? `；网页上原有的 ${kept} 条还在` : ""}。\n${lines}${apps}${themes}${narrow}\n\n网页：${ctx.link}\n\n下一步：调用 find_zhihu_questions 找提问，挑好后调用 submit_topic_matches 发到网页，用上面的编号填 experience_id。到 submit_topic_matches 成功才算做完，不要中途停下来在对话里列。`);
       }
 
       case "find_zhihu_questions": {

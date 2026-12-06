@@ -171,6 +171,21 @@ test('只加不换：带编号或标题对得上的改写原来那条，别的�
   assert.equal((await store.s.get('matches')).length, 1);
 });
 
+test('盘点核对：一轮里第一次交的经历（3 条以上）全出自同一个月，提醒把别的月份也列一遍；只提醒一次，出自几个月的不提醒', async () => {
+  const one = (title, date) => exp(title, { sources: [{ ref: title, date }] });
+  const s = stack();
+  await s.tool('start_topic_search');
+  const first = (await s.tool('submit_experience_card', { experiences: [one('让家庭自动化独立运行', '2026-11-04'), one('给常驻助手单独设消息账号', '2026-11-03'), one('换图标背景时锁住主体', '2026-11-19')] })).content[0].text;
+  assert.match(first, /盘点核对：这次交的 3 条都出自 2026-11。最近半年是 \d{4}-\d{2} 到 \d{4}-\d{2}：别的月份如果还没有逐个列过/);
+  const again = (await s.tool('submit_experience_card', { experiences: [one('用红线规定地图折叠轮廓', '2026-11-25'), one('按握持方式修插画手指', '2026-11-25'), one('先定截图尺寸再估成本', '2026-11-08')] })).content[0].text;
+  assert.doesNotMatch(again, /盘点核对/, '同一轮里只提醒一次');
+  const wide = stack();
+  await wide.tool('start_topic_search');
+  const spread = (await wide.tool('submit_experience_card', { experiences: [one('旅行流水按交易当天汇率算', '2026-10-07'), one('一张小票拆成共同和个人消费', '2026-09-28'), one('先定截图尺寸再估成本', '2026-08-04')] })).content[0].text;
+  assert.doesNotMatch(spread, /盘点核对/);
+  assert.deepEqual(TOOLS.find(t => t.name === 'submit_topic_matches').inputSchema.properties.matches.items.required, ['experience_id', 'why_you', 'about']);
+});
+
 test('超过上限时留哪些：这次交的都留；以前的先去掉还在摸索的，再去掉做到一半的，同一档里先去掉早的；配到提问的留到最后', async () => {
   const store = new SessionStore(memoryStorage());
   const names = n => Array.from({ length: n }, (_, i) => `第${'一二三四五六七八九十甲乙丙丁戊己庚辛壬癸子丑寅卯'[i]}件完全不同的事${i * 7919}`);

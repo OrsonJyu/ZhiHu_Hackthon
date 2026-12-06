@@ -806,7 +806,7 @@ const para = pts => pts.map(dot).join("");
 /* 经历的出处那一行：来源图标、时间、进展，后面可以再接几项 */
 const noteMeta = (n, more = [], lead = "") => `${n.icons ? `<span class="src">${n.icons}</span>` : ""}<span>${[lead, n.ph ? PHASE[n.ph] : "", ...more].filter(Boolean).join(" · ")}</span>${n.date ? `<time>${esc(n.date)}</time>` : ""}`;
 const cards = () => (R().card || {}).experiences || [];
-/* 顺序：配到提问的经历在前，没配到的靠后（同一档里照 AI 排的）。
+/* 顺序：名下有提问的经历在前，只当侧重面用到的其次，没配到的靠后（同一档里照 AI 排的）。
    刚交来、提问还在路上的先不往后排，免得它们来回跳：只认“交来之后还没有新提问到，并且交来不到 5 分钟”的。
    过了 5 分钟还没配到就照常靠后（AI 分几次交经历、或者交完提问又改写经历时，后交的那几条不会一直占着前排） */
 const WAIT_MATCH = 300000;
@@ -814,11 +814,13 @@ let settle = 0;
 function notes() {
   const list = cards(), ms = R().matches || [];
   if (!ms.length) return list.map(shape);
-  const hit = new Set(ms.flatMap(m => [m.experience, ...(m.facets || []).map(f => f.experience)])), last = Math.max(0, ...ms.map(m => m.at || 0)), now = Date.now();
-  const waiting = e => !hit.has(e.id) && (e.at || 0) > last && now - e.at < WAIT_MATCH;
+  /* own：名下摆着提问的经历。side：只在别的提问里当一个侧重面用到，自己名下没有提问，作者点开看不到提问，所以排在 own 后面、完全没配到的前面 */
+  const own = new Set(ms.map(m => m.experience)), side = new Set(ms.flatMap(m => (m.facets || []).map(f => f.experience)));
+  const last = Math.max(0, ...ms.map(m => m.at || 0)), now = Date.now();
+  const waiting = e => !own.has(e.id) && !side.has(e.id) && (e.at || 0) > last && now - e.at < WAIT_MATCH;
   const until = Math.max(0, ...list.filter(waiting).map(e => e.at + WAIT_MATCH));
   if (until && until !== settle) { settle = until; setTimeout(() => render(), until - now + 500); } /* 到点重排一次 */
-  const back = e => hit.has(e.id) || waiting(e) ? 0 : 1;
+  const back = e => own.has(e.id) || waiting(e) ? 0 : side.has(e.id) ? 1 : 2;
   return list.map((e, i) => [e, i]).sort((a, b) => back(a[0]) - back(b[0]) || a[1] - b[1]).map(x => shape(x[0]));
 }
 const asked = s => s ? `${s.slice(0, 4)}年${day(s)}` : "";
