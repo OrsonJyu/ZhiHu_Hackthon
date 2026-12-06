@@ -131,7 +131,10 @@ test('完整登录：跳授权页、回调换 Token、读用户、发会话 Cook
 
     const me = await t.go('/api/zhihu/me');
     const text = await me.text();
-    assert.deepEqual(JSON.parse(text), { configured: true, user: { name: '测试答主', avatar: 'https://picx.zhimg.com/a.jpg', headline: '后端工程师' } });
+    const { key, ...shown } = JSON.parse(text).user;
+    assert.deepEqual(shown, { name: '测试答主', avatar: 'https://picx.zhimg.com/a.jpg', headline: '后端工程师' });
+    assert.match(key, /^[0-9a-f]{16}$/, '账号的短指纹：网页用它认出换了账号');
+    assert.ok(!text.includes('969570047710216'), '不把 uid 原样给网页');
     for (const secret of [TOKEN, 'key-secret-456', '13800000000', 'x@example.com']) assert.ok(!text.includes(secret), `接口不返回 ${secret}`);
     assert.ok(!t.logs.join('\n').includes(TOKEN) && !t.logs.join('\n').includes('abc-code'), '日志里没有 Token 和授权码');
 
