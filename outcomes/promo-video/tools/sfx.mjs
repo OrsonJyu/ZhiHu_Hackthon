@@ -1,5 +1,5 @@
 // 按页面里的 window.SFX（音效时间表）把音效库里的声音摆到时间线上，写成 48kHz 单声道 WAV。
-// 哪种音效用哪个文件写在 sfx-map.json；文件本身在文件库里（不进仓库），来源和授权见 SOUNDS.md。
+// 哪种音效用哪个文件写在 sfx-map.json（bell 那几层是代码合成的音，不是文件）；文件本身在文件库里（不进仓库），来源和授权见 SOUNDS.md。
 // 用法：node tools/sfx.mjs <页面.html 或 http 地址> <sfx-map.json> <音效库文件夹> <输出.wav>
 
 import { chromium } from 'playwright-core';
@@ -42,13 +42,18 @@ function place(t0, x, gain, rate = 1) {
     const k = i * rate, a = Math.floor(k), b = Math.min(a + 1, x.length - 1); buf[j] += gain * (x[a] + (x[b] - x[a]) * (k - a)); }
 }
 
-const map = JSON.parse(readFileSync(mapFile, 'utf8')).kinds;
+// 钢琴一样的一声（代码合成）：一个正弦加一个泛音，很快衰减。划线和点要点用它，音高按曲子的主音算
+function bell(t0, f, amp, decay) { const s0 = Math.round(t0 * SR);
+  for (let i = 0; i < 1.4 * SR && s0 + i < buf.length; i++) { const t = i / SR; if (s0 + i >= 0) buf[s0 + i] += amp * Math.min(1, t * 600) * Math.exp(-t * decay) * (Math.sin(2 * Math.PI * f * t) + .3 * Math.sin(2 * Math.PI * f * 2 * t) * Math.exp(-t * 6)); } }
+
+const { kinds: map, tonic } = JSON.parse(readFileSync(mapFile, 'utf8'));
 const nth = {};
 for (const e of events) {
   const layers = map[e.kind];
   if (!layers) throw new Error('sfx-map.json 里没有这种音效：' + e.kind);
   const i = nth[e.kind] = (nth[e.kind] ?? -1) + 1;
   for (const l of layers) {
+    if (l.bell) { bell(e.t + (l.shift ?? 0), tonic * l.bell[i % l.bell.length], l.amp, l.decay); continue; }
     // slices：同一个文件里的好几下（键盘），每次随机挑一下；rates：一次比一次高（点要点）
     const [from, to] = l.slices ? l.slices[Math.floor(rnd() * l.slices.length)] : [l.from ?? 0, l.to];
     const vary = l.vary ? 1 + l.vary * (rnd() * 2 - 1) : 1;

@@ -1,22 +1,188 @@
 {
-  "note": "每种音效用哪个文件。file 相对音效库文件夹（library/localfiles/promo-video/sfx-src/）；shift 是比事件时间晚多少秒开始放（负数是提前，让最响的那一下落在事件上）；gain 是音量；来源和授权见 SOUNDS.md。",
+  "note": "每种音效用哪个文件。file 相对音效库文件夹（library/localfiles/promo-video/sfx-src/）；shift 是比事件时间晚多少秒开始放（负数是提前，让最响的那一下落在事件上）；gain 是音量；来源和授权见 SOUNDS.md。 bell 是代码合成的一声（主音 tonic 乘上列表里的倍数，一次用一个），amp 是音量，decay 越大消失得越快。",
   "kinds": {
-    "key": [{ "file": "pixabay/keyboard-335503.mp3", "slices": [[0.792, 0.906], [1.349, 1.457], [2.548, 2.694], [2.806, 2.937], [4.084, 4.194], [4.278, 4.387], [5.681, 5.794], [5.801, 5.938], [6.457, 6.62], [7.301, 7.464]], "shift": -0.003, "gain": 0.3, "vary": 0.25 }],
-    "delete": [{ "file": "pixabay/keyboard-335503.mp3", "from": 6.457, "to": 6.62, "shift": -0.003, "gain": 0.42, "rate": 0.82 }],
-    "push": [{ "file": "pixabay/whoosh-382724.mp3", "shift": 0.05, "gain": 0.5 }],
-    "stall": [{ "file": "pixabay/thud-379990.mp3", "to": 0.6, "shift": -0.109, "gain": 0.5 }],
-    "push2": [{ "file": "pixabay/swoosh-383769.mp3", "shift": -0.21, "gain": 0.45 }],
-    "hit": [{ "file": "pixabay/impact-352702.mp3", "shift": -0.115, "gain": 0.55 }],
-    "send": [{ "file": "kenney/interface-sounds/Audio/maximize_007.ogg", "gain": 0.3 }],
-    "tick": [{ "file": "kenney/interface-sounds/Audio/tick_004.ogg", "shift": -0.03, "gain": 0.14 }],
-    "tok": [{ "file": "kenney/interface-sounds/Audio/drop_004.ogg", "gain": 0.12 }],
-    "mark": [{ "file": "pixabay/highlighter-483867.mp3", "shift": -0.08, "gain": 0.3 }],
-    "mark2": [{ "file": "pixabay/highlighter-483866.mp3", "shift": -0.06, "gain": 0.28 }],
-    "click": [{ "file": "kenney/ui-audio/Audio/mouseclick1.ogg", "shift": -0.02, "gain": 0.4 }],
-    "pick": [
-      { "file": "kenney/ui-audio/Audio/mouseclick1.ogg", "shift": -0.02, "gain": 0.22 },
-      { "file": "kenney/interface-sounds/Audio/drop_002.ogg", "gain": 0.3, "rates": [1, 1.125, 1.25, 1.5, 1.667] }
+    "key": [
+      {
+        "file": "pixabay/keyboard-335503.mp3",
+        "slices": [
+          [
+            0.792,
+            0.906
+          ],
+          [
+            1.349,
+            1.457
+          ],
+          [
+            2.548,
+            2.694
+          ],
+          [
+            2.806,
+            2.937
+          ],
+          [
+            4.084,
+            4.194
+          ],
+          [
+            4.278,
+            4.387
+          ],
+          [
+            5.681,
+            5.794
+          ],
+          [
+            5.801,
+            5.938
+          ],
+          [
+            6.457,
+            6.62
+          ],
+          [
+            7.301,
+            7.464
+          ]
+        ],
+        "shift": -0.003,
+        "gain": 0.3,
+        "vary": 0.25
+      }
     ],
-    "lift": [{ "file": "pixabay/swoosh-352049.mp3", "from": 0.35, "to": 1.9, "shift": -0.13, "gain": 0.45 }]
-  }
+    "delete": [
+      {
+        "file": "pixabay/keyboard-335503.mp3",
+        "from": 6.457,
+        "to": 6.62,
+        "shift": -0.003,
+        "gain": 0.42,
+        "rate": 0.82
+      }
+    ],
+    "push": [
+      {
+        "file": "pixabay/whoosh-382724.mp3",
+        "shift": 0.05,
+        "gain": 0.5
+      }
+    ],
+    "stall": [
+      {
+        "file": "pixabay/thump-105302.mp3",
+        "to": 0.7,
+        "shift": -0.181,
+        "gain": 0.25
+      }
+    ],
+    "push2": [
+      {
+        "file": "pixabay/swoosh-383769.mp3",
+        "shift": -0.21,
+        "gain": 0.45
+      }
+    ],
+    "hit": [
+      {
+        "file": "pixabay/impact-352702.mp3",
+        "shift": -0.115,
+        "gain": 0.55
+      }
+    ],
+    "send": [
+      {
+        "file": "pixabay/click-290204.mp3",
+        "shift": -0.051,
+        "gain": 0.35
+      },
+      {
+        "file": "pixabay/send-638351.mp3",
+        "shift": -0.02,
+        "gain": 0.3
+      }
+    ],
+    "tick": [
+      {
+        "file": "kenney/interface-sounds/Audio/tick_004.ogg",
+        "shift": -0.03,
+        "gain": 0.14
+      }
+    ],
+    "tok": [
+      {
+        "file": "kenney/interface-sounds/Audio/drop_004.ogg",
+        "gain": 0.3
+      }
+    ],
+    "mark": [
+      {
+        "file": "pixabay/highlighter-483867.mp3",
+        "shift": -0.08,
+        "gain": 0.07
+      },
+      {
+        "bell": [
+          1,
+          1.125,
+          1.25
+        ],
+        "shift": 0.04,
+        "amp": 0.085,
+        "decay": 5
+      }
+    ],
+    "mark2": [
+      {
+        "file": "pixabay/highlighter-483866.mp3",
+        "shift": -0.06,
+        "gain": 0.06
+      },
+      {
+        "bell": [
+          1.25,
+          1.5,
+          1.667
+        ],
+        "shift": 0.04,
+        "amp": 0.11,
+        "decay": 4
+      }
+    ],
+    "click": [
+      {
+        "file": "pixabay/click-290204.mp3",
+        "shift": -0.051,
+        "gain": 0.4
+      }
+    ],
+    "pick": [
+      {
+        "file": "pixabay/click-290204.mp3",
+        "shift": -0.051,
+        "gain": 0.2
+      },
+      {
+        "bell": [
+          1,
+          1.125,
+          1.25,
+          1.5,
+          1.667
+        ],
+        "amp": 0.12,
+        "decay": 7
+      }
+    ],
+    "lift": [
+      {
+        "file": "pixabay/swoosh-352049.mp3",
+        "from": 0.35,
+        "to": 1.9,
+        "shift": -0.13,
+        "gain": 0.45
+      }
+    ]
+  },
+  "tonic": 523.25
 }
