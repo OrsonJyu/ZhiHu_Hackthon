@@ -839,7 +839,7 @@ function origin(sources, tool, ai) {
 }
 const shape = e => {
   const body = [e.practice, e.outcome].filter(Boolean).map(dot).join("");
-  /* 要点 1 到 3 条：为什么值得讲、别人能拿走什么。上一版的卡把“为什么值得讲”单独放在 worth 里，排到最前面；
+  /* 要点 1 到 3 条，连起来是一小段话：背景、做法、结果。上一版的卡把“为什么值得讲”单独放在 worth 里，排到最前面；
      更早的卡两样都没有，用做法和结果那两句顶一条 */
   const points = [e.worth, ...(e.points || [])].filter(Boolean).slice(0, 3);
   const o = origin(e.sources || [], e.tool || (R().card || {}).tool, e.ai);
@@ -1542,7 +1542,7 @@ function say(text) {
     </div>
   </section>`;
 }
-/* 左边的一条经历：这件事是什么，下面 1 到 3 个要点（为什么值得讲、别人能拿走什么） */
+/* 左边的一条经历：这件事是什么，下面 1 到 3 个要点连成一小段（背景、做法、结果） */
 function noteItem(n, at) {
   if (!keepOn(n.id)) return `<div class="item off"><span class="t">${esc(n.title)}</span><button class="quiet" data-do="keep" data-id="${n.id}">恢复</button></div>`;
   const count = questionsOf(n.id).filter(q => !S.gone.includes(q.id)).length, on = at === n.id;

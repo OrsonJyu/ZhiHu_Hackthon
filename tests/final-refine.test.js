@@ -162,3 +162,21 @@ test('快照：知新在给哪个提问取细节（网页据此把它的回话�
   await storage.put('agent', { id: 'j2', status: 'done', kind: 'topics', messages: [], at: 6 });
   assert.equal('question' in (await store.snapshot()).agent, false);
 });
+
+test('筛选和写法（12-06 用户定）：经历要有分量、别人轻易得不到；先交代背景；三处给作者看的字共用一套写法', async () => {
+  const { GUIDE, MATERIAL_PICK, SHARED_RULES, PICK_RULES, WRITE_RULES, TOOLS } = await import('../prototype/worker/guide.js');
+  for (const rules of [GUIDE, MATERIAL_PICK + SHARED_RULES]) {
+    assert.match(rules, /2\. 有分量吗：下面四样至少占一样/);
+    assert.match(rules, /一直在做：.*有积累：.*走完了一段过程、有了结果：结果好坏都算.*想明白了一件事：/s);
+    assert.match(rules, /只是试了一下某个工具或功能、聊到过一次、问了几句就没有下文的，四样都不占，不收/);
+    assert.match(rules, /3\. 别人轻易得不到吗：.*搜一下、问 AI、照着官方教程就能做到的事/s);
+    assert.match(rules, /第一条用“你”来写，交代背景：当时什么情况，你想解决什么/);
+    assert.match(rules, /每条都要交代清楚背景：.*他想解决什么、为什么要做.*看不出就不写，不要编/s);
+  }
+  const plain = /说人话：短句，大白话.*先交代背景，再说做法.*不堆砌：.*不像任务记录：/s;
+  for (const rules of [SHARED_RULES, PICK_RULES, WRITE_RULES]) assert.match(rules, plain);
+  assert.match(WRITE_RULES, /第一条先交代这一部分的背景：当时什么情况、为什么要这么做/);
+  const card = TOOLS.find(t => t.name === 'submit_experience_card').inputSchema.properties.experiences.items.properties;
+  assert.match(card.points.description, /交代背景/);
+  assert.match(card.situation.description, /为什么要做/);
+});
