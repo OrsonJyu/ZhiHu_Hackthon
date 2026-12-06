@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>知新 开场第五版 样张</title>
+<!-- 第五版开场的样张（静止画面），用来定镜头：零件特写 → 拼成真实界面 → 在界面里推近、平移。照《Introducing ChatGPT Work》的运镜。
+     真实界面是 tools/demo-server.mjs 起的网页截的图（shots/page-*.jpg，两倍清晰度），数据是虚构的。地址后加 #f=编号 看某一张（1 到 11）。 -->
+<style>
+  :root { --paper: #faf9f6; --ink: #1a1917; --mute: #7f7b73; --line: #e6e3dc; --night: #0b0b0a;
+    --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", sans-serif; }
+  html, body { margin: 0; background: #000; }
+  #stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: var(--paper); font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: antialiased; }
+  .f { position: absolute; inset: 0; display: none; overflow: hidden; }
+  .f.on { display: block; }
+  .abs { position: absolute; }
+  .dark { background: var(--night); color: #eceae4; }
+  .orb { border-radius: 50%; background: radial-gradient(circle at 30% 30%, #ffd054, transparent 60%), radial-gradient(circle at 75% 35%, #ff9e8c, transparent 58%),
+    radial-gradient(circle at 40% 80%, #c8a2ff, transparent 60%), radial-gradient(circle at 80% 80%, #78b2ff, transparent 62%), #fff; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .06), 0 8px 30px -10px rgba(0, 0, 0, .25); }
+  .caret { display: inline-block; width: .05em; height: 1.15em; margin-left: .05em; vertical-align: -.2em; background: currentColor; }
+  /* 特写里的输入框：大到出画 */
+  .big { position: absolute; box-sizing: border-box; display: flex; align-items: center; border-radius: 120px; font-size: 128px; white-space: nowrap; }
+  .dark .big, .big.dk { background: #171715; box-shadow: inset 0 0 0 2.5px rgba(255, 255, 255, .13); color: #eceae4; }
+  .big.lt { background: #fff; box-shadow: inset 0 0 0 2.5px var(--line), 0 30px 80px -40px rgba(0, 0, 0, .25); color: var(--ink); }
+  .pillbig { position: absolute; display: grid; place-items: center; border-radius: 999px; font-weight: 600; }
+  /* 真实界面：截图上的一台摄影机 */
+  .cam { position: absolute; left: 0; top: 0; transform-origin: 0 0; width: 1440px; }
+  .cam img { display: block; width: 1440px; }
+  .win { position: absolute; overflow: hidden; border-radius: 18px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .08), 0 40px 120px -30px rgba(0, 0, 0, .8); background: var(--paper); }
+  .status { font-size: 64px; font-weight: 500; background: linear-gradient(90deg, #a8a49c 0%, #a8a49c 30%, #e9e6df 45%, #a8a49c 60%, #a8a49c 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .tile { display: grid; place-items: center; background: #fff; border-radius: 22px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .08), 0 2px 4px rgba(0, 0, 0, .06); }
+  .piece { position: absolute; filter: drop-shadow(0 30px 40px rgba(0, 0, 0, .1)); }
+</style>
+</head>
+<body>
+<div id="stage">
+
+  <!-- 1 黑：回答框的特写，大到出画。打一句 -->
+  <div class="f dark" data-f="1">
+    <div class="big" style="left:-260px;top:300px;width:2900px;height:480px;padding-left:480px">其实我有一个想法<span class="caret"></span></div>
+  </div>
+
+  <!-- 2 黑：镜头顺着框往右移，停在“发布”上。框里只剩“要是……” -->
+  <div class="f dark" data-f="2">
+    <div class="big" style="left:-900px;top:300px;width:2560px;height:480px;padding-left:1040px">要是……<span class="caret"></span></div>
+    <div class="pillbig" style="left:1150px;top:400px;width:440px;height:280px;font-size:112px;background:#eceae4;color:#141413">发布</div>
+  </div>
+
+  <!-- 3 黑变白：从按钮开始翻过来，“发布”变成发送箭头 -->
+  <div class="f" data-f="3">
+    <div class="big lt" style="left:-900px;top:300px;width:2560px;height:480px;padding-left:1040px">要是……</div>
+    <div class="pillbig" style="left:1310px;top:400px;width:280px;height:280px;background:#1a1917"><svg width="130" height="130" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></div>
+    <div class="abs dark" style="inset:0;-webkit-mask-image:linear-gradient(90deg,#000 34%,transparent 52%);mask-image:linear-gradient(90deg,#000 34%,transparent 52%)">
+      <div class="big dk" style="left:-900px;top:300px;width:2560px;height:480px;padding-left:1040px">要是……</div>
+    </div>
+  </div>
+
+  <!-- 4 白：同一个框，现在是 AI 的输入框。一句话打完，按发送 -->
+  <div class="f" data-f="4">
+    <div class="big lt" style="left:-1700px;top:300px;width:3360px;height:480px;padding-left:1760px;font-size:112px">能回答知乎上的哪些提问<span class="caret"></span></div>
+    <div class="pillbig" style="left:1310px;top:400px;width:280px;height:280px;background:#1a1917"><svg width="130" height="130" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></div>
+  </div>
+
+  <!-- 5 白：灰字状态，前面带应用图标 -->
+  <div class="f" data-f="5">
+    <div class="abs" style="left:520px;top:486px;display:flex;align-items:center;gap:36px"><span class="tile" data-i="notion" style="width:108px;height:108px"></span><span class="status">读了 Notion 2 页</span></div>
+  </div>
+
+  <!-- 6 白：零件一件件出现，还是散的 -->
+  <div class="f" data-f="6">
+    <img class="piece" src="shots/slot-ai.png" style="left:110px;top:120px;width:560px">
+    <img class="piece" src="shots/slot-apps.png" style="left:1330px;top:70px;width:330px;opacity:.9">
+    <img class="piece" src="shots/exp-1.png" style="left:250px;top:330px;width:820px">
+    <img class="piece" src="shots/exp-2.png" style="left:1010px;top:240px;width:640px;opacity:.85">
+    <img class="piece" src="shots/q-1-head.png" style="left:900px;top:520px;width:900px">
+    <img class="piece" src="shots/exp-3.png" style="left:120px;top:740px;width:560px;opacity:.7">
+  </div>
+
+  <!-- 7 hero：拼成真实界面，白窗口放在黑底上 -->
+  <div class="f dark" data-f="7">
+    <div class="abs" style="left:260px;top:140px;width:1400px;height:800px;border-radius:50%;background:radial-gradient(closest-side at 30% 40%, rgba(255,208,84,.28), transparent),radial-gradient(closest-side at 70% 35%, rgba(120,178,255,.26), transparent),radial-gradient(closest-side at 55% 70%, rgba(200,162,255,.26), transparent);filter:blur(40px)"></div>
+    <div class="win" style="left:270px;top:90px;width:1380px;height:900px"><div class="cam" style="transform:scale(.9583)"><img src="shots/page-home.jpg"></div></div>
+  </div>
+
+  <!-- 8 聚焦：界面退后，一条经历和它配上的提问跳出来 -->
+  <div class="f dark" data-f="8">
+    <div class="win" style="left:270px;top:90px;width:1380px;height:900px;filter:blur(6px);opacity:.45"><div class="cam" style="transform:scale(.9583)"><img src="shots/page-home-list.jpg"></div></div>
+    <img class="piece" src="shots/exp-1.png" style="left:150px;top:300px;width:760px;filter:drop-shadow(0 40px 60px rgba(0,0,0,.5))">
+    <svg class="abs" width="1920" height="1080" style="left:0;top:0"><path d="M880 440 C 960 440, 960 330, 1046 330" fill="none" stroke="#eceae4" stroke-width="3" stroke-linecap="round"/></svg>
+    <img class="piece" src="shots/q-1.png" style="left:1010px;top:150px;width:700px;filter:drop-shadow(0 40px 60px rgba(0,0,0,.5))">
+  </div>
+
+  <!-- 9 写：在真实界面里从上往下推近，停在第一处细节，照着提示写 -->
+  <div class="f" data-f="9">
+    <div class="cam" style="transform:translate(-1390px,-540px) scale(2.5)"><img src="shots/page-write-top.jpg"></div>
+  </div>
+
+  <!-- 10 贴着界面往下拉到底，按“复制并去知乎回答” -->
+  <div class="f" data-f="10">
+    <div class="cam" style="transform:translate(-1150px,-1140px) scale(2.4)"><img src="shots/page-write-bottom.jpg"></div>
+    <svg class="abs" width="60" height="80" viewBox="0 0 24 32" style="left:700px;top:680px"><path d="M2 2l19 18h-9.5l5.5 10-4 2-5.5-10L2 28z" fill="#1a1917" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>
+  </div>
+
+  <!-- 11 标志 -->
+  <div class="f" data-f="11">
+    <div class="abs orb" style="left:668px;top:372px;width:132px;height:132px"></div>
+    <div class="abs" style="left:840px;top:366px;font-size:144px;font-weight:800;letter-spacing:.02em;line-height:1">知新</div>
+    <div class="abs" style="left:0;right:0;top:600px;text-align:center;font-size:44px;font-weight:500;color:#55524c;letter-spacing:.04em">你做过的事，值得被看见。</div>
+  </div>
+</div>
+<script src="icons.js"></script>
+<script>
+for (const el of document.querySelectorAll('[data-i]')) { el.innerHTML = ICON[el.dataset.i]; el.firstChild.style.cssText = 'width:60px;height:60px;color:#111'; }
+const show = () => { const n = (/#f=(\d+)/.exec(location.hash) || [, '1'])[1]; for (const f of document.querySelectorAll('.f')) f.classList.toggle('on', f.dataset.f === n); };
+addEventListener('hashchange', show); show();
+</script>
+</body>
+</html>
