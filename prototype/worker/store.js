@@ -6,9 +6,9 @@ export const TTL_MS = 24 * 60 * 60 * 1000;
 // 在网页上授权接入一个应用（Notion、GitHub、飞书文档）：从点“连接”到授权回来，最多等这么久
 export const AUTH_STATE_MS = 10 * 60 * 1000;
 export const APPS = { flomo: "flomo", notion: "Notion", feishu: "飞书文档", gdrive: "Google Drive", github: "GitHub" };
-// 上传的文件：只收 .md 和 .txt，一份最多留这么多字，一次配对最多几份。正文一份一个键，免得超过单个键的大小上限
+// 上传的文件：只收 .md、.txt 和 .pdf（PDF 由网页读出文字再发来），一份最多留这么多字，一次配对最多几份。正文一份一个键，免得超过单个键的大小上限
 export const FILE_CHARS = 30000, MAX_FILES = 10;
-const FILE_NAME = /\.(md|markdown|txt)$/i;
+const FILE_NAME = /\.(md|markdown|txt|pdf)$/i;
 // 重置时留下的：接好的来源和登录，和经历、题无关
 // 绑在这次配对上的知乎登录（OAuth Token）：没过期才算数
 const zhihuToken = auth => auth && typeof auth.token === "string" && auth.expiresAt > Date.now() ? auth.token : null;
@@ -349,7 +349,7 @@ export class SessionStore {
   async putFile(input) {
     const name = String((input && input.name) || "").replace(/[\u0000-\u001f\\/]+/g, " ").trim().slice(-80);
     const text = input && typeof input.text === "string" ? input.text.replace(/\u0000/g, "").slice(0, FILE_CHARS) : "";
-    if (!FILE_NAME.test(name)) throw new Invalid("只支持 .md 和 .txt 文件。");
+    if (!FILE_NAME.test(name)) throw new Invalid("只支持 .md、.txt 和 .pdf 文件。");
     if (!text.trim()) throw new Invalid("文件是空的。");
     const list = (await this.s.get("files")) || [];
     const old = list.find(f => f.name === name);
@@ -371,6 +371,16 @@ export class SessionStore {
       await this.bump();
     }
     return next;
+  }
+
+  async clearFiles() {
+    const list = (await this.s.get("files")) || [];
+    if (list.length) {
+      for (const f of list) await this.s.delete("file:" + f.id);
+      await this.s.put("files", []);
+      await this.bump();
+    }
+    return [];
   }
 
   async readFile(id, max = FILE_CHARS) {

@@ -303,6 +303,7 @@ mark { background: linear-gradient(transparent 58%, var(--mark) 58%); color: inh
 .ftile .fx svg { width: 13px; height: 13px; }
 .ftile:hover .fx, .ftile .fx:focus-visible { opacity: 1; }
 .ftile .fx:hover { color: #c8362b; }
+.fbar { display: flex; justify-content: flex-end; align-items: center; gap: 10px; min-height: 30px; margin-top: 14px; }
 
 /* 列表区。标题：只有一种内容时是一行字；有经历来源以后是两段切换；整理时是一行进度 */
 .area { position: relative; margin-top: 56px; min-height: calc(100vh - 60px); transition: opacity .25s; }
@@ -558,7 +559,7 @@ footer .wrap { display: flex; justify-content: center; gap: 16px; flex-wrap: wra
 <header><div class="wrap" id="head"></div></header>
 <main id="main"></main>
 <footer><div class="wrap"><span id="src"></span></div></footer>
-<input type="file" id="pickfile" accept=".md,.markdown,.txt,text/plain,text/markdown" multiple hidden>
+<input type="file" id="pickfile" accept=".md,.markdown,.txt,.pdf,text/plain,text/markdown,application/pdf" multiple hidden>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -1209,11 +1210,14 @@ function panel() {
   if (S.panel === "app") return `<section class="panel of-app" id="panel"><div class="apps">${APPS.map(a => Object.hasOwn(AUTHED, a[0])
       ? `<div class="app">${tile(a[0])}<span>${a[1]}${note[a[0]] ? `<em>${note[a[0]]}</em>` : ""}</span>${R()[AUTHED[a[0]] + "_connected"] ? cutter(a[0], "un" + a[0]) : `<button class="btn sm" data-do="${a[0]}">连接</button>`}</div>`
       : `<div class="app off">${tile(a[0])}<span>${a[1]}</span><em>即将支持</em></div>`).join("")}</div></section>`;
-  /* 上传文件：没传时是一整块拖放区；传了以后排成格子，第一格继续添加 */
+  /* 上传文件：没传时是一整块拖放区；传了以后排成格子，第一格继续添加，下面一个“清空”，点了先问一句 */
   const f = files(), chars = n => n >= 10000 ? (n / 10000).toFixed(1).replace(/\.0$/, "") + " 万字" : n + " 字";
+  const clear = cutAsk === "files"
+    ? `<span class="conn sure">确定清空全部文件？</span><button class="cut" data-do="unfiles">清空</button><button class="quiet" data-do="nocut">取消</button>`
+    : `<button class="quiet" data-do="askcut" data-id="files">清空</button>`;
   return `<section class="panel of-file" id="panel">${f.length
-    ? `<ul class="files"><li><button class="dropz" data-do="choose">${UI.plus}<span>添加文件</span></button></li>${f.map(d => `<li class="ftile">${UI.doc}<b>${esc(d.name)}</b>${d.chars ? `<span>${chars(d.chars)}</span>` : ""}<button class="fx" data-do="unfile" data-id="${esc(d.id)}" aria-label="移除 ${esc(d.name)}" title="移除">${UI.x}</button></li>`).join("")}</ul>`
-    : `<button class="dropz" data-do="choose">${UI.up}<span>把文件拖到这里，或点一下选择</span><small>.md  .txt</small></button>`}</section>`;
+    ? `<ul class="files"><li><button class="dropz" data-do="choose">${UI.plus}<span>添加文件</span></button></li>${f.map(d => `<li class="ftile">${UI.doc}<b>${esc(d.name)}</b>${d.chars ? `<span>${chars(d.chars)}</span>` : ""}<button class="fx" data-do="unfile" data-id="${esc(d.id)}" aria-label="移除 ${esc(d.name)}" title="移除">${UI.x}</button></li>`).join("")}</ul><div class="fbar">${clear}</div>`
+    : `<button class="dropz" data-do="choose">${UI.up}<span>把文件拖到这里，或点一下选择</span><small>.md  .txt  .pdf</small></button>`}</section>`;
 }
 
 /* 猜你想答：按这个知乎账号回答过、收藏过的内容找相近的提问，最多 20 个，凑不够才用热榜补；每张卡上写着它为什么在这里。
@@ -1721,16 +1725,33 @@ async function connectApp(button, app) {
   button.disabled = false;
 }
 
-/* 上传 .md、.txt：网页读出文字交给服务端，只存在这次配对里，24 小时后清掉。
+/* 上传 .md、.txt、.pdf：网页读出文字交给服务端，只存在这次配对里，24 小时后清掉。
    没接自己的 AI 时传完就请知新读；接了的话由它经连接器读，等作者对它说那句话 */
 const FILE_CHARS = 30000;
+/* PDF 用 pdf.js 在网页里取文字层，用到时才载入。扫描版没有文字层，取出来是空的 */
+const PDFJS = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/";
+async function pdfText(f) {
+  const pdfjs = await import(PDFJS + "pdf.min.mjs");
+  pdfjs.GlobalWorkerOptions.workerSrc = PDFJS + "pdf.worker.min.mjs";
+  const doc = await pdfjs.getDocument({ data: await f.arrayBuffer() }).promise;
+  let text = "";
+  for (let i = 1; i <= doc.numPages && text.length < FILE_CHARS; i++)
+    text += (await (await doc.getPage(i)).getTextContent()).items.map(t => t.str + (t.hasEOL ? "\n" : "")).join("") + "\n\n";
+  doc.destroy();
+  /* 苹果系统导出的 PDF 常把“用”“一”这类字记成长得一样的康熙部首，换回普通汉字 */
+  return text.replace(/[\u2f00-\u2fdf]/g, c => c.normalize("NFKC"));
+}
 async function upload(list) {
-  const picked = [...list].filter(f => /\.(md|markdown|txt)$/i.test(f.name)).slice(0, 10);
-  if (!picked.length) { toast("只支持 .md 和 .txt"); return; }
+  const picked = [...list].filter(f => /\.(md|markdown|txt|pdf)$/i.test(f.name)).slice(0, 10);
+  if (!picked.length) { toast("只支持 .md、.txt 和 .pdf"); return; }
   let ok = 0, error = "";
   for (const f of picked) {
-    if (f.size > 2e6) { error = `${f.name} 太大了`; continue; }
-    const r = await send("files", { name: f.name, text: (await f.text()).slice(0, FILE_CHARS) });
+    const pdf = /\.pdf$/i.test(f.name);
+    if (f.size > (pdf ? 2e7 : 2e6)) { error = `${f.name} 太大了`; continue; }
+    let text;
+    try { text = pdf ? await pdfText(f) : await f.text(); } catch (e) { error = `${f.name} 读不出来`; continue; }
+    if (pdf && !text.trim()) { error = `${f.name} 里没有能读的文字，可能是扫描版`; continue; }
+    const r = await send("files", { name: f.name, text: text.slice(0, FILE_CHARS) });
     if (r?.ok) ok++; else error = (await r?.json().catch(() => null))?.error || "没有传上去，请重试";
   }
   if (error) toast(error, 3200);
@@ -1756,7 +1777,7 @@ document.addEventListener("click", async ev => {
   /* 账号面板开着：点面板外面收起；点面板里的按钮，做完也收起 */
   if (menu && !(el && el.dataset.do === "menu") && !(ev.target.closest(".pop") && !el)) { menu = false; if (!el || !el.dataset.do) { render(true); return; } }
   /* 来源面板开着：点面板外面任何地方都收起它。点的是入口本身或“找提问”，交给下面照常处理（换一个面板或收起） */
-  if (cutAsk && !(el && ["askcut", "unagent", "unnotion", "ungdrive", "ungithub", "unfeishu"].includes(el.dataset.do))) { cutAsk = ""; if (!el || !el.dataset.do) { render(true); return; } }
+  if (cutAsk && !(el && ["askcut", "unagent", "unnotion", "ungdrive", "ungithub", "unfeishu", "unfiles"].includes(el.dataset.do))) { cutAsk = ""; if (!el || !el.dataset.do) { render(true); return; } }
   if (S.panel && !ev.target.closest("#panel") && !(el && ["panel", "find"].includes(el.dataset.do))) {
     set({ panel: null }, true);
     if (!el || !el.dataset.do || el.closest("#area")) return;
@@ -1787,6 +1808,9 @@ document.addEventListener("click", async ev => {
     }
     case "choose": document.getElementById("pickfile").click(); break;
     case "unfile": await send("files", { remove: id }); await poll(true); break;
+    case "unfiles": { cutAsk = ""; const r = await send("files", { clear: true });
+      if (r?.ok) await poll(true); else { toast("没有清空，请重试。"); render(true); }
+      break; }
     /* 断开 Notion、Google Drive、GitHub 或飞书文档：服务端删掉授权，能作废的请对方作废 */
     case "askcut": cutAsk = id; render(true); break;
     case "nocut": render(true); break;

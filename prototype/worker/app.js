@@ -246,12 +246,12 @@ async function api(request, sessions, token, action, zhihu, url, clients, login,
       "Set-Cookie": oauthCookie(url, GOOGLE_COOKIE, GOOGLE_CALLBACK, token + "." + state, AUTH_STATE_MS / 1000),
     });
   }
-  // 上传一个文件（网页读出文字后发来），或者移除一个
+  // 上传一个文件（网页读出文字后发来），移除一个，或者全部清空
   if (action === "files") {
     const body = await readJson(request);
     if (body.error === "too large") return json({ error: "文件太大了。" }, 413);
     if (body.error || !body.value || typeof body.value !== "object") return json({ error: "bad request" }, 400);
-    const r = typeof body.value.remove === "string" ? await session.call("dropFile", body.value.remove) : await session.call("putFile", body.value);
+    const r = body.value.clear === true ? await session.call("clearFiles") : typeof body.value.remove === "string" ? await session.call("dropFile", body.value.remove) : await session.call("putFile", body.value);
     return r && r.invalid ? json({ error: r.invalid }, 400) : json({ ok: true, files: r });
   }
   if (action === "pick") {
