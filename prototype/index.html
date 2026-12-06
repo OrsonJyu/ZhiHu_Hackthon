@@ -633,9 +633,10 @@ const UI = {
    WorkBuddy 的接法按 12-06 用户在 WorkBuddy 5.12.3 上的截图写：连接器 → 自定义连接器 → 添加 MCP，贴一段 JSON（type 写 http）保存，再在列表里点“信任”。
    豆包工作的接法：入口和开关按 12-06 用户在豆包电脑版 2.39.12 上的截图写（设置里的「插件·技能·连接器」→「连接器」→「添加」，保存后在“个人”下打开 zhixin 的开关）；
    添加表单（服务器名称、传输类型 HTTP、服务器 URL，自定义 Headers 空着）还是按接入方的教程写的（apibobo 2026-09、草料、金数据），没有截图核对。
-   steps 是“我的 AI”面板里的几步；send 是发那句话时要提醒的一处：豆包的任务分“本地电脑”和“云电脑”，云电脑读不到本机文件 */
+   steps 是“我的 AI”面板里的几步；send 是发那句话时要提醒的一处：豆包的任务分“本地电脑”和“云电脑”，云电脑读不到本机文件；
+   12-06 用户实测：豆包 2.1 Lite 收到那句话不调用知新、只凭记忆在对话里答，所以也提醒不选 Lite。late 是迟迟没收到回应时补的一句 */
 const TOOLS = {
-  doubao: { name: "豆包工作", label: "豆包工作", icons: ["doubao"], send: "选“本地电脑”",
+  doubao: { name: "豆包工作", label: "豆包工作", icons: ["doubao"], send: "选“本地电脑”、不选 Lite 模型", late: "Lite 模型常常不调用知新，换个模型再发一次",
     steps: u => [["添加连接器", `<p>在设置的「插件·技能·连接器」里切到「连接器」，点右上角「添加」。</p>`],
       ["填地址", `<p>名称填 zhixin，传输类型选 HTTP，粘贴地址：</p>${copyBox(u)}`],
       ["打开开关", `<p>保存后在「个人」下打开 zhixin 的开关。</p>`]] },
@@ -790,6 +791,7 @@ const tool = () => TOOLS[aiId()];
 /* 那句话怎么到 AI 那里：能唤起应用的放进输入框，不能的复制过去 */
 // AI 的名字夹在中文里：英文名两边空一格，中文名（豆包工作）不空
 const nameIn = (n, lead = true, trail = true) => (lead && /^[A-Za-z0-9]/.test(n) ? " " : "") + esc(n) + (trail && /[A-Za-z0-9]$/.test(n) ? " " : "");
+const noReply = (t = tool()) => `还没收到${nameIn(t.name)}的回应${t.late ? "。" + esc(t.late) : ""}`;
 const sendHint = () => tool().app ? `在${nameIn(tool().name)}里按下发送` : `在${nameIn(tool().name)}里${tool().send ? esc(tool().send) + "，" : ""}粘贴、发送`;
 const putBtn = (text, then, on, cls = "btn") => tool().app
   ? `<a class="${cls} ${on ? "line" : ""}" href="${esc(tool().app(text))}" data-do="opened" data-then="${then}">${on ? "再放一次" : "放入输入框"}</a>`
@@ -1244,7 +1246,7 @@ function tellBody(text) {
   const also = [...authed().map(id => tile(id)), files().length ? `<i class="ico plain">${UI.doc}</i>` : ""].join("");
   return `<span class="icos" role="img" aria-label="对${nameIn(t.name)}说">${t.icons.map(tile).join("")}${also ? `<i class="sep"></i>${also}` : ""}</span>
     <blockquote>${esc(text)}</blockquote>
-    ${on ? `<div class="wait ${slow ? "off" : "live"}"><span>${slow ? `还没收到${nameIn(t.name)}的回应` : sendHint()}</span></div>` : ""}
+    ${on ? `<div class="wait ${slow ? "off" : "live"}"><span>${slow ? noReply(t) : sendHint()}</span></div>` : ""}
     <div class="row">${putBtn(text, "notesin", on)}
       ${t.app ? `<button class="quiet" data-do="copy" data-text="${esc(text)}" data-then="notesin">复制</button>` : ""}
       ${slow ? `<span class="grow"></span><button class="quiet" data-do="panel" data-id="agent">检查连接</button>` : ""}</div>`;
@@ -1475,7 +1477,7 @@ const detailing = () => !!R().task && R().task.id === S.pick && !(R().details ||
 let placedAt = 0;
 const late = () => Date.now() - placedAt > 60000;
 const waitText = kind => sorting(kind) ? `${nameIn(tool().name, false)}正在整理经历，好了会出现在这里`
-  : late() ? `还没收到${nameIn(tool().name)}的回应` : sendHint();
+  : late() ? noReply() : sendHint();
 
 /* 请作者的 AI 整理经历的那句话，和把它放进输入框的按钮 */
 function say(text) {
@@ -1666,7 +1668,7 @@ function recall(q) {
   }
   if (detailing() || (P && busy("deepin"))) return doing();
   if (P) return box(tile("chatgpt"), `让${nameIn(t.name)}补上细节`, `<blockquote>${esc(q.say)}</blockquote>`, `<button class="btn sm" data-do="tell" ${text} data-then="deepin">发送</button>${skip}`);
-  if (S.waiting) return box(whoIcon("writing"), late() ? `还没收到${nameIn(t.name)}的回应` : recallHow === "new" ? `在${nameIn(t.name)}里按下发送` : recallHow === "copy" ? `在${nameIn(t.name)}里粘贴、发送` : "在原来的对话里粘贴、发送",
+  if (S.waiting) return box(whoIcon("writing"), late() ? noReply(t) : recallHow === "new" ? `在${nameIn(t.name)}里按下发送` : recallHow === "copy" ? `在${nameIn(t.name)}里粘贴、发送` : "在原来的对话里粘贴、发送",
     `<p>细节到了会出现在下面。</p>`, `<button class="quiet" data-do="recall" data-how="${recallHow === "paste" ? "paste" : "copy"}" ${text}>再复制一次</button>${skip}`);
   /* 只复制，不替作者打开对话：codex://threads/<编号> 会先弹一个“打开 ChatGPT？”，打开的也不一定是原来那段，话更填不进去（12-06 用户在 Codex 里实测） */
   if (moved(q)) return box(tile(t.icons[0]), `让${nameIn(t.name)}补上细节`, `<blockquote>${esc(q.say)}</blockquote>`,
