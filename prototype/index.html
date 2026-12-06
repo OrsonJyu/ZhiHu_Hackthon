@@ -557,10 +557,11 @@ button.item:hover { background: var(--wash); }
 /* 可以附上的东西：不是按钮，只是告诉你手上有什么能配进这一段，所以不套底色、不带动作图标。
    左边是它在哪的图标（Notion、GitHub、文件、表格、截图），中间是名字和它说明了什么，右边是具体在哪（图标已经说了来源，这里不再写一遍） */
 .att { list-style: none; margin: 8px 0 0; padding: 0; display: grid; justify-items: start; gap: 6px; }
-.attach { display: flex; align-items: center; gap: 3px; max-width: 100%; padding: 3px 12px 3px 8px; border-radius: 8px; background: var(--wash); font-size: 14px; line-height: 1.7; color: var(--ink-2); }
-.attach .ico { width: 16px; height: 16px; border-radius: 4px; box-shadow: none; background: none; color: var(--ink-2); }
-.attach .ico svg { width: 14px; height: 14px; }
-.attach .ico.full svg, .attach .ico.logo svg { width: 16px; height: 16px; }
+.attach { display: flex; align-items: center; gap: 7px; max-width: 100%; padding: 3px 12px 3px 5px; border-radius: 8px; background: var(--wash); font-size: 14px; line-height: 1.7; color: var(--ink-2); }
+/* 图标照常：白底小方块、各家自己的颜色，和来源入口里的一样，只是小一号 */
+.attach .ico { width: 20px; height: 20px; border-radius: 6px; }
+.attach .ico svg { width: 12px; height: 12px; }
+.attach .ico.full svg { width: 100%; height: 100%; }
 .attach > span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .attach b { font-weight: 500; }
 .shead .fit { margin-top: 14px; gap: 12px; }
