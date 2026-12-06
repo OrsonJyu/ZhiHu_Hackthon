@@ -32,8 +32,8 @@
   .win { display: grid; place-items: center; font-size: 30px; color: #c4c0b8; }
   .tile { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 24px; background: #fff; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .08), 0 2px 4px rgba(0, 0, 0, .06); }
   .tile svg { width: 44px; height: 44px; }
-  .next { left: 192px; top: 452px; width: 1536px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 48px; }
-  .next .card { padding: 44px 44px 48px; height: 340px; box-sizing: border-box; }
+  .next { left: 192px; top: 452px; width: 1536px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 48px; }
+  .next .card { padding: 44px 44px 48px; height: 400px; box-sizing: border-box; }
   .next b { display: block; margin-top: 34px; font-size: 44px; font-weight: 700; letter-spacing: -.005em; }
   .next p { margin: 16px 0 0; font-size: 29px; line-height: 1.55; color: var(--ink-2); }
   .next .chip { position: absolute; right: 36px; top: 40px; padding: 8px 18px; border-radius: 999px; background: var(--wash); font-size: 23px; color: var(--mute); }
@@ -70,8 +70,9 @@
     <div class="aura"></div>
     <div class="abs head" id="dT" style="left:192px;top:256px"></div>
     <div class="abs next" id="next">
-      <div class="card"><span class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1917" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="chip">测试中</span><b>接更多的 AI</b><p>豆包、WorkBuddy 已在测试</p></div>
-      <div class="card"><span class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1917" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="7" ry="2.6"/><path d="M5 6v6c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6V6M5 12v6c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6v-6"/></svg></span><span class="chip">计划中</span><b>接更多的数据来源</b><p>把你常用的应用都接进来</p></div>
+      <div class="card"><span class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1917" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="chip">测试中</span><b>接更多 AI</b><p>豆包、WorkBuddy 已在测试，也会接更多的数据来源</p></div>
+      <div class="card"><span class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1917" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span><span class="chip">计划中</span><b>直接发到知乎</b><p>写完不用复制，一步发布</p></div>
+      <div class="card"><span class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1917" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16v10H9l-5 4z"/></svg></span><span class="chip">计划中</span><b>回答之后</b><p>读者追问时，提醒你补一段</p></div>
     </div>
   </div>
   <!-- E 结尾 -->
@@ -151,12 +152,12 @@ if (PART === 'bridge') {
   window.READY = Promise.resolve();
 } else {
   // 实机演示的版面 → 转半圈 → 大字 → 知新正在读 → 整理完 → 接下来 → 结尾
-  const T = .3, CH = T + TURN - .15, CB = 3.5, CD = 7.4, D = 11.6, E = 16.4, HEAD = '没接自己的 AI，也可以', NEXT = '接下来', TAG = '温故而知新';
-  window.DURATION = 21.4;
+  const T = .3, CH = T + TURN - .15, CB = 3.5, CD = 7.4, D = 11.6, E = 18, HEAD = '没接自己的 AI，也可以', NEXT = '接下来', TAG = '温故而知新';
+  window.DURATION = 23;
   $('dmT').textContent = '实机演示';
-  SFX.push({ t: T, kind: 'turn' }, { t: D, kind: 'lift' }, { t: E, kind: 'lift' }); keys(HEAD, CH, .075); keys(NEXT, D + .55, .1); keys(TAG, E + 1.5, .12);
+  SFX.push({ t: T, kind: 'turn' }, { t: D, kind: 'lift' }, { t: E, kind: 'lift' }); keys(HEAD, CH, .075); keys(NEXT, D + .55, .1); keys(TAG, E + 2.3, .12);
   for (const d of [.1, .35, .6, 1]) SFX.push({ t: CD + d + .3, kind: 'tok' });
-  for (const d of [.9, 1.15]) SFX.push({ t: D + d + .3, kind: 'tok' });
+  for (const d of [.9, 1.15, 1.4]) SFX.push({ t: D + d + .3, kind: 'tok' });
   seek = t => {
     for (const id of ['sCB', 'sCD', 'sD', 'sE', 'cap']) seen($(id), false);
     turn(t, T, $('sDM'), $('sCH'));
@@ -184,7 +185,7 @@ if (PART === 'bridge') {
     const rev = p(u, .75, 1.5, eio);
     Object.assign($('eword').style, { opacity: rev, clipPath: `inset(-10% ${100 - 100 * rev}% -10% 0)` });
     // 和网页首页一样，“故”和“新”两个字加重
-    $('etag').innerHTML = [...TAG].slice(0, clamp(Math.floor((u - 1.5) / .12) + 1, 0, [...TAG].length)).map(c => '故新'.includes(c) ? `<b style="color:var(--ink)">${c}</b>` : c).join('') || '&nbsp;';
+    $('etag').innerHTML = [...TAG].slice(0, clamp(Math.floor((u - 2.3) / .12) + 1, 0, [...TAG].length)).map(c => '故新'.includes(c) ? `<b style="color:var(--ink)">${c}</b>` : c).join('') || '&nbsp;';
   };
   window.READY = (async () => {
     await openPage($('fc'), BUSY, 'button.go.busy');
