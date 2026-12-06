@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>知新横幅</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:2000px;height:400px;background:#faf9f6;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB",sans-serif;-webkit-font-smoothing:antialiased;color:#1a1917}
+#fig{position:relative;width:2000px;height:400px;overflow:hidden;background:#faf9f6}
+.blob{position:absolute;border-radius:50%;filter:blur(90px)}
+.b1{width:760px;height:420px;left:-200px;top:-200px;background:#ffd977;opacity:.55}
+.b2{width:620px;height:360px;left:520px;top:-180px;background:#ffb4a2;opacity:.40}
+.b3{width:820px;height:440px;left:1180px;top:-220px;background:#b8c9ff;opacity:.55}
+.b4{width:560px;height:320px;left:760px;top:260px;background:#d8c4ff;opacity:.32}
+.b5{width:520px;height:300px;left:-120px;top:260px;background:#ffe2c2;opacity:.45}
+.brand{position:absolute;left:120px;top:0;height:400px;display:flex;align-items:center;gap:34px}
+.icon{width:168px;height:168px;margin-left:-14px;filter:drop-shadow(0 12px 26px rgba(26,25,23,.13)) drop-shadow(0 2px 5px rgba(26,25,23,.06))}
+.name{font-size:112px;font-weight:600;letter-spacing:.06em;line-height:1}
+.line{margin-top:22px;font-size:38px;font-weight:500;color:#55524c;letter-spacing:.02em}
+.win{position:absolute;left:930px;top:62px;width:1200px;height:420px;background:#fff;border-radius:20px;overflow:hidden;
+  box-shadow:0 0 0 1px rgba(26,25,23,.07),0 8px 24px rgba(26,25,23,.06),0 40px 110px rgba(26,25,23,.15)}
+.bar{height:40px;display:flex;align-items:center;gap:8px;padding:0 18px;background:#fbfaf8;border-bottom:1px solid #efede8}
+.dot{width:12px;height:12px;border-radius:50%;background:#e4e0d8}
+.url{margin-left:16px;width:360px;height:24px;border-radius:8px;background:#f1efea;font-size:13px;color:#7f7b73;display:flex;align-items:center;justify-content:center}
+.view{position:relative;overflow:hidden;height:380px}
+.view img{position:absolute;width:1224px;left:-128px;top:-366px}
+</style></head><body>
+<div id="fig">
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="blob b4"></div><div class="blob b5"></div>
+  <div class="win"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="url">zhihu.tanghao.space</span></div>
+    <div class="view"><img src="ui-home.jpg"></div></div>
+  <div class="brand">
+    <img class="icon" src="icon.png">
+    <div><div class="name">知新</div><div class="line">把你的经历带进知乎</div></div>
+  </div>
+</div>
+</body></html>
