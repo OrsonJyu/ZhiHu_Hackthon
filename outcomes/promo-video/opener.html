@@ -171,8 +171,8 @@
   <div class="a bar" id="bar"><span class="btn dark" id="go">复制并去知乎回答 ↗</span><span class="btn line">复制全文</span></div>
   <svg class="a cursor" id="cursor" viewBox="0 0 24 32"><path d="M2 2l19 18h-9.5l5.5 10-4 2-5.5-10L2 28z" fill="#1a1917" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>
 
-  <div class="a" id="orb"><div class="orb"></div></div>
   <div class="a word" id="word"><b id="wordt">知新</b></div>
+  <div class="a" id="orb"><div class="orb"></div></div>
   <div class="a sub" id="sub">温故而知新</div>
   <div class="a tag" id="tag">把知乎带进你的 AI</div>
 </div>
@@ -302,7 +302,7 @@ function seek(t) {
   put($('cursor'), { x: lerp(1560, RIGHTX - 440 + 150, cur), y: lerp(1120, 1000, cur), o: t > 29.3 ? gone : 0, s: 1 - .1 * press });
 
   // 标志
-  const wordIn = p(t, 32, 33, eio);
+  const wordIn = p(t, 32.3, 33.2, eio);
   put($('word'), { x: 1060, y: 530, o: wordIn });
   $('wordt').style.clipPath = `inset(0 ${100 - 100 * wordIn}% 0 0)`;
   put($('sub'), { x: 960, y: 690, o: p(t, 32.6, 33.3) });
