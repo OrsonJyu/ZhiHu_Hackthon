@@ -1,5 +1,10 @@
 {
   "outcomes": {
+    "cover/README.md": "a64981efc492b7aaac601bfe1211db79b7e10994",
+    "cover/src/cover.html": "14fd43b3df1f44f5d4bdfb550711a6f2e154d648",
+    "cover/src/icon.png": "90a530f24cf39e0ca631d92f32308907fddeb591",
+    "cover/src/ui-home.jpg": "9834c8c9b577697718755f9a77a782d54b65cc55",
+    "cover/zhixin-cover.png": "09c12af2431f7d931b2b77d85e1cb35b65560b07",
     "home-redesign-1205/home-mock.html": "b721fbe48b5dcfa990760e3315d5bdde0d954cef",
     "judge-sample/src/build.sh": "2cd97843509478de0e7a5c029fa9d063c6102bf7",
     "judge-sample/src/pdf.css": "6ea741b5cba2679b00c8e9c3733b780ccb89ae16",
