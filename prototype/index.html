@@ -696,6 +696,7 @@ function slide(dir, change, y) {
   const old = document.getElementById("below"), y0 = scrollY, mine = ++slides;
   const still = !old || !old.animate || matchMedia("(prefers-reduced-motion: reduce)").matches;
   let ghost = null, r0 = null;
+  const sideY = ((old && old.querySelector(".panes > .side")) || {}).scrollTop || 0;
   if (!still) {
     r0 = old.getBoundingClientRect();
     ghost = old.cloneNode(true);
@@ -719,6 +720,8 @@ function slide(dir, change, y) {
   area.style.minHeight = Math.max(h, at + r0.height) + "px";
   ghost.style.top = at + "px";
   area.appendChild(ghost);
+  /* 影子是克隆出来的，左边一列的滚动位置不跟着来：放回去，免得滑走的那一份先跳回最上面 */
+  const gs = sideY && ghost.querySelector(".panes > .side"); if (gs) gs.scrollTop = sideY;
   sliding = true;
   const opt = { duration: 460, easing: "cubic-bezier(.32, .72, 0, 1)" };
   if (d) for (const el of document.querySelectorAll("body > header, body > main, body > footer")) el.animate([{ transform: `translateY(${d}px)` }, { transform: "translateY(0)" }], opt);
@@ -811,15 +814,26 @@ const cards = () => (R().card || {}).experiences || [];
    过了 5 分钟还没配到就照常靠后（AI 分几次交经历、或者交完提问又改写经历时，后交的那几条不会一直占着前排） */
 const WAIT_MATCH = 300000;
 let settle = 0;
+/* 还在等提问的经历：网页上已经有别的提问了，这几条是后来交的，提问还在路上。
+   从交来算 5 分钟；AI 这期间还在找提问、读回答（步骤记录里有新的一步）就从那一步重新算 */
+function awaiting() {
+  const list = cards(), ms = R().matches || [];
+  if (!ms.length) return new Set();
+  const used = new Set(ms.flatMap(m => [m.experience, ...(m.facets || []).map(f => f.experience)]));
+  const last = Math.max(0, ...ms.map(m => m.at || 0)), now = Date.now();
+  const beat = Math.max(0, ...(R().log || []).filter(x => ["find", "answers"].includes(x.s)).map(x => x.at || 0));
+  const until = e => Math.max(e.at || 0, beat) + WAIT_MATCH;
+  const wait = list.filter(e => !used.has(e.id) && (e.at || 0) > last && now < until(e));
+  const end = Math.max(0, ...wait.map(until));
+  if (end && end !== settle) { settle = end; setTimeout(() => render(true), end - now + 500); } /* 到点重画一次 */
+  return new Set(wait.map(e => e.id));
+}
 function notes() {
   const list = cards(), ms = R().matches || [];
   if (!ms.length) return list.map(shape);
   /* own：名下摆着提问的经历。side：只在别的提问里当一个侧重面用到，自己名下没有提问，作者点开看不到提问，所以排在 own 后面、完全没配到的前面 */
   const own = new Set(ms.map(m => m.experience)), side = new Set(ms.flatMap(m => (m.facets || []).map(f => f.experience)));
-  const last = Math.max(0, ...ms.map(m => m.at || 0)), now = Date.now();
-  const waiting = e => !own.has(e.id) && !side.has(e.id) && (e.at || 0) > last && now - e.at < WAIT_MATCH;
-  const until = Math.max(0, ...list.filter(waiting).map(e => e.at + WAIT_MATCH));
-  if (until && until !== settle) { settle = until; setTimeout(() => render(), until - now + 500); } /* 到点重排一次 */
+  const wait = awaiting(), waiting = e => wait.has(e.id);
   const back = e => own.has(e.id) || waiting(e) ? 0 : side.has(e.id) ? 1 : 2;
   return list.map((e, i) => [e, i]).sort((a, b) => back(a[0]) - back(b[0]) || a[1] - b[1]).map(x => shape(x[0]));
 }
@@ -1009,6 +1023,10 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) load
    回答：页签以下换成回答（平移进来）。左边是那个提问，右边是这段经历和写的地方；左上角随时退回。 */
 /* 正在用输入法拼字时不重画（重画会把拼到一半的字打断），等这个字上屏再画 */
 let composing = false, redraw = false;
+/* 现在画的是哪一屏，和各屏左边那一列滚到了哪（见 render） */
+let paneNow = "";
+const sideTops = {};
+const paneKey = () => S.view !== "home" ? "" : answering() ? "ans:" + S.pick : "list:" + tab();
 document.addEventListener("compositionstart", () => { composing = true; });
 document.addEventListener("compositionend", () => { composing = false; if (redraw) { redraw = false; render(true); } });
 function render(quiet) {
@@ -1030,7 +1048,13 @@ function render(quiet) {
   const main = document.getElementById("main");
   main.className = S.view === "welcome" ? "center" : "";
   shown = (landed || !!S.remote) && !holding();
+  /* 左边一列自己会滚（.side）。重画是整块换掉，换完它会回到最上面：记下每一屏（经历列表、某个提问的回答页）滚到了哪，换完放回去 */
+  const side0 = main.querySelector(".panes > .side");
+  if (side0 && paneNow) sideTops[paneNow] = side0.scrollTop;
   main.innerHTML = shown ? `<div class="wrap ${quiet ? "" : "in"}">${V[S.view]()}</div>` : "";
+  paneNow = paneKey();
+  const side1 = main.querySelector(".panes > .side");
+  if (side1 && sideTops[paneNow]) side1.scrollTop = sideTops[paneNow];
   document.querySelectorAll("textarea.draft").forEach(fit);
   const back = key && main.querySelector(`[data-draft="${key}"]`);
   if (back) { back.focus({ preventScroll: true }); back.setSelectionRange(caret[0], caret[1]); }
@@ -1400,7 +1424,7 @@ function forNote(n) {
   list.sort((a, b) => f(a) - f(b));
   if (list.length) return list.map(q => qcard(q)).join("");
   if (stalled()) return nudge();
-  return seeking() ? hint(`<span class="doing">${whoIcon("seek")}${nowLine("seek")}</span>`) : hint("这件事暂时没有对得上的提问");
+  return seeking() || awaiting().has(n.id) ? hint(`<span class="doing">${whoIcon("seek")}${nowLine("seek")}</span>`) : hint("这件事暂时没有对得上的提问");
 }
 /* 一个提问的开头：谁在问、标题、几句话说清它在问什么，下面一排数帮作者判断值不值得答：
    一共多少个回答（AI 查过这个提问的回答才有）；AI 读过的回答摘要里几个讲了亲身做法（少，说明讲道理的多、亲历的少，作者的经历有位置）；
@@ -1545,12 +1569,10 @@ function recall(q) {
   if (P) return box(tile("chatgpt"), `让 ${esc(t.name)} 补上细节`, `<blockquote>${esc(q.say)}</blockquote>`, `<button class="btn sm" data-do="tell" ${text} data-then="deepin">发送</button>${skip}`);
   if (S.waiting) return box(whoIcon("writing"), late() ? `还没收到 ${esc(t.name)} 的回应` : recallHow === "new" ? `在 ${esc(t.name)} 里按下发送` : "在原来的对话里粘贴、发送",
     `<p>细节到了会出现在下面。</p>`, `<button class="quiet" data-do="recall" ${text}>再复制一次</button>${skip}`);
-  const thread = threadOf(q);
+  /* 只复制，不替作者打开对话：codex://threads/<编号> 会先弹一个“打开 ChatGPT？”，打开的也不一定是原来那段，话更填不进去（12-06 用户在 Codex 里实测） */
   return box(tile("chatgpt"), `让 ${esc(t.name)} 补上细节`,
     `<p>把这句话发回原来那段对话，${esc(t.name)} 会把当时的细节补到下面。</p><blockquote>${esc(q.say)}</blockquote>`,
-    `${thread
-      ? `<a class="btn sm" href="codex://threads/${esc(thread)}" data-do="recall" ${text}>复制并回原对话</a>`
-      : `<button class="btn sm" data-do="recall" ${text}>复制，回原对话粘贴</button>`}${skip}`);
+    `<button class="btn sm" data-do="recall" ${text}>复制，回原对话粘贴</button>${skip}`);
 }
 
 /* 话放进了作者的 AI（或者复制好了）：等轮询取到它发来的数据 */
@@ -1793,11 +1815,17 @@ document.addEventListener("click", async ev => {
       else if (!el.closest("#panel")) toast(`已放进 ${tool().name} 的输入框，按下发送`, 2600);
       awaitAI(el.dataset.then); break;
     /* 回原对话取细节：复制那句话（按钮是链接时，它同时把原对话打开），然后等 AI 把细节发来 */
-    case "recall": recallHow = "paste"; copy(el.dataset.text, el.tagName === "A" ? "已复制，在原对话里粘贴" : "已复制，回到整理经历的那段对话里粘贴"); awaitAI("deepin"); break;
+    case "recall": recallHow = "paste"; copy(el.dataset.text, "已复制，回到整理经历的那段对话里粘贴"); awaitAI("deepin"); break;
     /* 回答页上“让 AI 补上细节”那一块：直接写就收起它，写的地方拿到光标；想补的时候再打开 */
     case "skip": S.skip = (S.skip || []).filter(x => x !== id).concat(id); S.waiting = false; save(); render(true); { const ta = document.querySelector(".part.lead .draft"); if (ta) ta.focus(); } break;
     case "unskip": S.skip = (S.skip || []).filter(x => x !== id); save(); render(true); break;
-    case "select": Object.assign(S, { sel: id, tab: "mine", ans: false, byHand: true }); morph(); break;
+    /* 选另一条经历：左边一列留在原来滚到的地方（见 render）。右边换成它的提问，从第一个看起 */
+    case "select": Object.assign(S, { sel: id, tab: "mine", ans: false, byHand: true }); morph(() => {
+      const panes = document.querySelector("#area .panes"); if (!panes || narrow()) return;
+      /* 只在右边这一栏的开头已经滚出去一大截（正在往下翻上一条经历的提问）时才动；差一点点不动，免得每点一下页面都挪一下 */
+      const y = panes.getBoundingClientRect().top + scrollY - 76;
+      if (scrollY - y > 160) window.scrollTo(0, y);
+    }); break;
     case "keep": S.keep[id] = !keepOn(id); if (S.sel === id) S.sel = null; morph(); break;
     case "gone": S.gone = S.gone.concat(id); morph(); break;
     case "undo": S.gone = S.gone.filter(x => x !== id); morph(); break;
