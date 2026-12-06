@@ -238,7 +238,6 @@ mark { background: linear-gradient(transparent 58%, var(--mark) 58%); color: inh
 .ico.full { background: #fff; overflow: hidden; }
 .ico.full svg { width: 100%; height: 100%; }
 /* 豆包的图标是一张圆头像：底板跟着是圆的，不在方块里再套一个圆 */
-.ico.round { border-radius: 50% !important; corner-shape: round; background: none; }
 .ico.plain { background: #fff; color: #55524c; }
 /* 几个官方图标并排放，不叠在一起：叠着会盖掉标志的一部分 */
 .icos { gap: 5px; }
@@ -675,7 +674,7 @@ const ICON = {
 };
 /* 图标底板：一律白底。整张就是应用图标的（Codex、WorkBuddy、豆包）铺满，其余是白底上的标志 */
 const FULL = ["codex", "workbuddy", "doubao"];
-const tile = id => `<i class="ico ${FULL.includes(id) ? "full" : "logo"}${id === "doubao" ? " round" : ""}">${ICON[id]}</i>`;
+const tile = id => `<i class="ico ${FULL.includes(id) ? "full" : "logo"}">${ICON[id]}</i>`;
 /* 常用应用：id 和服务端 store.js 的 APPS 一致。都在网页上授权连接 */
 const APPS = [["notion", "Notion"], ["github", "GitHub"], ["feishu", "飞书文档"], ["flomo", "flomo"], ["gdrive", "Google Drive"]];
 /* 在网页上授权接入的应用：图标 id → 服务端的接口名（快照里是 <接口名>_connected） */
