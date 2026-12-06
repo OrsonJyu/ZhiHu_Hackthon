@@ -539,10 +539,9 @@ button.item:hover { background: var(--wash); }
 .fact { position: relative; padding: 2px 8px 2px 22px; border-radius: 8px; cursor: pointer; transition: background .15s, color .15s; }
 .fact::before { content: ""; position: absolute; left: 9px; top: 13px; width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .45; transition: opacity .15s; }
 /* 鼠标移上去，圆点换成 +：点一下放进这一段 */
-.fact::after { content: ""; position: absolute; left: 5px; top: 8px; width: 13px; height: 13px; background: currentColor; opacity: 0; transition: opacity .15s;
-  -webkit-mask: linear-gradient(#000 0 0) center / 100% 1.8px no-repeat, linear-gradient(#000 0 0) center / 1.8px 100% no-repeat; mask: linear-gradient(#000 0 0) center / 100% 1.8px no-repeat, linear-gradient(#000 0 0) center / 1.8px 100% no-repeat; }
+.fact > svg { position: absolute; left: 5px; top: 8px; width: 13px; height: 13px; stroke-width: 2.4; opacity: 0; transition: opacity .15s; }
 .fact:hover::before, .fact:focus-visible::before { opacity: 0; }
-.fact:hover::after, .fact:focus-visible::after { opacity: 1; }
+.fact:hover > svg, .fact:focus-visible > svg { opacity: 1; }
 .fact:hover, .fact:focus-visible { background: var(--wash); color: var(--ink); }
 .fact.used { color: var(--mute); }
 /* 这一段主要来自另一条经历时，小标题下面写一行是哪条；可以附上的东西（作者做出来的文档、表格、截图）排在细节后面 */
@@ -1746,7 +1745,7 @@ function part(k, name, facts, ask, lead) {
       <textarea class="draft" rows="1" data-draft="${esc(k)}" aria-label="${esc(name || "回答")}" placeholder="${esc(ask)}">${esc(d)}</textarea>
     </section>`;
 }
-const factList = (k, facts, d) => `<ul class="facts">${facts.map(f => `<li class="fact ${d.includes(f) ? "used" : ""}" role="button" tabindex="0" data-do="use" data-k="${esc(k)}" data-text="${esc(f)}" title="放进这一段">${esc(dot(f))}</li>`).join("")}</ul>`;
+const factList = (k, facts, d) => `<ul class="facts">${facts.map(f => `<li class="fact ${d.includes(f) ? "used" : ""}" role="button" tabindex="0" data-do="use" data-k="${esc(k)}" data-text="${esc(f)}" title="放进这一段">${UI.plus}${esc(dot(f))}</li>`).join("")}</ul>`;
 /* 一段：小标题（可以改，复制全文时就是文章里的小标题）、折起来 / 忽略、取回的细节、写的地方。下面是插一段的地方 */
 function block(b, last) {
   /* 折起来的只是取回的细节和可以附的东西：小标题、自己写的字都留着。没有细节的段（自己加的、只有一句问话的）不摆这个图标 */
