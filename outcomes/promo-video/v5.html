@@ -225,18 +225,19 @@ const pressAt = (t, at) => Math.sin(Math.PI * clamp((t - at + .06) / .2));
 function settle(el, t, start, dx = 0, dy = 0, dur = .9) { if (!el) return; const k = p(t, start, start + dur); el.style.opacity = k; el.style.translate = `${(1 - k) * dx}px ${(1 - k) * dy}px`; el.style.scale = .94 + .06 * k; }
 
 const P = SC.P.a, F = SC.F.a, W0 = SC.W.a, W = W0 + .6, E = SC.E.a;
-const GO = F + 4.9;             // 点“写回答”
+const GO = F + 5.02;            // 点“写回答”，落在进下一段前的半拍
 // 对上：经历里的一处划一下，提问卡里对应的那一面跟着亮。[经历这边开始划的时间, 提问那边亮的时间]
-const PAIR = [0, 1, 2].map(i => [F + 1.35 + i * .85, F + 1.65 + i * .85]), LASTROW = F + 3.95;
+// 时间按曲子的拍子排（每分钟 102 拍，一拍 0.588 秒，从 10.1 秒起算）：问在拍子上，答在后半拍
+const PAIR = [0, 1, 2].map(i => [F + 1.2 + i * .882, F + 1.494 + i * .882]), LASTROW = F + 3.95;
 for (const [a, b] of PAIR) SFX.push({ t: a, kind: 'mark' }, { t: b, kind: 'mark2' });
 const MARK = (k, fade) => `linear-gradient(rgba(255, 229, 107, ${.8 - .45 * fade}), rgba(255, 229, 107, ${.8 - .45 * fade})) no-repeat 0 100% / ${k * 100}% 88%`;
 SFX.push({ t: GO, kind: 'click' });
 for (const d of [.05, .55, .9, 1.5, 3.3]) SFX.push({ t: P + d + .3, kind: 'tok' });
 // 写：点三条要点，补一句，下拉；路过第二段再点两条；到底，按“复制并去知乎回答”
-const PICK = [[0, W + 1.75], [1, W + 2.1], [2, W + 2.45], [3, W + 6.15], [4, W + 6.5]];
+const PICK = [[0, W + 1.76], [1, W + 2.05], [2, W + 2.35], [3, W + 6.17], [4, W + 6.46]];
 for (const [, at] of PICK) SFX.push({ t: at, kind: 'pick' });
 const MORE = typed('后来试过限制提交的行数，反而更难看懂。', W + 3, .058, 80);
-const COPY = W + 9.35;
+const COPY = W + 9.4;           // 落在拍子上，音乐在这一下停住，隔一拍标志出来
 SFX.push({ t: COPY, kind: 'click' }, { t: E, kind: 'chime' });
 const TAG = '你做过的事，值得被看见。';
 
