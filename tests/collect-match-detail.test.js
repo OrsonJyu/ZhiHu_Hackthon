@@ -139,6 +139,11 @@ test('能读本机文件夹的 AI（WorkBuddy）：规则有第三类，只读�
   assert.match(GUIDE, /你自己的记忆和以前的任务有就先看，是空的就直接跳过，不要硬想/);
   assert.match(GUIDE, /不要出这些文件夹，也不要去翻别的 AI 的记录/);
   assert.match(GUIDE, /你自己接好了腾讯文档、ima 知识库的.*邮箱不读/);
+  // 文件里没有经过：按项目归、先读总览拼来龙去脉，一个项目先交一条、最多两条，压过第二节“一次决定一条”
+  assert.match(GUIDE, /再按项目归：同一个文件夹里、为同一件事写的文件算一个项目，不要一份文件算一件事/);
+  assert.match(GUIDE, /每个项目先读总览类的文件（README、计划、进度或状态、日志、笔记目录）/);
+  assert.match(GUIDE, /一个项目先交一条讲整件事的经历.*一个项目最多两条/);
+  assert.match(GUIDE, /例外是下面说的“反复出现的做法”；你能读用户电脑上关联给你的文件夹（WorkBuddy 这类办公助手）的，按第一节说的以项目为单位交/);
   assert.match(GUIDE, /ref 写“本机文件：文件在关联文件夹里的相对路径”，id 也填这个相对路径，不写用户名和完整路径/);
   assert.match(WRITE_RULES, /你能读用户电脑上关联给你的文件夹（WorkBuddy 这类办公助手）：出处是“本机文件：”开头的，按 id 里的相对路径把那份文件整份读完/);
   assert.ok(WRITE_RULES.indexOf('出处是“本机文件：”') < WRITE_RULES.indexOf('经历带着 from_other_ai 的'), '本机文件的读法排在“别的 AI 整理的经历”前面');
