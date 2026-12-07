@@ -37,6 +37,13 @@ h2 { font-size: 15px; margin: 0 0 12px; }
 .status { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; }
 .status i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
 .section { margin-bottom: 16px; }
+.budgets { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.budget .head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.budget .name { font-weight: 600; }
+.budget .order { color: var(--muted); font-size: 12px; }
+.budget .value { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; margin: 6px 0 4px; }
+.bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; margin: 6px 0; }
+.bar i { display: block; height: 100%; border-radius: 4px; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 8px; font-size: 13px; color: var(--text-secondary); }
 .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; background: var(--c); vertical-align: -1px; }
 .chart { position: relative; }
@@ -64,6 +71,11 @@ a { color: var(--series-1); }
   </header>
   <div id="alert"></div>
   <div class="tiles" id="tiles"></div>
+  <section class="card section">
+    <h2>模型额度（估算）</h2>
+    <div class="budgets" id="budgets"></div>
+    <p class="note" id="budget-note"></p>
+  </section>
   <section class="card section">
     <h2>每小时 token 用量（近 48 小时，北京时间）</h2>
     <div class="legend" id="legend"></div>
@@ -95,6 +107,17 @@ const PRICES = {
   "gemini-4-neon": { in: 3, cached: 0.15, out: 15 },
   "gpt-6-luna": { in: 0.1, cached: 0.01, out: 0.5 },
 };
+// 三家模型服务的额度（2026-12-07 北京 13:40 用户提供，之后的用量由面板按记录估算扣减）。
+// 知新按 Gemini → OpenAI-Eric → OpenAI 的顺序用，前一家出错才换下一家。按模型名归账户：gpt-6.2-sol 都算在 Eric 头上
+// （只有 Eric 出错时才会用到第三家的 gpt-6.2-sol，那时这里会偏差）；猜你想答的 gpt-6-luna 用第三家的 Key。
+// 额度变了（充值、改上限）就改这里的 limit 和 spent，并把 BUDGET_FROM 改成改的那个小时（UTC），重新部署面板。
+const BUDGET_FROM = "2026-12-07T05";
+const JPY_PER_USD = 160.7; // 2026-12-04 的汇率，大概值，只用来把 Gemini 的日元上限换算成能比的数
+const BUDGETS = [
+  { name: "Gemini", order: "知新第 1 家", models: ["gemini-4-neon"], currency: "JPY", limit: 2000, spent: 1164, month: "2026-12", note: "每月支出上限，太平洋时间每月 1 日重置；超过后 Gemini 报错，知新自动换下一家" },
+  { name: "OpenAI-Eric", order: "知新第 2 家", models: ["gpt-6.2-sol"], currency: "USD", limit: 30, spent: 0 },
+  { name: "OpenAI", order: "知新第 3 家 · 猜你想答", models: ["gpt-6-luna"], currency: "USD", limit: 5, spent: 0 },
+];
 // 颜色跟模型走，固定顺序，不按用量排名换色
 const MODELS = ["gpt-6.2-sol", "gemini-4-neon", "gpt-6-luna"];
 const COLOR = { "gpt-6.2-sol": "var(--series-1)", "gemini-4-neon": "var(--series-2)", "gpt-6-luna": "var(--series-3)" };
@@ -158,6 +181,29 @@ function tiles(today, snap) {
     ["今天的使用", `${today.c.sessions_new || 0} 个会话`, `知乎登录 ${today.c.logins || 0} · AI 连接 ${ai || 0}`],
     ["今天的异常", String(errs), `模型切换 ${prefixed(today.c, "fallback|")} · 知乎接口报错 ${prefixed(today.c, "zhihu_err|")}`],
   ].map(([l, v, s]) => `<div class="card tile"><div class="label">${l}</div><div class="value">${esc(v)}</div><div class="sub">${s}</div></div>`).join("");
+}
+
+const pstMonth = t => new Date(t - 8 * 3600e3).toISOString().slice(0, 7);
+const money = (n, cur) => cur === "JPY" ? "¥" + Math.round(n).toLocaleString("zh-CN") : "$" + n.toFixed(2);
+function budgets(hours) {
+  const month = pstMonth(Date.now());
+  $("budgets").innerHTML = BUDGETS.map(b => {
+    const rows = Object.entries(hours).filter(([k]) => k >= BUDGET_FROM && (!b.month || pstMonth(Date.parse(k + ":00:00Z")) === month)).map(([, v]) => v);
+    const { tok } = sum(rows);
+    let usd = 0, runs = 0;
+    for (const m of b.models) for (const [k, t] of Object.entries(tok[m] || {})) { usd += cost(m, t) || 0; if (k.startsWith("agent:")) runs += t.calls; }
+    const rate = b.currency === "JPY" ? JPY_PER_USD : 1;
+    const used = (b.month && b.month !== month ? 0 : b.spent) + usd * rate, left = Math.max(0, b.limit - used), share = left / b.limit;
+    const level = share <= 0.1 ? ["critical", "快用完了"] : share <= 0.3 ? ["warning", "不多了"] : ["good", "充足"];
+    const perRun = runs ? usd * rate / runs : null;
+    const color = { good: "var(--good)", warning: "var(--warning)", critical: "var(--critical)" }[level[0]];
+    return `<div class="card budget"><div class="head"><span class="name">${esc(b.name)}</span><span class="order">${esc(b.order)}</span></div>
+      <div class="value">还剩约 ${money(left, b.currency)}</div>
+      <div class="bar" role="img" aria-label="已用 ${Math.round((1 - share) * 100)}%"><i style="width:${Math.min(100, (1 - share) * 100)}%;background:${color}"></i></div>
+      <div class="sub">${status(...level)} · 已用 ${money(used, b.currency)} / ${money(b.limit, b.currency)}${perRun ? ` · 按目前每轮的平均花费，约还能跑 ${Math.floor(left / perRun)} 轮知新` : ""}</div>
+      ${b.note ? `<p class="note">${esc(b.note)}</p>` : ""}</div>`;
+  }).join("");
+  $("budget-note").textContent = `从北京 ${bjDay(bj(BUDGET_FROM)).slice(5)} ${bj(BUDGET_FROM).getUTCHours()}:00 起按记录的用量和标准价估算扣减，和服务商后台的实际数字会有出入；日元按 1 美元≈${JPY_PER_USD} 日元换算。以服务商后台为准。`;
 }
 
 function chart(hours) {
@@ -262,6 +308,7 @@ async function load() {
   const hours = snap.hours || {};
   const todaySum = sum(Object.entries(hours).filter(([k]) => bjDay(bj(k)) === today).map(([, v]) => v));
   tiles(todaySum, snap);
+  budgets(hours);
   chart(hours);
   usageTable(todaySum);
   runsTable(todaySum);

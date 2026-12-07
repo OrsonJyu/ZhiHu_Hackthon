@@ -7,6 +7,7 @@
 | 数据 | 为什么看 |
 |---|---|
 | 今天和每小时的 token，按模型、按用途拆开，附估算花费 | 钱花在哪个功能上，预算够不够 |
+| 三家模型服务还剩多少额度、约还能跑几轮知新 | 知新按 Gemini → OpenAI-Eric → OpenAI 的顺序用，前一家用完就换下一家 |
 | 知新今天跑了几轮（全站每天 30 轮，北京 08:00 恢复）、被拒几次 | 全站共用，用光了评委就用不了知新整理 |
 | 模型切换次数 | 主模型额度用完或被限流的早期信号 |
 | 知新每轮平均耗时和 token | 发现异常的轮次 |
@@ -22,6 +23,7 @@
 - 正式站（`prototype/worker/monitor.js`）按 UTC 小时把计数累计到一个专用的 Durable Object，留 8 天。隐藏地址 `/internal/metrics` 只认 `MONITOR_TOKEN`，没带或不对都是 404。
 - 这个面板是部署在 orsonjyu 自己账号上的另一个 Worker：每小时整点用同一个 `MONITOR_TOKEN` 取一次数据存进 KV，打开页面时读 KV，不直接打正式站。
 - 花费按官网标准价估算，价格写在 `dashboard.html` 开头的 `PRICES`，换模型或调价时改这里。
+- 三家模型服务的额度写在 `dashboard.html` 的 `BUDGETS`（Gemini 每月上限 ¥2,000、OpenAI-Eric $30、OpenAI $5，2026-12-07 用户提供）。面板从 `BUDGET_FROM` 那个小时起按记录的用量估算扣减；充值或改上限时改 `limit`、`spent` 和 `BUDGET_FROM`，重新部署面板。
 
 ## 部署
 
