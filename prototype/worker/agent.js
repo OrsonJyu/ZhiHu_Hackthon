@@ -1,5 +1,6 @@
 import { callTool } from "./app.js";
 import { MATERIAL_PICK, SHARED_RULES, TOOLS, WRITE_RULES, spanNote } from "./guide.js";
+import { logUsage } from "./usage.js";
 import { FILE_CHARS, Invalid, MAX_FILES } from "./store.js";
 import { PAGE_CHARS_FULL } from "./notion.js";
 import { flomoMemos } from "./flomo.js";
@@ -292,6 +293,8 @@ export async function runAgent(env, context, doFetch = fetch) {
     const messages = context.job.messages.map(m => m.role === "user" ? user(m.text) : assistant(m.text));
     try {
       const result = await runner.run(agent, messages, { maxTurns: MAX_AGENT_TURNS, signal: context.signal });
+      // shortcut: 只记跑完的一轮；出错换下一家或被取消时，已用掉的 token 不进日志，要精确到每次请求再改用 SDK 的 tracing
+      logUsage("agent:" + (context.job?.kind || ""), env[p + "_NAME"], result.state.usage);
       return result.finalOutput;
     } catch (e) {
       // 只有模型服务出错（连不上、单次请求超时、限流、额度或用量上限用完、Key 不对）才换下一家，这一轮从头跑；这一轮到时被取消、轮数用完等照常抛出
