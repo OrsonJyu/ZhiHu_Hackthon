@@ -9,7 +9,8 @@ import { githubClient } from "./github.js";
 import { feishuClient } from "./feishu.js";
 import { flomoClient } from "./flomo.js";
 import { gdriveClient } from "./gdrive.js";
-import { enqueueAgent, reserveAgentRun, sessionAlarm } from "./agent-session.js";
+import { DAILY_AGENT_RUNS, enqueueAgent, reserveAgentRun, sessionAlarm } from "./agent-session.js";
+import { METRICS_OBJECT, addMetrics, monitorResponse, readMetrics, record } from "./monitor.js";
 import { modelServices, runAgent } from "./agent.js";
 import { guessModel } from "./guess-model.js";
 import { serveVideo } from "./video.js";
@@ -25,9 +26,25 @@ export class Session extends DurableObject {
   async call(op, ...args) {
     const store = new SessionStore(this.ctx.storage);
     if (!OPS.has(op)) throw new Error("unknown op");
-    try { return await store[op](...args); }
+    const before = await this.ctx.storage.get("meta");
+    try {
+      const out = await store[op](...args);
+      await this.count(op, before);
+      return out;
+    }
     catch (e) { if (e instanceof Invalid) return { invalid: e.message }; throw e; }
   }
+  // 开发者监控：这次调用新建了会话、或让某个 AI 连上了，就记一笔（见 monitor.js）
+  async count(op, before) {
+    const after = await this.ctx.storage.get("meta"), c = {};
+    if (!before && after) c.sessions_new = 1;
+    if (op === "hello" && after?.connected && !before?.connected) c["ai|" + (after.ai || "chatgpt")] = 1;
+    await record(this.env, c);
+  }
+  // 只在 metrics 和 agent-daily-quota 这两个对象上用
+  async addMetrics(hour, counts) { return addMetrics(this.ctx.storage, hour, counts); }
+  async metrics() { return readMetrics(this.ctx.storage); }
+  async agentQuota() { return (await this.ctx.storage.get("agentQuota")) || null; }
   async startAgent(input) {
     if (!modelServices(this.env).length) return { status: 503, error: "知新尚未配置模型服务。" };
     const quota = this.env.SESSIONS.getByName("agent-daily-quota");
@@ -41,7 +58,11 @@ export class Session extends DurableObject {
     return new SessionStore(this.ctx.storage).saveZhihuAuthorization(token, expiresAt, uid);
   }
 
-  async reserveRun() { return reserveAgentRun(this.ctx.storage); }
+  async reserveRun() {
+    const ok = await reserveAgentRun(this.ctx.storage);
+    await record(this.env, { [ok ? "runs_ok" : "runs_denied"]: 1 });
+    return ok;
+  }
 
   async alarm() {
     await sessionAlarm(this.ctx.storage, context => runAgent(this.env, {
@@ -78,6 +99,16 @@ export default {
     // 演示视频按段读取（Safari 播放和拖进度条要用），见 worker/video.js
     const video = await serveVideo(request, env.ASSETS).catch(() => env.ASSETS.fetch(request));
     if (video) return video;
+    // 开发者监控的隐藏地址：密钥不对时返回 null，照常走到下面，得到和其他不存在的地址一样的 404
+    const monitor = await monitorResponse(request, env, async () => {
+      const [hours, agentRuns, zhihuQuota] = await Promise.all([
+        env.SESSIONS.getByName(METRICS_OBJECT).metrics(),
+        env.SESSIONS.getByName("agent-daily-quota").agentQuota(),
+        zhihu(env).quota().catch(e => [{ error: String(e?.message || e) }]),
+      ]);
+      return { hours, agentRuns: { ...(agentRuns || {}), limit: DAILY_AGENT_RUNS }, zhihuQuota };
+    }).catch(() => null);
+    if (monitor) return monitor;
     const sessions = token => env.SESSIONS.get(env.SESSIONS.idFromName(token));
     // 插件面板里放的就是网页：从静态资源里取 index.html
     const page = async () => {

@@ -9,7 +9,6 @@ export async function reserveAgentRun(storage) {
     const day = new Date().toISOString().slice(0, 10);
     const last = await tx.get("agentQuota");
     const count = last?.day === day ? last.count : 0;
-    console.log(JSON.stringify({ event: "agent_run", day, count: count + 1, limit: DAILY_AGENT_RUNS, allowed: count < DAILY_AGENT_RUNS }));
     if (count >= DAILY_AGENT_RUNS) return false;
     await tx.put("agentQuota", { day, count: count + 1 });
     return true;

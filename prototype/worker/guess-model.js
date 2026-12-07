@@ -3,7 +3,7 @@
 // 模型和推理强度单独配：GUESS_MODEL_NAME（默认 gpt-6-luna）、GUESS_REASONING_EFFORT（默认 medium）。
 // MODEL_API=responses 时走 OpenAI 的 Responses 接口，否则走各家都兼容的 Chat Completions。
 
-import { logUsage } from "./usage.js";
+import { record, usageCounts } from "./monitor.js";
 export class ModelError extends Error {}
 
 /**
@@ -47,7 +47,7 @@ export function guessModel(env, { fetch: doFetch = fetch } = {}) {
           ...(effort ? { reasoning: { effort } } : {}),
           text: { format: { type: "json_schema", name, schema, strict: true } },
         });
-        logUsage("guess:" + name, model, data.usage);
+        await record(env, usageCounts("guess:" + name, model, data.usage));
         out = (data.output || []).flatMap(o => o.content || []).find(c => c.type === "output_text")?.text;
       } else {
         const data = await post("/chat/completions", {
@@ -55,7 +55,7 @@ export function guessModel(env, { fetch: doFetch = fetch } = {}) {
           messages: [{ role: "system", content: instructions }, { role: "user", content: text }],
           response_format: { type: "json_schema", json_schema: { name, schema, strict: true } },
         });
-        logUsage("guess:" + name, model, data.usage);
+        await record(env, usageCounts("guess:" + name, model, data.usage));
         out = data.choices?.[0]?.message?.content;
       }
       try { return JSON.parse(out); }

@@ -356,9 +356,7 @@ Worker 用的 Secret 用 `npx wrangler secret put <名字>` 配，不进 Git，�
 
 ### 监控（2026-12-07，只给开发者）
 
-网页和接口都不显示用量。Worker 开了 Workers Logs（`wrangler.jsonc` 的 `observability`），每次调模型写一行 `event=model_usage`（`kind`、`model`、`input`、`output`、`total`），每次知新开跑写一行 `event=agent_run`（当天第几次、上限 30）。
-
-查看：Cloudflare 后台 → Workers & Pages → `zhihu-demo` → Logs，用 Query Builder 筛 `event = model_usage`，按 `model` 对 `total` 求和。日志保留天数看 Cloudflare 套餐。防超支靠模型服务商后台的预算上限和用量告警，这里只负责看。
+模型 token、知新运行次数、模型切换、知乎接口报错和使用情况按小时累计在正式站，开发者在 `monitor.orsonjyu.space` 的面板上看，网页上没有入口。代码在 `worker/monitor.js`，面板和部署说明见 [monitor/README.md](../monitor/README.md)。
 
 ## 首页（2026-12-05 新框架）
 

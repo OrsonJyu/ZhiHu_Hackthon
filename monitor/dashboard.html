@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>知新监控</title>
+<style>
+:root {
+  color-scheme: light;
+  --surface-0: #f4f3ef; --surface-1: #fcfcfb; --line: #e1e0d9;
+  --text-primary: #0b0b0b; --text-secondary: #52514e; --muted: #898781;
+  --series-1: #2a78d6; --series-2: #eb6834; --series-3: #1baf7a;
+  --good: #0ca30c; --warning: #fab219; --critical: #d03b3b;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --surface-0: #121211; --surface-1: #1a1a19; --line: #2c2c2a;
+    --text-primary: #f0efec; --text-secondary: #c3c2b7;
+    --series-1: #3987e5; --series-2: #d95926; --series-3: #199e70;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--surface-0); color: var(--text-primary); font: 14px/1.5 -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif; }
+main { max-width: 1120px; margin: 0 auto; padding: 24px 16px 48px; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; margin-bottom: 20px; }
+h1 { font-size: 20px; margin: 0; }
+h2 { font-size: 15px; margin: 0 0 12px; }
+.meta { color: var(--text-secondary); font-size: 13px; }
+.alert { background: var(--surface-1); border: 1px solid var(--critical); border-radius: 8px; padding: 10px 14px; margin-bottom: 16px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.card { background: var(--surface-1); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+.tile .label { color: var(--text-secondary); font-size: 13px; }
+.tile .value { font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; margin: 4px 0 2px; }
+.tile .sub { color: var(--text-secondary); font-size: 13px; }
+.status { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; }
+.status i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.section { margin-bottom: 16px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 8px; font-size: 13px; color: var(--text-secondary); }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; background: var(--c); vertical-align: -1px; }
+.chart { position: relative; }
+.chart svg { display: block; width: 100%; height: 220px; overflow: visible; }
+.chart text { fill: var(--muted); font-size: 11px; }
+.chart .grid { stroke: var(--line); stroke-width: 1; }
+.tip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; font-size: 12px; box-shadow: 0 2px 8px rgb(0 0 0 / .12); white-space: nowrap; display: none; }
+.tip b { display: block; margin-bottom: 2px; }
+.tip span::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; background: var(--c); }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 6px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th:first-child, td:first-child, th.l, td.l { text-align: left; }
+th { color: var(--text-secondary); font-weight: 500; font-size: 13px; }
+.note { color: var(--muted); font-size: 12px; margin-top: 8px; }
+a { color: var(--series-1); }
+.empty { color: var(--muted); padding: 24px 0; text-align: center; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>知新 · 开发者监控</h1>
+    <span class="meta" id="when">读取中…</span>
+  </header>
+  <div id="alert"></div>
+  <div class="tiles" id="tiles"></div>
+  <section class="card section">
+    <h2>每小时 token 用量（近 48 小时，北京时间）</h2>
+    <div class="legend" id="legend"></div>
+    <div class="chart" id="chart"><svg role="img" aria-label="近 48 小时每小时 token 用量，按模型分色堆叠"></svg><div class="tip" id="tip"></div></div>
+  </section>
+  <section class="card section">
+    <h2>今天的模型用量（北京时间 0 点起）</h2>
+    <div class="scroll"><table id="usage"></table></div>
+    <p class="note">花费按官网标准价估算（短上下文价；gpt-6.2-sol 单次输入超过 27.2 万 token 时实际更贵）。知新只记跑完的一轮，出错换模型或被取消的那一轮不计。</p>
+  </section>
+  <section class="card section">
+    <h2>知新每轮（今天）</h2>
+    <div class="scroll"><table id="runs"></table></div>
+  </section>
+  <section class="card section">
+    <h2>知乎开放接口额度（取数时）</h2>
+    <div class="scroll"><table id="quota"></table></div>
+  </section>
+  <section class="card section">
+    <h2>近 7 天（按北京日期）</h2>
+    <div class="scroll"><table id="days"></table></div>
+  </section>
+  <p class="note">请求数和 5xx 错误率：<a href="https://dash.cloudflare.com/?to=/:account/workers/services/view/zhihu-demo/production/metrics" target="_blank" rel="noopener">Cloudflare 后台的 zhihu-demo 指标页</a>（选正式站所在的账号）。数据每小时整点从正式站取一次，主站按小时累计、保留 8 天。</p>
+</main>
+<script>
+// 官网标准价，美元 / 100 万 token：输入、缓存命中的输入、输出（2026-12-07 查）
+const PRICES = {
+  "gpt-6.2-sol": { in: 2, cached: 0.1, out: 10 },
+  "gemini-4-neon": { in: 3, cached: 0.15, out: 15 },
+  "gpt-6-luna": { in: 0.1, cached: 0.01, out: 0.5 },
+};
+// 颜色跟模型走，固定顺序，不按用量排名换色
+const MODELS = ["gpt-6.2-sol", "gemini-4-neon", "gpt-6-luna"];
+const COLOR = { "gpt-6.2-sol": "var(--series-1)", "gemini-4-neon": "var(--series-2)", "gpt-6-luna": "var(--series-3)" };
+const KIND = { "agent:topics": "知新 · 整理经历、配提问", "agent:writing": "知新 · 取细节", "guess:zhihu_author_themes": "猜你想答 · 归纳主题", "guess:zhihu_question_picks": "猜你想答 · 给提问打分" };
+const kindName = k => KIND[k] || (k.startsWith("guess:") ? "猜你想答 · " + k.slice(6) : k.startsWith("agent:") ? "知新 · " + k.slice(6) : k);
+const AI = { chatgpt: "ChatGPT", workbuddy: "WorkBuddy", doubao: "豆包工作" };
+
+const $ = id => document.getElementById(id);
+const fmt = n => n >= 1e6 ? (n / 1e6).toFixed(2) + "M" : n >= 1e4 ? (n / 1e3).toFixed(1) + "k" : Math.round(n).toLocaleString("zh-CN");
+const usd = n => n == null ? "—" : "$" + (n < 1 ? n.toFixed(3) : n.toFixed(2));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+// 主站按 UTC 小时记；这里统一换成北京时间
+const bj = utcHour => new Date(Date.parse(utcHour + ":00:00Z") + 8 * 3600e3);
+const bjDay = d => d.toISOString().slice(0, 10);
+const bjNow = () => new Date(Date.now() + 8 * 3600e3);
+const clock = t => new Date(t + 8 * 3600e3).toISOString().slice(5, 16).replace("T", " ");
+
+function cost(model, t) {
+  const p = PRICES[model];
+  if (!p) return null;
+  return ((t.in - t.cached) * p.in + t.cached * p.cached + t.out * p.out) / 1e6;
+}
+
+// 把一组小时记录汇总：tok[model][kind] = {in, cached, out, req, calls}，其余计数直接相加
+function sum(rows) {
+  const tok = {}, c = {};
+  for (const row of rows) for (const [k, v] of Object.entries(row)) {
+    const parts = k.split("|");
+    if (parts[0] === "tok") {
+      const [, model, kind, field] = parts;
+      const t = ((tok[model] ||= {})[kind] ||= { in: 0, cached: 0, out: 0, req: 0, calls: 0 });
+      t[field] = (t[field] || 0) + v;
+    } else c[k] = (c[k] || 0) + v;
+  }
+  return { tok, c };
+}
+const total = tok => Object.values(tok).flatMap(Object.values).reduce((a, t) => a + t.in + t.out, 0);
+const spend = tok => Object.entries(tok).reduce((a, [m, kinds]) => a + Object.values(kinds).reduce((b, t) => b + (cost(m, t) || 0), 0), 0);
+const prefixed = (c, p) => Object.entries(c).filter(([k]) => k.startsWith(p)).reduce((a, [, v]) => a + v, 0);
+
+function status(level, text) {
+  const color = { good: "var(--good)", warning: "var(--warning)", critical: "var(--critical)" }[level];
+  const icon = { good: "✓", warning: "!", critical: "✕" }[level];
+  return `<span class="status"><i style="background:${color}"></i>${icon} ${esc(text)}</span>`;
+}
+
+function tiles(today, snap) {
+  const runs = snap.agentRuns || {}, limit = runs.limit || 30;
+  const used = runs.day === new Date().toISOString().slice(0, 10) ? runs.count || 0 : 0;
+  const runLevel = used >= limit ? ["critical", "已用完"] : used >= limit * 0.8 ? ["warning", "快用完了"] : ["good", "正常"];
+  const ask = quotaRows(snap).find(r => /问题/.test(r.name));
+  const lefts = ask ? ask.cells.filter(Boolean).map(x => x.left) : [];
+  const minLeft = lefts.length ? Math.min(...lefts) : null;
+  const askLevel = minLeft == null ? null : minLeft <= 0 ? ["critical", "用完了"] : minLeft <= 20 ? ["warning", "不多了"] : ["good", "正常"];
+  const ai = Object.entries(today.c).filter(([k]) => k.startsWith("ai|")).map(([k, v]) => `${AI[k.slice(3)] || k.slice(3)} ${v}`).join(" · ");
+  const errs = prefixed(today.c, "fallback|") + prefixed(today.c, "zhihu_err|");
+  $("tiles").innerHTML = [
+    ["今天的 token", fmt(total(today.tok)), `估算花费 ${usd(spend(today.tok))}`],
+    ["知新今天已跑", `${used} / ${limit}`, `${status(...runLevel)} · 被拒 ${today.c.runs_denied || 0} 次 · 北京 08:00 恢复`],
+    ["问题发现剩余", ask ? ask.cells.map((x, i) => x ? `${i ? "备" : "主"} ${x.left}` : "").filter(Boolean).join(" / ") : "—", askLevel ? status(...askLevel) + " · 每个账号每天 100 次" : "取数时没查到"],
+    ["今天的使用", `${today.c.sessions_new || 0} 个会话`, `知乎登录 ${today.c.logins || 0} · AI 连接 ${ai || 0}`],
+    ["今天的异常", String(errs), `模型切换 ${prefixed(today.c, "fallback|")} · 知乎接口报错 ${prefixed(today.c, "zhihu_err|")}`],
+  ].map(([l, v, s]) => `<div class="card tile"><div class="label">${l}</div><div class="value">${esc(v)}</div><div class="sub">${s}</div></div>`).join("");
+}
+
+function chart(hours) {
+  const now = Date.now(), slots = [];
+  for (let i = 47; i >= 0; i--) {
+    const key = new Date(now - i * 3600e3).toISOString().slice(0, 13);
+    const { tok } = sum([hours[key] || {}]);
+    const by = Object.fromEntries(MODELS.map(m => [m, Object.values(tok[m] || {}).reduce((a, t) => a + t.in + t.out, 0)]));
+    slots.push({ key, by, all: Object.values(by).reduce((a, b) => a + b, 0) });
+  }
+  $("legend").innerHTML = MODELS.map(m => `<span style="--c:${COLOR[m]}">${m}</span>`).join("");
+  const svg = $("chart").querySelector("svg"), W = svg.clientWidth || 800, H = 220, L = 44, B = 22, T = 8;
+  const max = Math.max(1, ...slots.map(s => s.all)), step = (W - L) / slots.length, bw = Math.max(2, step - 2);
+  const nice = Math.pow(10, Math.floor(Math.log10(max))), top = Math.ceil(max / nice) * nice;
+  const y = v => T + (H - T - B) * (1 - v / top);
+  let out = "";
+  for (const f of [0, 0.5, 1]) out += `<line class="grid" x1="${L}" x2="${W}" y1="${y(top * f)}" y2="${y(top * f)}"/><text x="${L - 6}" y="${y(top * f) + 4}" text-anchor="end">${fmt(top * f)}</text>`;
+  slots.forEach((s, i) => {
+    const x = L + i * step + 1;
+    let base = 0;
+    MODELS.forEach(m => {
+      const v = s.by[m];
+      if (!v) return;
+      const h = y(base) - y(base + v);
+      // 堆叠段之间留 2px 表面色缝隙
+      out += `<rect x="${x}" y="${y(base + v)}" width="${bw}" height="${Math.max(1, h - (base ? 2 : 0))}" rx="${base + v === s.all ? 3 : 0}" fill="${COLOR[m]}"/>`;
+      base += v;
+    });
+    out += `<rect data-i="${i}" x="${L + i * step}" y="${T}" width="${step}" height="${H - T - B}" fill="transparent"/>`;
+    const h = bj(s.key).getUTCHours();
+    if (h % 6 === 0) out += `<text x="${x + bw / 2}" y="${H - 6}" text-anchor="middle">${h === 0 ? bjDay(bj(s.key)).slice(5) : h + ":00"}</text>`;
+  });
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.innerHTML = out;
+  const tip = $("tip");
+  svg.onmousemove = e => {
+    const i = e.target.dataset?.i;
+    if (i == null) { tip.style.display = "none"; return; }
+    const s = slots[i], d = bj(s.key);
+    tip.innerHTML = `<b>${bjDay(d).slice(5)} ${d.getUTCHours()}:00–${d.getUTCHours() + 1}:00 · ${fmt(s.all)}</b>` + MODELS.filter(m => s.by[m]).map(m => `<span style="--c:${COLOR[m]}">${m} ${fmt(s.by[m])}</span>`).join("<br>");
+    tip.style.display = "block";
+    const r = $("chart").getBoundingClientRect();
+    tip.style.left = Math.min(e.clientX - r.left + 12, r.width - tip.offsetWidth) + "px";
+    tip.style.top = (e.clientY - r.top + 12) + "px";
+  };
+  svg.onmouseleave = () => { tip.style.display = "none"; };
+}
+
+function usageTable(today) {
+  const rows = Object.entries(today.tok).flatMap(([m, kinds]) => Object.entries(kinds).map(([k, t]) => ({ m, k, t, c: cost(m, t) })));
+  rows.sort((a, b) => (b.c || 0) - (a.c || 0));
+  $("usage").innerHTML = rows.length ? `<tr><th>模型</th><th class="l">用途</th><th>调用</th><th>输入</th><th>其中缓存</th><th>输出</th><th>平均每次</th><th>估算花费</th></tr>` +
+    rows.map(r => `<tr><td>${esc(r.m)}</td><td class="l">${esc(kindName(r.k))}</td><td>${r.t.calls}</td><td>${fmt(r.t.in)}</td><td>${fmt(r.t.cached)}</td><td>${fmt(r.t.out)}</td><td>${fmt((r.t.in + r.t.out) / Math.max(1, r.t.calls))}</td><td>${usd(r.c)}</td></tr>`).join("")
+    : `<tr><td class="empty">今天还没有模型调用</td></tr>`;
+}
+
+function runsTable(today) {
+  const kinds = Object.keys(today.c).filter(k => k.startsWith("run_done|")).map(k => k.slice(9));
+  $("runs").innerHTML = kinds.length ? `<tr><th>用途</th><th>跑完</th><th>平均耗时</th><th>平均 token</th></tr>` + kinds.map(k => {
+    const n = today.c["run_done|" + k], ms = today.c["run_ms|" + k] || 0;
+    const t = Object.values(today.tok).map(x => x["agent:" + k]).filter(Boolean).reduce((a, x) => a + x.in + x.out, 0);
+    return `<tr><td>${esc(kindName("agent:" + k))}</td><td>${n}</td><td>${(ms / n / 1000).toFixed(0)} 秒</td><td>${fmt(t / n)}</td></tr>`;
+  }).join("") : `<tr><td class="empty">今天知新还没跑完过一轮</td></tr>`;
+}
+
+function quotaRows(snap) {
+  const rows = new Map();
+  (snap.zhihuQuota || []).forEach((acct, i) => (acct.quota || []).forEach(q => {
+    const r = rows.get(q.id) || { name: q.name || q.id, cells: [] };
+    r.cells[i] = { left: Number(q.left), total: Number(q.total) };
+    rows.set(q.id, r);
+  }));
+  return [...rows.values()];
+}
+function quotaTable(snap) {
+  const accts = snap.zhihuQuota || [], rows = quotaRows(snap);
+  const errs = accts.filter(a => a.error).map(a => `${a.which === "backup" ? "备用号" : "主号"}：${esc(a.error)}`);
+  $("quota").innerHTML = (rows.length ? `<tr><th>接口</th>${accts.map(a => `<th>${a.which === "backup" ? "备用号" : "主号"}剩余 / 每天</th>`).join("")}</tr>` +
+    rows.map(r => `<tr><td>${esc(r.name)}</td>${accts.map((_, i) => `<td>${r.cells[i] ? `${r.cells[i].left} / ${r.cells[i].total}` : "—"}</td>`).join("")}</tr>`).join("")
+    : `<tr><td class="empty">没有取到额度</td></tr>`) + (errs.length ? `<tr><td colspan="3" class="l">${errs.join("<br>")}</td></tr>` : "");
+}
+
+function daysTable(hours) {
+  const byDay = {};
+  for (const [k, row] of Object.entries(hours)) (byDay[bjDay(bj(k))] ||= []).push(row);
+  const days = Object.keys(byDay).sort().reverse().slice(0, 7);
+  $("days").innerHTML = days.length ? `<tr><th>日期</th><th>token</th><th>估算花费</th><th>知新跑</th><th>被拒</th><th>新会话</th><th>知乎登录</th><th>模型切换</th><th>知乎报错</th></tr>` + days.map(d => {
+    const s = sum(byDay[d]);
+    return `<tr><td>${d.slice(5)}</td><td>${fmt(total(s.tok))}</td><td>${usd(spend(s.tok))}</td><td>${s.c.runs_ok || 0}</td><td>${s.c.runs_denied || 0}</td><td>${s.c.sessions_new || 0}</td><td>${s.c.logins || 0}</td><td>${prefixed(s.c, "fallback|")}</td><td>${prefixed(s.c, "zhihu_err|")}</td></tr>`;
+  }).join("") : `<tr><td class="empty">还没有数据</td></tr>`;
+}
+
+async function load() {
+  let body;
+  try { body = await (await fetch("/data.json", { cache: "no-store" })).json(); }
+  catch (e) { $("when").textContent = "读不到数据"; return; }
+  const { snapshot: snap, error } = body;
+  if (error) $("alert").innerHTML = `<div class="alert">${status("critical", "上一次取数失败")}（北京 ${clock(error.at)}）：${esc(error.message)}。下面是更早取到的数据。</div>`;
+  if (!snap) { $("when").textContent = "还没有取到数据"; return; }
+  $("when").textContent = `数据取于北京 ${clock(snap.pulledAt)}，每小时整点更新`;
+  const today = bjDay(bjNow());
+  const hours = snap.hours || {};
+  const todaySum = sum(Object.entries(hours).filter(([k]) => bjDay(bj(k)) === today).map(([, v]) => v));
+  tiles(todaySum, snap);
+  chart(hours);
+  usageTable(todaySum);
+  runsTable(todaySum);
+  quotaTable(snap);
+  daysTable(hours);
+  addEventListener("resize", () => chart(hours));
+}
+load();
+</script>
+</body>
+</html>
