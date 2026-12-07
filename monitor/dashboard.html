@@ -98,7 +98,7 @@ a { color: var(--series-1); }
     <h2>近 7 天（按北京日期）</h2>
     <div class="scroll"><table id="days"></table></div>
   </section>
-  <p class="note">请求数和 5xx 错误率：<a href="https://dash.cloudflare.com/?to=/:account/workers/services/view/zhihu-demo/production/metrics" target="_blank" rel="noopener">Cloudflare 后台的 zhihu-demo 指标页</a>（选正式站所在的账号）。数据每小时整点从正式站取一次，主站按小时累计、保留 8 天。</p>
+  <p class="note">请求数和 5xx 错误率：<a href="https://dash.cloudflare.com/?to=/:account/workers/services/view/zhihu-demo/production/metrics" target="_blank" rel="noopener">Cloudflare 后台的 zhihu-demo 指标页</a>（选正式站所在的账号）。数据每半小时从正式站取一次，主站按小时累计、保留 8 天。</p>
 </main>
 <script>
 // 官网标准价，美元 / 100 万 token：输入、缓存命中的输入、输出（2026-12-07 查）
@@ -303,7 +303,7 @@ async function load() {
   const { snapshot: snap, error } = body;
   if (error) $("alert").innerHTML = `<div class="alert">${status("critical", "上一次取数失败")}（北京 ${clock(error.at)}）：${esc(error.message)}。下面是更早取到的数据。</div>`;
   if (!snap) { $("when").textContent = "还没有取到数据"; return; }
-  $("when").textContent = `数据取于北京 ${clock(snap.pulledAt)}，每小时整点更新`;
+  $("when").textContent = `数据取于北京 ${clock(snap.pulledAt)}，每半小时更新`;
   const today = bjDay(bjNow());
   const hours = snap.hours || {};
   const todaySum = sum(Object.entries(hours).filter(([k]) => bjDay(bj(k)) === today).map(([, v]) => v));

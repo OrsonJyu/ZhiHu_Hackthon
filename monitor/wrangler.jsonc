@@ -6,8 +6,8 @@
   "compatibility_date": "2025-06-01",
   "workers_dev": false,
   "routes": [{ "pattern": "monitor.orsonjyu.space", "custom_domain": true }],
-  // 每小时整点取一次
-  "triggers": { "crons": ["0 * * * *"] },
+  // 每半小时取一次（整点和半点）
+  "triggers": { "crons": ["*/30 * * * *"] },
   "vars": { "SOURCE_URL": "https://zhihu.tanghao.space/internal/metrics" },
   "kv_namespaces": [{ "binding": "SNAP", "id": "b040d560cca949409007ce5ca8dd44c3" }],
   "observability": { "enabled": true }

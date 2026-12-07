@@ -1,5 +1,5 @@
 // 知新的开发者监控面板，部署在 orsonjyu 自己的 Cloudflare 账号（monitor.orsonjyu.space），和正式站分开。
-// 每小时整点用 MONITOR_TOKEN 去正式站的隐藏地址（prototype/worker/monitor.js）取一次数据，存进 KV；打开页面时读这份，不直接打正式站。
+// 每半小时（整点和半点）用 MONITOR_TOKEN 去正式站的隐藏地址（prototype/worker/monitor.js）取一次数据，存进 KV；打开页面时读这份，不直接打正式站。
 // 整个面板要先过 HTTP Basic 密码（DASH_PASSWORD，用户名随意）。
 import page from "./dashboard.html";
 
