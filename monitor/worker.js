@@ -34,8 +34,11 @@ export default {
     }
     const { pathname } = new URL(request.url);
     const headers = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" };
-    if (pathname === "/data.json") {
-      if (!(await env.SNAP.get(SNAP))) await pull(env); // 第一次打开、还没到整点时先取一次
+    const refresh = pathname === "/refresh" && request.method === "POST";
+    if (pathname === "/data.json" || refresh) {
+      // 第一次打开时先取一次；点“立即刷新”时也取，但一分钟内只取一次，免得连点打到正式站
+      const last = (await env.SNAP.get(SNAP, "json"))?.pulledAt;
+      if (!last || (refresh && Date.now() - last > 60e3)) await pull(env);
       const [snap, err] = await Promise.all([env.SNAP.get(SNAP, "json"), env.SNAP.get(ERR, "json")]);
       return Response.json({ snapshot: snap, error: err }, { headers });
     }

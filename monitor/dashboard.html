@@ -28,6 +28,8 @@ header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; m
 h1 { font-size: 20px; margin: 0; }
 h2 { font-size: 15px; margin: 0 0 12px; }
 .meta { color: var(--text-secondary); font-size: 13px; }
+#refresh { margin-left: auto; font: inherit; font-size: 13px; color: var(--text-primary); background: var(--surface-1); border: 1px solid var(--line); border-radius: 6px; padding: 4px 12px; cursor: pointer; }
+#refresh:disabled { color: var(--muted); cursor: default; }
 .alert { background: var(--surface-1); border: 1px solid var(--critical); border-radius: 8px; padding: 10px 14px; margin-bottom: 16px; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 16px; }
 .card { background: var(--surface-1); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
@@ -68,6 +70,7 @@ a { color: var(--series-1); }
   <header>
     <h1>知新 · 开发者监控</h1>
     <span class="meta" id="when">读取中…</span>
+    <button id="refresh" type="button">立即刷新</button>
   </header>
   <div id="alert"></div>
   <div class="tiles" id="tiles"></div>
@@ -296,16 +299,26 @@ function daysTable(hours) {
   }).join("") : `<tr><td class="empty">还没有数据</td></tr>`;
 }
 
-async function load() {
+let hours = {};
+addEventListener("resize", () => chart(hours));
+// 立即刷新：让面板马上去正式站取一次（一分钟内重复点只读上一次取到的，免得连点打到正式站）
+$("refresh").onclick = async () => {
+  const b = $("refresh");
+  b.disabled = true; b.textContent = "刷新中…";
+  await load("/refresh", { method: "POST" });
+  b.disabled = false; b.textContent = "立即刷新";
+};
+async function load(path = "/data.json", init = {}) {
   let body;
-  try { body = await (await fetch("/data.json", { cache: "no-store" })).json(); }
+  try { body = await (await fetch(path, { cache: "no-store", ...init })).json(); }
   catch (e) { $("when").textContent = "读不到数据"; return; }
   const { snapshot: snap, error } = body;
+  $("alert").innerHTML = "";
   if (error) $("alert").innerHTML = `<div class="alert">${status("critical", "上一次取数失败")}（北京 ${clock(error.at)}）：${esc(error.message)}。下面是更早取到的数据。</div>`;
   if (!snap) { $("when").textContent = "还没有取到数据"; return; }
   $("when").textContent = `数据取于北京 ${clock(snap.pulledAt)}，每半小时更新`;
   const today = bjDay(bjNow());
-  const hours = snap.hours || {};
+  hours = snap.hours || {};
   const todaySum = sum(Object.entries(hours).filter(([k]) => bjDay(bj(k)) === today).map(([, v]) => v));
   tiles(todaySum, snap);
   budgets(hours);
@@ -314,7 +327,6 @@ async function load() {
   runsTable(todaySum);
   quotaTable(snap);
   daysTable(hours);
-  addEventListener("resize", () => chart(hours));
 }
 load();
 </script>
