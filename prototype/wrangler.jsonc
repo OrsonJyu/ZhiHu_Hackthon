@@ -14,6 +14,8 @@
   "main": "worker/index.js",
   "compatibility_date": "2025-06-01",
   "compatibility_flags": ["nodejs_compat"],
+  // 开发者监控：打开 Workers Logs，模型用量（event=model_usage）和每日运行次数（event=agent_run）在 Cloudflare 后台查，网页上看不到
+  "observability": { "enabled": true },
   "vars": {
     // 知新 agent 用的模型：OpenAI，走 Responses 接口。换便宜的把 MODEL_NAME 改成 gpt-6-luna。
     // 换回 Gemini 等兼容 Chat Completions 的服务：改 MODEL_NAME 和 MODEL_BASE_URL，删掉 MODEL_API、MODEL_REASONING_EFFORT、MODEL_MAX_TOKENS 三行。

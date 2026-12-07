@@ -1,4 +1,5 @@
 import { callTool } from "./app.js";
+import { record, usageCounts } from "./monitor.js";
 import { MATERIAL_PICK, SHARED_RULES, TOOLS, WRITE_RULES, spanNote } from "./guide.js";
 import { FILE_CHARS, Invalid, MAX_FILES } from "./store.js";
 import { PAGE_CHARS_FULL } from "./notion.js";
@@ -291,12 +292,17 @@ export async function runAgent(env, context, doFetch = fetch) {
     });
     const messages = context.job.messages.map(m => m.role === "user" ? user(m.text) : assistant(m.text));
     try {
+      const started = Date.now();
       const result = await runner.run(agent, messages, { maxTurns: MAX_AGENT_TURNS, signal: context.signal });
+      // shortcut: 只记跑完的一轮；出错换下一家或被取消时，已用掉的 token 不计，要精确到每次请求再接 SDK 的 tracing
+      const kind = context.job.kind || "topics";
+      await record(env, { ...usageCounts("agent:" + kind, env[p + "_NAME"], result.state.usage), ["run_ms|" + kind]: Date.now() - started, ["run_done|" + kind]: 1 });
       return result.finalOutput;
     } catch (e) {
       // 只有模型服务出错（连不上、单次请求超时、限流、额度或用量上限用完、Key 不对）才换下一家，这一轮从头跑；这一轮到时被取消、轮数用完等照常抛出
       if (!(e instanceof APIError) || context.signal.aborted || i === services.length - 1) throw e;
       console.error("model service failed, trying next:", p, e.status ?? "", e.code ?? e.name);
+      await record(env, { ["fallback|" + env[p + "_NAME"]]: 1 });
     }
   }
   throw new Error("没有配置模型服务");

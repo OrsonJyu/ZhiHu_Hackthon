@@ -11,6 +11,8 @@
 //   带知乎登录 Token 的用户数据（回答、收藏、关注）只用主 Secret：按登录的人取数据，额度一天 1 万次够用，
 //   换另一个账号的 Secret 配知乎登录 Token 行不行没实测过。创作能力（本人全文、评论、创作数据）只认 Secret 本人，这里没用到，以后接也不能换。
 
+import { record as recordMetrics } from "./monitor.js";
+
 const BASE = "https://developer.zhihu.com";
 const EPOCH = 1292780000; // 知乎新编号的起点（秒），用采集到的回答编号和发布时间校准过
 
@@ -198,7 +200,13 @@ export function zhihuClient(env, { fetch: doFetch = fetch, gapMs = 1100, bench =
   // 配了备用的时候先用还有免费额度的（D041，用户定）：主账号免费额度用完了先换备用的，两个都用完才让主账号扣余额。
   // 知乎免费额度用完后不拒绝，而是从账号余额里扣（12-06 测试站实测：主账号“问题发现”100/100，读回答照样成功），
   // 所以光等知乎拒绝换不过去，要先查剩多少免费额度
+  // 给开发者监控记一次知乎接口报错（按额度类别），见 monitor.js
   async function call(path, params, oauthToken) {
+    try { return await callPool(path, params, oauthToken); }
+    catch (e) { if (e instanceof ZhihuError) await recordMetrics(env, { ["zhihu_err|" + (GROUP[path] || path)]: 1 }); throw e; }
+  }
+
+  async function callPool(path, params, oauthToken) {
     if (!secrets.length) throw new ZhihuError(NOT_CONFIGURED);
     const group = GROUP[path] || path;
     const pool = !oauthToken && SWITCHABLE.has(group) ? secrets : secrets.slice(0, 1);

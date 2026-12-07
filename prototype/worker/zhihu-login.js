@@ -21,6 +21,8 @@
 //
 // logins(name) 返回一个存储对象（get / put / take / drop）：线上是 Durable Object（index.js 里的 ZhihuLogin），测试里是内存实现。
 
+import { record as recordMetrics } from "./monitor.js";
+
 export const LOGIN_PATH = "/auth/zhihu/login";
 export const LOGOUT_PATH = "/auth/zhihu/logout";
 export const ME_PATH = "/api/zhihu/me";
@@ -78,7 +80,7 @@ export async function handleZhihuLogin(request, env, logins, deps = {}) {
 
   // Workers 里的 fetch 不能当成别的对象的方法调用（会报 Illegal invocation），所以包一层再放进 ctx
   const doFetch = deps.fetch || fetch;
-  const ctx = { request, url, config, logins, fetch: (input, init) => doFetch(input, init), now: deps.now || Date.now };
+  const ctx = { request, env, url, config, logins, fetch: (input, init) => doFetch(input, init), now: deps.now || Date.now };
   if (config.mock) ctx.fetch = mockZhihu(config);
   const method = request.method;
   if (config.mock && path === MOCK_AUTHORIZE && method === "GET") return mockAuthorizePage(url);
@@ -174,6 +176,7 @@ async function callback(ctx) {
   const sid = randomId();
   await logins("s:" + sid).put({ token: token.accessToken, user }, expiresAt);
   log("login succeeded");
+  await recordMetrics(ctx.env, { logins: 1 });
   const headers = new Headers({ Location: pending.back, "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" });
   headers.append("Set-Cookie", clear);
   headers.append("Set-Cookie", cookie(SESSION_COOKIE, sid, Math.floor((expiresAt - now()) / 1000), "/", config.secure));

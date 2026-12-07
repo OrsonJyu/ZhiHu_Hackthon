@@ -1,0 +1,14 @@
+// 开发者监控面板：部署在 orsonjyu 自己的 Cloudflare 账号，不是正式站所在的账号。
+// 部署前先设 CLOUDFLARE_ACCOUNT_ID 指向自己的账号（登录的 Cloudflare 能看到两个账号，不设会问或发错地方），见 README.md。
+{
+  "name": "zhixin-monitor",
+  "main": "worker.js",
+  "compatibility_date": "2025-06-01",
+  "workers_dev": false,
+  "routes": [{ "pattern": "monitor.orsonjyu.space", "custom_domain": true }],
+  // 每小时整点取一次
+  "triggers": { "crons": ["0 * * * *"] },
+  "vars": { "SOURCE_URL": "https://zhihu.tanghao.space/internal/metrics" },
+  "kv_namespaces": [{ "binding": "SNAP", "id": "b040d560cca949409007ce5ca8dd44c3" }],
+  "observability": { "enabled": true }
+}

@@ -90,6 +90,7 @@ jobs:
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
           FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          MONITOR_TOKEN: ${{ secrets.MONITOR_TOKEN }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
             echo "::warning title=没有发布::仓库还没配 CLOUDFLARE_API_TOKEN 和 CLOUDFLARE_ACCOUNT_ID，这次只做了打包检查。"
@@ -97,7 +98,7 @@ jobs:
             exit 0
           fi
           # 只把配了的 Key 写进文件；wrangler 把它们和代码一起发布，文件里没有的 Secret 保留原样
-          jq -n 'env | {MODEL2_API_KEY, MODEL3_API_KEY, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, FEISHU_APP_ID, FEISHU_APP_SECRET} | with_entries(select(.value != null and .value != ""))' > "$RUNNER_TEMP/secrets.json"
+          jq -n 'env | {MODEL2_API_KEY, MODEL3_API_KEY, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, FEISHU_APP_ID, FEISHU_APP_SECRET, MONITOR_TOKEN} | with_entries(select(.value != null and .value != ""))' > "$RUNNER_TEMP/secrets.json"
           npx --no-install wrangler deploy $ENV_FLAG --secrets-file "$RUNNER_TEMP/secrets.json" --message "GitHub Actions ${GITHUB_SHA::7} (${GITHUB_REF_NAME})"
           echo "随这次发布存进 Worker 的 Key：$(jq -r 'keys | join("、") | if . == "" then "无" else . end' "$RUNNER_TEMP/secrets.json")" >> "$GITHUB_STEP_SUMMARY"
           rm -f "$RUNNER_TEMP/secrets.json"

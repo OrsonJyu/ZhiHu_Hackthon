@@ -354,6 +354,10 @@ Worker 用的 Secret 用 `npx wrangler secret put <名字>` 配，不进 Git，�
 
 `wrangler.jsonc` 把 `index.html` 作为静态页面发布，`worker/` 处理 `/mcp`、`/api` 和 `/auth/zhihu`，并绑定自定义域名；演示视频放在 `video/demo.mp4`（静态资源单个文件不能超过 25 MiB），播放页是 `video/index.html`；`/video/*` 先进 Worker（`assets.run_worker_first`），由 `worker/video.js` 给 `.mp4` 按 Range 回 206（播放页照常由静态资源响应），因为静态资源本身不支持按段读取，Safari 放视频和拖进度条都要用；`.assetsignore` 排除配置、说明、服务端代码和本地凭证文件。本地联调用 `npx wrangler dev`，网页和连接器都在 `http://localhost:8787`。
 
+### 监控（2026-12-07，只给开发者）
+
+模型 token、知新运行次数、模型切换、知乎接口报错和使用情况按小时累计在正式站，开发者在 `monitor.orsonjyu.space` 的面板上看，网页上没有入口。代码在 `worker/monitor.js`，面板和部署说明见 [monitor/README.md](../monitor/README.md)。
+
 ## 首页（2026-12-05 新框架）
 
 登录后只有首页一页（12-05 下午起，回答也在首页里做，见最后一节），原来的步骤条、选 AI、知识来源、对话、经验、题这几页都并进首页。布局按用户的 Figma 草稿：问候语，一行三个经历来源和右边的“用我的经历找提问”，下面是列表。早先的静态样式稿留在 [outcomes/home-redesign-1205/home-mock.html](../outcomes/home-redesign-1205/home-mock.html)。
