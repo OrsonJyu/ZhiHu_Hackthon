@@ -94,7 +94,7 @@ test('规则和工具说明里写了这几样，也写了内容只抄不改写�
   assert.ok(WRITE_RULES.includes('代码一律不发'), '脱敏那条规则没动');
 });
 
-test('网页上：带内容的附件点了放进草稿的字，复制全文时变成真的链接和表格', async () => {
+test('网页上：带内容的附件换成能放进正文的字，复制全文时变成真的链接和表格', async () => {
   const page = await readFile(new URL('../prototype/index.html', import.meta.url), 'utf8');
   const esc = new Function(`${page.match(/^const esc = .*$/m)[0]}; return esc;`)();
   const attText = new Function(`${page.match(/^const attText = [\s\S]*?: "";$/m)[0]}; return attText;`)();
@@ -114,7 +114,4 @@ test('网页上：带内容的附件点了放进草稿的字，复制全文时�
     + '<p>排队从两天降到半天。</p>');
   assert.equal(richHtml('| 只有一行不算表 |'), '<p>| 只有一行不算表 |</p>');
   assert.equal(richHtml('[不是网址](javascript:alert(1))'), '<p>[不是网址](javascript:alert(1))</p>');
-
-  assert.ok(page.includes('<li class="atts">${att.filter(a => a.at === n).map(a => attItem(a, k, d)).join("")}</li>'), '配着细节的附件跟在那一条下面');
-  assert.ok(page.includes('attachList(b.attach.filter(a => !(a.at >= 0 && a.at < b.facts.length)), k, d)'), '说不出配哪条的照旧排在细节后面');
 });
