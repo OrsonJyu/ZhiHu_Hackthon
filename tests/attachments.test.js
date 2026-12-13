@@ -115,3 +115,56 @@ test('网页上：带内容的附件换成能放进正文的字，复制全文�
   assert.equal(richHtml('| 只有一行不算表 |'), '<p>| 只有一行不算表 |</p>');
   assert.equal(richHtml('[不是网址](javascript:alert(1))'), '<p>[不是网址](javascript:alert(1))</p>');
 });
+
+// 整页文档上的胶囊：带着内容的附件跟着它配的那条细节，放入以后原地成为正文
+const pageDoc = await readFile(new URL('../prototype/index.html', import.meta.url), 'utf8');
+const Doc = new Function(`${pageDoc.match(/\/\* DOC:START \*\/([\s\S]*?)\/\* DOC:END \*\//)[1]}; return Doc;`)();
+const TABLE = { what: '三行周报模板', kind: 'table', at: 0, where: 'Notion：团队周报模板', rows: [['栏', '写什么'], ['这周的结果', '做完了什么']] };
+const LINK = { what: '会议时长记录', kind: 'link', at: 1, where: '文件：周会记录.md', url: 'https://docs.example.com/weekly' };
+const QUOTE = { what: '复盘里的原话', kind: 'quote', at: 1, where: '文件：周会记录.md', text: '改完第 6 周，平均 22 分钟。' };
+const HINT = { what: '日历截图', kind: 'image', at: 1, where: '文件：日历截图.png', shows: '改版前后的日程' };
+const CAP_PARTS = () => [{ key: 'q1-变化', name: '变化', facts: ['周日晚上写在共享文档里', '连续 6 周平均 22 分钟', '新人更容易跟上'], ask: '', via: '', exp: '', attach: [TABLE, LINK, QUOTE, HINT, { what: '没说配哪条', kind: 'link', url: 'https://example.com/a' }] }];
+const K = 'q1-变化';
+const look = secs => secs[0].items.map(i => `${i.t}:${i.x || ''}` + (i.caps && i.caps.length ? ` [${i.caps.map(a => a.what).join('、')}]` : '') + (i.t === 'a' ? ` (${i.list.map(a => a.what).join('、')})` : ''));
+const step = (doc, fn) => { const secs = Doc.view(CAP_PARTS(), [], [], doc); return Doc.keep(fn(secs) || secs); };
+const capOf = (secs, what) => { const it = secs[0].items.find(i => (i.caps || []).some(a => a.what === what)); return [Doc.ref(it), it.caps.find(a => a.what === what)]; };
+
+test('整页文档：胶囊跟着配的那条灰字，没带内容的照旧是一行提示，说不出配哪条的留在附件的位置', () => {
+  assert.deepEqual(look(Doc.view(CAP_PARTS(), [], [], null)), [
+    'd:周日晚上写在共享文档里 [三行周报模板]', 'd:连续 6 周平均 22 分钟 [会议时长记录、复盘里的原话]', 'd:新人更容易跟上', 'a: [没说配哪条] (日历截图)']);
+});
+
+test('整页文档：细节转成正文，胶囊跟着那一段；细节不要了，它的胶囊一起收走', () => {
+  const taken = step(null, secs => Doc.take(secs, K, '周日晚上写在共享文档里', 'p1'));
+  assert.equal(look(Doc.view(CAP_PARTS(), [], [], taken))[0], 'p:周日晚上写在共享文档里。 [三行周报模板]');
+  const dropped = step(null, secs => Doc.drop(secs, K, '连续 6 周平均 22 分钟'));
+  assert.deepEqual(look(Doc.view(CAP_PARTS(), [], [], dropped)), ['d:周日晚上写在共享文档里 [三行周报模板]', 'd:新人更容易跟上', 'a: [没说配哪条] (日历截图)']);
+});
+
+test('整页文档：放入表格和链接，原地成为一块正文，胶囊收走；退回以后胶囊回来；复制全文里有它', () => {
+  let doc = step(null, secs => { const [at, a] = capOf(secs, '三行周报模板'); return Doc.putCap(secs, K, at, a, 'm1'); });
+  let secs = Doc.view(CAP_PARTS(), [], [], doc);
+  assert.deepEqual(look(secs).slice(0, 3), ['d:周日晚上写在共享文档里', 'm:| 栏 | 写什么 |\n| --- | --- |\n| 这周的结果 | 做完了什么 |', 'd:连续 6 周平均 22 分钟 [会议时长记录、复盘里的原话]']);
+  assert.deepEqual(secs[0].items[1].a, { what: '三行周报模板', kind: 'table', rows: TABLE.rows });
+  assert.deepEqual(Doc.article(secs, s => s.name, () => false), [{ h: '变化', text: '| 栏 | 写什么 |\n| --- | --- |\n| 这周的结果 | 做完了什么 |' }]);
+  doc = step(doc, secs => { const [at, a] = capOf(secs, '会议时长记录'); return Doc.putCap(secs, K, at, a, 'm2'); });
+  secs = Doc.view(CAP_PARTS(), [], [], doc);
+  assert.deepEqual(look(secs).slice(2, 4), ['d:连续 6 周平均 22 分钟', 'm:[会议时长记录](https://docs.example.com/weekly) [复盘里的原话]'], '剩下的胶囊排在放进去的块后面');
+  doc = step(doc, secs => Doc.remove(secs, 'm1'));
+  assert.equal(look(Doc.view(CAP_PARTS(), [], [], doc))[0], 'd:周日晚上写在共享文档里 [三行周报模板]');
+  doc = step(doc, secs => { const [at, a] = capOf(secs, '没说配哪条'); return Doc.putCap(secs, K, at, a, 'm3'); });
+  assert.deepEqual(look(Doc.view(CAP_PARTS(), [], [], doc)).slice(-2), ['m:[没说配哪条](https://example.com/a)', 'a: (日历截图)'], '附件位置上的胶囊放在那个位置前面');
+});
+
+test('整页文档：放入原文，取代它配的那条灰字，成为一段能改的正文；退回以后灰字和胶囊都回来', () => {
+  let doc = step(null, secs => { const [at, a] = capOf(secs, '复盘里的原话'); return Doc.putCap(secs, K, at, a, 'p9'); });
+  let secs = Doc.view(CAP_PARTS(), [], [], doc);
+  assert.deepEqual(look(secs).slice(0, 3), ['d:周日晚上写在共享文档里 [三行周报模板]', 'p:改完第 6 周，平均 22 分钟。 [会议时长记录]', 'd:新人更容易跟上']);
+  assert.deepEqual(doc.secs[0].items[1], { t: 'p', id: 'p9', x: '改完第 6 周，平均 22 分钟。', src: '连续 6 周平均 22 分钟', cap: 'quote:复盘里的原话' });
+  doc = step(doc, secs => Doc.back(secs, 'p9'));
+  assert.equal(look(Doc.view(CAP_PARTS(), [], [], doc))[1], 'd:连续 6 周平均 22 分钟 [会议时长记录、复盘里的原话]');
+  // 那条细节已经转成了正文：原文另起一段，排在它后面
+  doc = step(null, secs => Doc.take(secs, K, '连续 6 周平均 22 分钟', 'p1'));
+  doc = step(doc, secs => { const [at, a] = capOf(secs, '复盘里的原话'); return Doc.putCap(secs, K, at, a, 'p2'); });
+  assert.deepEqual(look(Doc.view(CAP_PARTS(), [], [], doc)).slice(1, 3), ['p:连续 6 周平均 22 分钟。 [会议时长记录]', 'p:改完第 6 周，平均 22 分钟。']);
+});
