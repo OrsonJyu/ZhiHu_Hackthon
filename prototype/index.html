@@ -2132,7 +2132,7 @@ const alsoAnswers = (q, write) => { if (!q.related.length) return "";
   return `<details class="more${next ? " next" : ""}"${next ? " open" : ""}><summary class="fold">${next ? `这一篇还能贴到 ${n} 个相近的提问下` : write ? `写完也能贴到 ${n} 个相近的提问下` : `写一篇，还能回答 ${n} 个相近的提问`}</summary>${q.related.map(([t, u]) => write
     ? `<a class="rel" href="${esc(writeUrl(u))}" target="_blank" rel="noopener" data-do="tozhihu" data-u="${esc(u)}" title="复制全文，去这个提问下回答"><span>${esc(t)}</span>${(S.posted || {})[u] ? `<i class="ok">已去回答</i>` : `<i>复制并去回答 ↗</i>`}</a>`
     : `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join("")}</details>`; };
-/* 列表里的一个提问。上半张是提问；下半张是我：对得上多少，和一句“为什么是你”（细节取回来以后，换成每个方面的小标题和一条细节） */
+/* 列表里的一个提问。上半张是提问；中间是已有回答讲过什么、我的不同（AI 读过回答才有）；下半张是我：对得上多少，和一句“为什么是你”（细节取回来以后，换成每个方面的小标题和一条细节） */
 function qcard(q) {
   if (S.gone.includes(q.id)) return `<div class="q card gone"><span>已移除</span><button class="quiet" data-do="undo" data-id="${q.id}">撤销</button></div>`;
   const mine = q.hits.length
@@ -2141,6 +2141,7 @@ function qcard(q) {
   return `
   <article class="q card duo" style="view-transition-name:${vt("q", q.id)}">
     <div class="ask">${qhead(q)}</div>
+    ${existHtml(q)}
     <div class="mine">
       ${mine ? `<div class="meta">我的经历</div>` : ""}
       ${mine}
@@ -2162,17 +2163,22 @@ function answer(q) {
 }
 /* 你的不同拆成几个短语：AI 按逗号隔开写；旧的一句话也按标点拆开 */
 const bits = a => (Array.isArray(a) ? a : String(a || "").split(/[，,；;。]/)).map(c => String(c).trim()).filter(Boolean);
-function qside(q) {
+/* 已有回答讲过什么、作者的不同：列表里的提问卡和回答页左边那张卡都摆（AI 读过这个提问的回答才有，没读过的卡上就没有这一块），
+   选提问时就能看出哪个更值得答，点进去看到的也是同一块 */
+function existHtml(q) {
   const x = q.exist;
   /* 已有回答讲过的几个方面，和由此不必再写的那句话，是一回事，放在一块里 */
   const exist = [
     x.covered.length || x.avoid ? `<div><div class="meta">已有回答讲过</div>${x.covered.length ? `<ul class="tags">${x.covered.map(c => `<li>${esc(c)}</li>`).join("")}</ul>` : x.avoid ? `<p>${esc(x.avoid)}</p>` : ""}</div>` : "",
     x.angle ? `<div><div class="meta">你的不同</div><ul class="tags own">${bits(x.angle).map(c => `<li><span>${esc(c)}</span></li>`).join("")}</ul></div>` : "",
   ].join("");
+  return exist ? `<div class="exist">${exist}</div>` : "";
+}
+function qside(q) {
   return `
   <article class="q card duo">
     <div class="ask">${qhead(q)}</div>
-    ${exist ? `<div class="exist">${exist}</div>` : ""}
+    ${existHtml(q)}
     ${alsoAnswers(q, true)}
   </article>`;
 }
@@ -2875,8 +2881,8 @@ document.addEventListener("click", async ev => {
       /* 页签以下平移成回答；记下列表滚到了哪，回来时还在那里 */
       homeY = scrollY;
       slide(1, () => Object.assign(S, { pick: id, ans: true, sel: q.note, tab: "mine", waiting: false, panel: null }));
-      /* 细节还没取过：经历是知新整理的，就请知新去取；面板里 AI 就在旁边那段对话里，直接请它取。都要先等服务器记下选了哪个 */
-      if (zx && !q.ai && agentAvailable()) sendAgent(q.say, "writing");
+      /* 细节还没取过：经历是知新整理的，也不自动去取，和作者自己的 AI 那条路一样，纸上摆着「让知新补上细节 · 开始」，作者点了才取
+         （12-13 用户：进来先看一眼、想直接写的人不必等它跑）。面板里 AI 就在旁边那段对话里，直接请它取，要先等服务器记下选了哪个 */
       if (P && !q.ai && !busy("deepin")) Promise.resolve(told).then(() => { if (S.ans && S.pick === id) tell(q.say, "deepin"); });
       break;
     }
