@@ -707,6 +707,10 @@ li.capbox { margin: 4px 0 6px; padding: 0 var(--xr) 0 22px; cursor: default; }
 .aiadd { margin: 16px 0 10px; }
 .adh { display: flex; align-items: center; gap: 7px; font-size: 13px; line-height: 22px; color: var(--mute); }
 .adh .hook { flex: none; align-self: flex-start; width: 16px; height: 14px; margin: 8px -2px 0 0; color: color-mix(in srgb, var(--mute) 40%, var(--line)); }
+/* 后面跟着当时那条评论的原话，提醒这几句补的是什么：灰字，太长自己省略（引号留着）。宽度从 0 起、长到这一行剩下的那么宽，撑不宽这张纸 */
+.adh .t { flex: none; white-space: nowrap; }
+.adh .ask { flex: 1 1 0; width: 0; min-width: 0; display: inline-flex; white-space: nowrap; }
+.adh .ask span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .adh .t.g { font-weight: 500; background: var(--claim); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
 .adh .orb { width: 16px; height: 16px; margin: 0 1px; }
 .adh .ico { width: 18px; height: 18px; border-radius: 5px; }
@@ -2266,7 +2270,7 @@ function boxHtml(i, bare) {
   const acts = i.st === "none" ? `<div class="acts"><button data-do="addwrite" data-id="${id}">自己写</button><button data-do="addretry" data-id="${id}">改一下再找</button><button data-do="cdel" data-id="${id}" data-all="1">删掉</button></div>` : "";
   const body = i.st === "none" ? `<p>${esc(i.ask || "没有找到可以补的细节。")}</p>`
     : i.res.map(x => `<div class="adp" role="button" tabindex="0" data-do="addtake" data-id="${id}" data-x="${esc(x)}" title="用这条"><span class="gut">${UI.plus}</span>${esc(dot(x))}<b class="no" role="button" tabindex="0" data-do="adddrop" data-id="${id}" data-x="${esc(x)}" title="不用这条" aria-label="不用这条">${UI.x}</b></div>`).join("");
-  return `<div class="blk aiadd" data-b="${esc(Doc.ref(i))}"><div class="adh">${HOOK}${byIcon(i.by)}<span class="t${i.st === "none" ? "" : " g"}">${i.st === "none" ? "没找到" : nameIn(i.by || askName(), false) + "已补充"}</span></div><div class="adb">${head}${body}</div>${acts}${INSL}</div>`;
+  return `<div class="blk aiadd" data-b="${esc(Doc.ref(i))}"><div class="adh">${HOOK}${byIcon(i.by)}<span class="t${i.st === "none" ? "" : " g"}">${i.st === "none" ? "没找到" : nameIn(i.by || askName(), false) + "已补充"}</span>${i.x ? `<span class="ask" title="${esc(i.x)}">·&nbsp;<span>${esc(i.x)}</span></span>` : ""}</div><div class="adb">${head}${body}</div>${acts}${INSL}</div>`;
 }
 /* 一节：小标题那一行（左边拖动柄，右边收起、忽略），下面是它的块，最后一行是能直接写的空行（灰色提示是 AI 的追问）。
    已回答时只剩小标题和正文 */
