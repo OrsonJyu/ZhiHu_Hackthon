@@ -41,6 +41,23 @@ const str = (v, max) => {
   const s = String(v).replace(/\s+/g, " ").trim();
   return s.length > max ? s.slice(0, max - 1) + "…" : s;
 };
+// 细节是作者点一下就放进自己回答的话，要用“我”。模型偶尔照着经历的写法写成“你”（规则里写了也会漏），
+// 这里兜底：引号外面的“你们”“你”换成“我们”“我”；引号里是别人说的话，不动。
+// 不是在称呼作者的“你”也不动：“迷你”是一个词；“你我”“你追我赶”“你一言我一语”是“你、我”对着说的。
+const QUOTES = { "“": "”", "「": "」", "『": "』", "‘": "’" };
+export const mine = text => {
+  const all = [...String(text || "")];
+  let out = "", close = [];
+  all.forEach((ch, i) => {
+    if (close.length && ch === close[close.length - 1]) close.pop();
+    else if (QUOTES[ch]) close.push(QUOTES[ch]);
+    else if (ch === '"') close.push('"');
+    // 往后看三个字，碰到标点、引号就停：“你说“我来””里的“你”照旧要换
+    const other = all[i - 1] === "迷" || /^[\u4e00-\u9fff]*/.exec(all.slice(i + 1, i + 4).join(""))[0].includes("我");
+    out += !close.length && ch === "你" && !other ? "我" : ch;
+  });
+  return out;
+};
 // 几句短话组成的列表：去掉空的和重复的
 const lines = (v, max, len) => [...new Set((Array.isArray(v) ? v : []).map(x => str(x, len)).filter(Boolean))].slice(0, max);
 // 这个提问下已有的回答：讲了哪几个方面、作者不必再写什么、作者的经历不一样在哪。都是 AI 看过回答摘要后写的短话
@@ -194,8 +211,55 @@ export function cleanMatches(input, card, seen, answeredIds = []) {
   return { matches: out, unread, answered };
 }
 
-const attachments = a => (Array.isArray(a.attachments) ? a.attachments : []).map(x => ({ what: str(x && x.what, 40), where: str(x && x.where, 80), shows: str(x && x.shows, 60) })).filter(x => x.what).slice(0, 3);
+// 能放进回答的材料（网页上是跟在细节后面的胶囊）：名字（what，是概括）、出处（where）、说明了什么（shows），
+// 再加上是哪一类（kind）、配的是第几条细节（detail）。
+// 三类把内容带过来，内容是放入时用的完整一块，必须是出处里原有的：
+// 表格带一张表（rows，最多 12 行 6 列，第一行是表头）、原文带出处那一段的原话（text，200 字以内）、网页带网址（url）。
+// 表格和原文要写清出处在哪（where），作者点开预览时靠它核对；没写的不收内容。
+// 图、代码、整份文档的内容不传过来，知新手上没有，只告诉作者有这么个东西、在哪。
+const ATTACH_KINDS = new Set(["image", "table", "code", "link", "doc", "quote"]);
+const webUrl = v => {
+  const u = typeof v === "string" ? v.trim() : "";
+  if (!u || u.length > 300 || !/^https?:\/\//i.test(u) || /[\s<>"]/.test(u)) return "";
+  try { return new URL(u).hostname.includes(".") ? u : ""; } catch { return ""; }
+};
+const tableRows = v => {
+  const rows = (Array.isArray(v) ? v : []).filter(Array.isArray).slice(0, 12);
+  const cols = Math.min(6, rows.length ? rows[0].length : 0);
+  if (rows.length < 2 || cols < 2) return null;
+  return rows.map(r => Array.from({ length: cols }, (_, n) => str(r[n], 30)));
+};
+// 附件和它配的那条细节得说的是同一件事：有同一个数字、同一个英文词，或者两处以上相同的两个字。对不上的不挂在那条细节下面
+const grams = t => { const out = new Set(), s = String(t || ""); for (const m of s.match(/\d+(?:\.\d+)?|[A-Za-z]{3,}/g) || []) out.add("#" + m.toLowerCase()); const zh = s.replace(/[^\u4e00-\u9fff]/g, " "); for (let i = 0; i + 1 < zh.length; i++) if (zh[i] !== " " && zh[i + 1] !== " ") out.add(zh.slice(i, i + 2)); return out; };
+const related = (detail, text) => { const a = grams(detail), b = grams(text); let strong = 0, weak = 0; for (const g of a) if (b.has(g)) g[0] === "#" ? strong++ : weak++; return strong > 0 || weak >= 2; };
+function cleanAttach(x, pos, details) {
+  x = x || {};
+  const kind = ATTACH_KINDS.has(x.kind) ? x.kind : "";
+  const what = str(x.what, 40), where = str(x.where, 80), shows = str(x.shows, 60);
+  const url = kind === "link" ? webUrl(x.url) : "";
+  const rows = kind === "table" && where ? tableRows(x.rows) : null, text = kind === "quote" && where ? str(x.text, 200) : "";
+  let at = Number.isInteger(x.detail) ? pos.get(x.detail - 1) : undefined;
+  // 带了内容的才核对（没带内容的只是提示，照旧按 AI 说的摆）
+  if (at != null && details && (rows || text) && !related(details[at], [what, shows, text, ...(rows || []).flat()].join(" "))) at = undefined;
+  return { what, where, shows, ...(kind ? { kind } : {}), ...(at != null ? { at } : {}), ...(url ? { url } : {}), ...(rows ? { rows } : {}), ...(text ? { text } : {}) };
+}
+// pos：交来时的第几条细节落到了清理后的第几条（细节会去掉空的和重复的）。一部分最多 5 个，一条细节下面最多 3 个
+const attachments = (a, pos = new Map(), details = null) => {
+  const per = new Map();
+  return (Array.isArray(a.attachments) ? a.attachments : []).map(x => cleanAttach(x, pos, details)).filter(x => x.what)
+    .filter(x => { if (x.at == null) return true; const n = (per.get(x.at) || 0) + 1; per.set(x.at, n); return n <= 3; }).slice(0, 5);
+};
+const detailPos = (raw, details, len) => new Map((Array.isArray(raw) ? raw : []).map((d, n) => [n, details.indexOf(str(mine(d), len))]).filter(x => x[1] >= 0));
 export const openAsk = a => a.status === "pending" || a.status === "running";
+
+// 作者在回答页上已经写下的正文，跟评论一起存：补细节时给 AI 看整页。照页面顺序一节一项，一段最多 600 字，合起来最多 6000 字
+function cleanPage(page) {
+  let left = 6000;
+  return (Array.isArray(page) ? page : []).slice(0, 12).map(b => ({
+    heading: str(b && b.heading, 40),
+    written: (Array.isArray(b && b.written) ? b.written : []).slice(0, 12).map(x => { const t = left > 0 ? str(x, Math.min(600, left)) : ""; left -= t.length; return t; }).filter(Boolean),
+  })).filter(b => b.heading || b.written.length);
+}
 
 function syncAsks(old, list) {
   if (!Array.isArray(list)) throw new Invalid("请提供这个提问的评论列表。");
@@ -233,9 +297,9 @@ function splitDetails(input, asks, by, at) {
     const heading = str(title.slice(prefix?.[0].length || 0), 24);
     const section = comment.kind === "section";
     if (section && !heading) throw new Invalid("补一整节时请在 heading 里写上小标题。");
-    const details = lines(a.details, section ? 5 : 3, 160), ask = str(a.ask, 80);
+    const details = lines((Array.isArray(a.details) ? a.details : []).map(mine), section ? 5 : 3, 160), ask = str(a.ask, 80);
     if (!details.length && !ask) throw new Invalid("找不到细节时，请用 ask 问作者一个具体问题。");
-    adds.push({ id, ...(section ? { heading } : {}), details, attach: attachments(a), ...(ask ? { ask } : {}), by, at });
+    adds.push({ id, ...(section ? { heading } : {}), details, attach: attachments(a, detailPos(a.details, details, 160), details), ...(ask ? { ask } : {}), by, at });
   }
   if (open.size && !adds.length) throw new Invalid("还有待处理的评论，请为每条评论带上 request。");
   return { base, adds };
@@ -255,13 +319,15 @@ export function cleanDetails(input, task) {
     if (!heading) throw new Invalid(`第 ${i + 1} 个方面缺少 heading。`);
     if (used.has(heading)) continue;
     used.add(heading);
-    const details = (Array.isArray(a.details) ? a.details : []).map(d => str(d, 160)).filter(Boolean).slice(0, 5);
-    const yours = str(a.yours, 300) || details.join(" "), ask = str(a.ask, 80);
+    // 细节去掉空的、最多留 5 条；记下交来时的第几条落到了第几条，附件靠它找到自己配的那一条
+    const kept = (Array.isArray(a.details) ? a.details : []).map((d, n) => [str(mine(d), 160), n]).filter(x => x[0]).slice(0, 5);
+    const details = kept.map(x => x[0]), pos = new Map(kept.map((x, n) => [x[1], n]));
+    const yours = str(mine(a.yours), 300) || details.join(" "), ask = str(a.ask, 80);
     if (!yours && !ask) throw new Invalid(`第 ${i + 1} 个方面要么给 details（用户自己的细节），要么给 ask（请用户补的一句话）。`);
     const v = (task.voices || []).find(x => x.index === Number(a.reader_voice));
-    // 这一部分主要来自哪条经历；可以附上的东西（作者做出来的文档、表格、截图…）：只记是什么、在哪、说明了什么，文件本身不传过来
+    // 这一部分主要来自哪条经历；可以附上的东西（作者做出来的文档、表格、截图…）见 cleanAttach
     const exp = str(a.experience_id, 8);
-    const attach = attachments(a);
+    const attach = attachments(a, pos, details);
     out.push({ heading, yours, ...(details.length ? { details } : {}), ask, ...(v ? { voice: v.text, cite: v.from } : {}), ...(expIds.has(exp) ? { experience: exp } : {}), ...(attach.length ? { attach } : {}) });
   }
   return out;
@@ -639,11 +705,13 @@ export class SessionStore {
     await this.bump();
   }
 
-  async putAsks(qid, list) {
-    const [matches, all = {}] = await Promise.all([this.s.get("matches"), this.s.get("asks")]);
+  async putAsks(qid, list, page) {
+    const [matches, all = {}, pages = {}] = await Promise.all([this.s.get("matches"), this.s.get("asks"), this.s.get("pages")]);
     if (!matches?.some(m => m.id === qid)) throw new Invalid("这个提问不在配好的提问里。");
     all[qid] = syncAsks(all[qid] || [], list);
     await this.s.put("asks", all);
+    // 网页没带 page（旧版网页）就不动已有的那份；带了就整份替换。评论都被取走以后网页带的是空的：还有没交回的评论就留着原来那份，重试时还用得上
+    if (page !== undefined) { const p = cleanPage(page); if (p.length) pages[qid] = p; else if (!all[qid].some(openAsk)) delete pages[qid]; await this.s.put("pages", pages); }
     await this.bump();
     return all[qid];
   }
@@ -679,7 +747,7 @@ export class SessionStore {
     for (const a of asks) a.status = "running";
     await this.s.put("asks", all);
     await this.setVoices(qid);
-    return { ...task, asks, angles: prior?.angles || [], adds: prior?.adds || [] };
+    return { ...task, asks, written: (await this.s.get("pages"))?.[qid] || [], angles: prior?.angles || [], adds: prior?.adds || [] };
   }
 
   // 记下这次实时找到的提问，配的时候据此核对题目和链接；只留最近见到的 MAX_SEEN 个

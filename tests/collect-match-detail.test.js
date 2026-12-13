@@ -91,7 +91,7 @@ test('规则文字：两层写法、主题清单、三个问题、保留通用�
   assert.match(PICK_RULES, /服务端会核对，没读过的这几栏不收/);
   assert.match(WRITE_RULES, /已有的回答和评论是次要参考/);
   assert.match(WRITE_RULES, /写成“另一次……”/);
-  assert.match(WRITE_RULES, /可以附上的东西/);
+  assert.match(WRITE_RULES, /能直接放进回答的材料/);
   const names = Object.fromEntries(TOOLS.map(t => [t.name, t.inputSchema.properties]));
   assert.deepEqual(names.find_zhihu_questions.lens.enum, ['近期有回答', '高赞', '老回答', '讨论多']);
   assert.ok(names.submit_experience_card.themes && names.submit_experience_card.experiences.items.properties.sources.items.properties.clues);
@@ -504,14 +504,14 @@ test('取细节：交回这个提问用得上的几条经历和出处、侧重�
   assert.deepEqual(s.zhihu.calls.answers, [REVIEW], '同一个提问的回答摘要，这次配对里只取一次');
 
   const sent = await s.tool('submit_writing_details', { angles: [
-    { heading: '为什么只审测试', details: ['六个人的小组，提交量翻倍'], experience_id: 'x1', attachments: [{ what: '审查清单', where: '11 月 18 日那段对话', shows: '人只看哪几项' }, { where: '没有名字的不要' }, { what: '排队时间的表' }, { what: '第三个' }, { what: '第四个不要' }] },
+    { heading: '为什么只审测试', details: ['六个人的小组，提交量翻倍'], experience_id: 'x1', attachments: [{ what: '审查清单', where: '11 月 18 日那段对话', shows: '人只看哪几项' }, { where: '没有名字的不要' }, { what: '排队时间的表' }, { what: '第三个' }, { what: '第四个' }, { what: '第五个' }, { what: '第六个不要' }] },
     { heading: '新人那边', details: ['另一次：让新人提交前先口头讲一遍思路'], experience_id: 'x2' },
     { heading: '编号不对的', ask: '现在还卡在哪？', experience_id: 'x9' },
   ] });
   assert.equal(sent.isError, false);
   const { angles } = (await s.get(API)).details[REVIEW];
   assert.deepEqual(angles.map(a => a.experience), ['x1', 'x2', undefined]);
-  assert.deepEqual(angles[0].attach, [{ what: '审查清单', where: '11 月 18 日那段对话', shows: '人只看哪几项' }, { what: '排队时间的表', where: '', shows: '' }, { what: '第三个', where: '', shows: '' }]);
+  assert.deepEqual(angles[0].attach, [{ what: '审查清单', where: '11 月 18 日那段对话', shows: '人只看哪几项' }, { what: '排队时间的表', where: '', shows: '' }, { what: '第三个', where: '', shows: '' }, { what: '第四个', where: '', shows: '' }, { what: '第五个', where: '', shows: '' }]);
 });
 
 test('知乎推荐一天里同一个主题词只取一次；Notion 可以按线索词搜，搜到的页面才读得到，取细节时读全', async () => {
@@ -753,4 +753,22 @@ test('一次能处理 8 条评论，混交时仅普通方面整份替换，后�
   assert.deepEqual(result.adds.map(a => a.id), items.map(a => a.id));
   assert.equal((await s.submit([{ ...base, heading: '再次更新' }])).isError, false);
   assert.deepEqual((await s.snapshot()).details[REVIEW].adds, result.adds);
+});
+
+test('留评论时带上这一页已经写下的正文：补充任务里看得到，评论被取走以后还留着，都交回才清掉', async () => {
+  const s = await writingPage();
+  const page = [{ heading: '审查排队', written: ['我接手时有积压。', '  '] }, { heading: '', written: ['字'.repeat(700)] }, { heading: '', written: [] }];
+  await s.post(API + '/asks', { qid: REVIEW, asks: [comment('one')], page });
+  const fetchTask = async () => JSON.parse((await s.tool('get_writing_task')).content[0].text.split('\n\n接下来')[0]);
+  const task = await fetchTask();
+  assert.deepEqual(task.written.map(b => b.heading), ['审查排队', '']);
+  assert.deepEqual(task.written[0].written, ['我接手时有积压。']);
+  assert.equal(task.written[1].written[0].length, 600);
+  // 评论取走以后网页同步过来的是空的：还有没交回的评论，原来那份留着，重试时还带着
+  await s.post(API + '/asks', { qid: REVIEW, asks: [], page: [] });
+  assert.deepEqual((await fetchTask()).written, task.written);
+  // 没写正文的不带这一项
+  const bare = await writingPage();
+  await bare.post(API + '/asks', { qid: REVIEW, asks: [comment('one')], page: [] });
+  assert.equal((await (async () => JSON.parse((await bare.tool('get_writing_task')).content[0].text.split('\n\n接下来')[0]))()).written, undefined);
 });
