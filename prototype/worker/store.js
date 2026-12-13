@@ -194,6 +194,29 @@ export function cleanMatches(input, card, seen, answeredIds = []) {
   return { matches: out, unread, answered };
 }
 
+// 可以附上的东西：是什么、在哪、说明了什么，再加上是哪一类、配的是第几条细节。
+// 只有两类把内容带过来，作者点一下就能放进回答：网页带网址，表格带一张小表（最多 6 行 4 列，第一行是表头）。
+// 图、代码、文档的内容不传过来，知新手上没有，只告诉作者有这么个东西、在哪。
+const ATTACH_KINDS = new Set(["image", "table", "code", "link", "doc"]);
+const webUrl = v => {
+  const u = typeof v === "string" ? v.trim() : "";
+  if (!u || u.length > 300 || !/^https?:\/\//i.test(u) || /[\s<>"]/.test(u)) return "";
+  try { return new URL(u).hostname.includes(".") ? u : ""; } catch { return ""; }
+};
+const tableRows = v => {
+  const rows = (Array.isArray(v) ? v : []).filter(Array.isArray).slice(0, 6);
+  const cols = Math.min(4, rows.length ? rows[0].length : 0);
+  if (rows.length < 2 || cols < 2) return null;
+  return rows.map(r => Array.from({ length: cols }, (_, n) => str(r[n], 30)));
+};
+function cleanAttach(x, pos) {
+  x = x || {};
+  const kind = ATTACH_KINDS.has(x.kind) ? x.kind : "";
+  const at = Number.isInteger(x.detail) ? pos.get(x.detail - 1) : undefined;
+  const url = kind === "link" ? webUrl(x.url) : "", rows = kind === "table" ? tableRows(x.rows) : null;
+  return { what: str(x.what, 40), where: str(x.where, 80), shows: str(x.shows, 60), ...(kind ? { kind } : {}), ...(at != null ? { at } : {}), ...(url ? { url } : {}), ...(rows ? { rows } : {}) };
+}
+
 export function cleanDetails(input, task) {
   const list = input && Array.isArray(input.angles) ? input.angles : null;
   // 回答分几部分从作者的经历出发定：只有一面值得写就只有一部分，不凑数
@@ -208,13 +231,15 @@ export function cleanDetails(input, task) {
     if (!heading) throw new Invalid(`第 ${i + 1} 个方面缺少 heading。`);
     if (used.has(heading)) continue;
     used.add(heading);
-    const details = (Array.isArray(a.details) ? a.details : []).map(d => str(d, 160)).filter(Boolean).slice(0, 5);
+    // 细节去掉空的、最多留 5 条；记下交来时的第几条落到了第几条，附件靠它找到自己配的那一条
+    const kept = (Array.isArray(a.details) ? a.details : []).map((d, n) => [str(d, 160), n]).filter(x => x[0]).slice(0, 5);
+    const details = kept.map(x => x[0]), pos = new Map(kept.map((x, n) => [x[1], n]));
     const yours = str(a.yours, 300) || details.join(" "), ask = str(a.ask, 80);
     if (!yours && !ask) throw new Invalid(`第 ${i + 1} 个方面要么给 details（用户自己的细节），要么给 ask（请用户补的一句话）。`);
     const v = (task.voices || []).find(x => x.index === Number(a.reader_voice));
-    // 这一部分主要来自哪条经历；可以附上的东西（作者做出来的文档、表格、截图…）：只记是什么、在哪、说明了什么，文件本身不传过来
+    // 这一部分主要来自哪条经历；可以附上的东西（作者做出来的文档、表格、截图…）见 cleanAttach
     const exp = str(a.experience_id, 8);
-    const attach = (Array.isArray(a.attachments) ? a.attachments : []).map(x => ({ what: str(x && x.what, 40), where: str(x && x.where, 80), shows: str(x && x.shows, 60) })).filter(x => x.what).slice(0, 3);
+    const attach = (Array.isArray(a.attachments) ? a.attachments : []).map(x => cleanAttach(x, pos)).filter(x => x.what).slice(0, 3);
     out.push({ heading, yours, ...(details.length ? { details } : {}), ask, ...(v ? { voice: v.text, cite: v.from } : {}), ...(expIds.has(exp) ? { experience: exp } : {}), ...(attach.length ? { attach } : {}) });
   }
   return out;

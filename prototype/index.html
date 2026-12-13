@@ -562,16 +562,21 @@ button.item:hover { background: var(--wash); }
 .fact.ro.used { color: var(--mute); }
 /* 这一段主要来自另一条经历时，小标题下面写一行是哪条；可以附上的东西（作者做出来的文档、表格、截图）排在细节后面 */
 .part .via { margin-top: 2px; }
-/* 可以附上的东西：不是按钮，只是告诉你手上有什么能配进这一段，所以不套底色、不带动作图标。
-   左边是它在哪的图标（Notion、GitHub、文件、表格、截图），中间是名字和它说明了什么，右边是具体在哪（图标已经说了来源，这里不再写一遍） */
-.att { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 6px; }
-.attach { box-sizing: border-box; display: flex; align-items: center; gap: 7px; max-width: 100%; padding: 3px 12px 3px 5px; border-radius: 8px; background: var(--wash); font-size: 14px; line-height: 1.7; color: var(--ink-2); }
-/* 图标照常：白底小方块、各家自己的颜色，和来源入口里的一样，只是小一号 */
-.attach .ico { width: 20px; height: 20px; border-radius: 6px; }
-.attach .ico svg { width: 12px; height: 12px; }
-.attach .ico.full svg { width: 100%; height: 100%; }
-.attach > span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.attach b { font-weight: 500; }
+/* 可以附上的东西：一个小胶囊，里面只有类别的图标和名字（说明了什么、在哪，鼠标停上去看）。
+   配着某一条细节的紧跟在那一条下面，左边和那一条的字对齐，看得出该加在哪；说不出配哪条的排在细节后面。
+   实心的带着内容（网页的网址、一张小表）：移上去图标换成 +，点一下放进这一段。
+   细线框的只是提示有这么个东西（图、代码、文档，要作者自己截图或贴进回答），不是按钮 */
+.atts { display: flex; flex-wrap: wrap; gap: 6px; margin: 3px 0 7px 22px; }
+.atts.all { margin: 10px 0 0; }
+.attach { box-sizing: border-box; display: inline-flex; align-items: center; gap: 5px; max-width: 100%; height: 26px; padding: 0 11px 0 8px; border: 1px solid var(--line); border-radius: 999px; font-size: 13.5px; line-height: 1; color: var(--ink-2); white-space: nowrap; }
+.attach svg { flex: none; width: 15px; height: 15px; }
+.attach b { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 400; }
+.attach.can { border-color: transparent; background: var(--wash); color: var(--ink); cursor: pointer; transition: box-shadow .15s, color .15s; }
+.attach.can .att-p { display: none; stroke-width: 2.2; }
+.attach.can:hover, .attach.can:focus-visible { box-shadow: inset 0 0 0 99px var(--hover); }
+.attach.can:hover .att-i, .attach.can:focus-visible .att-i { display: none; }
+.attach.can:hover .att-p, .attach.can:focus-visible .att-p { display: block; }
+.attach.used { color: var(--mute); }
 .shead .fit { margin-top: 14px; gap: 12px; }
 .shead .fit .meta { margin-top: 2px; }
 .shead .fit .claim { background: none; -webkit-text-fill-color: currentColor; font-size: 15px; }
@@ -716,6 +721,7 @@ const UI = {
   chev: svg('<path d="m6 9 6 6 6-6"/>', 2),
   user: svg('<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.6-3.600 3.400-5.500 7-5.500s6.400 1.900 7 5.500"/>'),
   link: svg('<path d="M10 14l4-4M11.500 7l2-2a4 4 0 0 1 5.500 5.500l-2 2M12.500 17l-2 2A4 4 0 0 1 5 13.500l2-2"/>'),
+  code: svg('<path d="m8.500 8-4 4 4 4m7-8 4 4-4 4M13.500 6l-3 12"/>'),
   find: svg('<circle cx="11" cy="11" r="6.500"/><path d="m16 16 4 4"/>'),
   grip: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6.5" r="1.5"/><circle cx="15" cy="6.5" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="17.5" r="1.5"/><circle cx="15" cy="17.5" r="1.5"/></svg>',
   hide: svg('<path d="M3.5 3.5l17 17M10.6 5.1A9.6 9.6 0 0 1 12 5c5 0 8.5 4.5 9.5 7-.4 1-1.2 2.3-2.4 3.5M6.6 6.6C4.6 7.9 3.2 9.9 2.5 12c1 2.5 4.5 7 9.5 7 1.8 0 3.4-.6 4.8-1.4M9.9 9.9a3 3 0 0 0 4.2 4.2"/>'),
@@ -1068,7 +1074,27 @@ function article(q) {
   return out;
 }
 const fullText = q => article(q).map(b => (b.h ? b.h + "\n\n" : "") + b.text).join("\n\n");
-const fullHtml = q => article(q).map(b => (b.h ? `<h2>${esc(b.h)}</h2>` : "") + b.text.split(/\n{2,}/).map(x => `<p>${esc(x).replace(/\n/g, "<br>")}</p>`).join("")).join("");
+/* 带格式的那一份（贴进知乎用）：空行分段，段里的换行照旧；[字](网址) 变成链接；连着几行“| 一格 | 一格 |”变成表格（第一行是表头）。
+   知乎的编辑器粘贴时认这些：标题、链接、表格都留得下来 */
+const mdLink = t => esc(t).replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2">$1</a>');
+const mdRow = l => /^\s*\|.+\|\s*$/.test(l), mdCells = l => l.trim().slice(1, -1).split("|").map(c => c.trim());
+function richHtml(text) {
+  const out = []; let para = [], rows = [];
+  const endP = () => { if (para.length) out.push(`<p>${para.map(mdLink).join("<br>")}</p>`); para = []; };
+  const endT = () => {
+    const body = rows.filter(l => !/^\s*\|[\s:|-]+\|\s*$/.test(l)).map(mdCells);
+    if (body.length > 1) out.push(`<table><thead><tr>${body[0].map(c => `<th>${mdLink(c)}</th>`).join("")}</tr></thead><tbody>${body.slice(1).map(r => `<tr>${r.map(c => `<td>${mdLink(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`);
+    else if (rows.length) out.push(`<p>${rows.map(mdLink).join("<br>")}</p>`);
+    rows = [];
+  };
+  for (const l of text.split("\n")) {
+    if (mdRow(l)) { endP(); rows.push(l); }
+    else { endT(); if (l.trim()) para.push(l); else endP(); }
+  }
+  endP(); endT();
+  return out.join("");
+}
+const fullHtml = q => article(q).map(b => (b.h ? `<h2>${esc(b.h)}</h2>` : "") + richHtml(b.text)).join("");
 /* 写过字，或者细节已经取回来：这个提问算开了头 */
 const started = q => q.ai || !!fullText(q);
 /* 作者自己标的：这个提问已经答过了（S.done）；复制过全文（S.copied）以后才摆出“完成回答”；相近的提问里去回答过哪几个（S.posted，记的是提问地址） */
@@ -1781,8 +1807,10 @@ function part(k, name, facts, ask, lead) {
       <textarea class="draft" rows="1" data-draft="${esc(k)}" aria-label="${esc(name || "回答")}" placeholder="${LOCK ? "" : esc(ask)}"${LOCK ? " readonly" : ""}>${esc(d)}</textarea>
     </section>`;
 }
-const factList = (k, facts, d) => `<ul class="facts">${facts.map(f => LOCK ? `<li class="fact ro ${d.includes(f) ? "used" : ""}">${esc(dot(f))}</li>`
-  : `<li class="fact ${d.includes(f) ? "used" : ""}" role="button" tabindex="0" data-do="use" data-k="${esc(k)}" data-text="${esc(f)}" title="放进这一段">${UI.plus}${esc(dot(f))}</li>`).join("")}</ul>`;
+/* att：配着某一条细节的附件（at 是第几条），紧跟在那一条下面 */
+const factList = (k, facts, d, att = []) => `<ul class="facts">${facts.map((f, n) => (LOCK ? `<li class="fact ro ${d.includes(f) ? "used" : ""}">${esc(dot(f))}</li>`
+  : `<li class="fact ${d.includes(f) ? "used" : ""}" role="button" tabindex="0" data-do="use" data-k="${esc(k)}" data-text="${esc(f)}" title="放进这一段">${UI.plus}${esc(dot(f))}</li>`)
+  + (att.some(a => a.at === n) ? `<li class="atts">${att.filter(a => a.at === n).map(a => attItem(a, k, d)).join("")}</li>` : "")).join("")}</ul>`;
 /* 一段：小标题（可以改，复制全文时就是文章里的小标题）、收起 / 忽略、取回的细节、写的地方。下面是插一段的地方 */
 function block(b, last) {
   /* 收起是收整段：只留小标题那一行，细节、可以附的东西和自己写的字都收进去；每一段都能收（自己加的段也是） */
@@ -1798,21 +1826,28 @@ function block(b, last) {
   return `
     <section class="part${drop ? " dropped" : fold ? " folded" : ""}" data-part="${esc(k)}">
       <div class="phr"><input class="ph" data-head="${esc(k)}" value="${esc(name)}" placeholder="小标题" aria-label="小标题"${drop ? " disabled" : LOCK ? " readonly" : ""}>${acts}</div>
-      ${drop || fold ? "" : `${b.via ? `<div class="meta via">${esc(b.via)}</div>` : ""}${b.facts.length ? factList(k, b.facts, d) : ""}${attachList(b.attach)}
+      ${drop || fold ? "" : `${b.via ? `<div class="meta via">${esc(b.via)}</div>` : ""}${b.facts.length ? factList(k, b.facts, d, b.attach) : ""}${attachList(b.attach.filter(a => !(a.at >= 0 && a.at < b.facts.length)), k, d)}
       ${LOCK && !d.trim() ? "" : `<textarea class="draft" rows="1" data-draft="${esc(k)}" aria-label="${esc(name || "这一段")}" placeholder="${LOCK ? "" : esc(b.ask || "这一点你想怎么说")}"${LOCK ? " readonly" : ""}>${esc(d)}</textarea>`}`}
     </section>${LOCK ? "" : ins(k, last)}`;
 }
-/* 可以附上的东西：是什么、说明了什么、在哪，一行字垫一层浅灰底，排在细节下面，左边和小标题、细节的小圆点对齐，字的颜色和细节一样。
-   文件本身不在知新这里，作者自己截图或贴进回答；这里只是摆出来提醒，不能点。
-   图标按出处认：写着 Notion、GitHub、飞书、flomo、Google Drive 的用它们的图标；其余按名字猜是表格、截图还是文档。
-   图标已经说了来源，右边那行字里开头的来源名（“Notion：”“文件：”）就去掉 */
-const ATT_APPS = [["notion", "notion"], ["github", "github"], ["飞书", "feishu"], ["feishu", "feishu"], ["flomo", "flomo"], ["google drive", "gdrive"], ["drive", "gdrive"]];
-const attHit = a => ATT_APPS.find(x => (a.where || "").toLowerCase().includes(x[0]));
-const attIcon = a => { const hit = attHit(a), all = `${a.what} ${a.where || ""}`;
-  return hit ? tile(hit[1]) : `<i class="ico plain">${/截图|照片|图片|\.(png|jpe?g|gif|webp)\b/i.test(all) ? UI.img : /表|清单|\.(xlsx?|csv)\b/i.test(all) ? UI.table : UI.doc}</i>`; };
-const attWhere = a => (a.where || "").replace(attHit(a) ? /^(notion|github|飞书文档|飞书|feishu|flomo|google\s*drive|drive)\s*[：:·—-]\s*/i : /^(本机文件|文件)\s*[：:·—-]\s*/, "").trim();
-const attachList = list => list && list.length ? `<ul class="att">${list.map(a => { const w = attWhere(a), full = [a.what, a.shows, w].filter(Boolean).join(" · ");
-  return `<li class="attach" title="${esc(full)}">${attIcon(a)}<span><b>${esc(a.what)}</b>${a.shows ? `：${esc(a.shows)}` : ""}${w ? ` · ${esc(w)}` : ""}</span></li>`; }).join("")}</ul>` : "";
+/* 可以附上的东西：一个小胶囊，类别的图标加名字；说明了什么、在哪放在 title 里，鼠标停上去看。
+   说得出配哪一条细节的（at），紧跟在那一条下面；说不出的排在细节后面。
+   带着内容的两类能点：网页带着网址，点一下把链接放进这一段；表格带着一张小表，点一下把表放进这一段（复制全文时变成真的链接和表格）。
+   其余的（图、代码、文档）文件不在知新这里，作者自己截图或贴进回答；胶囊只是提醒，不能点。
+   图标按类别（kind）；旧数据没说类别的，按名字猜是图、表格还是文档 */
+const ATT_KIND = { image: "img", table: "table", code: "code", link: "link", doc: "doc" };
+const attIcon = a => { const all = `${a.what} ${a.where || ""}`;
+  return UI[ATT_KIND[a.kind] || (/截图|照片|图片|\.(png|jpe?g|gif|webp)\b/i.test(all) ? "img" : /表|清单|\.(xlsx?|csv)\b/i.test(all) ? "table" : "doc")].replace("<svg ", '<svg class="att-i" '); };
+/* 点了以后放进这一段的字：链接写成 [名字](网址)，表格写成一行一行的“| 一格 | 一格 |”。没带内容的是空的 */
+const attText = a => a.kind === "link" && a.url ? `[${String(a.what).replace(/[\[\]]/g, "")}](${a.url})`
+  : a.kind === "table" && a.rows && a.rows.length > 1 ? a.rows.map((r, n) => `| ${r.map(c => String(c).replace(/\|/g, "／")).join(" | ")} |${n ? "" : `\n|${r.map(() => " --- ").join("|")}|`}`).join("\n") : "";
+function attItem(a, k, d) {
+  const text = LOCK ? "" : attText(a), tip = esc([a.shows, a.where].filter(Boolean).join(" · "));
+  const name = `<b>${esc(a.what)}</b>`;
+  return text ? `<span class="attach can${d.includes(text) ? " used" : ""}" role="button" tabindex="0" data-do="use" data-k="${esc(k)}" data-text="${esc(text)}"${a.kind === "table" ? ' data-blk="1"' : ""} title="${tip || "放进这一段"}">${attIcon(a)}${UI.plus.replace("<svg ", '<svg class="att-p" ')}${name}</span>`
+    : `<span class="attach"${tip ? ` title="${tip}"` : ""}>${attIcon(a)}${name}</span>`;
+}
+const attachList = (list, k, d) => list && list.length ? `<div class="atts all">${list.map(a => attItem(a, k, d)).join("")}</div>` : "";
 const ins = (after, end) => `<div class="ins${end ? " end" : ""}"><button class="quiet add" data-do="add" data-after="${esc(after)}">${UI.plus}加一段</button></div>`;
 /* 标了“完成回答”的提问，回答只能看不能改：写的框只读，细节点不了，小标题、忽略、拖动、加一段都收起来；撤销以后照常能改。
    sheet() 画这一页时设好，block()、part()、factList() 照着画 */
@@ -2255,10 +2290,12 @@ document.addEventListener("click", async ev => {
       if (P && !q.ai && !busy("deepin")) Promise.resolve(told).then(() => { if (S.ans && S.pick === id) tell(q.say, "deepin"); });
       break;
     }
-    /* 点一条细节：放进这一段的末尾。只改这一格，不重画 */
+    /* 点一条细节，或者一个带着内容的附件：放进这一段的末尾。只改这一格，不重画 */
     case "use": {
       const k = el.dataset.k, ta = document.querySelector(`[data-draft="${k}"]`), cur = S.drafts[k] || "";
-      if (!cur.includes(el.dataset.text)) { S.drafts[k] = cur + (cur && !/\n$/.test(cur) ? "\n" : "") + el.dataset.text; save(); }
+      /* 表格（data-blk）前面空一行、后面换行，别和上下的字粘在一起 */
+      const blk = el.dataset.blk, gap = !cur ? "" : blk ? (/\n\n$/.test(cur) ? "" : /\n$/.test(cur) ? "\n" : "\n\n") : (/\n$/.test(cur) ? "" : "\n");
+      if (!cur.includes(el.dataset.text)) { S.drafts[k] = cur + gap + el.dataset.text + (blk ? "\n" : ""); save(); }
       el.classList.add("used");
       if (ta) { ta.value = S.drafts[k]; fit(ta); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
       const c = document.getElementById("count"); if (c) c.textContent = words(qOf(S.pick)) + " 字";
