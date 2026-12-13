@@ -648,3 +648,53 @@ test("假 Google Drive：授权只存刷新令牌，agent 经 Drive MCP 列出�
   const partial = gdriveClient(env, async () => Response.json({ access_token: "a", refresh_token: "r", scope: "https://www.googleapis.com/auth/drive.file" }));
   await assert.rejects(partial.exchange("c"), /授权不全/);
 });
+
+test("知新按 qid 补评论，走写作工具和额度，失败后可以重试，不碰知乎", async () => {
+  const f = fixture();
+  const { s } = f.sessions(TOKEN);
+  await s.put("card", { experiences: [{ id: "x1", title: "审查记录", sources: [{ ref: "周记" }] }] });
+  await s.put("matches", [{ id: NEW_ID, experience: "x1", title: "怎么安排审查？" }]);
+  const job = { kind: "supplement", qid: NEW_ID };
+  assert.equal((await f.post("agent", job)).status, 400, "没有待补评论不扣费");
+  await f.post("asks", { qid: NEW_ID, asks: [{ id: "a", kind: "section", text: "怎么排班？" }] });
+  assert.equal((await f.post("agent", { ...job, qid: ANSWERED_ID })).status, 400);
+  assert.equal(await f.quota.get("agentQuota"), undefined);
+  assert.equal((await f.post("agent", job)).status, 202);
+  assert.equal((await f.post("agent", job)).status, 409);
+  assert.equal((await f.snap()).agent.question, NEW_ID);
+  const run = async (context, submit) => {
+    const tools = new Map(agentTools({ ...context, zhihu: {} }).map(t => [t.name, t.execute]));
+    assert.ok(!tools.has("zhihu_user_data") && !tools.has("find_zhihu_questions") && !tools.has("get_question_answers"));
+    assert.match(await tools.get("get_writing_task")(), /补充任务/);
+    assert.equal((await f.snap()).asks[NEW_ID][0].status, "running");
+    if (!submit) throw new Error("模拟中断");
+    const send = tools.get("submit_writing_details");
+    assert.match(await send({ angles: [{ heading: "排班", details: ["我排了两班。"] }] }), /请为每条评论带上 request/);
+    assert.match(await send({ angles: [{ request: "a", heading: "排班", details: ["我排了两班。"] }] }), /已处理 1 条/);
+    return "已补充";
+  };
+  await f.alarm(() => "我已经处理完了");
+  assert.equal((await f.snap()).agent.status, "error", "模型没取任务就结束，不能谎报成功");
+  assert.equal((await f.post("agent", job)).status, 202);
+  await f.alarm(ctx => run(ctx, false));
+  assert.equal((await f.snap()).asks[NEW_ID][0].status, "pending");
+  assert.equal((await f.post("agent", job)).status, 202);
+  await f.alarm(ctx => run(ctx, true));
+  const snap = await f.snap();
+  assert.equal(snap.agent.status, "done");
+  assert.equal(snap.asks[NEW_ID][0].status, "done");
+  assert.equal(snap.details[NEW_ID].adds[0].by, "知新");
+  assert.deepEqual(snap.log.map(x => x.s), ["task", "task", "details"]);
+  assert.equal((await f.quota.get("agentQuota")).count, 3);
+  assert.equal(await s.getAlarm(), (await s.get("meta")).created + TTL_MS);
+  assert.deepEqual(f.zhihuRequests, []);
+});
+
+test("已连接作者自己的 AI 时，知新不另起补充任务也不扣额度", async () => {
+  const f = fixture();
+  await f.sessions(TOKEN).store.hello("ChatGPT");
+  const result = await f.post("agent", { kind: "supplement", qid: NEW_ID });
+  assert.equal(result.status, 409);
+  assert.match((await result.json()).error, /原对话/);
+  assert.equal(await f.quota.get("agentQuota"), undefined);
+});

@@ -1,6 +1,6 @@
 import { callTool } from "./app.js";
 import { record, usageCounts } from "./monitor.js";
-import { MATERIAL_PICK, SHARED_RULES, TOOLS, WRITE_RULES, spanNote } from "./guide.js";
+import { MATERIAL_PICK, SHARED_RULES, TOOLS, WRITE_RULES, SUPPLEMENT_RULES, spanNote } from "./guide.js";
 import { FILE_CHARS, Invalid, MAX_FILES } from "./store.js";
 import { PAGE_CHARS_FULL } from "./notion.js";
 import { flomoMemos } from "./flomo.js";
@@ -68,6 +68,7 @@ export function agentTools({ job, store, shared = null, notion, notionToken, gdr
   const norm = ref => String(ref || "").replace(/:/g, "：").replace(/\s+/g, "");
   // 读到一份素材：记下读过的来源和出处，再记一步给网页的进度（“知新读了 Notion 2 页、flomo 笔记”）。记步骤失败不影响读到的内容
   const read = (app, ref, kind) => { appsRead.add(app); readRefs.add(ref); return store.note("read", { kind }).catch(() => {}); };
+  const supplement = job.kind === "supplement";
   const session = {
     async call(op, ...args) {
       signal.throwIfAborted();
@@ -86,15 +87,12 @@ export function agentTools({ job, store, shared = null, notion, notionToken, gdr
       if (op === "putMatches") return store.putMatches(args[0], round);
       // 推荐和回答摘要的额度按轮算
       if (op === "spend") return store.spend(args[0], round);
-      if (op === "putDetails") return store.putDetails(args[0], job.questionId);
-      if (op === "task") {
-        const task = await store.task();
-        return task.match?.id === job.questionId ? task : { error: "选中的提问变了，请在网页重新选择。" };
-      }
+      if (op === "putDetails") return store.putDetails(args[0], job.questionId, supplement);
+      if (op === "takeTask") return store.takeTask(job.questionId, supplement);
       return store[op](...args);
     },
   };
-  const writing = job.kind === "writing";
+  const writing = supplement || job.kind === "writing";
   const allowed = writing ? WRITING_TOOLS : TOPIC_TOOLS;
   // 串行处理同一模型回复中的多次调用，避免卡片、题目和频控状态互相覆盖。
   let previous = Promise.resolve();
@@ -125,6 +123,7 @@ export function agentTools({ job, store, shared = null, notion, notionToken, gdr
     return result.content.map(c => c.text).join("\n");
   }));
   for (const [name, description, properties] of SOURCE_TOOLS) {
+    if (supplement && name === "zhihu_user_data") continue;
     tools.push(define(name, description, { type: "object", properties, required: Object.keys(properties), additionalProperties: false }, async args => {
       if (name === "zhihu_user_data") {
         if (!zhihuToken) return "本会话未连接知乎账号。";
@@ -266,10 +265,11 @@ export async function runAgent(env, context, doFetch = fetch) {
   const [{ Agent, Runner, OpenAIChatCompletionsModel, OpenAIResponsesModel, tool, user, assistant }, { default: OpenAI, APIError }] = await Promise.all([
     import("@openai/agents"), import("openai"),
   ]);
-  const writing = context.job.kind === "writing";
-  const rules = writing ? "先调用 get_writing_task，根据匹配的经验和出处取回答的细节。\n" + WRITING_HERE + "\n" + WRITE_RULES : MATERIAL_PICK + "\n\n" + SHARED_RULES;
+  const supplement = context.job.kind === "supplement";
+  const writing = supplement || context.job.kind === "writing";
+  const rules = writing ? "先调用 get_writing_task，根据匹配的经验和出处取回答的细节。\n" + WRITING_HERE + "\n" + (supplement ? SUPPLEMENT_RULES : WRITE_RULES) : MATERIAL_PICK + "\n\n" + SHARED_RULES;
   const uploaded = (await context.store.access()).files.length;
-  const linked = [context.notionToken && "Notion", context.googleRefresh && "Google Drive", context.githubToken && "GitHub", context.feishuToken && "飞书文档", context.flomoToken && "flomo", uploaded && `上传的文件（${uploaded} 个）`, context.zhihuToken && "知乎"].filter(Boolean);
+  const linked = [context.notionToken && "Notion", context.googleRefresh && "Google Drive", context.githubToken && "GitHub", context.feishuToken && "飞书文档", context.flomoToken && "flomo", uploaded && `上传的文件（${uploaded} 个）`, !supplement && context.zhihuToken && "知乎"].filter(Boolean);
   // 只加不换：网页上已有的经历留着，告诉模型有哪些，免得重复交
   const have = ((await context.store.card())?.experiences || []).map(e => `${e.id}：${e.title}${e.points?.[0] ? `（${e.points[0]}）` : ""}`);
   const status = `${spanNote()}\n本次已连接：${linked.join("、") || "无"}。已连接的来源先用工具读再整理；作者要你读的来源没连接时直接告诉作者，不要拿别的内容代替。`
@@ -284,7 +284,7 @@ export async function runAgent(env, context, doFetch = fetch) {
     if (env[p + "_REASONING_EFFORT"]) modelSettings.reasoning = { effort: env[p + "_REASONING_EFFORT"] };
     const agent = new Agent({
       name: "知新",
-      instructions: MATERIAL_RULES + "\n" + status + "\n\n" + rules,
+      instructions: (supplement ? "你是「知新」。先取任务，再按评论查找作者自己的资料。只有工具成功后才告诉作者已保存。" : MATERIAL_RULES) + "\n" + status + "\n\n" + rules,
       model: new Model(client, env[p + "_NAME"]),
       modelSettings,
       // 换一家时工具重建，次数限额从头算
