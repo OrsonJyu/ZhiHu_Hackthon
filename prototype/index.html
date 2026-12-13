@@ -646,12 +646,15 @@ button.item:hover { background: var(--wash); }
 .cmt { margin-top: 10px; display: flex; align-items: flex-start; gap: 9px; padding: 8px 12px; border-radius: 12px; background: var(--wash); font-size: 14.5px; line-height: 1.6; color: var(--ink); }
 .cmt.on { gap: 0; }
 .cmt .at { flex: none; font-weight: 500; margin-right: 7px; }
-.cmt p { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+/* 评论折成几行时：「@谁」占左边一列，内容在它右边自己折行，每一行的左边和第一行对齐（和写的时候一个样） */
+.cmt p { flex: 1; min-width: 0; display: flex; align-items: flex-start; overflow-wrap: anywhere; }
 .cmt p[data-do] { cursor: text; }
 .cin { flex: 1; min-width: 0; margin: 0; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; resize: none; overflow: hidden; }
 .cin:focus { outline: none; }
 .cin::placeholder { color: color-mix(in srgb, var(--mute) 80%, transparent); }
 .cmt .st, .cmt .tip { flex: none; font-size: 13px; line-height: 23px; color: var(--mute); }
+/* 右边的状态和按钮（正在找、按回车确认、×）：不管评论有几行，都在这一块里上下居中 */
+.cmt .st, .cmt .acts { align-self: center; }
 .cmt .acts { flex: none; display: inline-flex; align-items: center; gap: 8px; margin-left: 9px; transition: opacity .15s; }
 .cmt:not(.on) .acts { margin-left: 0; opacity: 0; }
 .cmt:hover .acts, .cmt:focus-within .acts { opacity: 1; }
