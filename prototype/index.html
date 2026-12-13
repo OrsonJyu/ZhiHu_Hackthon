@@ -607,8 +607,8 @@ button.item:hover { background: var(--wash); }
 .blk:hover > .gut, .gut:focus-visible, .gut.open { opacity: 1; }
 .gut:hover, .gut.open { background: var(--wash); color: var(--ink); }
 @media (hover: none) { .hrow .act, .gut, .fact .no, .adp .no, .cmt .acts, .aiadd > .acts { opacity: 1 !important; } }
-/* 灰字和补充右边的 ×：平时不占地方。鼠标移上去的那条底色往右多伸出一截（--xr，伸进纸的右边距），× 浮在那一截里；
-   文字照样写到和正文一样的右边界，也不为了凑最后一行提前换行。两块之间的细线、拖动时的落点线不跟着伸出去 */
+/* 灰字和补充右边的 ×：平时不占地方，浮在纸的右边距里（--xr 那一截）。灰字移上去的底色跟着伸出去垫在 × 下面；补充的底色留在灰块里，× 在灰块外面。
+   文字照样写到右边界，也不为了凑最后一行提前换行。两块之间的细线、拖动时的落点线不跟着伸出去 */
 .docb { --xr: 30px; }
 .fact > .insl, .fact.drop-before::after, .fact.drop-after::after { right: var(--xr); }
 .fact .no, .adp .no { position: absolute; right: 6px; top: 50%; display: grid; place-items: center; width: 20px; height: 20px; margin-top: -10px; border-radius: 6px; color: var(--mute); opacity: 0; transition: opacity .15s, background .15s, color .15s; }
@@ -671,8 +671,9 @@ button.item:hover { background: var(--wash); }
 .cmt .x:hover { color: var(--ink); }
 .cmt .x svg { width: 13px; height: 13px; }
 .sec > .cmt:first-child, .sec > .aiadd:first-child { margin-top: 0; }
-/* AI 交回的补充：评论原位换成它。没有框：第一行是一道弯角引线、那个 AI 的图标和渐变色的「补充」，下面每条是一段灰色的字，不带小圆点；
-   还是没采纳的建议，左边 + 用这条，右边 × 不用这条。没找到时是 AI 的反问和三个出口 */
+/* AI 交回的补充：评论原位换成它。第一行是一道弯角引线、那个 AI 的图标和渐变色的「补充」；下面还没处理的放在一个浅灰底的圆角块里，
+   每条是一段灰色的字，不带小圆点，左边 + 用这条，右边 × 不用这条。没找到时灰块里是 AI 的反问，三个出口在「没找到」那一行。
+   灰底比评论块浅一档：评论是自己写下的要求，补充是 AI 给的、还没认下的，块又大，底色轻一点 */
 .aiadd { margin: 16px 0 10px; }
 .adh { display: flex; align-items: center; gap: 7px; font-size: 13px; line-height: 22px; color: var(--mute); }
 .adh .hook { flex: none; align-self: flex-start; width: 16px; height: 14px; margin: 8px -2px 0 0; color: color-mix(in srgb, var(--mute) 40%, var(--line)); }
@@ -681,15 +682,20 @@ button.item:hover { background: var(--wash); }
 .adh .ico { width: 18px; height: 18px; border-radius: 5px; }
 .adh .ico svg { width: 11px; height: 11px; }
 .adh .ico.full svg { width: 100%; height: 100%; }
-.aiadd .phr { margin-top: 6px; }
-.adp { position: relative; margin: 6px calc(0px - var(--xr)) 0 -8px; padding: 0 var(--xr) 0 8px; border-radius: 8px; font-size: 15.5px; line-height: 1.8; color: var(--mute); cursor: pointer; transition: background .15s, color .15s; }
-.adh + .adp, .aiadd .phr + .adp { margin-top: 2px; }
-.adp:hover, .adp:focus-visible { background: var(--hover); color: var(--ink); }
-.adp:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
-.adp .gut { left: -19px; color: var(--ink-2); cursor: pointer; }
+.adb { margin-top: 6px; padding: 4px; border-radius: 12px; background: color-mix(in srgb, var(--wash) 60%, var(--surface)); }
+.adb .phr { margin: 2px 2px 0 8px; }
+.adb .phr .act:hover, .adb .phr .act:focus-visible { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+/* 每一条从左边放 + 的那一列一直占到右边放 × 的那一截，鼠标往两头移时不会断；移上去的底色（::before）只画在灰块里面，比灰底深一档。
+   文字两边到灰块的边一样宽，不给 × 留位置 */
+.adp { position: relative; z-index: 0; margin: 0 calc(-4px - var(--xr)) 0 -31px; padding: 2px calc(12px + var(--xr)) 2px 39px; font-size: 15.5px; line-height: 1.8; color: var(--mute); cursor: pointer; transition: color .15s; }
+.adp::before { content: ""; position: absolute; z-index: -1; inset: 0 calc(4px + var(--xr)) 0 31px; border-radius: 8px; transition: background .15s; }
+.adp:hover, .adp:focus-visible { color: var(--ink); outline: none; }
+.adp:hover::before, .adp:focus-visible::before { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.adp:focus-visible::before { outline: 2px solid var(--ink); outline-offset: -1px; }
+.adp .gut { left: 0; top: 4px; color: var(--ink-2); cursor: pointer; }
 .adp .gut svg { width: 14px; height: 14px; stroke-width: 2.2; }
 .adp:hover .gut, .adp:focus-visible .gut { opacity: 1; background: none; }
-.aiadd > p { margin-top: 2px; font-size: 15.5px; line-height: 1.8; color: var(--mute); }
+.adb > p { padding: 2px 8px; font-size: 15.5px; line-height: 1.8; color: var(--mute); }
 /* 没找到时的三个出口（自己写 / 改一下再找 / 删掉）：平时不露，鼠标移到这一块上、或键盘走进来才出现；没有鼠标的设备上常显。
    放在「没找到」那一行的右边：那里本来空着，藏起来不留空白，出来也不把下面的内容顶下去 */
 .aiadd > .acts { position: absolute; top: 0; right: 0; display: flex; gap: 16px; line-height: 22px; opacity: 0; transition: opacity .15s; }
@@ -2118,9 +2124,10 @@ function atBlock() {
 function boxHtml(i, bare) {
   const id = esc(i.id);
   const head = bare && i.h ? `<div class="phr"><div class="ph">${esc(i.h)}</div><button class="act" data-do="cdel" data-id="${id}" data-all="1" title="整节都不要" aria-label="整节都不要">${UI.x}</button></div>` : "";
-  const body = i.st === "none" ? `<p>${esc(i.ask || "没有找到可以补的细节。")}</p><div class="acts"><button data-do="addwrite" data-id="${id}">自己写</button><button data-do="addretry" data-id="${id}">改一下再找</button><button data-do="cdel" data-id="${id}" data-all="1">删掉</button></div>`
+  const acts = i.st === "none" ? `<div class="acts"><button data-do="addwrite" data-id="${id}">自己写</button><button data-do="addretry" data-id="${id}">改一下再找</button><button data-do="cdel" data-id="${id}" data-all="1">删掉</button></div>` : "";
+  const body = i.st === "none" ? `<p>${esc(i.ask || "没有找到可以补的细节。")}</p>`
     : i.res.map(x => `<div class="adp" role="button" tabindex="0" data-do="addtake" data-id="${id}" data-x="${esc(x)}" title="用这条"><span class="gut">${UI.plus}</span>${esc(dot(x))}<b class="no" role="button" tabindex="0" data-do="adddrop" data-id="${id}" data-x="${esc(x)}" title="不用这条" aria-label="不用这条">${UI.x}</b></div>`).join("");
-  return `<div class="blk aiadd" data-b="${esc(Doc.ref(i))}"><div class="adh">${HOOK}${byIcon(i.by)}<span class="t${i.st === "none" ? "" : " g"}">${i.st === "none" ? "没找到" : "补充"}</span></div>${head}${body}${INSL}</div>`;
+  return `<div class="blk aiadd" data-b="${esc(Doc.ref(i))}"><div class="adh">${HOOK}${byIcon(i.by)}<span class="t${i.st === "none" ? "" : " g"}">${i.st === "none" ? "没找到" : "补充"}</span></div><div class="adb">${head}${body}</div>${acts}${INSL}</div>`;
 }
 /* 一节：小标题那一行（左边拖动柄，右边收起、忽略），下面是它的块，最后一行是能直接写的空行（灰色提示是 AI 的追问）。
    已回答时只剩小标题和正文 */
