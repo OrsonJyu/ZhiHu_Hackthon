@@ -1533,8 +1533,8 @@ function apply(snap) {
   if (!P && !wasLinked && snap.connected && !snap.card && S.panel === "agent") S.panel = "go";
   if (S.panel === "go" && !linked()) S.panel = null;
   if (S.ans && snap.details && snap.details[S.pick]) S.waiting = false;
-  /* 刚从授权页回来：没接自己的 AI 就由知新直接读；接了的话等作者对它说那句话 */
-  if (S.auto) { S.auto = false; if (Object.values(AUTHED).some(k => snap[k + "_connected"]) && !linked() && !agentRunning()) setTimeout(() => sendAgent(AGENT_ASK)); }
+  /* 刚从授权页回来：不自动开始整理。没接自己的 AI 时点「用我的经历找提问」，知新才开始读；接了的话等作者对它说那句话 */
+  S.auto = false;
   save();
   if (!shown) render(); else if (sig() !== before) soft();
 }
@@ -2713,7 +2713,8 @@ async function upload(list) {
   Object.assign(S, { tab: "mine", panel: null });
   save();
   await poll(true);
-  if (linked()) render(true); else sendAgent(AGENT_ASK);
+  /* 传完不自动开始整理：没接自己的 AI 时，页面上是「用我的经历找提问」，点了知新才开始读 */
+  render(true);
 }
 document.getElementById("pickfile").addEventListener("change", ev => { upload(ev.target.files); ev.target.value = ""; });
 document.addEventListener("dragover", ev => { const z = ev.target.closest && ev.target.closest(".dropz"); if (z) { ev.preventDefault(); z.classList.add("over"); } });
