@@ -194,6 +194,53 @@ export function cleanMatches(input, card, seen, answeredIds = []) {
   return { matches: out, unread, answered };
 }
 
+const attachments = a => (Array.isArray(a.attachments) ? a.attachments : []).map(x => ({ what: str(x && x.what, 40), where: str(x && x.where, 80), shows: str(x && x.shows, 60) })).filter(x => x.what).slice(0, 3);
+export const openAsk = a => a.status === "pending" || a.status === "running";
+
+function syncAsks(old, list) {
+  if (!Array.isArray(list)) throw new Invalid("请提供这个提问的评论列表。");
+  // 网页有可能还没收到最新的快照。已取走的评论只认服务端记录，旧列表不能把它变回待处理。
+  const kept = old.filter(a => a.status !== "pending");
+  const ids = new Set();
+  const next = [...kept];
+  for (const a of list) {
+    const id = a?.id;
+    if (typeof id !== "string" || !/^[^\s\[\]]{1,64}$/u.test(id) || ids.has(id)) throw new Invalid("评论 id 不能为空、重复或超过 64 字。");
+    ids.add(id);
+    if (kept.some(k => k.id === id)) continue;
+    if (next.length >= 8) throw new Invalid("每个提问最多 8 条评论。");
+    if (!["detail", "section"].includes(a.kind)) throw new Invalid("请选择补细节或补一节。");
+    if (typeof a.text !== "string" || !a.text.trim() || [...a.text].length > 200) throw new Invalid("每条评论请写 1–200 字。");
+    const before = typeof a.before === "string" ? [...a.before].slice(0, 120).join("") : "";
+    const at = old.find(k => k.id === id)?.at ?? Date.now();
+    next.push({ id, kind: a.kind, text: a.text.trim(), section: str(a.section, 120), experience: str(a.experience, 8), before, status: "pending", at });
+  }
+  return next;
+}
+
+// 按评论编号分开处理。同一节可以有多条评论，不能沿用普通方面按小标题去重的规则。
+function splitDetails(input, asks, by, at) {
+  const base = [], adds = [];
+  const open = new Map(asks.filter(openAsk).map(a => [a.id, a]));
+  for (const a of Array.isArray(input?.angles) ? input.angles : []) {
+    const title = String(a?.heading ?? "").trim();
+    const prefix = /^\[ask:([^\]]+)\]/.exec(title);
+    const id = a?.request || prefix?.[1];
+    if (!id) { base.push(a); continue; }
+    const comment = open.get(id);
+    if (!comment || (prefix && prefix[1] !== id)) throw new Invalid("request 必须对应一条待处理的评论，不能重复或与小标题里的编号冲突。");
+    open.delete(id);
+    const heading = str(title.slice(prefix?.[0].length || 0), 24);
+    const section = comment.kind === "section";
+    if (section && !heading) throw new Invalid("补一整节时请在 heading 里写上小标题。");
+    const details = lines(a.details, section ? 5 : 3, 160), ask = str(a.ask, 80);
+    if (!details.length && !ask) throw new Invalid("找不到细节时，请用 ask 问作者一个具体问题。");
+    adds.push({ id, ...(section ? { heading } : {}), details, attach: attachments(a), ...(ask ? { ask } : {}), by, at });
+  }
+  if (open.size && !adds.length) throw new Invalid("还有待处理的评论，请为每条评论带上 request。");
+  return { base, adds };
+}
+
 export function cleanDetails(input, task) {
   const list = input && Array.isArray(input.angles) ? input.angles : null;
   // 回答分几部分从作者的经历出发定：只有一面值得写就只有一部分，不凑数
@@ -214,7 +261,7 @@ export function cleanDetails(input, task) {
     const v = (task.voices || []).find(x => x.index === Number(a.reader_voice));
     // 这一部分主要来自哪条经历；可以附上的东西（作者做出来的文档、表格、截图…）：只记是什么、在哪、说明了什么，文件本身不传过来
     const exp = str(a.experience_id, 8);
-    const attach = (Array.isArray(a.attachments) ? a.attachments : []).map(x => ({ what: str(x && x.what, 40), where: str(x && x.where, 80), shows: str(x && x.shows, 60) })).filter(x => x.what).slice(0, 3);
+    const attach = attachments(a);
     out.push({ heading, yours, ...(details.length ? { details } : {}), ask, ...(v ? { voice: v.text, cite: v.from } : {}), ...(expIds.has(exp) ? { experience: exp } : {}), ...(attach.length ? { attach } : {}) });
   }
   return out;
@@ -284,11 +331,11 @@ export class SessionStore {
   }
 
   async snapshot() {
-    const [m, card, matches, pick, details, seen, sources, agent, notion, github, feishu, files, zhihu, log, google, flomo] = await Promise.all(["meta", "card", "matches", "pick", "details", "seen", "sources", "agent", "notionAccessToken", "githubAccessToken", "feishuAccessToken", "files", "zhihuAuthorization", "log", "googleRefreshToken", "flomoAccessToken"].map(k => this.s.get(k)));
+    const [m, card, matches, pick, details, seen, sources, agent, notion, github, feishu, files, zhihu, log, google, flomo, asks] = await Promise.all(["meta", "card", "matches", "pick", "details", "seen", "sources", "agent", "notionAccessToken", "githubAccessToken", "feishuAccessToken", "files", "zhihuAuthorization", "log", "googleRefreshToken", "flomoAccessToken", "asks"].map(k => this.s.get(k)));
     // candidates：这次找到过几道候选题。有候选却迟迟没有 matches，说明 AI 找完了没发过来，网页据此提醒
     // started：AI 取过规则的时间。取了规则却没有经验卡，多半是它整理完在等作者确认
     // card_at：经验卡发来的时间。比 started 早，说明 AI 又开了新一轮，这张卡是上一轮的
-    return { v: (m && m.v) || 0, started: (m && m.started) || null, card_at: (m && card && m.cardAt) || null, task: m && m.taskAt ? { id: m.taskFor, at: m.taskAt } : null, candidates: Object.keys(seen || {}).length, connected: !!(m && m.connected), cut: !!(m && m.cut), client: (m && m.client) || "", ai: (m && m.ai) || DEFAULT_AI, card: card ? { apps_read: [], apps_missing: [], ...card } : null, matches: matches || null, pick: pick || null, details: details || {}, sources: sources || [], notion_connected: !!notion, google_connected: !!google, github_connected: !!github, feishu_connected: !!feishu, flomo_connected: !!flomo, files: files || [], zhihu_linked_at: zhihuToken(zhihu) ? zhihu.at || 0 : null, agent: agent ? { status: agent.status, kind: agent.kind, messages: agent.messages, at: agent.at || null, ...(agent.questionId ? { question: agent.questionId } : {}) } : null, log: log || [] };
+    return { v: (m && m.v) || 0, started: (m && m.started) || null, card_at: (m && card && m.cardAt) || null, task: m && m.taskAt ? { id: m.taskFor, at: m.taskAt } : null, candidates: Object.keys(seen || {}).length, connected: !!(m && m.connected), cut: !!(m && m.cut), client: (m && m.client) || "", ai: (m && m.ai) || DEFAULT_AI, card: card ? { apps_read: [], apps_missing: [], ...card } : null, matches: matches || null, pick: pick || null, details: details || {}, asks: asks || {}, sources: sources || [], notion_connected: !!notion, google_connected: !!google, github_connected: !!github, feishu_connected: !!feishu, flomo_connected: !!flomo, files: files || [], zhihu_linked_at: zhihuToken(zhihu) ? zhihu.at || 0 : null, agent: agent ? { status: agent.status, kind: agent.kind, messages: agent.messages, at: agent.at || null, ...(agent.questionId ? { question: agent.questionId } : {}) } : null, log: log || [] };
   }
 
   // 授权接入一个应用：app 是 "notion"、"github"、"feishu" 或 "flomo"，令牌存在 <app>AccessToken。
@@ -592,11 +639,22 @@ export class SessionStore {
     await this.bump();
   }
 
-  async task() {
-    const [card, matches, pick, meta] = await Promise.all([...["card", "matches", "pick"].map(k => this.s.get(k)), this.meta()]);
+  async putAsks(qid, list) {
+    const [matches, all = {}] = await Promise.all([this.s.get("matches"), this.s.get("asks")]);
+    if (!matches?.some(m => m.id === qid)) throw new Invalid("这个提问不在配好的提问里。");
+    all[qid] = syncAsks(all[qid] || [], list);
+    await this.s.put("asks", all);
+    await this.bump();
+    return all[qid];
+  }
+
+  async task(questionId, supplement = false) {
+    const [card, matches, selected, meta] = await Promise.all([...["card", "matches", "pick"].map(k => this.s.get(k)), this.meta()]);
     if (!card) return { error: "还没有经验卡：请用户先说“用知新看看我最近的经历，能回答知乎上的哪些提问”。" };
     if (!matches || !matches.length) return { error: "还没有配好的提问：先完成 find_zhihu_questions 和 submit_topic_matches。" };
+    const pick = supplement ? { id: questionId } : selected;
     if (!pick) return { error: "用户还没有在网页上选提问：请他先在「知新」网页上点“回答这个提问”。" };
+    if (questionId && pick.id !== questionId) return { error: "选中的提问变了，请在网页重新选择。" };
     const m = matches.find(x => x.id === pick.id);
     if (!m) return { error: "选中的提问已经不在列表里，请用户在网页上重新选一个。" };
     const [seen, voices] = await Promise.all(["seen", "voices"].map(k => this.s.get(k)));
@@ -607,6 +665,21 @@ export class SessionStore {
     const themes = new Set(ids.map(id => by(id).theme).filter(Boolean));
     const related = card.experiences.filter(e => !ids.includes(e.id) && e.theme && themes.has(e.theme)).slice(0, 4);
     return { match: m, experience: main, experiences: ids.map(by), related, seen: (seen || {})[m.id] || null, voices: (voices || {})[m.id] || null, ai: meta.ai || DEFAULT_AI };
+  }
+
+  // 只有取任务才改状态。重试时仍返回 running 的评论，避免退回普通写作任务。
+  async takeTask(questionId, supplement = false) {
+    const task = await this.task(questionId, supplement);
+    if (task.error) return task;
+    const qid = task.match.id;
+    const all = (await this.s.get("asks")) || {};
+    const asks = (all[qid] || []).filter(openAsk);
+    if (!asks.length) return supplement ? { error: "这个提问没有待处理的评论。" } : task;
+    const prior = (await this.s.get("details"))?.[qid];
+    for (const a of asks) a.status = "running";
+    await this.s.put("asks", all);
+    await this.setVoices(qid);
+    return { ...task, asks, angles: prior?.angles || [], adds: prior?.adds || [] };
   }
 
   // 记下这次实时找到的提问，配的时候据此核对题目和链接；只留最近见到的 MAX_SEEN 个
@@ -641,9 +714,12 @@ export class SessionStore {
 
   // AI 取写作任务时调用：存下读者原话，并记下它开始取哪道题的细节，网页据此显示“在取细节”
   async setVoices(questionId, voices) {
-    const all = (await this.s.get("voices")) || {};
-    all[questionId] = voices;
-    await this.s.put("voices", all);
+    // 补充任务沿用上次的读者原话，只更新任务进度。
+    if (voices) {
+      const all = (await this.s.get("voices")) || {};
+      all[questionId] = voices;
+      await this.s.put("voices", all);
+    }
     // 取了规则、没交经历也没交提问就来取写作任务：那次取规则是顺带的，不是新一轮整理。撤回到上一轮，网页才不会显示“正在整理”
     const [m, undo, log] = await Promise.all([this.meta(), this.s.get("undoStart"), this.s.get("log")]);
     const idle = m.started && undo && undo.for === m.started && undo.started && !((m.cardAt || 0) >= m.started) && !(log || []).some(x => x.at >= m.started && /^(card|find|answers|matches)$/.test(x.s));
@@ -654,18 +730,31 @@ export class SessionStore {
     await this.bump({ taskAt: Date.now(), taskFor: questionId, ...(idle ? { started: undo.started } : {}) });
   }
 
-  async putDetails(input, questionId) {
-    const task = await this.task();
+  async putDetails(input, questionId, supplement = false) {
+    const task = await this.task(questionId, supplement);
     if (task.error) throw new Invalid(task.error);
-    if (questionId && task.match.id !== questionId) throw new Invalid("选中的提问变了，请在网页重新选择。");
-    const angles = cleanDetails(input, task);
-    const details = (await this.s.get("details")) || {};
-    // why：细节取回来以后重写的那句“你能讲什么”。配提问时那句只看过一条经历的摘要，取回的几部分可能比它宽
-    const why = str(input && input.why_you, 90);
-    details[task.match.id] = { angles, ...existing(input), ...(why ? { why } : {}), at: Date.now() };
-    await this.s.put("details", details);
+    const qid = task.match.id, at = Date.now();
+    const [all = {}, details = {}] = await Promise.all([this.s.get("asks"), this.s.get("details")]);
+    const prior = details[qid] || { angles: [] };
+    const { base, adds } = splitDetails(input, all[qid] || [], questionId ? "知新" : AIS[task.ai], at);
+    if (supplement && !adds.length) throw new Invalid("补充时请为每条评论带上 request。");
+    const angles = base.length || !adds.length ? cleanDetails({ angles: base }, task) : [];
+    // 普通方面仍整份替换；只补评论时保留原来的小标题、细节和提问分析。
+    const why = str(input?.why_you, 90);
+    const next = angles.length ? { angles, ...existing(input), ...(why ? { why } : {}) } : prior;
+    const combined = [...(prior.adds || []), ...adds];
+    details[qid] = { ...next, ...(combined.length ? { adds: combined } : {}), at };
+    const writes = [this.s.put("details", details)];
+    if (adds.length) {
+      all[qid] = all[qid].map(a => {
+        const add = adds.find(x => x.id === a.id);
+        return add ? { ...a, status: add.details.length ? "done" : "none" } : a;
+      });
+      writes.push(this.s.put("asks", all));
+    }
+    await Promise.all(writes);
     await this.bump();
-    return { question: task.match, angles };
+    return { question: task.match, angles, adds };
   }
 
   // 重置只清经历和题。配对还在：作者的 AI 里存着这个地址，所以“已连上”要留着，不用重新加连接器；

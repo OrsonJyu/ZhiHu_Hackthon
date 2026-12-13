@@ -654,3 +654,103 @@ test('豆包工作和 WorkBuddy 同一类（能读本机文件夹）：有自己
   assert.deepEqual(snap.card.experiences.map(e => [e.ai, e.sources.map(x => x.kind)]), [['doubao', ['豆包工作任务', '本机文件']]]);
   assert.equal((await s.tool('list_connected_sources')).isError, true, 'ChatGPT 的地址这时连不上');
 });
+
+const comment = (id, kind = 'detail') => ({
+  id, kind, text: '当时要等几天？', section: '审查排队', experience: 'x1', before: '我接手时', status: 'pending',
+});
+async function writingPage() {
+  const s = stack(fakeZhihu({ async recent() { assert.fail('补充任务不能搜全网'); } }));
+  await s.tool('submit_experience_card', { experiences: [REVIEW_EXP] });
+  await s.found({ queries: ['审查排队'] });
+  await s.tool('submit_topic_matches', { matches: [{ experience_id: 'x1', question_id: REVIEW, why_you: '你亲自改了流程。' }] });
+  await s.post(API + '/pick', { question_id: REVIEW });
+  await s.tool('submit_writing_details', { why_you: '你亲自改了流程。', covered: ['效率'], angles: [{ heading: '审查排队', details: ['我接手时有积压。'] }] });
+  const sync = asks => s.post(API + '/asks', { qid: REVIEW, asks });
+  const submit = angles => s.tool('submit_writing_details', { angles });
+  const snapshot = () => s.get(API);
+  return { ...s, sync, submit, snapshot };
+}
+
+test('评论同步只替换待处理项，校验提问、编号、条数和字数，前文最多保留 120 字', async () => {
+  const s = await writingPage();
+  const eight = Array.from({ length: 8 }, (_, i) => comment('a' + i));
+  const valid = { ...comment('ok'), text: '字'.repeat(200), before: '前'.repeat(121) };
+  assert.equal((await s.sync(eight)).status, 200);
+  for (const invalid of [[...eight, valid], [{ ...valid, text: valid.text + '字' }], [valid, valid], [comment('')], [comment('1', 'body')], null]) {
+    assert.equal((await s.sync(invalid)).status, 400);
+  }
+  assert.equal((await s.post(API + '/asks', { qid: TRIP, asks: [valid] })).status, 400);
+  assert.equal((await s.snapshot()).asks[REVIEW].length, 8);
+  const saved = (await (await s.sync([valid])).json()).asks;
+  assert.deepEqual(saved, [{ ...valid, before: '前'.repeat(120), at: saved[0].at }]);
+  assert.ok(saved[0].at > 0);
+  assert.deepEqual((await s.snapshot()).asks[REVIEW], saved);
+  await s.sync([]);
+  assert.deepEqual((await s.snapshot()).asks[REVIEW], []);
+});
+
+test('补充任务不读知乎也不搜全网，保留原方面，按编号追加细节和反问，重试不会重交', async () => {
+  const s = await writingPage();
+  const before = (await s.snapshot()).details[REVIEW];
+  const requests = [comment('one'), comment('two'), { ...comment('three', 'section'), section: '' }];
+  await s.sync(requests);
+  const noRequest = [{ heading: '不该覆盖', details: ['我忘了带编号。'] }];
+  assert.match((await s.submit(noRequest)).content[0].text, /请为每条评论带上 request/);
+  const fetchTask = async () => JSON.parse((await s.tool('get_writing_task')).content[0].text.split('\n\n接下来')[0]);
+  const task = await fetchTask();
+  assert.deepEqual(task.asks.map(a => a.status), ['running', 'running', 'running']);
+  assert.equal(task.experiences[0].sources[0].ref, '审查流程调整');
+  assert.equal(task.angles[0].details[0], '我接手时有积压。');
+  assert.ok(!('existing_answers' in task) && !('recent_changes' in task));
+  assert.deepEqual(await fetchTask(), task);
+  assert.deepEqual(s.zhihu.calls.answers, []);
+  assert.equal(s.zhihu.calls.search.length, 1, '只有配提问时搜了一次');
+  assert.match((await s.submit(noRequest)).content[0].text, /请为每条评论带上 request/);
+  await s.sync(requests);
+  await s.sync([]);
+  assert.deepEqual((await s.snapshot()).asks[REVIEW], task.asks, '不允许旧快照覆盖已领取的任务');
+  const one = { request: 'one', details: ['我等了一周。', '我找了两人。', '我们分开审。', '多余'], attachments: [{ what: '排期表' }] };
+  for (const invalid of [[one, one], [one, { request: 'three', details: ['没有小标题'] }], [{ request: 'two', details: [] }], [{ ...one, request: 'unknown' }]]) {
+    assert.equal((await s.submit(invalid)).isError, true);
+  }
+  assert.deepEqual((await s.snapshot()).details[REVIEW], before);
+  assert.deepEqual((await s.snapshot()).asks[REVIEW], task.asks);
+  assert.equal((await s.submit([one, { heading: '[ask:two]审查排队', details: [], ask: '有多少人？' },
+    { heading: '[ask:three] 后来怎么改', details: ['我先试了一次。', '二', '三', '四', '五', '六'] }])).isError, false);
+  const snap = await s.snapshot();
+  assert.deepEqual(snap.asks[REVIEW].map(a => a.status), ['done', 'none', 'done']);
+  const { adds, at, ...unchanged } = snap.details[REVIEW];
+  assert.deepEqual({ ...unchanged, at: before.at }, before);
+  assert.deepEqual(adds.map(a => a.id), ['one', 'two', 'three']);
+  assert.deepEqual(adds[0].details, one.details.slice(0, 3));
+  assert.equal(adds[0].attach[0].what, '排期表');
+  assert.ok(adds.every(a => a.by === 'ChatGPT' && a.at > 0));
+  assert.deepEqual(adds[1].details, []);
+  assert.equal(adds[1].ask, '有多少人？');
+  assert.equal(adds[2].heading, '后来怎么改');
+  assert.equal(adds[2].details.length, 5);
+  assert.equal((await s.submit([one])).isError, true);
+  assert.equal((await s.sync(Array.from({ length: 6 }, (_, i) => comment('new' + i)))).status, 400);
+  await s.sync([comment('four')]);
+  const again = await fetchTask();
+  assert.deepEqual(again.asks.map(a => a.id), ['four']);
+  assert.deepEqual(again.adds, adds);
+  assert.deepEqual(s.zhihu.calls.answers, []);
+});
+
+test('一次能处理 8 条评论，混交时仅普通方面整份替换，后续普通写作仍保留补充', async () => {
+  const s = await writingPage();
+  const items = Array.from({ length: 8 }, (_, i) => comment('n' + i));
+  const schema = TOOLS.find(t => t.name === 'submit_writing_details').inputSchema.properties.angles;
+  assert.equal(TOOLS.length, 9);
+  assert.ok(schema.maxItems >= 8 && schema.items.properties.request);
+  assert.ok(!schema.items.required.includes('request'));
+  await s.sync(items);
+  const base = { heading: '更新', details: ['我重新整理了。'] };
+  assert.equal((await s.submit([...items.map(a => ({ request: a.id, details: ['我等了两天。'] })), base])).isError, false);
+  const result = (await s.snapshot()).details[REVIEW];
+  assert.deepEqual(result.angles.map(a => a.heading), ['更新']);
+  assert.deepEqual(result.adds.map(a => a.id), items.map(a => a.id));
+  assert.equal((await s.submit([{ ...base, heading: '再次更新' }])).isError, false);
+  assert.deepEqual((await s.snapshot()).details[REVIEW].adds, result.adds);
+});
