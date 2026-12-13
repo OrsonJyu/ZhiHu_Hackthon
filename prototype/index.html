@@ -545,8 +545,8 @@ button.item:hover { background: var(--wash); }
 .q.duo .mine::before, .q.duo .more::before, .exist::before, .part::before { content: ""; position: absolute; top: 0; left: 32px; right: 32px; height: 1px; background: var(--line); }
 .part.lead { padding-top: 24px; padding-bottom: 28px; }
 /* 取回的细节：灰字，一条一点，留在原位。鼠标移上去底色很淡地亮一下，小圆点换成 +（用这条），右边出现 ×（不用这条）；点一下原地变成正文 */
-.facts { list-style: none; margin: 8px 0 0 -8px; padding: 0; display: grid; gap: 1px; font-size: 15px; line-height: 1.7; color: var(--mute); }
-.fact { position: relative; padding: 2px 30px 2px 22px; border-radius: 8px; text-wrap: pretty; cursor: pointer; transition: background .15s, color .15s; }
+.facts { list-style: none; margin: 8px calc(0px - var(--xr)) 0 -8px; padding: 0; display: grid; gap: 1px; font-size: 15px; line-height: 1.7; color: var(--mute); }
+.fact { position: relative; padding: 2px var(--xr) 2px 22px; border-radius: 8px; cursor: pointer; transition: background .15s, color .15s; }
 .fact::before { content: ""; position: absolute; left: 9px; top: 13px; width: 5px; height: 5px; border-radius: 50%; background: var(--sug); transition: opacity .15s; }
 .fact > svg { position: absolute; left: 4px; top: 8px; width: 14px; height: 14px; stroke-width: 2.2; color: var(--ink-2); opacity: 0; transition: opacity .15s; }
 .fact:hover, .fact:focus-visible { background: var(--hover); color: var(--ink); }
@@ -607,6 +607,10 @@ button.item:hover { background: var(--wash); }
 .blk:hover > .gut, .gut:focus-visible, .gut.open { opacity: 1; }
 .gut:hover, .gut.open { background: var(--wash); color: var(--ink); }
 @media (hover: none) { .hrow .act, .gut, .fact .no, .adp .no, .cmt .acts { opacity: 1 !important; } }
+/* 灰字和补充右边的 ×：平时不占地方。鼠标移上去的那条底色往右多伸出一截（--xr，伸进纸的右边距），× 浮在那一截里；
+   文字照样写到和正文一样的右边界，也不为了凑最后一行提前换行。两块之间的细线、拖动时的落点线不跟着伸出去 */
+.docb { --xr: 30px; }
+.fact > .insl, .fact.drop-before::after, .fact.drop-after::after { right: var(--xr); }
 .fact .no, .adp .no { position: absolute; right: 6px; top: 50%; display: grid; place-items: center; width: 20px; height: 20px; margin-top: -10px; border-radius: 6px; color: var(--mute); opacity: 0; transition: opacity .15s, background .15s, color .15s; }
 .fact .no svg, .adp .no svg { width: 13px; height: 13px; }
 .fact:hover .no, .fact:focus-within .no, .adp:hover .no, .adp:focus-within .no { opacity: 1; }
@@ -673,7 +677,7 @@ button.item:hover { background: var(--wash); }
 .adh .ico svg { width: 11px; height: 11px; }
 .adh .ico.full svg { width: 100%; height: 100%; }
 .aiadd .phr { margin-top: 6px; }
-.adp { position: relative; margin: 6px -8px 0; padding: 0 30px 0 8px; border-radius: 8px; font-size: 15.5px; line-height: 1.8; color: var(--mute); text-wrap: pretty; cursor: pointer; transition: background .15s, color .15s; }
+.adp { position: relative; margin: 6px calc(0px - var(--xr)) 0 -8px; padding: 0 var(--xr) 0 8px; border-radius: 8px; font-size: 15.5px; line-height: 1.8; color: var(--mute); cursor: pointer; transition: background .15s, color .15s; }
 .adh + .adp, .aiadd .phr + .adp { margin-top: 2px; }
 .adp:hover, .adp:focus-visible { background: var(--hover); color: var(--ink); }
 .adp:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
@@ -731,7 +735,8 @@ footer .wrap { display: flex; justify-content: center; gap: 16px; flex-wrap: wra
   .side { position: static; max-height: none; overflow: visible; }
   .q { padding: 20px 22px 18px; }
   .shead, .part, .exist { padding: 20px 22px; }
-  .docb { padding: 20px 22px 24px 30px; }
+  .docb { padding: 20px 22px 24px 30px; --xr: 22px; }
+  .fact .no, .adp .no { right: 1px; }
   .q.duo .mine::before, .q.duo .more::before, .exist::before, .part::before, .docb::before { left: 22px; right: 22px; }
   .q.duo .ask { padding: 20px 22px 18px; } .q.duo .mine { padding: 18px 22px 20px; } .q.duo .more { padding: 12px 22px 16px; }
   .say { padding: 24px 22px 18px; }
