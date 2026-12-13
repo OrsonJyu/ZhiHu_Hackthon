@@ -140,6 +140,9 @@ footer { position: relative; z-index: 1; }
 .btn:disabled { opacity: .3; cursor: not-allowed; }
 .btn.line { background: transparent; color: var(--ink); border-color: var(--line); }
 .btn.line:hover { border-color: var(--ink); opacity: 1; }
+/* 写着状态的按钮（正在找、已复制、补了几处）：说的是结果，不是要人去点的事，不用主按钮的颜色 */
+.btn.stat { background: color-mix(in srgb, var(--ink) 7%, var(--paper)); border-color: transparent; color: var(--ink); }
+.btn.stat:hover { background: color-mix(in srgb, var(--ink) 11%, var(--paper)); opacity: 1; }
 .btn.lg { height: 50px; padding: 0 30px; font-size: 16px; }
 .btn.sm { height: 32px; padding: 0 14px; font-size: 13px; flex: none; }
 .quiet { background: none; border: 0; padding: 0; color: var(--mute); font-size: 13.5px; text-decoration: none; }
@@ -2369,11 +2372,11 @@ function dock(q) {
   const pop = POP && n && own ? `<div class="dpop" role="dialog" aria-label="复制这句话"><div class="assist-h">${tile(t.icons[0])}<span>${moved(q) ? "" : "回原对话，"}让${nameIn(t.name)}补上细节</span><button class="btn sm" data-do="fillcopy">复制</button></div><blockquote>${esc(fillSay(q, n))}</blockquote></div>` : "";
   /* 复制好了、在等自己的 AI：按钮上写着已复制；评论一改，按钮带着新的数字回来 */
   const late = "还没回应，再复制一次";
-  const fill = wait ? `<span class="dk"><button class="btn" data-do="fillcopy" title="${noReply(t)}">${askIcon()}${Date.now() - WAIT.at > 60000 ? late : moved(q) ? `已复制，到${nameIn(t.name)}里粘贴` : "已复制，回原对话粘贴"}</button></span>`
+  const fill = wait ? `<span class="dk"><button class="btn${Date.now() - WAIT.at > 60000 ? "" : " stat"}" data-do="fillcopy" title="${noReply(t)}">${askIcon()}${Date.now() - WAIT.at > 60000 ? late : moved(q) ? `已复制，到${nameIn(t.name)}里粘贴` : "已复制，回原对话粘贴"}</button></span>`
     : n ? `<span class="dk"><button class="btn" data-do="fill"${failed ? ` title="${esc(failed)}"` : ""}>${askIcon()}${failed ? "没补完，再试一次" : "按评论补细节"} (${n})</button>${pop}</span>`
-    : taken ? `<span class="dk"><button class="btn" data-do="fillcopy" title="${stuck ? noReply(t) : "再点一次，再复制一次那句话"}">${stuck ? askIcon() : `<span class="who">${askIcon()}</span>`}${stuck ? late : `正在找 (${taken})`}</button></span>`
-    : busy ? `<span class="dk"><button class="btn" data-do="torun"><span class="who">${askIcon()}</span>正在找 (${busy})</button></span>`
-    : boxes.length ? `<span class="dk"><button class="btn" data-do="tobox">${byIcon(by)}${sum}</button></span>` : "";
+    : taken ? `<span class="dk"><button class="btn${stuck ? "" : " stat"}" data-do="fillcopy" title="${stuck ? noReply(t) : "再点一次，再复制一次那句话"}">${stuck ? askIcon() : `<span class="who">${askIcon()}</span>`}${stuck ? late : `正在找 (${taken})`}</button></span>`
+    : busy ? `<span class="dk"><button class="btn stat" data-do="torun"><span class="who">${askIcon()}</span>正在找 (${busy})</button></span>`
+    : boxes.length ? `<span class="dk"><button class="btn stat" data-do="tobox">${byIcon(by)}${sum}</button></span>` : "";
   const go = `<a class="btn${fill || copied(q) ? " line" : ""}" href="${esc(writeUrl(q.url))}" target="_blank" rel="noopener" data-do="tozhihu">复制并去知乎回答 ↗</a>`;
   const copy = `<button class="${fill ? "quiet txt" : "btn line"}" data-do="copyall">复制全文</button>`;
   return `<div class="dock">${fill}${go}${copy}${copied(q) && !n ? `<button class="btn" data-do="done">${UI.ok}完成回答</button>` : ""}${count}</div>`;
