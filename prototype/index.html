@@ -606,7 +606,7 @@ button.item:hover { background: var(--wash); }
 .gut:active[draggable] { cursor: grabbing; }
 .blk:hover > .gut, .gut:focus-visible, .gut.open { opacity: 1; }
 .gut:hover, .gut.open { background: var(--wash); color: var(--ink); }
-@media (hover: none) { .hrow .act, .gut, .fact .no, .adp .no, .cmt .acts { opacity: 1 !important; } }
+@media (hover: none) { .hrow .act, .gut, .fact .no, .adp .no, .cmt .acts, .aiadd > .acts { opacity: 1 !important; } }
 /* 灰字和补充右边的 ×：平时不占地方。鼠标移上去的那条底色往右多伸出一截（--xr，伸进纸的右边距），× 浮在那一截里；
    文字照样写到和正文一样的右边界，也不为了凑最后一行提前换行。两块之间的细线、拖动时的落点线不跟着伸出去 */
 .docb { --xr: 30px; }
@@ -659,7 +659,12 @@ button.item:hover { background: var(--wash); }
 .cmt .st, .cmt .tip { flex: none; font-size: 13px; line-height: 23px; color: var(--mute); }
 /* 右边的状态和按钮（正在找、按回车确认、×）：不管评论有几行，都在这一块里上下居中 */
 .cmt .st, .cmt .acts { align-self: center; }
-.cmt .acts { flex: none; display: inline-flex; align-items: center; gap: 8px; margin-left: 9px; transition: opacity .15s; }
+/* 「正在找」排在最右，贴着右内边距（和左边「@谁」到边的距离一样）；悬停才出来的 × 在它左边留好的位置上，出来时不挤动文字，
+   平时那一截正好把折行的评论和状态隔开。没有状态时 × 自己靠右：按钮比图标宽一圈，往右收 4px，图标才贴到内边距 */
+.cmt .st { order: 2; }
+.cmt .acts { flex: none; display: inline-flex; align-items: center; gap: 8px; margin-left: 16px; transition: opacity .15s; }
+.cmt .x { margin-right: -4px; }
+.cmt .st + .acts .x { margin-right: 0; }
 .cmt:not(.on) .acts { margin-left: 0; opacity: 0; }
 .cmt:hover .acts, .cmt:focus-within .acts { opacity: 1; }
 .cmt .x { display: grid; place-items: center; width: 20px; height: 23px; padding: 0; border: 0; background: none; color: var(--mute); }
@@ -685,7 +690,10 @@ button.item:hover { background: var(--wash); }
 .adp .gut svg { width: 14px; height: 14px; stroke-width: 2.2; }
 .adp:hover .gut, .adp:focus-visible .gut { opacity: 1; background: none; }
 .aiadd > p { margin-top: 2px; font-size: 15.5px; line-height: 1.8; color: var(--mute); }
-.aiadd > .acts { display: flex; gap: 16px; margin-top: 4px; }
+/* 没找到时的三个出口（自己写 / 改一下再找 / 删掉）：平时不露，鼠标移到这一块上、或键盘走进来才出现；没有鼠标的设备上常显。
+   放在「没找到」那一行的右边：那里本来空着，藏起来不留空白，出来也不把下面的内容顶下去 */
+.aiadd > .acts { position: absolute; top: 0; right: 0; display: flex; gap: 16px; line-height: 22px; opacity: 0; transition: opacity .15s; }
+.aiadd:hover > .acts, .aiadd:focus-within > .acts { opacity: 1; }
 .aiadd > .acts button { border: 0; background: none; padding: 0; font-size: 13px; color: var(--mute); }
 .aiadd > .acts button:hover { color: var(--ink); }
 .aiadd > .acts button:first-child { color: var(--ink); font-weight: 500; }
