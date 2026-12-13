@@ -168,3 +168,26 @@ test('整页文档：放入原文，取代它配的那条灰字，成为一段�
   doc = step(doc, secs => { const [at, a] = capOf(secs, '复盘里的原话'); return Doc.putCap(secs, K, at, a, 'p2'); });
   assert.deepEqual(look(Doc.view(CAP_PARTS(), [], [], doc)).slice(1, 3), ['p:连续 6 周平均 22 分钟。 [会议时长记录]', 'p:改完第 6 周，平均 22 分钟。']);
 });
+
+// ---------- 留评论请 AI 补细节时，带上这一页已经写下的正文 ----------
+test('Doc.written：照页面顺序一节一项，只算写下的正文；忽略的节不算，太长的截掉', () => {
+  const secs = [
+    { k: 'a', name: '为什么先停掉口头汇报', items: [{ t: 'd', x: '灰字不算' }, { t: 'p', id: 'p1', x: '改之前 12 个人轮流讲。' }, { t: 'c', id: 'c1', x: '评论不算', st: 'pending' }, { t: 'p', id: 'p2', x: '   ' }] },
+    { k: 'b', name: '忽略的一节', items: [{ t: 'p', id: 'p3', x: '不带' }] },
+    { k: 'c', name: '', own: 1, items: [{ t: 'p', id: 'p4', x: '字'.repeat(700) }] },
+    { k: 'd', name: '只有小标题', items: [] },
+  ];
+  const w = Doc.written(secs, s => s.name, k => k === 'b');
+  assert.deepEqual(w.map(b => b.heading), ['为什么先停掉口头汇报', '', '只有小标题']);
+  assert.deepEqual(w[0].written, ['改之前 12 个人轮流讲。']);
+  assert.equal(w[1].written[0].length, 600);
+  assert.deepEqual(w[2].written, []);
+});
+
+test('Doc.addSec：两节之间新开的是独立的一节，不并进上一节', () => {
+  const secs = [{ k: 'a', name: '一', items: [{ t: 'p', id: 'p1', x: '甲' }] }, { k: 'b', name: '二', items: [] }];
+  Doc.addSec(secs, 'a', 'n1');
+  assert.deepEqual(secs.map(s => s.k), ['a', 'n1', 'b']);
+  assert.deepEqual(secs[1], { k: 'n1', own: 1, name: '', no: [], items: [] });
+  assert.equal(secs[0].items.length, 1);
+});

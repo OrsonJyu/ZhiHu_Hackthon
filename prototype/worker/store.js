@@ -235,6 +235,15 @@ const attachments = (a, pos = new Map(), details = null) => {
 const detailPos = (raw, details, len) => new Map((Array.isArray(raw) ? raw : []).map((d, n) => [n, details.indexOf(str(d, len))]).filter(x => x[1] >= 0));
 export const openAsk = a => a.status === "pending" || a.status === "running";
 
+// 作者在回答页上已经写下的正文，跟评论一起存：补细节时给 AI 看整页。照页面顺序一节一项，一段最多 600 字，合起来最多 6000 字
+function cleanPage(page) {
+  let left = 6000;
+  return (Array.isArray(page) ? page : []).slice(0, 12).map(b => ({
+    heading: str(b && b.heading, 40),
+    written: (Array.isArray(b && b.written) ? b.written : []).slice(0, 12).map(x => { const t = left > 0 ? str(x, Math.min(600, left)) : ""; left -= t.length; return t; }).filter(Boolean),
+  })).filter(b => b.heading || b.written.length);
+}
+
 function syncAsks(old, list) {
   if (!Array.isArray(list)) throw new Invalid("请提供这个提问的评论列表。");
   // 网页有可能还没收到最新的快照。已取走的评论只认服务端记录，旧列表不能把它变回待处理。
@@ -679,11 +688,13 @@ export class SessionStore {
     await this.bump();
   }
 
-  async putAsks(qid, list) {
-    const [matches, all = {}] = await Promise.all([this.s.get("matches"), this.s.get("asks")]);
+  async putAsks(qid, list, page) {
+    const [matches, all = {}, pages = {}] = await Promise.all([this.s.get("matches"), this.s.get("asks"), this.s.get("pages")]);
     if (!matches?.some(m => m.id === qid)) throw new Invalid("这个提问不在配好的提问里。");
     all[qid] = syncAsks(all[qid] || [], list);
     await this.s.put("asks", all);
+    // 网页没带 page（旧版网页）就不动已有的那份；带了就整份替换。评论都被取走以后网页带的是空的：还有没交回的评论就留着原来那份，重试时还用得上
+    if (page !== undefined) { const p = cleanPage(page); if (p.length) pages[qid] = p; else if (!all[qid].some(openAsk)) delete pages[qid]; await this.s.put("pages", pages); }
     await this.bump();
     return all[qid];
   }
@@ -719,7 +730,7 @@ export class SessionStore {
     for (const a of asks) a.status = "running";
     await this.s.put("asks", all);
     await this.setVoices(qid);
-    return { ...task, asks, angles: prior?.angles || [], adds: prior?.adds || [] };
+    return { ...task, asks, written: (await this.s.get("pages"))?.[qid] || [], angles: prior?.angles || [], adds: prior?.adds || [] };
   }
 
   // 记下这次实时找到的提问，配的时候据此核对题目和链接；只留最近见到的 MAX_SEEN 个

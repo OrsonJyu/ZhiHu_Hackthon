@@ -754,3 +754,21 @@ test('一次能处理 8 条评论，混交时仅普通方面整份替换，后�
   assert.equal((await s.submit([{ ...base, heading: '再次更新' }])).isError, false);
   assert.deepEqual((await s.snapshot()).details[REVIEW].adds, result.adds);
 });
+
+test('留评论时带上这一页已经写下的正文：补充任务里看得到，评论被取走以后还留着，都交回才清掉', async () => {
+  const s = await writingPage();
+  const page = [{ heading: '审查排队', written: ['我接手时有积压。', '  '] }, { heading: '', written: ['字'.repeat(700)] }, { heading: '', written: [] }];
+  await s.post(API + '/asks', { qid: REVIEW, asks: [comment('one')], page });
+  const fetchTask = async () => JSON.parse((await s.tool('get_writing_task')).content[0].text.split('\n\n接下来')[0]);
+  const task = await fetchTask();
+  assert.deepEqual(task.written.map(b => b.heading), ['审查排队', '']);
+  assert.deepEqual(task.written[0].written, ['我接手时有积压。']);
+  assert.equal(task.written[1].written[0].length, 600);
+  // 评论取走以后网页同步过来的是空的：还有没交回的评论，原来那份留着，重试时还带着
+  await s.post(API + '/asks', { qid: REVIEW, asks: [], page: [] });
+  assert.deepEqual((await fetchTask()).written, task.written);
+  // 没写正文的不带这一项
+  const bare = await writingPage();
+  await bare.post(API + '/asks', { qid: REVIEW, asks: [comment('one')], page: [] });
+  assert.equal((await (async () => JSON.parse((await bare.tool('get_writing_task')).content[0].text.split('\n\n接下来')[0]))()).written, undefined);
+});

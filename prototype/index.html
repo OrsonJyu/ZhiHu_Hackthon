@@ -1377,6 +1377,14 @@ const Doc = (() => {
     secs.splice(secs.indexOf(s) + 1, 0, { k: nk, own: 1, name: p ? p.x.split("\n")[0].trim().slice(0, 40) : "", no: [], items: tail.filter(mine) });
     return secs;
   };
+  /* 在 k 这一节后面新开一节：空的小标题，下面是它的第一行空行。两节之间插入的不归上一节也不归下一节，自己就是新的一节 */
+  const addSec = (secs, k, nk) => { const n = secs.findIndex(s => s.k === k); if (n >= 0) secs.splice(n + 1, 0, { k: nk, own: 1, name: "", no: [], items: [] }); return secs; };
+  /* 这一页上作者已经写下的：照页面的顺序一节一项，小标题和它下面的正文（放进来的表格、链接也算）。忽略的节不算。
+     留评论请 AI 补细节时一起带上，让它知道作者已经写了什么；一段最多 600 字，合起来最多 6000 字 */
+  const written = (secs, nameOf, dropped) => { let left = 6000;
+    return secs.filter(s => !dropped(s.k)).slice(0, 12).map(s => ({ heading: nameOf(s).trim().slice(0, 40),
+      written: s.items.filter(i => (i.t === "p" || i.t === "m") && i.x.trim()).slice(0, 12).map(i => { const x = i.x.trim().slice(0, Math.min(600, left)); left -= x.length; return x; }).filter(Boolean) }))
+      .filter(b => b.heading || b.written.length); };
   /* 写好的文章：一节一段，前面是它的小标题。只算正文和放进来的表格、链接；没写正文的节、忽略的节不算 */
   const article = (secs, nameOf, dropped) => secs.filter(s => !dropped(s.k))
     .map(s => ({ h: nameOf(s).trim(), text: s.items.filter(i => (i.t === "p" || i.t === "m") && i.x.trim()).map(i => i.x.trim()).join("\n\n") })).filter(b => b.text);
@@ -1393,7 +1401,7 @@ const Doc = (() => {
   const atAt = (text, caret) => caret > 0 && /[@＠]/.test(text[caret - 1]) && !(caret > 1 && /[A-Za-z0-9]/.test(text[caret - 2])) ? caret - 1 : -1;
   /* 选了 AI：把那个 @ 从正文里去掉（那个位置上已经不是 @ 了就不动） */
   const cutAt = (text, pos) => /[@＠]/.test(text[pos] || "") ? text.slice(0, pos) + text.slice(pos + 1) : text;
-  return { ref, where, migrate, view, keep, capKey, putCap, take, drop, back, takeAdd, dropAdd, remove, removeSec, insert, move, moveSec, toHead, article, pending, typedAt, atAt, cutAt };
+  return { ref, where, migrate, view, keep, capKey, putCap, take, drop, back, takeAdd, dropAdd, remove, removeSec, insert, addSec, written, move, moveSec, toHead, article, pending, typedAt, atAt, cutAt };
 })();
 /* DOC:END */
 const nameOf = s => s.own ? s.name || "" : ((S.heads || {})[s.k] ?? s.name);
@@ -2194,6 +2202,8 @@ const MI = { back: svg('<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 
 /* 「补充」那一行最左边的弯角引线：从下面的字弯上来接到图标 */
 const HOOK = `<svg class="hook" viewBox="0 0 16 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M1 13.25V9a6 6 0 0 1 6-6h8.25"/></svg>`;
 const INSL = `<div class="insl" data-do="ins"><button class="insb" title="插入空行" aria-label="插入空行">${UI.plus}</button></div>`;
+/* 一节的最后面（两节之间）：点了新开一节 */
+const INSS = `<div class="insl" data-do="inssec"><button class="insb" title="新加一节" aria-label="新加一节">${UI.plus}</button></div>`;
 /* 拖动柄用 span 不用 button：Firefox 里 button 拖不起来。每节最后那个空行的不能拖，只开菜单 */
 const gut = (grip, drag = true) => { const tip = drag ? "拖动换顺序，点击打开菜单" : "打开菜单";
   return `<span class="gut${MENU === grip ? " open" : ""}" role="button" tabindex="0"${drag ? ' draggable="true"' : ""} data-grip="${esc(grip)}" data-do="bmenu" title="${tip}" aria-label="${tip}" aria-haspopup="menu" aria-expanded="${MENU === grip}">${UI.grip}</span>`; };
@@ -2246,7 +2256,7 @@ function secHtml(s, live, boxes) {
     : `<button class="act turn" data-do="fold" data-id="${ek}" title="${tip}" aria-label="${tip}" aria-expanded="${!fold}">${UI.chev}</button>`
       + (s.own ? `<button class="act" data-do="delsec" data-id="${ek}" title="删掉这一节" aria-label="删掉这一节">${UI.bin}</button>` : `<button class="act" data-do="drop" data-id="${ek}" title="忽略这一节" aria-label="忽略这一节">${UI.hide}</button>`);
   const menu = bmenu(grip, drop ? [["undrop", UI.show, "恢复", k]] : [["fold", UI.chev, fold ? "展开" : "收起", k], s.own ? ["delsec", UI.bin, "删掉这一节", k] : ["drop", UI.hide, "忽略", k]]);
-  const head = bare ? "" : `<div class="blk hrow" data-b="">${gut(grip)}<div class="phr"><input class="ph" data-head="${ek}" value="${esc(name)}" placeholder="小标题" aria-label="小标题"${drop ? " disabled" : ""}>${acts}</div>${menu}${drop || fold || s.via ? "" : INSL}</div>`;
+  const head = bare ? "" : `<div class="blk hrow" data-b="">${gut(grip)}<div class="phr"><input class="ph" data-head="${ek}" value="${esc(name)}" placeholder="小标题" aria-label="小标题"${drop ? " disabled" : ""}>${acts}</div>${menu}${drop || fold ? INSS : s.via ? "" : INSL}</div>`;
   if (drop || fold) return `<section class="sec ${drop ? "dropped" : "folded"}" data-sec="${ek}">${head}</section>`;
   /* 正文里输入的 @：菜单开着时评论块还没有，菜单挂在那一段上 */
   const inP = at && at.pid && at.stage === "menu" ? at.pid : "";
@@ -2270,7 +2280,7 @@ function secHtml(s, live, boxes) {
   if (run) body += `<ul class="facts">${run}</ul>`;
   const ph = esc(s.ask || "这一点你想怎么说"), wg = "w:" + k;
   const tail = at && !at.id && at.after === "$end" ? atHtml
-    : `<div class="blk wline" data-b="$end">${gut(wg, false)}<textarea class="pt" rows="1" data-w="${ek}" data-ph="${ph}" placeholder="${ph}" aria-label="接着写"></textarea>${bmenu(wg, [["whead", MI.head, "转为小标题", k]])}${INSL}</div>`;
+    : `<div class="blk wline" data-b="$end">${gut(wg, false)}<textarea class="pt" rows="1" data-w="${ek}" data-ph="${ph}" placeholder="${ph}" aria-label="接着写"></textarea>${bmenu(wg, [["whead", MI.head, "转为小标题", k]])}${INSS}</div>`;
   return `<section class="sec${sugOf(s) ? " sug" : ""}" data-sec="${ek}">${head}${s.via ? `<div class="meta via" data-b="">来自另一条经历：${esc(s.via)}${INSL}</div>` : ""}${body}${tail}</section>`;
 }
 /* 标了“完成回答”的提问，回答只能看不能改：灰字、评论、补充、拖动柄都收起，只剩小标题和正文；撤销以后照常能改。
@@ -2365,11 +2375,13 @@ const focusP = id => focusOn(`[data-p="${CSS.escape(id)}"]`);
 const askPosted = {};
 let askTimer = null;
 function syncAsks(q, now) {
-  const list = Doc.pending(docOf(q) || [], nameOf, q.note), sig = JSON.stringify(list);
+  const list = Doc.pending(docOf(q) || [], nameOf, q.note);
+  /* 有待处理的评论时，把这一页上已经写下的正文一起存上去：AI 补细节时看得到整页，不只是评论前面那一句 */
+  const page = list.length ? Doc.written(docOf(q), nameOf, k => !!(S.drop || {})[k]) : [], sig = JSON.stringify([list, page]);
   clearTimeout(askTimer);
   if (askPosted[q.id] === sig || (askPosted[q.id] === undefined && !list.length && !q.asks.some(a => a.status === "pending"))) return Promise.resolve("");
   const go = async () => {
-    const r = await send("asks", { qid: q.id, asks: list });
+    const r = await send("asks", { qid: q.id, asks: list, page });
     if (r?.ok) { askPosted[q.id] = sig; return ""; }
     return (await r?.json().catch(() => null))?.error || "评论没有存上，请重试。";
   };
@@ -2873,6 +2885,7 @@ document.addEventListener("click", async ev => {
       break;
     }
     /* 两块之间的 +：在这里开一个空行，光标在里面 */
+    case "inssec": { const k = el.closest("[data-sec]").dataset.sec, nk = dkey(S.pick, "x" + newId()); act(secs => Doc.addSec(secs, k, nk)); focusOn(`[data-head="${CSS.escape(nk)}"]`); break; }
     case "ins": { const b = el.closest("[data-b]"), k = b.closest("[data-sec]").dataset.sec, nid = NEWP = newId(); act(secs => Doc.insert(secs, k, b.dataset.b, { t: "p", id: nid, x: "" })); focusP(nid); break; }
     case "fold": { S.fold = Object.assign({}, S.fold); if (S.fold[id]) delete S.fold[id]; else S.fold[id] = true; save(); render(true); break; }
     case "drop": S.drop = Object.assign({}, S.drop, { [id]: true }); save(); render(true); break;

@@ -215,7 +215,7 @@ async function api(request, sessions, token, action, zhihu, url, clients, login,
   }
   if (action === "asks") {
     const body = (await readJson(request)).value;
-    const asks = await session.call("putAsks", body?.qid, body?.asks);
+    const asks = await session.call("putAsks", body?.qid, body?.asks, body?.page);
     return asks?.invalid ? json({ error: asks.invalid }, 400) : json({ ok: true, asks });
   }
   if (action === "agent") {
@@ -727,6 +727,8 @@ export async function callTool(name, args, ctx) {
           const out = {
             question: { title: m.title, url: m.url },
             asks: task.asks,
+            // 作者在网页上已经写下的正文（按小标题）。还没写就不带
+            ...(task.written && task.written.length ? { written: task.written } : {}),
             angles: task.angles.map(a => ({ heading: a.heading, details: a.details || (a.yours ? [a.yours] : []) })),
             adds: task.adds,
             experiences: list.map(full),
