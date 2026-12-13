@@ -113,6 +113,13 @@ test('网页上：带内容的附件换成能放进正文的字，复制全文�
     + '<table><thead><tr><th>改动</th><th>谁来审</th></tr></thead><tbody><tr><td>测试</td><td>人</td></tr><tr><td>接口</td><td>人／机器</td></tr></tbody></table>'
     + '<p>排队从两天降到半天。</p>');
   assert.equal(richHtml('| 只有一行不算表 |'), '<p>| 只有一行不算表 |</p>');
+  // 网址里的括号换成 %28 %29，不然复制全文时链接会断在第一个右括号上
+  const paren = attText({ what: '词条', kind: 'link', url: 'https://example.com/wiki/Foo_(bar)' });
+  assert.equal(paren, '[词条](https://example.com/wiki/Foo_%28bar%29)');
+  assert.equal(richHtml(paren), '<p><a href="https://example.com/wiki/Foo_%28bar%29">词条</a></p>');
+  // 只有表头下面那一行是分隔行；格子里只写了“-”的一行是内容，留着
+  assert.equal(richHtml(attText({ what: '对比', kind: 'table', rows: [['项', '改前', '改后'], ['加班', '-', '-'], ['时长', '60', '22']] })),
+    '<table><thead><tr><th>项</th><th>改前</th><th>改后</th></tr></thead><tbody><tr><td>加班</td><td>-</td><td>-</td></tr><tr><td>时长</td><td>60</td><td>22</td></tr></tbody></table>');
   assert.equal(richHtml('[不是网址](javascript:alert(1))'), '<p>[不是网址](javascript:alert(1))</p>');
 });
 
@@ -170,6 +177,31 @@ test('整页文档：放入原文，取代它配的那条灰字，成为一段�
 });
 
 // ---------- 留评论请 AI 补细节时，带上这一页已经写下的正文 ----------
+test('补充带来的胶囊：补充并进上面那段正文以后还在；那段话删了才收走；隔着处理完的补充，行首删除键照样能并上去', () => {
+  const adds = [{ id: 'c1', details: ['是我先提的'], by: '知新', attach: [{ what: '会后提问次数', kind: 'table', where: '文件：周会记录.md', rows: [['周', '次数'], ['第 1 周', '3']] }] }];
+  const asks = [{ id: 'c1', status: 'done' }];
+  const at = (doc, fn) => { const secs = Doc.view(CAP_PARTS(), adds, asks, doc); return Doc.keep(fn(secs) || secs); };
+  const caps = doc => Doc.view(CAP_PARTS(), adds, asks, doc)[0].items.flatMap(i => i.of ? i.caps.map(a => a.what) : []);
+  // 评论紧跟在一段正文下面：用它的补充，字并进那段话
+  let doc = at(null, secs => { Doc.insert(secs, K, '', { t: 'p', id: 'p1', x: '我写的一段。' }); return Doc.insert(secs, K, '#p1', { t: 'c', id: 'c1', x: '是谁先提的', kind: 'detail' }); });
+  assert.deepEqual(caps(doc), ['会后提问次数']);
+  doc = at(doc, secs => Doc.takeAdd(secs, 'c1', '是我先提的', 'p2'));
+  const merged = Doc.view(CAP_PARTS(), adds, asks, doc)[0].items;
+  assert.deepEqual([merged[0].x, merged[0].got, merged[1].st], ['我写的一段。是我先提的。', ['c1'], 'used']);
+  assert.deepEqual(caps(doc), ['会后提问次数'], '补充都用完了，胶囊还跟着并进去的那段话');
+  // 那段话删了，胶囊一起收走
+  assert.deepEqual(caps(at(doc, s => Doc.remove(s, 'p1'))), []);
+  // 另一条补充没带胶囊、都处理完了（页面上不画）：它下面那一段行首按删除键，照样并到上面那段
+  const adds2 = [{ id: 'c2', details: ['第二周就有人照做'], by: '知新', attach: [] }], asks2 = [{ id: 'c2', status: 'done' }];
+  const at2 = (d, fn) => { const secs = Doc.view(CAP_PARTS(), adds2, asks2, d); return Doc.keep(fn(secs) || secs); };
+  let d2 = at2(null, secs => { Doc.insert(secs, K, '', { t: 'p', id: 'p1', x: '我写的一段。' }); Doc.insert(secs, K, '#p1', { t: 'c', id: 'c2', x: '后来呢', kind: 'detail', used: ['第二周就有人照做'] }); return Doc.insert(secs, K, '#c2', { t: 'p', id: 'p3', x: '接着写。' }); });
+  const secs = Doc.view(CAP_PARTS(), adds2, asks2, d2);
+  assert.deepEqual(secs[0].items.slice(0, 3).map(i => i.t + (i.st ? ':' + i.st : '')), ['p', 'box:used', 'p']);
+  assert.equal(Doc.prevP(secs, 'p3').id, 'p1');
+  d2 = at2(d2, s => Doc.join(s, 'p3'));
+  assert.equal(Doc.view(CAP_PARTS(), adds2, asks2, d2)[0].items[0].x, '我写的一段。接着写。');
+});
+
 test('Doc.written：照页面顺序一节一项，只算写下的正文；忽略的节不算，太长的截掉', () => {
   const secs = [
     { k: 'a', name: '为什么先停掉口头汇报', items: [{ t: 'd', x: '灰字不算' }, { t: 'p', id: 'p1', x: '改之前 12 个人轮流讲。' }, { t: 'c', id: 'c1', x: '评论不算', st: 'pending' }, { t: 'p', id: 'p2', x: '   ' }] },
@@ -197,6 +229,10 @@ test('细节里写成“你”的，服务端换成“我”；引号里别人�
   assert.equal(mine('你们组六个人，同事问“你这周审了几个”，你答不上来。'), '我们组六个人，同事问“你这周审了几个”，我答不上来。');
   assert.equal(mine('他说「你先别动」，你就停了'), '他说「你先别动」，我就停了');
   assert.equal(mine('我对照网页，发现那一节放错了图'), '我对照网页，发现那一节放错了图');
+  // 不是在称呼作者的“你”不动：“迷你”是一个词，“你追我赶”“你我”是你、我对着说的
+  assert.equal(mine('你买了一台迷你主机，放在客厅'), '我买了一台迷你主机，放在客厅');
+  assert.equal(mine('组里你追我赶，你我都清楚'), '组里你追我赶，你我都清楚');
+  assert.equal(mine('你说“我来改”，然后你就改了'), '我说“我来改”，然后我就改了', '引号里的“我”不算');
   const rows = [['改动', '谁来审'], ['测试', '人'], ['接口', '人，要附一句为什么改']];
   const a = cleanDetails({ angles: [{ heading: '后来只审两样', details: ['你们六个人，提交量翻了一倍', '11 月你定了规矩：人只审测试和接口'], experience_id: 'x1',
     attachments: [{ what: '谁审什么', where: '文件：审查约定.md · 分工表', kind: 'table', rows, detail: 2 }] }] }, task)[0];

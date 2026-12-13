@@ -43,15 +43,19 @@ const str = (v, max) => {
 };
 // 细节是作者点一下就放进自己回答的话，要用“我”。模型偶尔照着经历的写法写成“你”（规则里写了也会漏），
 // 这里兜底：引号外面的“你们”“你”换成“我们”“我”；引号里是别人说的话，不动。
+// 不是在称呼作者的“你”也不动：“迷你”是一个词；“你我”“你追我赶”“你一言我一语”是“你、我”对着说的。
 const QUOTES = { "“": "”", "「": "」", "『": "』", "‘": "’" };
 export const mine = text => {
+  const all = [...String(text || "")];
   let out = "", close = [];
-  for (const ch of String(text || "")) {
+  all.forEach((ch, i) => {
     if (close.length && ch === close[close.length - 1]) close.pop();
     else if (QUOTES[ch]) close.push(QUOTES[ch]);
     else if (ch === '"') close.push('"');
-    out += !close.length && ch === "你" ? "我" : ch;
-  }
+    // 往后看三个字，碰到标点、引号就停：“你说“我来””里的“你”照旧要换
+    const other = all[i - 1] === "迷" || /^[\u4e00-\u9fff]*/.exec(all.slice(i + 1, i + 4).join(""))[0].includes("我");
+    out += !close.length && ch === "你" && !other ? "我" : ch;
+  });
   return out;
 };
 // 几句短话组成的列表：去掉空的和重复的

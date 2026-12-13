@@ -1195,7 +1195,7 @@ const answering = () => (S.view === "home" && S.ans && qOf(S.pick)) || null;
 const dot = s => /[。！？.!?…]$/.test(s) ? s : s + "。";
 /* 带着内容的附件（胶囊）放进正文时的字：链接写成 [名字](网址)，表格写成一行一行的“| 一格 | 一格 |”，原文就是那一段原话；没带内容的是空的。
    复制全文时 richHtml 把它们变成真的链接和表格 */
-const attText = a => a.kind === "link" && a.url ? `[${String(a.what).replace(/[\[\]]/g, "")}](${a.url})`
+const attText = a => a.kind === "link" && a.url ? `[${String(a.what).replace(/[\[\]]/g, "")}](${String(a.url).replace(/\(/g, "%28").replace(/\)/g, "%29")})`
   : a.kind === "table" && a.rows && a.rows.length > 1 ? a.rows.map((r, n) => `| ${r.map(c => String(c).replace(/\|/g, "／")).join(" | ")} |${n ? "" : `\n|${r.map(() => " --- ").join("|")}|`}`).join("\n")
   : a.kind === "quote" && a.text ? String(a.text) : "";
 const Doc = (() => {
@@ -1278,7 +1278,7 @@ const Doc = (() => {
         const all = add.details || [], res = all.filter(d => !used.includes(d)), st = !all.length ? "none" : res.length ? "done" : "used";
         const box = { ...i, t: "box", by: add.by || "", h: add.heading || "", res, ask: all.length ? "" : add.ask || "", st };
         /* 这条补充带来的可以附的东西：跟在它后面（of 记着是哪条评论的，不存进文档）。补充都没用上就不摆 */
-        const live = st !== "used" || s.items.some(x => x.t === "p" && x.add === i.id);
+        const live = st !== "used" || s.items.some(x => x.t === "p" && (x.add === i.id || (x.got || []).includes(i.id)));
         return (add.attach || []).length && live ? [box, { t: "a", list: add.attach, of: i.id }] : [box];
       });
       /* 这个方面自己的可以附的东西 */
@@ -1307,7 +1307,7 @@ const Doc = (() => {
   const keep = secs => ({ secs: secs.map(s => ({ k: s.k, ...(s.own ? { own: 1 } : {}), name: s.name, ...(s.no && s.no.length ? { no: s.no } : {}),
     items: s.items.filter(i => !i.of).map(i => i.t === "d" ? { t: "d", x: i.x } : i.t === "a" ? { t: "a" }
       : i.t === "m" ? { t: "m", id: i.id, key: i.key, x: i.x, a: i.a }
-      : i.t === "p" ? { t: "p", id: i.id, x: i.x, ...(i.src ? { src: i.src } : {}), ...(i.add ? { add: i.add } : {}), ...(i.mix ? { mix: 1 } : {}), ...(i.ph ? { ph: i.ph } : {}), ...(i.cap ? { cap: i.cap } : {}) }
+      : i.t === "p" ? { t: "p", id: i.id, x: i.x, ...(i.src ? { src: i.src } : {}), ...(i.add ? { add: i.add } : {}), ...(i.mix ? { mix: 1 } : {}), ...(i.got && i.got.length ? { got: i.got } : {}), ...(i.ph ? { ph: i.ph } : {}), ...(i.cap ? { cap: i.cap } : {}) }
       : { t: "c", id: i.id, x: i.x, kind: i.kind, ...(i.used && i.used.length ? { used: i.used } : {}) }) })) });
 
   /* 下面是作者的各种动作，都是改 view() 算出来的那份，再用 keep() 存回去 */
@@ -1341,8 +1341,11 @@ const Doc = (() => {
   };
   /* 一段正文里并进了别的字，记上 mix：不能再退回成细节（退回会把并进来的字一起丢掉）。它原来是哪条细节还记着（src）：
      那条细节不摆回灰字，配它的胶囊照旧跟着这一段 */
-  /* 紧挨在 id 这一块上面的那段正文（上面不是正文就没有） */
-  const prevP = (secs, id) => { const [s, n] = where(secs, id), prev = s && n > 0 ? s.items[n - 1] : null; return prev && prev.t === "p" ? prev : null; };
+  /* 紧挨在 id 这一块上面的那段正文（上面不是正文就没有）。都处理完了的补充（st 是 used）页面上不画，隔着它也算紧挨着 */
+  const shown = i => !(i.t === "box" && i.st === "used");
+  const prevP = (secs, id) => { const [s, n] = where(secs, id), prev = s ? s.items.slice(0, Math.max(n, 0)).filter(shown).pop() : null; return prev && prev.t === "p" ? prev : null; };
+  /* 一段正文里并进了哪几条评论的补充（got）：这些补充带来的胶囊跟着留在页面上 */
+  const gotMore = (to, ...ids) => { const got = [...new Set([...(to.got || []), ...ids.filter(Boolean)])]; if (got.length) to.got = got; };
   /* 用这条评论的补充时，字接到哪一段后面：评论紧跟在一段正文下面（在那段话里输入 @ 留的评论就是这样），就接在那段话的末尾，是同一块；
      整节的补充照旧一条一段 */
   const addInto = (secs, cid) => { const [s, n] = where(secs, cid); return s && s.items[n].kind !== "section" ? prevP(secs, cid) : null; };
@@ -1353,7 +1356,7 @@ const Doc = (() => {
     const to = addInto(secs, cid);
     c.used = [...(c.used || []), x];
     if (c.kind === "section" && s.own && !s.name && c.h) s.name = c.h;
-    if (to) { to.mix = 1; to.x += dot(x); } else s.items.splice(n, 0, { t: "p", id, x: dot(x), src: x, add: cid });
+    if (to) { to.mix = 1; to.x += dot(x); gotMore(to, cid); } else s.items.splice(n, 0, { t: "p", id, x: dot(x), src: x, add: cid });
     return secs;
   };
   /* 行首按删除键：这一段的字并到上面那段正文的末尾，这一行收掉；空行直接收掉。有字、上面又不是正文的，不动 */
@@ -1363,7 +1366,7 @@ const Doc = (() => {
     if (p.x) {
       /* 并上去的这一段是点灰字转来的：上面那段自己没有出处就接过来（胶囊跟着走），有就记成用掉了，不再摆回灰字 */
       if (p.src && !p.add) { if (!to.src) to.src = p.src; else s.no = [...(s.no || []), p.src]; }
-      to.mix = 1; to.x += p.x;
+      to.mix = 1; to.x += p.x; gotMore(to, p.add, ...(p.got || []));
     }
     s.items.splice(n, 1);
     return secs;
@@ -1461,7 +1464,8 @@ function richHtml(text) {
   const out = []; let para = [], rows = [];
   const endP = () => { if (para.length) out.push(`<p>${para.map(mdLink).join("<br>")}</p>`); para = []; };
   const endT = () => {
-    const body = rows.filter(l => !/^\s*\|[\s:|-]+\|\s*$/.test(l)).map(mdCells);
+    /* 表头下面那一行“| --- | --- |”是分隔行，不算内容；别的行哪怕格子里只有“-”也是内容 */
+    const body = rows.filter((l, n) => n !== 1 || !/^\s*\|[\s:|-]+\|\s*$/.test(l)).map(mdCells);
     if (body.length > 1) out.push(`<table><thead><tr>${body[0].map(c => `<th>${mdLink(c)}</th>`).join("")}</tr></thead><tbody>${body.slice(1).map(r => `<tr>${r.map(c => `<td>${mdLink(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`);
     else if (rows.length) out.push(`<p>${rows.map(mdLink).join("<br>")}</p>`);
     rows = [];
@@ -3015,7 +3019,7 @@ document.addEventListener("keydown", ev => {
     && ev.target.selectionStart === 0 && ev.target.selectionEnd === 0 && !(AT && AT.pid)) {
     const el = ev.target, q = answering(), secs = q && docOf(q);
     if (secs && el.dataset.w != null) {
-      const sec = secs.find(s => s.k === el.dataset.w), last = sec && sec.items[sec.items.length - 1];
+      const sec = secs.find(s => s.k === el.dataset.w), last = sec && sec.items.filter(i => !(i.t === "box" && i.st === "used")).pop();
       if (last && last.t === "p") { ev.preventDefault(); focusP(last.id); }
       return;
     }
