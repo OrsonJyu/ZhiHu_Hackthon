@@ -194,3 +194,48 @@ test('正文里的 @ 选了 AI：@ 从正文里去掉，评论排在这一段正
   assert.deepEqual(secs[0].items.slice(0, 3).map(i => i.t), ['p', 'box', 'p'], '补充原位换掉评论，就在这一段后面');
   assert.deepEqual(secs[0].items[1].res, ['有两个人在出站口走反了']);
 });
+
+test('评论紧跟在一段正文下面：用它的补充，字接在那段话的末尾，是同一块；整节的补充照旧一条一段', () => {
+  let doc = run(null, secs => Doc.take(secs, K1, '改之前 12 个人轮流讲', 'p1'));
+  doc = run(doc, secs => Doc.insert(secs, K1, '#p1', { t: 'c', id: 'a1', x: '当时为什么想改', kind: 'detail', st: 'pending' }));
+  const adds = [{ id: 'a1', details: ['连着两周没讲完', '是我先提的'], attach: [], by: 'ChatGPT' }], asks = [{ id: 'a1', status: 'done' }];
+  let secs = Doc.view(PARTS(), adds, asks, doc);
+  assert.equal(Doc.addInto(secs, 'a1').id, 'p1');
+  doc = run(doc, s => Doc.takeAdd(s, 'a1', '是我先提的', 'p9'), PARTS(), adds, asks);
+  secs = Doc.view(PARTS(), adds, asks, doc);
+  assert.deepEqual(shape(secs)[0][1].split(' | ').slice(0, 2), ['p:改之前 12 个人轮流讲。是我先提的。', 'box:当时为什么想改'], '没有另起一行');
+  assert.deepEqual(secs[0].items[1].res, ['连着两周没讲完'], '用过的那条不再摆在补充里');
+  assert.equal(secs[0].items[0].mix, 1);
+  assert.equal(shape(Doc.back(Doc.view(PARTS(), adds, asks, doc), 'p1'))[0][1].split(' | ')[0], 'p:改之前 12 个人轮流讲。是我先提的。', '并进了别的字：不能再退回成细节');
+  assert.ok(!secs[0].items.some(i => i.t === 'd' && i.x === '改之前 12 个人轮流讲'), '原来那条细节也不摆回灰字');
+  doc = run(doc, s => Doc.takeAdd(s, 'a1', '连着两周没讲完', 'p10'), PARTS(), adds, asks);
+  secs = Doc.view(PARTS(), adds, asks, doc);
+  assert.equal(secs[0].items[0].x, '改之前 12 个人轮流讲。是我先提的。连着两周没讲完。', '再用一条，还是接在同一块后面');
+  assert.equal(secs[0].items[1].st, 'used');
+});
+
+test('行首按删除键：有字的并到上面那段正文的末尾，空行收掉；上面不是正文的不动', () => {
+  let doc = run(null, secs => Doc.take(secs, K1, '改之前 12 个人轮流讲', 'p1'));
+  doc = run(doc, secs => Doc.insert(secs, K1, '#p1', { t: 'p', id: 'p2', x: '我接着写的一句' }));
+  doc = run(doc, secs => Doc.insert(secs, K1, '#p2', { t: 'p', id: 'p3', x: '' }));
+  let secs = Doc.view(PARTS(), [], [], doc);
+  assert.equal(Doc.prevP(secs, 'p2').id, 'p1');
+  doc = run(doc, s => Doc.join(s, 'p3'));
+  assert.deepEqual(shape(Doc.view(PARTS(), [], [], doc))[0][1], 'p:改之前 12 个人轮流讲。 | p:我接着写的一句 | d:要讨论的事排到最后', '空行收掉，上面那段不动');
+  doc = run(doc, s => Doc.join(s, 'p2'));
+  secs = Doc.view(PARTS(), [], [], doc);
+  assert.deepEqual(shape(secs)[0][1], 'p:改之前 12 个人轮流讲。我接着写的一句 | d:要讨论的事排到最后');
+  assert.deepEqual([secs[0].items[0].src, secs[0].items[0].mix], ['改之前 12 个人轮流讲', 1], '原来是哪条细节还记着，只是不能再退回');
+  // 上面是灰字：有字的这一段不动
+  doc = run(null, secs => Doc.take(secs, K1, '要讨论的事排到最后', 'p5'));
+  secs = Doc.view(PARTS(), [], [], doc);
+  assert.equal(Doc.prevP(secs, 'p5'), null);
+  assert.deepEqual(shape(Doc.join(secs, 'p5'))[0][1], 'd:改之前 12 个人轮流讲 | p:要讨论的事排到最后。');
+  // 点灰字转来的那一段并上去以后，那条细节不再摆回灰字，配它的胶囊跟着上面那段走
+  doc = run(null, secs => Doc.insert(secs, K2, '', { t: 'p', id: 'p6', x: '先说结论。' }));
+  doc = run(doc, secs => { Doc.take(secs, K2, '周日晚上写', 'p7'); return Doc.move(secs, 'p7', K2, '#p6', false); });
+  doc = run(doc, s => Doc.join(s, 'p7'));
+  secs = Doc.view(PARTS(), [], [], doc);
+  assert.deepEqual(shape(secs)[1][1], 'p:先说结论。周日晚上写。 | d:标了讨论的才上会 | a:');
+  assert.deepEqual([secs[1].items[0].src, secs[1].items[0].mix], ['周日晚上写', 1]);
+});

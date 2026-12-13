@@ -1298,7 +1298,7 @@ const Doc = (() => {
   const keep = secs => ({ secs: secs.map(s => ({ k: s.k, ...(s.own ? { own: 1 } : {}), name: s.name, ...(s.no && s.no.length ? { no: s.no } : {}),
     items: s.items.filter(i => !i.of).map(i => i.t === "d" ? { t: "d", x: i.x } : i.t === "a" ? { t: "a" }
       : i.t === "m" ? { t: "m", id: i.id, key: i.key, x: i.x, a: i.a }
-      : i.t === "p" ? { t: "p", id: i.id, x: i.x, ...(i.src ? { src: i.src } : {}), ...(i.add ? { add: i.add } : {}), ...(i.ph ? { ph: i.ph } : {}), ...(i.cap ? { cap: i.cap } : {}) }
+      : i.t === "p" ? { t: "p", id: i.id, x: i.x, ...(i.src ? { src: i.src } : {}), ...(i.add ? { add: i.add } : {}), ...(i.mix ? { mix: 1 } : {}), ...(i.ph ? { ph: i.ph } : {}), ...(i.cap ? { cap: i.cap } : {}) }
       : { t: "c", id: i.id, x: i.x, kind: i.kind, ...(i.used && i.used.length ? { used: i.used } : {}) }) })) });
 
   /* 下面是作者的各种动作，都是改 view() 算出来的那份，再用 keep() 存回去 */
@@ -1323,20 +1323,40 @@ const Doc = (() => {
   /* 退回成细节：采纳来的正文变回 AI 的原话。从补充里采纳的回到那组补充里 */
   const back = (secs, id) => {
     const [s, n] = where(secs, id), p = s && s.items[n];
-    if (!p || !p.src) return secs;
+    if (!p || !p.src || p.mix) return secs;
     if (!p.add) { s.items[n] = { t: "d", x: p.src }; return secs; }
     s.items.splice(n, 1);
     const [cs, cn] = where(secs, p.add);
     if (cs) cs.items[cn].used = (cs.items[cn].used || []).filter(u => u !== p.src);
     return secs;
   };
-  /* 用一条补充：变成正文，排到「补充」那一行的上面。整节的补充，小标题一起认下来 */
+  /* 一段正文里并进了别的字，记上 mix：不能再退回成细节（退回会把并进来的字一起丢掉）。它原来是哪条细节还记着（src）：
+     那条细节不摆回灰字，配它的胶囊照旧跟着这一段 */
+  /* 紧挨在 id 这一块上面的那段正文（上面不是正文就没有） */
+  const prevP = (secs, id) => { const [s, n] = where(secs, id), prev = s && n > 0 ? s.items[n - 1] : null; return prev && prev.t === "p" ? prev : null; };
+  /* 用这条评论的补充时，字接到哪一段后面：评论紧跟在一段正文下面（在那段话里输入 @ 留的评论就是这样），就接在那段话的末尾，是同一块；
+     整节的补充照旧一条一段 */
+  const addInto = (secs, cid) => { const [s, n] = where(secs, cid); return s && s.items[n].kind !== "section" ? prevP(secs, cid) : null; };
+  /* 用一条补充：接在上面那段正文的末尾；上面不是正文，就另起一段，排到「已补充」那一行的上面。整节的补充，小标题一起认下来 */
   const takeAdd = (secs, cid, x, id) => {
     const [s, n] = where(secs, cid), c = s && s.items[n];
     if (!c) return secs;
+    const to = addInto(secs, cid);
     c.used = [...(c.used || []), x];
     if (c.kind === "section" && s.own && !s.name && c.h) s.name = c.h;
-    s.items.splice(n, 0, { t: "p", id, x: dot(x), src: x, add: cid });
+    if (to) { to.mix = 1; to.x += dot(x); } else s.items.splice(n, 0, { t: "p", id, x: dot(x), src: x, add: cid });
+    return secs;
+  };
+  /* 行首按删除键：这一段的字并到上面那段正文的末尾，这一行收掉；空行直接收掉。有字、上面又不是正文的，不动 */
+  const join = (secs, id) => {
+    const [s, n] = where(secs, id), p = s && s.items[n], to = p && prevP(secs, id);
+    if (!p || p.t !== "p" || (p.x && !to)) return secs;
+    if (p.x) {
+      /* 并上去的这一段是点灰字转来的：上面那段自己没有出处就接过来（胶囊跟着走），有就记成用掉了，不再摆回灰字 */
+      if (p.src && !p.add) { if (!to.src) to.src = p.src; else s.no = [...(s.no || []), p.src]; }
+      to.mix = 1; to.x += p.x;
+    }
+    s.items.splice(n, 1);
     return secs;
   };
   /* 不用这条补充 */
@@ -1401,7 +1421,7 @@ const Doc = (() => {
   const atAt = (text, caret) => caret > 0 && /[@＠]/.test(text[caret - 1]) && !(caret > 1 && /[A-Za-z0-9]/.test(text[caret - 2])) ? caret - 1 : -1;
   /* 选了 AI：把那个 @ 从正文里去掉（那个位置上已经不是 @ 了就不动） */
   const cutAt = (text, pos) => /[@＠]/.test(text[pos] || "") ? text.slice(0, pos) + text.slice(pos + 1) : text;
-  return { ref, where, migrate, view, keep, capKey, putCap, take, drop, back, takeAdd, dropAdd, remove, removeSec, insert, addSec, written, move, moveSec, toHead, article, pending, typedAt, atAt, cutAt };
+  return { ref, where, migrate, view, keep, capKey, putCap, take, drop, back, prevP, addInto, takeAdd, join, dropAdd, remove, removeSec, insert, addSec, written, move, moveSec, toHead, article, pending, typedAt, atAt, cutAt };
 })();
 /* DOC:END */
 const nameOf = s => s.own ? s.name || "" : ((S.heads || {})[s.k] ?? s.name);
@@ -2266,7 +2286,7 @@ function secHtml(s, live, boxes) {
     const ref = Doc.ref(i), eb = esc(ref), id = esc(i.id || "");
     if (at && at.id && at.id === i.id) out.push(atHtml);
     else if (i.t === "d") out.push({ li: `<li class="fact blk" role="button" tabindex="0" data-do="take" data-b="${eb}" title="用这条">${UI.plus}${esc(dot(i.x))}<b class="no" role="button" tabindex="0" data-do="untake" title="不用这条" aria-label="不用这条">${UI.x}</b>${i.caps ? "" : INSL}</li>` + capsHtml(k, i, "li", ref) });
-    else if (i.t === "p") out.push(`<div class="blk para" data-b="${eb}">${gut(ref)}<textarea class="pt" rows="1" data-p="${id}" data-ph="${esc(i.ph || "")}" placeholder="${esc(i.ph || "写点什么")}" aria-label="正文">${esc(i.x)}</textarea>${bmenu(ref, [i.src && (!i.add || boxes.has(i.add)) ? ["pback", MI.back, "退回成细节", i.id] : i.cap ? ["mback", MI.back, "退回成胶囊", i.id] : null, ["phead", MI.head, "转为小标题", i.id], ["pdel", UI.bin, "删掉", i.id]])}${inP === i.id ? atMenu() : ""}${i.caps ? "" : INSL}</div>` + capsHtml(k, i, "div", ref));
+    else if (i.t === "p") out.push(`<div class="blk para" data-b="${eb}">${gut(ref)}<textarea class="pt" rows="1" data-p="${id}" data-ph="${esc(i.ph || "")}" placeholder="${esc(i.ph || "写点什么")}" aria-label="正文">${esc(i.x)}</textarea>${bmenu(ref, [i.src && !i.mix && (!i.add || boxes.has(i.add)) ? ["pback", MI.back, "退回成细节", i.id] : i.cap ? ["mback", MI.back, "退回成胶囊", i.id] : null, ["phead", MI.head, "转为小标题", i.id], ["pdel", UI.bin, "删掉", i.id]])}${inP === i.id ? atMenu() : ""}${i.caps ? "" : INSL}</div>` + capsHtml(k, i, "div", ref));
     else if (i.t === "m") out.push(`<div class="blk mat" data-b="${eb}">${gut(ref)}${matBody(i.a)}${bmenu(ref, [["mback", MI.back, "退回成胶囊", i.id], ["pdel", UI.bin, "删掉", i.id]])}${i.caps ? "" : INSL}</div>` + capsHtml(k, i, "div", ref));
     else if (i.t === "a") out.push(`<div class="blk" data-b="${eb}">${capsHtml(k, i)}${attachList(i.list)}${INSL}</div>`);
     else if (i.t === "c") { const run = i.st === "running" || live.has(i.id);
@@ -2312,7 +2332,7 @@ function sheet(q) {
    （列表里那张卡和那条经历也跟着标），可以撤销。
    有待处理的评论时，最前面是「按评论补细节 (N)」：知新这条路点了就跑；自己的 AI 这条路，网页没法直接叫它干活，按钮上方浮出那句话，复制了回原对话粘贴。
    自己的 AI 这条路，按钮一直留到补的细节回到网页上：复制以后按钮上的字换成“已复制，回原对话粘贴”（字短一点，一排才放得下；再点一次就再复制一次，不另外弹提示条）；
-   AI 取走评论、正在找的时候按钮也留着，点了还是复制那句话。
+   AI 取走评论、正在找的时候按钮也留着，上面写“正在找 (N)”，图标轻轻呼吸；自己的 AI 这条路点了还是复制那句话，知新这条路点了滚到正在找的那条评论。
    状态都写在这个按钮上，按钮上面不另起一行（12-13 用户在 Figma 上的评论）：等了一分钟还没动静、评论被取走却迟迟没交回，写“还没回应，再复制一次”；
    知新没补完，写“没补完，再试一次 (N)”，原因放在按钮的提示里；AI 交回以后写一句总结（补了几处、几处没找到），前面的图标说明是谁补的，
    点了滚到第一处还没处理的补充，补充都处理完按钮就收起 */
@@ -2327,6 +2347,8 @@ function dock(q) {
   const wait = own && n && WAIT && WAIT.qid === q.id && WAIT.sig === askSig(pend);
   /* 自己的 AI 取走了、还没交回的评论有几条 */
   const taken = own && !P ? items.filter(i => i.t === "c" && i.st === "running").length : 0;
+  /* 知新正在找的评论有几条（点了按钮、服务端还没来得及标上的那一会儿也算） */
+  const live = liveAsks(q), busy = own ? 0 : items.filter(i => i.t === "c" && (i.st === "running" || live.has(i.id))).length;
   /* 评论被取走了却迟迟没交回（多半是那段对话停了）：再发一次那句话，它会接着找 */
   const stuck = own && !P && !n && items.some(i => i.t === "c" && i.st === "running") && R().task && R().task.id === q.id && Date.now() - R().task.at > 180000;
   /* 知新没跑完：评论回到待处理，说一句为什么 */
@@ -2337,7 +2359,8 @@ function dock(q) {
   const late = "还没回应，再复制一次";
   const fill = wait ? `<span class="dk"><button class="btn" data-do="fillcopy" title="${noReply(t)}">${askIcon()}${Date.now() - WAIT.at > 60000 ? late : moved(q) ? `已复制，到${nameIn(t.name)}里粘贴` : "已复制，回原对话粘贴"}</button></span>`
     : n ? `<span class="dk"><button class="btn" data-do="fill"${failed ? ` title="${esc(failed)}"` : ""}>${askIcon()}${failed ? "没补完，再试一次" : "按评论补细节"} (${n})</button>${pop}</span>`
-    : taken ? `<span class="dk"><button class="btn" data-do="fillcopy"${stuck ? ` title="${noReply(t)}"` : ""}>${askIcon()}${stuck ? late : `按评论补细节 (${taken})`}</button></span>`
+    : taken ? `<span class="dk"><button class="btn" data-do="fillcopy" title="${stuck ? noReply(t) : "再点一次，再复制一次那句话"}">${stuck ? askIcon() : `<span class="who">${askIcon()}</span>`}${stuck ? late : `正在找 (${taken})`}</button></span>`
+    : busy ? `<span class="dk"><button class="btn" data-do="torun"><span class="who">${askIcon()}</span>正在找 (${busy})</button></span>`
     : boxes.length ? `<span class="dk"><button class="btn" data-do="tobox">${byIcon(by)}${sum}</button></span>` : "";
   const go = `<a class="btn${fill || copied(q) ? " line" : ""}" href="${esc(writeUrl(q.url))}" target="_blank" rel="noopener" data-do="tozhihu">复制并去知乎回答 ↗</a>`;
   const copy = `<button class="${fill ? "quiet txt" : "btn line"}" data-do="copyall">复制全文</button>`;
@@ -2878,6 +2901,7 @@ document.addEventListener("click", async ev => {
       break;
     }
     case "mback": act(secs => Doc.remove(secs, id), "已退回成胶囊"); break;
+    case "torun": { const c = document.querySelector(".docb .cmt .st"); if (c) c.closest(".cmt").scrollIntoView({ block: "center", behavior: "smooth" }); break; }
     case "tobox": { const box = document.querySelector(".docb .aiadd"); if (box) box.scrollIntoView({ block: "center", behavior: "smooth" }); break; }
     case "phead": case "whead": {
       const nk = dkey(S.pick, "x" + newId()), k = el.closest("[data-sec]").dataset.sec;
@@ -2905,8 +2929,8 @@ document.addEventListener("click", async ev => {
     }
     case "atpick": atPick(); break;
     case "atno": atCancel(); break;
-    /* 补充：用这条（变成正文，排到「补充」上面）、不用这条；没找到时自己写（AI 的反问当灰色提示）或改一下再找（变回评论，带着原来那句话） */
-    case "addtake": { const nid = newId(); act(secs => Doc.takeAdd(secs, id, el.dataset.x, nid)); focusP(nid); break; }
+    /* 补充：用这条（接在上面那段正文的末尾；上面不是正文就另起一段，排到「已补充」上面）、不用这条；没找到时自己写（AI 的反问当灰色提示）或改一下再找（变回评论，带着原来那句话） */
+    case "addtake": { const nid = newId(), to = Doc.addInto(docOf(answering()) || [], id); act(secs => Doc.takeAdd(secs, id, el.dataset.x, nid)); focusP(to ? to.id : nid); break; }
     case "adddrop": act(secs => Doc.dropAdd(secs, id, el.dataset.x), "已去掉这条细节"); break;
     case "addwrite": { const nid = NEWP = newId(); act(secs => { const [s, n] = Doc.where(secs, id); if (s) s.items[n] = { t: "p", id: nid, x: "", ph: s.items[n].ask || "" }; }); focusP(nid); break; }
     case "addretry": {
@@ -2969,6 +2993,28 @@ document.addEventListener("keydown", ev => {
     if (ev.key === "Enter" && !ev.isComposing && !composing && ev.keyCode !== 229) { ev.preventDefault(); atPick(); return; }
     if (ev.key === "Escape") { ev.preventDefault(); AT = null; render(true); return; }
     if (/^(Arrow|Home|End|Page)/.test(ev.key)) { AT = null; setTimeout(() => render(true)); } /* 等光标先挪过去再重画，不然这一下按键就白按了 */
+  }
+  /* 行首按删除键：空行收掉，光标回到上面那段的末尾；有字的并到上面那段正文的末尾，光标停在接上的地方。
+     每节最后那行空行收不掉，光标回到上面那段的末尾。上面不是正文（灰字、表格、评论、小标题）时，有字的这一行不动 */
+  if (ev.key === "Backspace" && !ev.isComposing && !composing && ev.keyCode !== 229 && ev.target.matches && ev.target.matches(".docb .pt:not([readonly])")
+    && ev.target.selectionStart === 0 && ev.target.selectionEnd === 0 && !(AT && AT.pid)) {
+    const el = ev.target, q = answering(), secs = q && docOf(q);
+    if (secs && el.dataset.w != null) {
+      const sec = secs.find(s => s.k === el.dataset.w), last = sec && sec.items[sec.items.length - 1];
+      if (last && last.t === "p") { ev.preventDefault(); focusP(last.id); }
+      return;
+    }
+    if (secs && el.dataset.p != null) {
+      const id = el.dataset.p, to = Doc.prevP(secs, id), at = to ? to.x.length : 0;
+      if (!el.value || to) {
+        ev.preventDefault();
+        act(s => Doc.join(s, id));
+        const t = to && document.querySelector(`[data-p="${CSS.escape(to.id)}"]`);
+        if (t) { t.focus(); t.setSelectionRange(at, at); }
+        recount();
+        return;
+      }
+    }
   }
   /* ⌘Z / Ctrl+Z：刚做过改结构的动作、之后没在写字框里打过字，就撤销那个动作 */
   if ((ev.metaKey || ev.ctrlKey) && !ev.shiftKey && ev.key.toLowerCase() === "z" && UNDO.length && !typed && answering()) { ev.preventDefault(); undo(); return; }
