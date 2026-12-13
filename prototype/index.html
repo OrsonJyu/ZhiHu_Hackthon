@@ -2238,7 +2238,7 @@ function boxHtml(i, bare) {
   const acts = i.st === "none" ? `<div class="acts"><button data-do="addwrite" data-id="${id}">自己写</button><button data-do="addretry" data-id="${id}">改一下再找</button><button data-do="cdel" data-id="${id}" data-all="1">删掉</button></div>` : "";
   const body = i.st === "none" ? `<p>${esc(i.ask || "没有找到可以补的细节。")}</p>`
     : i.res.map(x => `<div class="adp" role="button" tabindex="0" data-do="addtake" data-id="${id}" data-x="${esc(x)}" title="用这条"><span class="gut">${UI.plus}</span>${esc(dot(x))}<b class="no" role="button" tabindex="0" data-do="adddrop" data-id="${id}" data-x="${esc(x)}" title="不用这条" aria-label="不用这条">${UI.x}</b></div>`).join("");
-  return `<div class="blk aiadd" data-b="${esc(Doc.ref(i))}"><div class="adh">${HOOK}${byIcon(i.by)}<span class="t${i.st === "none" ? "" : " g"}">${i.st === "none" ? "没找到" : "补充"}</span></div><div class="adb">${head}${body}</div>${acts}${INSL}</div>`;
+  return `<div class="blk aiadd" data-b="${esc(Doc.ref(i))}"><div class="adh">${HOOK}${byIcon(i.by)}<span class="t${i.st === "none" ? "" : " g"}">${i.st === "none" ? "没找到" : nameIn(i.by || askName(), false) + "已补充"}</span></div><div class="adb">${head}${body}</div>${acts}${INSL}</div>`;
 }
 /* 一节：小标题那一行（左边拖动柄，右边收起、忽略），下面是它的块，最后一行是能直接写的空行（灰色提示是 AI 的追问）。
    已回答时只剩小标题和正文 */
