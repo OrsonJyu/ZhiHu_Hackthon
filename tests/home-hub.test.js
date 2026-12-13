@@ -587,3 +587,14 @@ test('进度：每一步记进快照的 log，新一轮从头记，只留最近 
   assert.equal(kept.length, 24);
   assert.equal(kept.at(-1).n.questions, 29);
 });
+
+test('传完文件、应用授权回来都不自动让知新整理：要作者点「用我的经历找提问」才开始', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const page = await readFile(new URL('../prototype/index.html', import.meta.url), 'utf8');
+  const upload = page.slice(page.indexOf('async function upload('), page.indexOf('document.getElementById("pickfile")'));
+  assert.ok(upload.length > 200);
+  assert.doesNotMatch(upload, /sendAgent\(/);
+  assert.doesNotMatch(page, /if \(S\.auto\)/);
+  // 手动的入口还在：只接了应用或文件时，点这个按钮由知新开始读
+  assert.match(page, /case "find":[\s\S]{0,400}sendAgent\(AGENT_ASK\)/);
+});
