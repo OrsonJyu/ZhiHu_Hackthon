@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFile } from 'node:fs/promises';
 
-import { cleanDetails } from '../prototype/worker/store.js';
+import { cleanDetails, mine } from '../prototype/worker/store.js';
 import { WRITE_RULES, TOOLS } from '../prototype/worker/guide.js';
 
 const task = { experiences: [{ id: 'x1' }], related: [], voices: [] };
@@ -190,4 +190,18 @@ test('Doc.addSec：两节之间新开的是独立的一节，不并进上一节'
   assert.deepEqual(secs.map(s => s.k), ['a', 'n1', 'b']);
   assert.deepEqual(secs[1], { k: 'n1', own: 1, name: '', no: [], items: [] });
   assert.equal(secs[0].items.length, 1);
+});
+
+test('细节里写成“你”的，服务端换成“我”；引号里别人说的话不动，配它的胶囊位置照样对得上', () => {
+  assert.equal(mine('当时净化器有读数，你再试空调，还是没反应。'), '当时净化器有读数，我再试空调，还是没反应。');
+  assert.equal(mine('你们组六个人，同事问“你这周审了几个”，你答不上来。'), '我们组六个人，同事问“你这周审了几个”，我答不上来。');
+  assert.equal(mine('他说「你先别动」，你就停了'), '他说「你先别动」，我就停了');
+  assert.equal(mine('我对照网页，发现那一节放错了图'), '我对照网页，发现那一节放错了图');
+  const rows = [['改动', '谁来审'], ['测试', '人'], ['接口', '人，要附一句为什么改']];
+  const a = cleanDetails({ angles: [{ heading: '后来只审两样', details: ['你们六个人，提交量翻了一倍', '11 月你定了规矩：人只审测试和接口'], experience_id: 'x1',
+    attachments: [{ what: '谁审什么', where: '文件：审查约定.md · 分工表', kind: 'table', rows, detail: 2 }] }] }, task)[0];
+  assert.deepEqual(a.details, ['我们六个人，提交量翻了一倍', '11 月我定了规矩：人只审测试和接口']);
+  assert.equal(a.attach[0].at, 1);
+  assert.match(WRITE_RULES, /details：3 到 5 条用户自己的细节，用第一人称“我”写/);
+  assert.match(WRITE_RULES, /不要照着那个人称抄/);
 });

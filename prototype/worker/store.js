@@ -41,6 +41,19 @@ const str = (v, max) => {
   const s = String(v).replace(/\s+/g, " ").trim();
   return s.length > max ? s.slice(0, max - 1) + "…" : s;
 };
+// 细节是作者点一下就放进自己回答的话，要用“我”。模型偶尔照着经历的写法写成“你”（规则里写了也会漏），
+// 这里兜底：引号外面的“你们”“你”换成“我们”“我”；引号里是别人说的话，不动。
+const QUOTES = { "“": "”", "「": "」", "『": "』", "‘": "’" };
+export const mine = text => {
+  let out = "", close = [];
+  for (const ch of String(text || "")) {
+    if (close.length && ch === close[close.length - 1]) close.pop();
+    else if (QUOTES[ch]) close.push(QUOTES[ch]);
+    else if (ch === '"') close.push('"');
+    out += !close.length && ch === "你" ? "我" : ch;
+  }
+  return out;
+};
 // 几句短话组成的列表：去掉空的和重复的
 const lines = (v, max, len) => [...new Set((Array.isArray(v) ? v : []).map(x => str(x, len)).filter(Boolean))].slice(0, max);
 // 这个提问下已有的回答：讲了哪几个方面、作者不必再写什么、作者的经历不一样在哪。都是 AI 看过回答摘要后写的短话
@@ -232,7 +245,7 @@ const attachments = (a, pos = new Map(), details = null) => {
   return (Array.isArray(a.attachments) ? a.attachments : []).map(x => cleanAttach(x, pos, details)).filter(x => x.what)
     .filter(x => { if (x.at == null) return true; const n = (per.get(x.at) || 0) + 1; per.set(x.at, n); return n <= 3; }).slice(0, 5);
 };
-const detailPos = (raw, details, len) => new Map((Array.isArray(raw) ? raw : []).map((d, n) => [n, details.indexOf(str(d, len))]).filter(x => x[1] >= 0));
+const detailPos = (raw, details, len) => new Map((Array.isArray(raw) ? raw : []).map((d, n) => [n, details.indexOf(str(mine(d), len))]).filter(x => x[1] >= 0));
 export const openAsk = a => a.status === "pending" || a.status === "running";
 
 // 作者在回答页上已经写下的正文，跟评论一起存：补细节时给 AI 看整页。照页面顺序一节一项，一段最多 600 字，合起来最多 6000 字
@@ -280,7 +293,7 @@ function splitDetails(input, asks, by, at) {
     const heading = str(title.slice(prefix?.[0].length || 0), 24);
     const section = comment.kind === "section";
     if (section && !heading) throw new Invalid("补一整节时请在 heading 里写上小标题。");
-    const details = lines(a.details, section ? 5 : 3, 160), ask = str(a.ask, 80);
+    const details = lines((Array.isArray(a.details) ? a.details : []).map(mine), section ? 5 : 3, 160), ask = str(a.ask, 80);
     if (!details.length && !ask) throw new Invalid("找不到细节时，请用 ask 问作者一个具体问题。");
     adds.push({ id, ...(section ? { heading } : {}), details, attach: attachments(a, detailPos(a.details, details, 160), details), ...(ask ? { ask } : {}), by, at });
   }
@@ -303,9 +316,9 @@ export function cleanDetails(input, task) {
     if (used.has(heading)) continue;
     used.add(heading);
     // 细节去掉空的、最多留 5 条；记下交来时的第几条落到了第几条，附件靠它找到自己配的那一条
-    const kept = (Array.isArray(a.details) ? a.details : []).map((d, n) => [str(d, 160), n]).filter(x => x[0]).slice(0, 5);
+    const kept = (Array.isArray(a.details) ? a.details : []).map((d, n) => [str(mine(d), 160), n]).filter(x => x[0]).slice(0, 5);
     const details = kept.map(x => x[0]), pos = new Map(kept.map((x, n) => [x[1], n]));
-    const yours = str(a.yours, 300) || details.join(" "), ask = str(a.ask, 80);
+    const yours = str(mine(a.yours), 300) || details.join(" "), ask = str(a.ask, 80);
     if (!yours && !ask) throw new Invalid(`第 ${i + 1} 个方面要么给 details（用户自己的细节），要么给 ask（请用户补的一句话）。`);
     const v = (task.voices || []).find(x => x.index === Number(a.reader_voice));
     // 这一部分主要来自哪条经历；可以附上的东西（作者做出来的文档、表格、截图…）见 cleanAttach
