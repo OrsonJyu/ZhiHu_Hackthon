@@ -728,6 +728,7 @@ const UI = {
   show: svg('<path d="M2.5 12C3.5 9.5 7 5 12 5s8.5 4.5 9.5 7c-1 2.5-4.5 7-9.5 7s-8.5-4.5-9.5-7Z"/><circle cx="12" cy="12" r="3"/>'),
   img: svg('<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="m5 17 4.5-4 3 2.5 3-3L20 16"/>'),
   table: svg('<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M3.5 10h17M3.5 14.5h17M9.5 10v9"/>'),
+  quote: svg('<path d="M17 6H3M21 12H8M21 18H8M3 12v6"/>'),
   bin: svg('<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 12.5h9l1-12.5M10.5 11v5m3-5v5"/>'),
 };
 /* 作者自己的 AI，一次只连一个（D037）。ChatGPT 和 Codex 是一家：同一个连接器地址，命令行里多一条添加命令。
@@ -1835,16 +1836,17 @@ function block(b, last) {
    带着内容的两类能点：网页带着网址，点一下把链接放进这一段；表格带着一张小表，点一下把表放进这一段（复制全文时变成真的链接和表格）。
    其余的（图、代码、文档）文件不在知新这里，作者自己截图或贴进回答；胶囊只是提醒，不能点。
    图标按类别（kind）；旧数据没说类别的，按名字猜是图、表格还是文档 */
-const ATT_KIND = { image: "img", table: "table", code: "code", link: "link", doc: "doc" };
+const ATT_KIND = { image: "img", table: "table", code: "code", link: "link", doc: "doc", quote: "quote" };
 const attIcon = a => { const all = `${a.what} ${a.where || ""}`;
   return UI[ATT_KIND[a.kind] || (/截图|照片|图片|\.(png|jpe?g|gif|webp)\b/i.test(all) ? "img" : /表|清单|\.(xlsx?|csv)\b/i.test(all) ? "table" : "doc")].replace("<svg ", '<svg class="att-i" '); };
-/* 点了以后放进这一段的字：链接写成 [名字](网址)，表格写成一行一行的“| 一格 | 一格 |”。没带内容的是空的 */
+/* 点了以后放进这一段的字：链接写成 [名字](网址)，表格写成一行一行的“| 一格 | 一格 |”，原文就是那一段原话。没带内容的是空的 */
 const attText = a => a.kind === "link" && a.url ? `[${String(a.what).replace(/[\[\]]/g, "")}](${a.url})`
-  : a.kind === "table" && a.rows && a.rows.length > 1 ? a.rows.map((r, n) => `| ${r.map(c => String(c).replace(/\|/g, "／")).join(" | ")} |${n ? "" : `\n|${r.map(() => " --- ").join("|")}|`}`).join("\n") : "";
+  : a.kind === "table" && a.rows && a.rows.length > 1 ? a.rows.map((r, n) => `| ${r.map(c => String(c).replace(/\|/g, "／")).join(" | ")} |${n ? "" : `\n|${r.map(() => " --- ").join("|")}|`}`).join("\n")
+  : a.kind === "quote" && a.text ? String(a.text) : "";
 function attItem(a, k, d) {
   const text = LOCK ? "" : attText(a), tip = esc([a.shows, a.where].filter(Boolean).join(" · "));
   const name = `<b>${esc(a.what)}</b>`;
-  return text ? `<span class="attach can${d.includes(text) ? " used" : ""}" role="button" tabindex="0" data-do="use" data-k="${esc(k)}" data-text="${esc(text)}"${a.kind === "table" ? ' data-blk="1"' : ""} title="${tip || "放进这一段"}">${attIcon(a)}${UI.plus.replace("<svg ", '<svg class="att-p" ')}${name}</span>`
+  return text ? `<span class="attach can${d.includes(text) ? " used" : ""}" role="button" tabindex="0" data-do="use" data-k="${esc(k)}" data-text="${esc(text)}"${a.kind === "table" || a.kind === "quote" ? ' data-blk="1"' : ""} title="${tip || "放进这一段"}">${attIcon(a)}${UI.plus.replace("<svg ", '<svg class="att-p" ')}${name}</span>`
     : `<span class="attach"${tip ? ` title="${tip}"` : ""}>${attIcon(a)}${name}</span>`;
 }
 const attachList = (list, k, d) => list && list.length ? `<div class="atts all">${list.map(a => attItem(a, k, d)).join("")}</div>` : "";

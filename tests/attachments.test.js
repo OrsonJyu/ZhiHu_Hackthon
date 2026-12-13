@@ -1,5 +1,5 @@
-// 可以附上的东西加了四样：是哪一类（kind）、配的是第几条细节（detail）、网页的网址（url）、表格的一张小表（rows）。
-// 只有网址和小表把内容带过来，作者点一下能放进回答；图、代码、文档照旧只是提示。数据全是虚构的。
+// 能放进回答的材料：是哪一类（kind）、配的是第几条细节（detail），三类带内容：网页的网址（url）、表格（rows）、原文（text）。
+// 内容是放入时用的完整一块，表格和原文要写清出处；图、代码、文档照旧只是提示。数据全是虚构的。
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -30,37 +30,67 @@ test('类别不认识的、配到不存在的细节的，这两样不留，附�
   assert.deepEqual(a.attach, [{ what: '一张表', where: '', shows: '' }, { what: '配到空的那一条', where: '', shows: '', kind: 'table' }, { what: '写成字的', where: '', shows: '' }]);
 });
 
-test('只有网页带网址、表格带小表；别的类别带了也不收，图、代码、文档的内容不进来', () => {
+test('三类带内容：网页带网址、表格带一张表、原文带那段原话；别的类别带了也不收，图、代码、文档的内容不进来', () => {
   const rows = [['改动', '谁来审'], ['测试', '人'], ['接口', '人，要附一句为什么改']];
+  const text = '11 月开始我们定了规矩：人只审测试和接口，实现交给两个 AI 互相审，人不再逐行看。';
   const a = clean([
     { what: '团队的审查约定', kind: 'link', url: 'https://example.com/review?a=1&b=2', detail: 3 },
-    { what: '谁审什么', kind: 'table', rows, detail: 3 },
-    { what: '一段脚本', kind: 'code', url: 'https://example.com/x', rows, content: 'rm -rf' },
+    { what: '谁审什么', where: '文件：审查约定.md · 分工表', kind: 'table', rows, detail: 3 },
+    { what: '定规矩那天的原话', where: '文件：审查约定.md · 11 月 18 日', kind: 'quote', text, detail: 3 },
+    { what: '一段脚本', kind: 'code', url: 'https://example.com/x', rows, text, content: 'rm -rf' },
   ]);
   assert.deepEqual(a.attach[0], { what: '团队的审查约定', where: '', shows: '', kind: 'link', at: 1, url: 'https://example.com/review?a=1&b=2' });
-  assert.deepEqual(a.attach[1], { what: '谁审什么', where: '', shows: '', kind: 'table', at: 1, rows });
-  assert.deepEqual(a.attach[2], { what: '一段脚本', where: '', shows: '', kind: 'code' });
+  assert.deepEqual(a.attach[1], { what: '谁审什么', where: '文件：审查约定.md · 分工表', shows: '', kind: 'table', at: 1, rows });
+  assert.deepEqual(a.attach[2], { what: '定规矩那天的原话', where: '文件：审查约定.md · 11 月 18 日', shows: '', kind: 'quote', at: 1, text });
+  assert.deepEqual(a.attach[3], { what: '一段脚本', where: '', shows: '', kind: 'code' });
 });
 
-test('网址只收公开的 http(s) 地址；小表最多 6 行 4 列，按表头的列数补齐，不到两行两列的不算表', () => {
+test('表格和原文要写清出处在哪，没写的不收内容；原文最多 200 字', () => {
+  const rows = [['改动', '谁来审'], ['测试', '人']];
+  const a = clean([
+    { what: '谁审什么', kind: 'table', rows, detail: 3 },
+    { what: '原话', kind: 'quote', text: '人只审测试和接口', detail: 3 },
+    { what: '很长的原话', where: '文件：审查约定.md · 开头', kind: 'quote', text: '人只审测试和接口。'.repeat(40), detail: 3 },
+  ]);
+  assert.deepEqual(a.attach[0], { what: '谁审什么', where: '', shows: '', kind: 'table', at: 1 });
+  assert.deepEqual(a.attach[1], { what: '原话', where: '', shows: '', kind: 'quote', at: 1 });
+  assert.equal(a.attach[2].text.length, 200);
+});
+
+test('带内容的附件和它配的细节对不上，就不挂在那条细节下面；一条细节最多 3 个，一部分最多 5 个', () => {
+  const where = '文件：审查周报.xlsx · 排队';
+  const off = clean([{ what: '团建预算', where, kind: 'table', rows: [['项目', '金额'], ['场地', '800 元']], detail: 3 }]).attach[0];
+  assert.equal('at' in off, false, '说的不是同一件事');
+  assert.ok(off.rows, '内容还在，只是不挂在那条下面');
+  const on = clean([{ what: '每周排队天数', where, kind: 'table', rows: [['月份', '排队'], ['9 月', '两天'], ['11 月', '半天']], detail: 4 }]).attach[0];
+  assert.equal(on.at, 2, '细节里的“排队”“两天”“半天”在表里');
+  const many = clean([1, 2, 3, 4].map(n => ({ what: `排队的图 ${n}`, kind: 'image', detail: 4 })).concat([{ what: '清单', kind: 'doc', detail: 3 }, { what: '另一份', kind: 'doc', detail: 1 }, { what: '第六个', kind: 'doc' }])).attach;
+  assert.deepEqual(many.map(x => [x.what, x.at]), [['排队的图 1', 2], ['排队的图 2', 2], ['排队的图 3', 2], ['清单', 1], ['另一份', 0]]);
+});
+
+test('网址只收公开的 http(s) 地址；表格最多 12 行 6 列，按表头的列数补齐，不到两行两列的不算表', () => {
   for (const url of ['javascript:alert(1)', 'file:///etc/passwd', 'http://localhost/x', 'https://a.example.com/has space', 'notion://page', '', null, 42]) {
     assert.equal('url' in clean([{ what: '网页', kind: 'link', url }]).attach[0], false, String(url));
   }
-  const big = Array.from({ length: 9 }, (_, r) => Array.from({ length: 6 }, (_, c) => `第 ${r} 行第 ${c} 格`));
-  const t = clean([{ what: '大表', kind: 'table', rows: big }]).attach[0].rows;
-  assert.deepEqual([t.length, t[0].length], [6, 4]);
-  assert.deepEqual(clean([{ what: '缺格的', kind: 'table', rows: [['月份', '排队天数', '人数'], ['9 月'], ['11 月', 0.5, 6, '多出来的']] }]).attach[0].rows, [['月份', '排队天数', '人数'], ['9 月', '', ''], ['11 月', '0.5', '6']]);
+  const where = '文件：审查周报.xlsx';
+  const big = Array.from({ length: 15 }, (_, r) => Array.from({ length: 8 }, (_, c) => `第 ${r} 行第 ${c} 格`));
+  const t = clean([{ what: '大表', where, kind: 'table', rows: big }]).attach[0].rows;
+  assert.deepEqual([t.length, t[0].length], [12, 6]);
+  assert.deepEqual(clean([{ what: '缺格的', where, kind: 'table', rows: [['月份', '排队天数', '人数'], ['9 月'], ['11 月', 0.5, 6, '多出来的']] }]).attach[0].rows, [['月份', '排队天数', '人数'], ['9 月', '', ''], ['11 月', '0.5', '6']]);
   for (const rows of [[['只有表头', '没有内容']], [['只有一列'], ['a'], ['b']], '不是表', [['a', 'b'], '不是行']]) {
-    assert.equal('rows' in clean([{ what: '不算表', kind: 'table', rows }]).attach[0], false, JSON.stringify(rows));
+    assert.equal('rows' in clean([{ what: '不算表', where, kind: 'table', rows }]).attach[0], false, JSON.stringify(rows));
   }
 });
 
-test('规则和工具说明里写了这四样，也写了图、代码、文档的内容不发', () => {
-  const item = TOOLS.find(t => t.name === 'submit_writing_details').inputSchema.properties.angles.items.properties.attachments.items;
-  assert.deepEqual(Object.keys(item.properties), ['what', 'where', 'shows', 'kind', 'detail', 'url', 'rows']);
-  assert.deepEqual(item.properties.kind.enum, ['image', 'table', 'code', 'link', 'doc']);
+test('规则和工具说明里写了这几样，也写了内容只抄不改写、图和代码和文档的内容不发', () => {
+  const att = TOOLS.find(t => t.name === 'submit_writing_details').inputSchema.properties.angles.items.properties.attachments;
+  const item = att.items;
+  assert.equal(att.maxItems, 5);
+  assert.deepEqual(Object.keys(item.properties), ['what', 'where', 'shows', 'kind', 'detail', 'url', 'rows', 'text']);
+  assert.deepEqual(item.properties.kind.enum, ['image', 'table', 'code', 'link', 'doc', 'quote']);
+  assert.deepEqual([item.properties.rows.maxItems, item.properties.rows.items.maxItems], [12, 6]);
   assert.deepEqual(item.required, ['what']);
-  for (const word of ['kind 是哪一类', 'detail 是它配的是 details 里的第几条', 'link 带 url', 'table 带 rows', '图、代码、文档的内容不要发过来']) assert.ok(WRITE_RULES.includes(word), word);
+  for (const word of ['kind 是哪一类', 'detail 是它配的是 details 里的第几条', 'link 带 url', 'table 带 rows', 'quote 带 text', '只抄、不改写、不概括', 'where 是出处，要写到具体位置', '一条细节最多配 3 个，一部分最多 5 个', '图、代码、文档的内容不要发过来']) assert.ok(WRITE_RULES.includes(word), word);
   assert.ok(WRITE_RULES.includes('代码一律不发'), '脱敏那条规则没动');
 });
 
@@ -74,6 +104,7 @@ test('网页上：带内容的附件点了放进草稿的字，复制全文时�
   assert.equal(link, '[团队的审查约定](https://example.com/review?a=1&b=2)');
   const table = attText({ what: '谁审什么', kind: 'table', rows: [['改动', '谁来审'], ['测试', '人'], ['接口', '人|机器']] });
   assert.equal(table, '| 改动 | 谁来审 |\n| --- | --- |\n| 测试 | 人 |\n| 接口 | 人／机器 |');
+  assert.equal(attText({ what: '原话', kind: 'quote', text: '人只审测试和接口。' }), '人只审测试和接口。');
   for (const a of [{ what: '图', kind: 'image' }, { what: '代码', kind: 'code', url: 'https://example.com' }, { what: '没网址', kind: 'link' }, { what: '没内容', kind: 'table' }, { what: '旧数据' }]) assert.equal(attText(a), '');
 
   assert.equal(richHtml('第一段\n同一段的第二行\n\n第二段 <b>'), '<p>第一段<br>同一段的第二行</p><p>第二段 &lt;b&gt;</p>', '没有链接和表格时和原来一样');

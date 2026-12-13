@@ -194,30 +194,44 @@ export function cleanMatches(input, card, seen, answeredIds = []) {
   return { matches: out, unread, answered };
 }
 
-// 可以附上的东西：是什么、在哪、说明了什么，再加上是哪一类、配的是第几条细节。
-// 只有两类把内容带过来，作者点一下就能放进回答：网页带网址，表格带一张小表（最多 6 行 4 列，第一行是表头）。
-// 图、代码、文档的内容不传过来，知新手上没有，只告诉作者有这么个东西、在哪。
-const ATTACH_KINDS = new Set(["image", "table", "code", "link", "doc"]);
+// 能放进回答的材料（网页上是跟在细节后面的胶囊）：名字（what，是概括）、出处（where）、说明了什么（shows），
+// 再加上是哪一类（kind）、配的是第几条细节（detail）。
+// 三类把内容带过来，内容是放入时用的完整一块，必须是出处里原有的：
+// 表格带一张表（rows，最多 12 行 6 列，第一行是表头）、原文带出处那一段的原话（text，200 字以内）、网页带网址（url）。
+// 表格和原文要写清出处在哪（where），作者点开预览时靠它核对；没写的不收内容。
+// 图、代码、整份文档的内容不传过来，知新手上没有，只告诉作者有这么个东西、在哪。
+const ATTACH_KINDS = new Set(["image", "table", "code", "link", "doc", "quote"]);
 const webUrl = v => {
   const u = typeof v === "string" ? v.trim() : "";
   if (!u || u.length > 300 || !/^https?:\/\//i.test(u) || /[\s<>"]/.test(u)) return "";
   try { return new URL(u).hostname.includes(".") ? u : ""; } catch { return ""; }
 };
 const tableRows = v => {
-  const rows = (Array.isArray(v) ? v : []).filter(Array.isArray).slice(0, 6);
-  const cols = Math.min(4, rows.length ? rows[0].length : 0);
+  const rows = (Array.isArray(v) ? v : []).filter(Array.isArray).slice(0, 12);
+  const cols = Math.min(6, rows.length ? rows[0].length : 0);
   if (rows.length < 2 || cols < 2) return null;
   return rows.map(r => Array.from({ length: cols }, (_, n) => str(r[n], 30)));
 };
-function cleanAttach(x, pos) {
+// 附件和它配的那条细节得说的是同一件事：有同一个数字、同一个英文词，或者两处以上相同的两个字。对不上的不挂在那条细节下面
+const grams = t => { const out = new Set(), s = String(t || ""); for (const m of s.match(/\d+(?:\.\d+)?|[A-Za-z]{3,}/g) || []) out.add("#" + m.toLowerCase()); const zh = s.replace(/[^\u4e00-\u9fff]/g, " "); for (let i = 0; i + 1 < zh.length; i++) if (zh[i] !== " " && zh[i + 1] !== " ") out.add(zh.slice(i, i + 2)); return out; };
+const related = (detail, text) => { const a = grams(detail), b = grams(text); let strong = 0, weak = 0; for (const g of a) if (b.has(g)) g[0] === "#" ? strong++ : weak++; return strong > 0 || weak >= 2; };
+function cleanAttach(x, pos, details) {
   x = x || {};
   const kind = ATTACH_KINDS.has(x.kind) ? x.kind : "";
-  const at = Number.isInteger(x.detail) ? pos.get(x.detail - 1) : undefined;
-  const url = kind === "link" ? webUrl(x.url) : "", rows = kind === "table" ? tableRows(x.rows) : null;
-  return { what: str(x.what, 40), where: str(x.where, 80), shows: str(x.shows, 60), ...(kind ? { kind } : {}), ...(at != null ? { at } : {}), ...(url ? { url } : {}), ...(rows ? { rows } : {}) };
+  const what = str(x.what, 40), where = str(x.where, 80), shows = str(x.shows, 60);
+  const url = kind === "link" ? webUrl(x.url) : "";
+  const rows = kind === "table" && where ? tableRows(x.rows) : null, text = kind === "quote" && where ? str(x.text, 200) : "";
+  let at = Number.isInteger(x.detail) ? pos.get(x.detail - 1) : undefined;
+  // 带了内容的才核对（没带内容的只是提示，照旧按 AI 说的摆）
+  if (at != null && details && (rows || text) && !related(details[at], [what, shows, text, ...(rows || []).flat()].join(" "))) at = undefined;
+  return { what, where, shows, ...(kind ? { kind } : {}), ...(at != null ? { at } : {}), ...(url ? { url } : {}), ...(rows ? { rows } : {}), ...(text ? { text } : {}) };
 }
-// pos：交来时的第几条细节落到了清理后的第几条（细节会去掉空的和重复的）
-const attachments = (a, pos = new Map()) => (Array.isArray(a.attachments) ? a.attachments : []).map(x => cleanAttach(x, pos)).filter(x => x.what).slice(0, 3);
+// pos：交来时的第几条细节落到了清理后的第几条（细节会去掉空的和重复的）。一部分最多 5 个，一条细节下面最多 3 个
+const attachments = (a, pos = new Map(), details = null) => {
+  const per = new Map();
+  return (Array.isArray(a.attachments) ? a.attachments : []).map(x => cleanAttach(x, pos, details)).filter(x => x.what)
+    .filter(x => { if (x.at == null) return true; const n = (per.get(x.at) || 0) + 1; per.set(x.at, n); return n <= 3; }).slice(0, 5);
+};
 const detailPos = (raw, details, len) => new Map((Array.isArray(raw) ? raw : []).map((d, n) => [n, details.indexOf(str(d, len))]).filter(x => x[1] >= 0));
 export const openAsk = a => a.status === "pending" || a.status === "running";
 
@@ -259,7 +273,7 @@ function splitDetails(input, asks, by, at) {
     if (section && !heading) throw new Invalid("补一整节时请在 heading 里写上小标题。");
     const details = lines(a.details, section ? 5 : 3, 160), ask = str(a.ask, 80);
     if (!details.length && !ask) throw new Invalid("找不到细节时，请用 ask 问作者一个具体问题。");
-    adds.push({ id, ...(section ? { heading } : {}), details, attach: attachments(a, detailPos(a.details, details, 160)), ...(ask ? { ask } : {}), by, at });
+    adds.push({ id, ...(section ? { heading } : {}), details, attach: attachments(a, detailPos(a.details, details, 160), details), ...(ask ? { ask } : {}), by, at });
   }
   if (open.size && !adds.length) throw new Invalid("还有待处理的评论，请为每条评论带上 request。");
   return { base, adds };
@@ -287,7 +301,7 @@ export function cleanDetails(input, task) {
     const v = (task.voices || []).find(x => x.index === Number(a.reader_voice));
     // 这一部分主要来自哪条经历；可以附上的东西（作者做出来的文档、表格、截图…）见 cleanAttach
     const exp = str(a.experience_id, 8);
-    const attach = attachments(a, pos);
+    const attach = attachments(a, pos, details);
     out.push({ heading, yours, ...(details.length ? { details } : {}), ask, ...(v ? { voice: v.text, cite: v.from } : {}), ...(expIds.has(exp) ? { experience: exp } : {}), ...(attach.length ? { attach } : {}) });
   }
   return out;
