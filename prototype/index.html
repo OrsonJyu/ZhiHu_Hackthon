@@ -581,7 +581,7 @@ button.item:hover { background: var(--wash); }
 .draft { display: block; width: 100%; margin: 12px 0 0; border: 0; border-left: 2px solid var(--line); border-radius: 0; background: transparent; color: var(--ink); font: 15.5px/1.8 var(--sans); padding: 0 0 0 14px; resize: none; min-height: 30px; overflow: hidden; transition: border-color .15s; }
 .draft:focus { outline: none; border-left-color: var(--ink); }
 .draft::placeholder { color: color-mix(in srgb, var(--mute) 80%, transparent); }
-.part.lead .draft { margin-top: 0; min-height: 180px; font-size: 16px; }
+.part.lead .draft { margin-top: 0; min-height: 180px; padding-left: 0; border-left: 0; }
 
 /* 整页文档（细节取回来以后）：方面之间没有分割线，连成一篇。AI 给的小标题和细节是灰字，留在原位，点了原地转正。
    正文一块一个写字框，不套框也不加竖线（黑字就是自己写的）。每一块左边的空白处是拖动柄：按住拖动，点一下开菜单 */
@@ -596,7 +596,7 @@ button.item:hover { background: var(--wash); }
 .blk:has(> .float) { z-index: 6; }
 .sec.sug .ph, .aiadd div.ph { color: var(--sug); font-weight: 500; }
 .sec.dropped .ph { color: var(--mute); text-decoration: line-through; }
-.sec .via { margin-top: 2px; }
+.sec .via { position: relative; margin-top: 2px; }
 /* 收起、忽略平时不露，鼠标移到小标题上（或键盘走到）才出现；已经收起、忽略的那一行一直露着。没有鼠标的设备上常显 */
 .hrow .act { opacity: 0; }
 .hrow:hover .act, .hrow .act:focus-visible, .sec.folded .turn, .sec.dropped .act { opacity: 1; }
@@ -610,7 +610,7 @@ button.item:hover { background: var(--wash); }
 /* 灰字和补充右边的 ×：平时不占地方，浮在纸的右边距里（--xr 那一截）。灰字移上去的底色跟着伸出去垫在 × 下面；补充的底色留在灰块里，× 在灰块外面。
    文字照样写到右边界，也不为了凑最后一行提前换行。两块之间的细线、拖动时的落点线不跟着伸出去 */
 .docb { --xr: 30px; }
-.fact > .insl, .fact.drop-before::after, .fact.drop-after::after { right: var(--xr); }
+.fact > .insl, li.capbox > .insl, .fact.drop-before::after, .fact.drop-after::after { right: var(--xr); }
 .fact .no, .adp .no { position: absolute; right: 6px; top: 50%; display: grid; place-items: center; width: 20px; height: 20px; margin-top: -10px; border-radius: 6px; color: var(--mute); opacity: 0; transition: opacity .15s, background .15s, color .15s; }
 .fact .no svg, .adp .no svg { width: 13px; height: 13px; }
 .fact:hover .no, .fact:focus-within .no, .adp:hover .no, .adp:focus-within .no { opacity: 1; }
@@ -648,7 +648,7 @@ button.item:hover { background: var(--wash); }
 .atrow div span { font-size: 13px; line-height: 1.5; color: var(--mute); }
 /* 胶囊：带着内容、能放进正文的材料（一张表、一个链接、出处里的一段原文）。白底细线框，里面只有类别的图标和短名字，跟在它配的那条细节后面。
    点一下，胶囊变浅灰底，下面展开一块浅灰的预览：放进去是什么样，下面「放入」「取消」，右边是出处。放入以后内容原地成为正文，胶囊收走 */
-.capbox { margin-top: 8px; }
+.capbox { position: relative; margin-top: 8px; }
 li.capbox { margin: 4px 0 6px; padding: 0 var(--xr) 0 22px; cursor: default; }
 .caps { display: flex; flex-wrap: wrap; gap: 6px; }
 .cap { box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; max-width: 100%; height: 28px; padding: 0 12px 0 9px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font-size: 14px; line-height: 1; font-weight: 500; color: var(--ink-2); white-space: nowrap; transition: background .15s; }
@@ -738,12 +738,6 @@ li.capbox { margin: 4px 0 6px; padding: 0 var(--xr) 0 22px; cursor: default; }
 .dock .okmark { height: 42px; padding-right: 2px; }
 .dock .btn svg { width: 15px; height: 15px; margin-left: -3px; }
 .dock .quiet.txt { padding: 0 8px; font-size: 14px; color: var(--ink-2); }
-.dock .dstat { flex: 0 0 100%; display: flex; align-items: center; gap: 14px; min-height: 26px; font-size: 14px; color: var(--mute); }
-.dock .dstat .doing { font-size: 14px; }
-.dock .dstat .orb { width: 18px; height: 18px; margin: 0 2px; }
-.dock .dstat .ico { width: 22px; height: 22px; border-radius: 7px; }
-.dock .dstat .ico svg { width: 13px; height: 13px; }
-.dock .dstat .ico.full svg { width: 100%; height: 100%; }
 .dock .dk { position: relative; display: inline-flex; }
 .dock .btn .orb { width: 16px; height: 16px; margin-left: -4px; }
 .dock .btn .ico { width: 20px; height: 20px; border-radius: 6px; margin-left: -6px; box-shadow: none; }
@@ -1053,10 +1047,21 @@ narrowMq.addEventListener("change", () => render(true));
 
 /* 示例和真实数据用同一套界面：这里把连接器发来的数据换成界面用的样子 */
 function day(s) { const m = /^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?/.exec(s || ""); return m ? `${+m[2]}月${m[3] ? `${+m[3]}日` : ""}` : ""; }
-/* 出处里写了应用名、“知乎回答”或“文件：”（规则要求 agent 这么写）就标出来源，否则当作对话 */
+/* 一条出处是从哪读来的：网页上接的应用（返回它的 id）、上传的文件（"file"）、知乎回答（"zhihu"），其余都算和自己的 AI 的对话（""）。
+   应用只认两样都对得上的：出处的类型或开头写的是这个应用（规则要求写成“飞书文档：标题”），而且这个应用现在确实接在网页上。
+   只是标题里提到应用名的对话、作者的 AI 用它自己的办法读到的文档，都不是从网页上接的应用来的，算对话（12-13 实测：没接飞书，卡上却是飞书图标） */
+const CONN = { notion: "notion_connected", gdrive: "google_connected", github: "github_connected", feishu: "feishu_connected", flomo: "flomo_connected" };
+function srcFrom(s, r = R()) {
+  const ref = s.ref || "", lead = name => new RegExp("^" + name.replace(/\s+/g, "\\s*") + "\\s*[：:]", "i").test(ref);
+  if (s.kind === "知乎回答" || lead("知乎回答")) return "zhihu";
+  if (s.kind === "上传文件" || lead("文件")) return (r.files || []).length ? "file" : "";
+  const app = APPS.find(([, name]) => s.kind === name || lead(name));
+  return app && r[CONN[app[0]]] ? app[0] : "";
+}
+const srcNames = sources => { const from = new Set(sources.map(s => srcFrom(s)));
+  return [...APPS.filter(([id]) => from.has(id)).map(([, name]) => name), ...(from.has("zhihu") ? ["知乎回答"] : []), ...(from.has("file") ? ["上传的文件"] : [])]; };
 function when(sources) {
-  const apps = APP_NAMES.concat("知乎回答").filter(name => sources.some(s => (s.ref || "").toLowerCase().includes(name.toLowerCase())));
-  if (sources.some(s => /^文件[：:]/.test(s.ref || ""))) apps.push("上传的文件");
+  const apps = srcNames(sources);
   const days = [...new Set(sources.map(s => day(s.date)).filter(Boolean))].slice(0, 3).join("、");
   if (apps.length) return apps.join("、") + (days ? " · " + days : "");
   if (days) return days + "的对话";
@@ -1064,19 +1069,14 @@ function when(sources) {
 }
 /* 出处那一行拆成两半：左边是从哪来（应用、文件；对话不写），右边是哪几天 */
 function whence(sources) {
-  const apps = APP_NAMES.concat("知乎回答").filter(name => sources.some(s => (s.ref || "").toLowerCase().includes(name.toLowerCase())));
-  if (sources.some(s => /^文件[：:]/.test(s.ref || ""))) apps.push("上传的文件");
-  return { from: apps.join("、"), days: [...new Set(sources.map(s => day(s.date)).filter(Boolean))].slice(0, 3).join("、") };
+  return { from: srcNames(sources).join("、"), days: [...new Set(sources.map(s => day(s.date)).filter(Boolean))].slice(0, 3).join("、") };
 }
-/* 这条经历从哪来：出处里写了应用名就是那个应用，写了“文件：”是上传的文件，“知乎回答”是知乎，其余是和自己的 AI 的对话。
-   返回几个小图标，和最早的那一天 */
+/* 这条经历从哪来：见 srcFrom。返回几个小图标，和最早的那一天 */
 function origin(sources, tool, ai) {
-  const ref = s => (s.ref || "").toLowerCase(), has = name => sources.some(s => ref(s).includes(name.toLowerCase()));
-  const icons = [];
-  const chat = sources.some(s => !/^文件[：:]/.test(s.ref || "") && !APP_NAMES.concat("知乎回答").some(n => ref(s).includes(n.toLowerCase())));
-  if (chat && tool !== "知新") icons.push(tile((TOOLS[ai] || TOOLS.chatgpt).icons[0]));
-  for (const [id, name] of APPS) if (has(name)) icons.push(tile(id));
-  if (sources.some(s => /^文件[：:]/.test(s.ref || ""))) icons.push(`<i class="ico plain">${UI.doc}</i>`);
+  const from = new Set(sources.map(s => srcFrom(s))), icons = [];
+  if (from.has("") && tool !== "知新") icons.push(tile((TOOLS[ai] || TOOLS.chatgpt).icons[0]));
+  for (const [id] of APPS) if (from.has(id)) icons.push(tile(id));
+  if (from.has("file")) icons.push(`<i class="ico plain">${UI.doc}</i>`);
   const dates = sources.map(s => s.date).filter(Boolean).sort();
   return { icons: icons.slice(0, 3).join(""), date: day(dates[0]) };
 }
@@ -2213,12 +2213,13 @@ const CAP_ICON = { table: "table", link: "link", quote: "quote" };
 const tableHtml = rows => `<table class="mt"><thead><tr>${rows[0].map(c => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${rows.slice(1).map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
 const linkHtml = a => `<a class="lk" href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.what)}</a>`;
 const matBody = a => a.kind === "table" ? tableHtml(a.rows) : `<p class="ml">${linkHtml(a)}</p>`;
-function capsHtml(k, i, tag = "div") {
+/* ins：胶囊跟着的那一块是哪块。给了就在胶囊这一排下面画插入线，点了在那一块后面开一个空行 */
+function capsHtml(k, i, tag = "div", ins = null) {
   if (!i.caps || !i.caps.length) return "";
   const open = i.caps.find(a => CAP === k + "\n" + Doc.capKey(a)), hit = open && attHit(open), from = open && attWhere(open);
   const pre = !open ? "" : `<div class="pre">${open.kind === "table" ? tableHtml(open.rows) : open.kind === "link" ? `<p>${linkHtml(open)}<em>${esc(open.url.replace(/^https?:\/\//, ""))}</em></p>` : `<p>${esc(open.text)}</p>`}
     <div class="bub-b"><button class="btn sm" data-do="capin" data-b="${esc(Doc.ref(i))}">放入</button><button class="quiet" data-do="capno">取消</button>${from ? `<span class="from">${hit ? tile(hit[1]) : UI.doc}<span>${esc(from)}</span></span>` : ""}</div></div>`;
-  return `<${tag} class="capbox"><div class="caps">${i.caps.map(a => `<button class="cap${a === open ? " open" : ""}" data-do="cap" data-cap="${esc(Doc.capKey(a))}" aria-expanded="${a === open}">${UI[CAP_ICON[a.kind]]}<span>${esc(a.what)}</span></button>`).join("")}</div>${pre}</${tag}>`;
+  return `<${tag} class="capbox"${ins == null ? "" : ` data-b="${esc(ins)}"`}><div class="caps">${i.caps.map(a => `<button class="cap${a === open ? " open" : ""}" data-do="cap" data-cap="${esc(Doc.capKey(a))}" aria-expanded="${a === open}">${UI[CAP_ICON[a.kind]]}<span>${esc(a.what)}</span></button>`).join("")}</div>${pre}${ins == null ? "" : INSL}</${tag}>`;
 }
 /* AI 交回的补充。bare 是整节的补充还没认下小标题：灰字小标题也在这一块里，它右边的 × 是整节都不要 */
 function boxHtml(i, bare) {
@@ -2245,7 +2246,7 @@ function secHtml(s, live, boxes) {
     : `<button class="act turn" data-do="fold" data-id="${ek}" title="${tip}" aria-label="${tip}" aria-expanded="${!fold}">${UI.chev}</button>`
       + (s.own ? `<button class="act" data-do="delsec" data-id="${ek}" title="删掉这一节" aria-label="删掉这一节">${UI.bin}</button>` : `<button class="act" data-do="drop" data-id="${ek}" title="忽略这一节" aria-label="忽略这一节">${UI.hide}</button>`);
   const menu = bmenu(grip, drop ? [["undrop", UI.show, "恢复", k]] : [["fold", UI.chev, fold ? "展开" : "收起", k], s.own ? ["delsec", UI.bin, "删掉这一节", k] : ["drop", UI.hide, "忽略", k]]);
-  const head = bare ? "" : `<div class="blk hrow" data-b="">${gut(grip)}<div class="phr"><input class="ph" data-head="${ek}" value="${esc(name)}" placeholder="小标题" aria-label="小标题"${drop ? " disabled" : ""}>${acts}</div>${menu}${drop || fold ? "" : INSL}</div>`;
+  const head = bare ? "" : `<div class="blk hrow" data-b="">${gut(grip)}<div class="phr"><input class="ph" data-head="${ek}" value="${esc(name)}" placeholder="小标题" aria-label="小标题"${drop ? " disabled" : ""}>${acts}</div>${menu}${drop || fold || s.via ? "" : INSL}</div>`;
   if (drop || fold) return `<section class="sec ${drop ? "dropped" : "folded"}" data-sec="${ek}">${head}</section>`;
   /* 正文里输入的 @：菜单开着时评论块还没有，菜单挂在那一段上 */
   const inP = at && at.pid && at.stage === "menu" ? at.pid : "";
@@ -2254,9 +2255,9 @@ function secHtml(s, live, boxes) {
   s.items.forEach((i, n) => {
     const ref = Doc.ref(i), eb = esc(ref), id = esc(i.id || "");
     if (at && at.id && at.id === i.id) out.push(atHtml);
-    else if (i.t === "d") out.push({ li: `<li class="fact blk" role="button" tabindex="0" data-do="take" data-b="${eb}" title="用这条">${UI.plus}${esc(dot(i.x))}<b class="no" role="button" tabindex="0" data-do="untake" title="不用这条" aria-label="不用这条">${UI.x}</b>${(s.items[n + 1] || {}).t === "d" || i.caps ? "" : INSL}</li>` + capsHtml(k, i, "li") });
-    else if (i.t === "p") out.push(`<div class="blk para" data-b="${eb}">${gut(ref)}<textarea class="pt" rows="1" data-p="${id}" data-ph="${esc(i.ph || "")}" placeholder="${esc(i.ph || "写点什么")}" aria-label="正文">${esc(i.x)}</textarea>${bmenu(ref, [i.src && (!i.add || boxes.has(i.add)) ? ["pback", MI.back, "退回成细节", i.id] : i.cap ? ["mback", MI.back, "退回成胶囊", i.id] : null, ["phead", MI.head, "转为小标题", i.id], ["pdel", UI.bin, "删掉", i.id]])}${inP === i.id ? atMenu() : ""}${INSL}</div>` + capsHtml(k, i));
-    else if (i.t === "m") out.push(`<div class="blk mat" data-b="${eb}">${gut(ref)}${matBody(i.a)}${bmenu(ref, [["mback", MI.back, "退回成胶囊", i.id], ["pdel", UI.bin, "删掉", i.id]])}${INSL}</div>` + capsHtml(k, i));
+    else if (i.t === "d") out.push({ li: `<li class="fact blk" role="button" tabindex="0" data-do="take" data-b="${eb}" title="用这条">${UI.plus}${esc(dot(i.x))}<b class="no" role="button" tabindex="0" data-do="untake" title="不用这条" aria-label="不用这条">${UI.x}</b>${i.caps ? "" : INSL}</li>` + capsHtml(k, i, "li", ref) });
+    else if (i.t === "p") out.push(`<div class="blk para" data-b="${eb}">${gut(ref)}<textarea class="pt" rows="1" data-p="${id}" data-ph="${esc(i.ph || "")}" placeholder="${esc(i.ph || "写点什么")}" aria-label="正文">${esc(i.x)}</textarea>${bmenu(ref, [i.src && (!i.add || boxes.has(i.add)) ? ["pback", MI.back, "退回成细节", i.id] : i.cap ? ["mback", MI.back, "退回成胶囊", i.id] : null, ["phead", MI.head, "转为小标题", i.id], ["pdel", UI.bin, "删掉", i.id]])}${inP === i.id ? atMenu() : ""}${i.caps ? "" : INSL}</div>` + capsHtml(k, i, "div", ref));
+    else if (i.t === "m") out.push(`<div class="blk mat" data-b="${eb}">${gut(ref)}${matBody(i.a)}${bmenu(ref, [["mback", MI.back, "退回成胶囊", i.id], ["pdel", UI.bin, "删掉", i.id]])}${i.caps ? "" : INSL}</div>` + capsHtml(k, i, "div", ref));
     else if (i.t === "a") out.push(`<div class="blk" data-b="${eb}">${capsHtml(k, i)}${attachList(i.list)}${INSL}</div>`);
     else if (i.t === "c") { const run = i.st === "running" || live.has(i.id);
       out.push(`<div class="blk cmt" data-b="${eb}"><p${run ? "" : ` data-do="cedit" data-id="${id}" title="点一下修改"`}><b class="at">@${esc(askName())}</b>${esc(i.x)}</p>${run ? `<span class="st">正在找</span>` : ""}<span class="acts"><button class="x" data-do="cdel" data-id="${id}" title="删掉这条评论" aria-label="删掉这条评论">${UI.x}</button></span>${INSL}</div>`); }
@@ -2269,8 +2270,8 @@ function secHtml(s, live, boxes) {
   if (run) body += `<ul class="facts">${run}</ul>`;
   const ph = esc(s.ask || "这一点你想怎么说"), wg = "w:" + k;
   const tail = at && !at.id && at.after === "$end" ? atHtml
-    : `<div class="blk wline" data-b="$end">${gut(wg, false)}<textarea class="pt" rows="1" data-w="${ek}" data-ph="${ph}" placeholder="${ph}" aria-label="接着写"></textarea>${bmenu(wg, [["whead", MI.head, "转为小标题", k]])}</div>`;
-  return `<section class="sec${sugOf(s) ? " sug" : ""}" data-sec="${ek}">${head}${s.via ? `<div class="meta via">来自另一条经历：${esc(s.via)}</div>` : ""}${body}${tail}</section>`;
+    : `<div class="blk wline" data-b="$end">${gut(wg, false)}<textarea class="pt" rows="1" data-w="${ek}" data-ph="${ph}" placeholder="${ph}" aria-label="接着写"></textarea>${bmenu(wg, [["whead", MI.head, "转为小标题", k]])}${INSL}</div>`;
+  return `<section class="sec${sugOf(s) ? " sug" : ""}" data-sec="${ek}">${head}${s.via ? `<div class="meta via" data-b="">来自另一条经历：${esc(s.via)}${INSL}</div>` : ""}${body}${tail}</section>`;
 }
 /* 标了“完成回答”的提问，回答只能看不能改：灰字、评论、补充、拖动柄都收起，只剩小标题和正文；撤销以后照常能改。
    sheet() 画这一页时设好，secHtml()、part() 照着画 */
@@ -2302,7 +2303,9 @@ function sheet(q) {
    有待处理的评论时，最前面是「按评论补细节 (N)」：知新这条路点了就跑；自己的 AI 这条路，网页没法直接叫它干活，按钮上方浮出那句话，复制了回原对话粘贴。
    自己的 AI 这条路，按钮一直留到补的细节回到网页上：复制以后按钮上的字换成“已复制，回原对话粘贴”（字短一点，一排才放得下；再点一次就再复制一次，不另外弹提示条）；
    AI 取走评论、正在找的时候按钮也留着，点了还是复制那句话。
-   按钮上面那一行：等了一分钟还没动静时的一句提醒，或者 AI 交回以后的一句总结（补了几处、几处没找到），补充都处理完就收起 */
+   状态都写在这个按钮上，按钮上面不另起一行（12-13 用户在 Figma 上的评论）：等了一分钟还没动静、评论被取走却迟迟没交回，写“还没回应，再复制一次”；
+   知新没补完，写“没补完，再试一次 (N)”，原因放在按钮的提示里；AI 交回以后写一句总结（补了几处、几处没找到），前面的图标说明是谁补的，
+   点了滚到第一处还没处理的补充，补充都处理完按钮就收起 */
 function dock(q) {
   const count = `<span class="meta" id="count">${words(q)} 字</span>`;
   if (answered(q)) return `<div class="dock"><span class="okmark">${UI.ok}已回答</span><button class="quiet" data-do="undone">撤销</button><span class="grow"></span>${count}</div>`;
@@ -2310,7 +2313,7 @@ function dock(q) {
   const boxes = items.filter(i => i.t === "box" && i.st !== "used"), found = boxes.filter(b => b.st !== "none"), none = boxes.length - found.length;
   const secN = found.filter(b => b.kind === "section").length, got = [found.length - secN ? `${found.length - secN} 处细节` : "", secN ? `${secN} 节` : ""].filter(Boolean).join("、");
   const by = boxes.length ? boxes[0].by || askName() : "";
-  const sum = got ? `${nameIn(by, false)}补了 ${got}${none ? `，${none} 处没找到` : ""}` : `${nameIn(by, false)}有 ${none} 处没找到`;
+  const sum = got ? `补了 ${got}${none ? `，${none} 处没找到` : ""}` : `${none} 处没找到`;
   const wait = own && n && WAIT && WAIT.qid === q.id && WAIT.sig === askSig(pend);
   /* 自己的 AI 取走了、还没交回的评论有几条 */
   const taken = own && !P ? items.filter(i => i.t === "c" && i.st === "running").length : 0;
@@ -2319,18 +2322,16 @@ function dock(q) {
   /* 知新没跑完：评论回到待处理，说一句为什么 */
   const failed = !own && n && !agentSupp() && ((agentKind === "supplement" && agentError)
     || (a && a.kind === "supplement" && a.status === "error" && a.question === q.id ? ([...(a.messages || [])].reverse().find(m => m.role === "assistant") || {}).text || "这一次没有补完，可以再试一次。" : ""));
-  const stat = wait && Date.now() - WAIT.at > 60000 ? `<div class="dstat"><span class="doing"><span class="who">${askIcon()}</span>${noReply(t)}</span></div>`
-    : stuck ? `<div class="dstat">${askIcon()}<span>${noReply(t)}</span></div>`
-    : failed ? `<div class="dstat"><i class="orb"></i><span>${esc(failed)}</span></div>`
-    : boxes.length ? `<div class="dstat">${byIcon(by)}<span>${sum}</span></div>` : "";
   const pop = POP && n && own ? `<div class="dpop" role="dialog" aria-label="复制这句话"><div class="assist-h">${tile(t.icons[0])}<span>${moved(q) ? "" : "回原对话，"}让${nameIn(t.name)}补上细节</span><button class="btn sm" data-do="fillcopy">复制</button></div><blockquote>${esc(fillSay(q, n))}</blockquote></div>` : "";
   /* 复制好了、在等自己的 AI：按钮上写着已复制；评论一改，按钮带着新的数字回来 */
-  const fill = wait ? `<span class="dk"><button class="btn" data-do="fillcopy">${askIcon()}${moved(q) ? `已复制，到${nameIn(t.name)}里粘贴` : "已复制，回原对话粘贴"}</button></span>`
-    : n ? `<span class="dk"><button class="btn" data-do="fill">${askIcon()}按评论补细节 (${n})</button>${pop}</span>`
-    : taken ? `<span class="dk"><button class="btn" data-do="fillcopy">${askIcon()}按评论补细节 (${taken})</button></span>` : "";
+  const late = "还没回应，再复制一次";
+  const fill = wait ? `<span class="dk"><button class="btn" data-do="fillcopy" title="${noReply(t)}">${askIcon()}${Date.now() - WAIT.at > 60000 ? late : moved(q) ? `已复制，到${nameIn(t.name)}里粘贴` : "已复制，回原对话粘贴"}</button></span>`
+    : n ? `<span class="dk"><button class="btn" data-do="fill"${failed ? ` title="${esc(failed)}"` : ""}>${askIcon()}${failed ? "没补完，再试一次" : "按评论补细节"} (${n})</button>${pop}</span>`
+    : taken ? `<span class="dk"><button class="btn" data-do="fillcopy"${stuck ? ` title="${noReply(t)}"` : ""}>${askIcon()}${stuck ? late : `按评论补细节 (${taken})`}</button></span>`
+    : boxes.length ? `<span class="dk"><button class="btn" data-do="tobox">${byIcon(by)}${sum}</button></span>` : "";
   const go = `<a class="btn${fill || copied(q) ? " line" : ""}" href="${esc(writeUrl(q.url))}" target="_blank" rel="noopener" data-do="tozhihu">复制并去知乎回答 ↗</a>`;
   const copy = `<button class="${fill ? "quiet txt" : "btn line"}" data-do="copyall">复制全文</button>`;
-  return `<div class="dock">${stat}${fill}${go}${copy}${copied(q) && !n ? `<button class="btn" data-do="done">${UI.ok}完成回答</button>` : ""}${count}</div>`;
+  return `<div class="dock">${fill}${go}${copy}${copied(q) && !n ? `<button class="btn" data-do="done">${UI.ok}完成回答</button>` : ""}${count}</div>`;
 }
 
 /* ---------- 整页文档：动手改 ----------
@@ -2865,6 +2866,7 @@ document.addEventListener("click", async ev => {
       break;
     }
     case "mback": act(secs => Doc.remove(secs, id), "已退回成胶囊"); break;
+    case "tobox": { const box = document.querySelector(".docb .aiadd"); if (box) box.scrollIntoView({ block: "center", behavior: "smooth" }); break; }
     case "phead": case "whead": {
       const nk = dkey(S.pick, "x" + newId()), k = el.closest("[data-sec]").dataset.sec;
       act(secs => Doc.toHead(secs, k, el.dataset.do === "phead" ? id : "", nk)); focusOn(`[data-head="${CSS.escape(nk)}"]`);
