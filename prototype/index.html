@@ -1135,7 +1135,7 @@ const answering = () => (S.view === "home" && S.ans && qOf(S.pick)) || null;
 const dot = s => /[。！？.!?…]$/.test(s) ? s : s + "。";
 const Doc = (() => {
   /* 一块在页面上叫什么：正文、评论用编号，灰字用它的原话 */
-  const ref = i => i.id ? "#" + i.id : i.t + ":" + (i.x || "");
+  const ref = i => i.id ? "#" + i.id : i.t + ":" + (i.x || i.of || "");
   const secOf = (secs, k) => secs.find(s => s.k === k);
   /* 找一个有编号的块：在哪一节、第几个 */
   const where = (secs, id) => { for (const s of secs) { const n = s.items.findIndex(i => i.id === id); if (n >= 0) return [s, n]; } return [null, -1]; };
@@ -1201,25 +1201,27 @@ const Doc = (() => {
       out.splice(n ? out.findIndex(s => s.k === parts[n - 1].key) + 1 : 0, 0, { k: p.key, own: 0, name: p.name, no: [], items: [...p.facts.filter(f => !taken.has(f)).map(x => ({ t: "d", x })), { t: "a" }] });
     });
     for (const s of out) {
-      const p = byKey.get(s.k), extra = [];
+      const p = byKey.get(s.k);
       Object.assign(s, { ask: p ? p.ask : "", via: p ? p.via : "", exp: p ? p.exp : "" });
       /* 评论：服务端交回了补充就换成 box（st：done 还有没处理的、used 都处理完了、none 没找到）；没交回的是 pending 或 running */
-      s.items = s.items.map(i => {
-        if (i.t !== "c") return i;
+      s.items = s.items.flatMap(i => {
+        if (i.t !== "c") return [i];
         const add = adds.find(a => a.id === i.id), sv = asks.find(a => a.id === i.id), used = i.used || [];
-        if (!add) return { ...i, st: sv && sv.status === "running" ? "running" : "pending" };
-        extra.push(...(add.attach || []));
-        const all = add.details || [], res = all.filter(d => !used.includes(d));
-        return { ...i, t: "box", by: add.by || "", h: add.heading || "", res, ask: all.length ? "" : add.ask || "", st: !all.length ? "none" : res.length ? "done" : "used" };
+        if (!add) return [{ ...i, st: sv && sv.status === "running" ? "running" : "pending" }];
+        const all = add.details || [], res = all.filter(d => !used.includes(d)), st = !all.length ? "none" : res.length ? "done" : "used";
+        const box = { ...i, t: "box", by: add.by || "", h: add.heading || "", res, ask: all.length ? "" : add.ask || "", st };
+        /* 这条补充带来的可以附的东西：跟在它后面（of 记着是哪条评论的，不存进文档）。补充都没用上就不摆 */
+        const live = st !== "used" || s.items.some(x => x.t === "p" && x.add === i.id);
+        return (add.attach || []).length && live ? [box, { t: "a", list: add.attach, of: i.id }] : [box];
       });
-      /* 可以附的东西：这个方面的，加上这一节里各条补充带来的；一样都没有就不摆 */
-      s.items = s.items.map(i => i.t === "a" ? { t: "a", list: [...(p ? p.attach : []), ...extra] } : i).filter(i => i.t !== "a" || i.list.length);
+      /* 这个方面自己的可以附的东西；一样都没有就不摆 */
+      s.items = s.items.map(i => i.t === "a" && !i.of ? { t: "a", list: p ? p.attach : [] } : i).filter(i => i.t !== "a" || i.list.length);
     }
     return out;
   }
   /* 把画出来的块存回去：只留这个浏览器自己要记的 */
   const keep = secs => ({ secs: secs.map(s => ({ k: s.k, ...(s.own ? { own: 1 } : {}), name: s.name, ...(s.no && s.no.length ? { no: s.no } : {}),
-    items: s.items.map(i => i.t === "d" ? { t: "d", x: i.x } : i.t === "a" ? { t: "a" }
+    items: s.items.filter(i => !i.of).map(i => i.t === "d" ? { t: "d", x: i.x } : i.t === "a" ? { t: "a" }
       : i.t === "p" ? { t: "p", id: i.id, x: i.x, ...(i.src ? { src: i.src } : {}), ...(i.add ? { add: i.add } : {}), ...(i.ph ? { ph: i.ph } : {}) }
       : { t: "c", id: i.id, x: i.x, kind: i.kind, ...(i.used && i.used.length ? { used: i.used } : {}) }) })) });
 
@@ -1294,7 +1296,14 @@ const Doc = (() => {
     const prev = s.items.slice(0, n).reverse().find(x => x.t === "p" || x.t === "d");
     return { id: i.id, kind: i.kind === "section" ? "section" : "detail", text: i.x, section: nameOf(s), experience: s.exp || main || "", before: prev ? prev.x.slice(0, 120) : "" };
   }).filter(Boolean));
-  return { ref, where, migrate, view, keep, take, drop, back, takeAdd, dropAdd, remove, removeSec, insert, move, moveSec, toHead, article, pending };
+  /* 刚打出来的是不是一个 @（全角的也算）。输入法拼字中的不算，拼完上屏的才算 */
+  const typedAt = (data, composing) => !composing && /^[@＠]$/.test(data || "");
+  /* 光标前面那个字是不是能叫出菜单的 @，是就返回它在第几个字，不是返回 -1。它前面是行首、空格、中英文标点或汉字都算；
+     紧挨着英文字母或数字的不算（邮箱地址） */
+  const atAt = (text, caret) => caret > 0 && /[@＠]/.test(text[caret - 1]) && !(caret > 1 && /[A-Za-z0-9]/.test(text[caret - 2])) ? caret - 1 : -1;
+  /* 选了 AI：把那个 @ 从正文里去掉（那个位置上已经不是 @ 了就不动） */
+  const cutAt = (text, pos) => /[@＠]/.test(text[pos] || "") ? text.slice(0, pos) + text.slice(pos + 1) : text;
+  return { ref, where, migrate, view, keep, take, drop, back, takeAdd, dropAdd, remove, removeSec, insert, move, moveSec, toHead, article, pending, typedAt, atAt, cutAt };
 })();
 /* DOC:END */
 const nameOf = s => s.own ? s.name || "" : ((S.heads || {})[s.k] ?? s.name);
@@ -1474,8 +1483,8 @@ let paneNow = "";
 const sideTops = {};
 const paneKey = () => S.view !== "home" ? "" : answering() ? "ans:" + S.pick : "list:" + tab();
 document.addEventListener("compositionstart", () => { composing = true; });
-/* 拼完一个字：有的浏览器这之后不再发 input，先补一次把这个字记下，再重画 */
-document.addEventListener("compositionend", ev => { composing = false; ev.target.dispatchEvent(new Event("input", { bubbles: true })); if (redraw) { redraw = false; render(true); } });
+/* 拼完一个字：有的浏览器这之后不再发 input，先补一次把这个字记下（带上刚上屏的字，输入法打出来的 @ 才认得出），再重画 */
+document.addEventListener("compositionend", ev => { composing = false; ev.target.dispatchEvent(Object.assign(new Event("input", { bubbles: true }), { data: ev.data })); if (redraw) { redraw = false; render(true); } });
 function render(quiet) {
   if (composing || sliding) { redraw = true; return; }
   redraw = false;
@@ -2057,6 +2066,7 @@ const askIcon = () => askAi() === "zhixin" ? `<i class="orb"></i>` : tile(tool()
 const byIcon = by => { const t = Object.values(TOOLS).find(t => t.name === by || t.label === by); return by === "知新" || (!t && askAi() === "zhixin") ? `<i class="orb"></i>` : tile((t || tool()).icons[0]); };
 /* AT：正在写的评论。k 是哪一节；after 是它排在哪一块后面（"" 最前，"$end" 最后）；id 是在改已有的那一条。
    stage 先是 menu（刚输入 @，菜单里只有作者现在用的那个 AI），选好是 text（写想补什么）。kind 是 section 时是在小标题上写的，AI 交回一整节。
+   pid：在一段写好的正文里输入的 @（pos 是它在第几个字）。菜单浮在这一段下面，光标还在正文里；选了 AI 才把 @ 去掉，评论块排在这一段正下方。
    MENU：开着的块菜单是哪一块的。POP：底部“复制那句话”的浮层开着。NEWP：刚插进来的空行，还没写字也先留着 */
 let AT = null, MENU = "", POP = false, NEWP = "";
 /* 知新这条路：点了按钮，到服务端把评论标成“正在找”之间的那一会儿，这几条先当成正在找 */
@@ -2078,10 +2088,13 @@ const INSL = `<div class="insl" data-do="ins"><button class="insb" title="插入
 const gut = (grip, drag = true) => { const tip = drag ? "拖动换顺序，点击打开菜单" : "打开菜单";
   return `<span class="gut${MENU === grip ? " open" : ""}" role="button" tabindex="0"${drag ? ' draggable="true"' : ""} data-grip="${esc(grip)}" data-do="bmenu" title="${tip}" aria-label="${tip}" aria-haspopup="menu" aria-expanded="${MENU === grip}">${UI.grip}</span>`; };
 const bmenu = (grip, rows) => MENU !== grip ? "" : `<div class="float bmenu" role="menu">${rows.filter(Boolean).map(([act, icon, label, id]) => `<button role="menuitem" data-do="${act}" data-id="${esc(id)}">${icon}${label}</button>`).join("")}</div>`;
-function atBlock() {
+function atMenu() {
   const zx = askAi() === "zhixin", t = tool();
+  return `<div class="float atmenu"><button class="atrow" data-do="atpick">${zx ? `<i class="orb"></i>` : `<span class="pair">${t.icons.map(tile).join("")}</span>`}<div><b>${zx ? "知新" : esc(t.label)}</b><span>${zx ? "从你的资料里补细节" : "回原对话补细节"}</span></div></button></div>`;
+}
+function atBlock() {
   if (AT.stage === "menu") return `<div class="blk cmt on"><input class="cin" id="cin" value="@" maxlength="200" autocomplete="off" aria-label="输入 @，选一个 AI">
-    <div class="float atmenu"><button class="atrow" data-do="atpick">${zx ? `<i class="orb"></i>` : `<span class="pair">${t.icons.map(tile).join("")}</span>`}<div><b>${zx ? "知新" : esc(t.label)}</b><span>${zx ? "从你的资料里补细节" : "回原对话补细节"}</span></div></button></div></div>`;
+    ${atMenu()}</div>`;
   const hold = AT.kind === "section" ? "这一节想讲什么？比如推行时遇到的阻力" : "想补什么细节？比如当时为什么这么定";
   return `<div class="blk cmt on"><b class="at">@${esc(askName())}</b><textarea class="cin" id="cin" rows="1" maxlength="200" aria-label="${hold.split("？")[0]}" placeholder="${hold}">${esc(AT.x)}</textarea><span class="acts"><span class="tip">按回车确认</span><button class="x" data-do="atno" title="取消" aria-label="取消">${UI.x}</button></span></div>`;
 }
@@ -2111,18 +2124,20 @@ function secHtml(s, live, boxes) {
   const menu = bmenu(grip, drop ? [["undrop", UI.show, "恢复", k]] : [["fold", UI.chev, fold ? "展开" : "收起", k], s.own ? ["delsec", UI.bin, "删掉这一节", k] : ["drop", UI.hide, "忽略", k]]);
   const head = bare ? "" : `<div class="blk hrow" data-b="">${gut(grip)}<div class="phr"><input class="ph" data-head="${ek}" value="${esc(name)}" placeholder="小标题" aria-label="小标题"${drop ? " disabled" : ""}>${acts}</div>${menu}${drop || fold ? "" : INSL}</div>`;
   if (drop || fold) return `<section class="sec ${drop ? "dropped" : "folded"}" data-sec="${ek}">${head}</section>`;
-  const atHtml = at ? atBlock() : "", out = [];
+  /* 正文里输入的 @：菜单开着时评论块还没有，菜单挂在那一段上 */
+  const inP = at && at.pid && at.stage === "menu" ? at.pid : "";
+  const atHtml = at && !inP ? atBlock() : "", out = [];
   if (at && !at.id && at.after === "") out.push(atHtml);
   s.items.forEach((i, n) => {
     const ref = Doc.ref(i), eb = esc(ref), id = esc(i.id || "");
     if (at && at.id && at.id === i.id) out.push(atHtml);
     else if (i.t === "d") out.push({ li: `<li class="fact blk" role="button" tabindex="0" data-do="take" data-b="${eb}" title="用这条">${UI.plus}${esc(dot(i.x))}<b class="no" role="button" tabindex="0" data-do="untake" title="不用这条" aria-label="不用这条">${UI.x}</b>${(s.items[n + 1] || {}).t === "d" ? "" : INSL}</li>` });
-    else if (i.t === "p") out.push(`<div class="blk para" data-b="${eb}">${gut(ref)}<textarea class="pt" rows="1" data-p="${id}" data-ph="${esc(i.ph || "")}" placeholder="${esc(i.ph || "写点什么")}" aria-label="正文">${esc(i.x)}</textarea>${bmenu(ref, [i.src && (!i.add || boxes.has(i.add)) ? ["pback", MI.back, "退回成细节", i.id] : null, ["phead", MI.head, "转为小标题", i.id], ["pdel", UI.bin, "删掉", i.id]])}${INSL}</div>`);
+    else if (i.t === "p") out.push(`<div class="blk para" data-b="${eb}">${gut(ref)}<textarea class="pt" rows="1" data-p="${id}" data-ph="${esc(i.ph || "")}" placeholder="${esc(i.ph || "写点什么")}" aria-label="正文">${esc(i.x)}</textarea>${bmenu(ref, [i.src && (!i.add || boxes.has(i.add)) ? ["pback", MI.back, "退回成细节", i.id] : null, ["phead", MI.head, "转为小标题", i.id], ["pdel", UI.bin, "删掉", i.id]])}${inP === i.id ? atMenu() : ""}${INSL}</div>`);
     else if (i.t === "a") out.push(`<div class="blk" data-b="${eb}">${attachList(i.list)}${INSL}</div>`);
     else if (i.t === "c") { const run = i.st === "running" || live.has(i.id);
       out.push(`<div class="blk cmt" data-b="${eb}"><p${run ? "" : ` data-do="cedit" data-id="${id}" title="点一下修改"`}><b class="at">@${esc(askName())}</b>${esc(i.x)}</p>${run ? `<span class="st">正在找</span>` : ""}<span class="acts"><button class="x" data-do="cdel" data-id="${id}" title="删掉这条评论" aria-label="删掉这条评论">${UI.x}</button></span>${INSL}</div>`); }
     else if (i.st !== "used") out.push(boxHtml(i, bare && n === 0));
-    if (at && !at.id && at.after === ref) out.push(atHtml);
+    if (at && !at.id && !inP && at.after === ref) out.push(atHtml);
   });
   /* 连着的几条灰字排成一个列表 */
   let body = "", run = "";
@@ -2240,7 +2255,14 @@ function startAt(at) {
   AT = Object.assign({ stage: "menu", x: "", kind: "detail" }, at); MENU = ""; render(true); focusOn("#cin");
   return true;
 }
-function atCancel() { const k = AT && AT.k; AT = null; render(true); if (k) focusOn(`[data-w="${CSS.escape(k)}"]`); }
+function atCancel() { const a = AT; AT = null; render(true); if (a && a.pid) focusP(a.pid); else if (a) focusOn(`[data-w="${CSS.escape(a.k)}"]`); }
+/* 菜单里选了 AI：接着写想补什么。在正文里输入的 @ 这时才从正文里去掉 */
+function atPick() {
+  const q = answering();
+  if (!AT || !q) return;
+  if (AT.pid) { const [s, n] = Doc.where(S.docs[q.id].secs, AT.pid); if (s) { s.items[n].x = Doc.cutAt(s.items[n].x, AT.pos); save(); } }
+  AT.stage = "text"; render(true); focusOn("#cin"); recount();
+}
 function atDone() {
   const a = AT, x = a.x.trim();
   if (!x) { atCancel(); return; }
@@ -2574,11 +2596,11 @@ document.addEventListener("click", async ev => {
   }
   /* 回答页的块菜单、@ 菜单、“复制那句话”的浮层开着：点别处收起。点的是别的按钮，收起以后接着做那件事
      （链接等它的默认动作走完再重画：当场重画会把刚点的链接从页面上拿掉，就不跳了） */
-  const shut = (MENU && !(el && el.dataset.do === "bmenu")) || (POP && !ev.target.closest(".dk")) || (AT && AT.stage === "menu" && !ev.target.closest(".cmt.on"));
+  const shut = (MENU && !(el && el.dataset.do === "bmenu")) || (POP && !ev.target.closest(".dk")) || (AT && AT.stage === "menu" && !ev.target.closest(".cmt.on, .atmenu"));
   if (shut) {
     if (!(el && el.dataset.do === "bmenu")) MENU = "";
     if (!ev.target.closest(".dk")) POP = false;
-    if (AT && AT.stage === "menu" && !ev.target.closest(".cmt.on")) AT = null;
+    if (AT && AT.stage === "menu" && !ev.target.closest(".cmt.on, .atmenu")) AT = null;
     if (el && el.tagName === "A") setTimeout(() => render(true)); else render(true);
   }
   if (!el || !el.dataset.do) return;
@@ -2723,7 +2745,7 @@ document.addEventListener("click", async ev => {
       act(secs => { const [s] = Doc.where(secs, id); Doc.remove(secs, id); return all && s && s.own && !s.name && !s.items.length ? Doc.removeSec(secs, s.k) : secs; }, all ? "已删掉" : "已删掉这条评论");
       break;
     }
-    case "atpick": if (AT) { AT.stage = "text"; render(true); focusOn("#cin"); } break;
+    case "atpick": atPick(); break;
     case "atno": atCancel(); break;
     /* 补充：用这条（变成正文，排到「补充」上面）、不用这条；没找到时自己写（AI 的反问当灰色提示）或改一下再找（变回评论，带着原来那句话） */
     case "addtake": { const nid = newId(); act(secs => Doc.takeAdd(secs, id, el.dataset.x, nid)); focusP(nid); break; }
@@ -2779,9 +2801,15 @@ document.addEventListener("click", async ev => {
 document.addEventListener("keydown", ev => {
   /* 评论框：回车确认（输入法拼字时的回车不算），Esc 取消；还没写字就按退格也是取消 */
   if (ev.target.id === "cin" && AT) {
-    if (ev.key === "Enter") { if (ev.isComposing || composing || ev.keyCode === 229) return; ev.preventDefault(); if (AT.stage === "menu") { AT.stage = "text"; render(true); focusOn("#cin"); } else atDone(); }
+    if (ev.key === "Enter") { if (ev.isComposing || composing || ev.keyCode === 229) return; ev.preventDefault(); if (AT.stage === "menu") atPick(); else atDone(); }
     else if (ev.key === "Escape" || (ev.key === "Backspace" && AT.stage === "text" && !ev.target.value && !AT.id)) { ev.preventDefault(); atCancel(); }
     return;
+  }
+  /* 正文里输入 @ 叫出的菜单：回车选这个 AI（拼字时的回车不算）；Esc 收起；挪了光标也收起。@ 留在正文里 */
+  if (AT && AT.pid && AT.stage === "menu" && ev.target.dataset && ev.target.dataset.p === AT.pid) {
+    if (ev.key === "Enter" && !ev.isComposing && !composing && ev.keyCode !== 229) { ev.preventDefault(); atPick(); return; }
+    if (ev.key === "Escape") { ev.preventDefault(); AT = null; render(true); return; }
+    if (/^(Arrow|Home|End|Page)/.test(ev.key)) { AT = null; setTimeout(() => render(true)); } /* 等光标先挪过去再重画，不然这一下按键就白按了 */
   }
   /* ⌘Z / Ctrl+Z：刚做过改结构的动作、之后没在写字框里打过字，就撤销那个动作 */
   if ((ev.metaKey || ev.ctrlKey) && !ev.shiftKey && ev.key.toLowerCase() === "z" && UNDO.length && !typed && answering()) { ev.preventDefault(); undo(); return; }
@@ -2803,8 +2831,7 @@ document.addEventListener("keydown", ev => {
   if (S.panel) { set({ panel: null }, true); return; }
   if (answering()) leave();
 });
-/* 刚打出来的是不是一个 @（全角的也算）。输入法拼字中的不算 */
-const typedAt = ev => !ev.isComposing && /^[@＠]$/.test(ev.data || "");
+const typedAt = ev => Doc.typedAt(ev.data, ev.isComposing || composing);
 const recount = () => { const c = document.getElementById("count"); if (c) c.textContent = words(qOf(S.pick)) + " 字"; };
 document.addEventListener("input", ev => {
   const el = ev.target, ds = el.dataset || {}, q = answering();
@@ -2840,6 +2867,10 @@ document.addEventListener("input", ev => {
     const [s, n] = Doc.where(S.docs[q.id].secs, ds.p);
     if (!s) return;
     s.items[n].x = el.value; save(); fit(el); typed = true; recount();
+    /* 写好的正文里输入 @（段尾、段中都行；紧挨着字母数字的是邮箱，不算）：菜单浮在这一段下面。接着打别的字，菜单收起，@ 留在正文里 */
+    const pos = Doc.atAt(el.value, el.selectionStart);
+    if (AT && AT.pid === ds.p && AT.stage === "menu" && pos !== AT.pos) { AT = null; render(true); }
+    if (!AT && pos >= 0 && typedAt(ev) && askAi()) startAt({ k: s.k, pid: ds.p, pos, after: "#" + ds.p });
     return;
   }
   /* 每节最后的空行：写下第一个字，它就成了一段正文（下面再补一行空行）；输入 @ 是留评论 */
@@ -2862,6 +2893,8 @@ document.addEventListener("focusin", ev => {
   const b = el.dataset.ph || "写点什么";
   el.placeholder = b + (/[。！？?!…]$/.test(b) ? "" : "，") + `或输入 @ 让${nameIn(askName())}补细节`;
 });
+/* 点 @ 菜单时光标留在原来的写字框里（不然正文里的光标位置就丢了） */
+document.addEventListener("mousedown", ev => { if (ev.target.closest && ev.target.closest(".atmenu")) ev.preventDefault(); });
 /* 重画换掉整块内容时，写字框“失去焦点”不算数 */
 let painting = false;
 document.addEventListener("focusout", ev => {

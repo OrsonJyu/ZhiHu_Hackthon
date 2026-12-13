@@ -98,7 +98,8 @@ test('评论：存着是待处理，服务端取走是正在找，交回以后�
   secs = Doc.view(PARTS(), adds, asks, doc);
   const box = secs[0].items[1];
   assert.deepEqual([box.t, box.st, box.by, box.res], ['box', 'done', '知新', ['连着两周没讲完', '是我先提的']]);
-  assert.deepEqual(secs[0].items.at(-1).list.map(a => a.what), ['会议记录'], '补充带来的可以附的东西摆在这一节');
+  assert.deepEqual([secs[0].items[2].t, secs[0].items[2].list.map(a => a.what)], ['a', ['会议记录']], '补充带来的可以附的东西跟在这条补充后面');
+  assert.deepEqual(Doc.keep(secs).secs[0].items.map(i => i.t), ['d', 'c', 'd'], '它跟着补充走，不存进文档');
   assert.deepEqual([secs[1].items.at(-1).st, secs[1].items.at(-1).ask], ['none', '资料里没记，你还记得吗？']);
 
   doc = run(doc, s => Doc.takeAdd(s, 'a1', '是我先提的', 'p9'), PARTS(), adds, asks);
@@ -106,7 +107,9 @@ test('评论：存着是待处理，服务端取走是正在找，交回以后�
   assert.deepEqual(shape(secs)[0][1].split(' | ').slice(0, 3), ['d:改之前 12 个人轮流讲', 'p:是我先提的。', 'box:当时为什么想改'], '用上的排在「补充」上面');
   assert.deepEqual(secs[0].items[2].res, ['连着两周没讲完']);
   doc = run(doc, s => Doc.dropAdd(s, 'a1', '连着两周没讲完'), PARTS(), adds, asks);
-  assert.equal(Doc.view(PARTS(), adds, asks, doc)[0].items[2].st, 'used', '都处理完：不再摆出来');
+  secs = Doc.view(PARTS(), adds, asks, doc);
+  assert.equal(secs[0].items[2].st, 'used', '都处理完：不再摆出来');
+  assert.equal(secs[0].items[3].of, 'a1', '用上了一条：它带来的可以附的东西留着');
   doc = run(doc, s => Doc.back(s, 'p9'), PARTS(), adds, asks);
   secs = Doc.view(PARTS(), adds, asks, doc);
   assert.deepEqual([secs[0].items[1].st, secs[0].items[1].res], ['done', ['是我先提的']], '退回成细节：回到那组补充里');
@@ -154,4 +157,40 @@ test('评论的前一块只带开头 120 字', () => {
   doc = run(doc, secs => Doc.insert(secs, K1, '#p1', { t: 'c', id: 'a1', x: '补一下', kind: 'detail', st: 'pending' }));
   const [ask] = Doc.pending(Doc.view(PARTS(), [], [], doc), nameOf, 'x1');
   assert.equal(ask.before, long.slice(0, 120));
+});
+
+test('正文里的 @：段尾、段中、行首、标点和空格后面都叫得出菜单；紧挨着字母数字的（邮箱）不算；输入法拼字时不算', () => {
+  const at = text => Doc.atAt(text, text.length);
+  const walk = '我们找了 5 位刚到这座城市的人，请他们用自己手机走同一条路线，我们步行暗中跟随。';
+  assert.equal(at(walk + '@'), walk.length, '段尾，紧跟在中文句号后面');
+  assert.equal(at(walk + '＠'), walk.length, '全角的 @');
+  for (const lead of ['', '第一行\n', '写到这里 ', '写到这里，', '写到这里.', '(', '写到这里！', '“引号”', '跟随']) assert.equal(at(lead + '@'), lead.length, JSON.stringify(lead));
+  // 段中：光标在 @ 后面，后面还有字
+  const mid = '先停掉口头汇报。@后面还有一句。';
+  assert.equal(Doc.atAt(mid, 9), 8);
+  assert.equal(Doc.atAt(mid, 12), -1, '光标不在 @ 后面');
+  for (const mail of ['发到 lin@', '编号 42@', 'a.b_c9@']) assert.equal(at(mail), -1, mail);
+  assert.equal(at('没有'), -1);
+  assert.equal(Doc.atAt('@', 0), -1);
+  // 刚打出来的才算；拼字中的不算，拼完上屏的那一下才算
+  assert.equal(Doc.typedAt('@', false), true);
+  assert.equal(Doc.typedAt('＠', false), true);
+  assert.equal(Doc.typedAt('@', true), false, '输入法还在拼字');
+  assert.equal(Doc.typedAt('你好', false), false);
+  assert.equal(Doc.typedAt(null, false), false, '删字、粘贴不算');
+});
+
+test('正文里的 @ 选了 AI：@ 从正文里去掉，评论排在这一段正下方、带着这一段的开头；AI 补回来的接在这一段后面', () => {
+  const text = '我们步行暗中跟随。@后面还有一句。';
+  assert.equal(Doc.cutAt(text, 9), '我们步行暗中跟随。后面还有一句。');
+  assert.equal(Doc.cutAt('我们步行暗中跟随。', 9), '我们步行暗中跟随。', '那个位置上已经不是 @：不动');
+  let doc = run(null, secs => Doc.insert(secs, K1, '', { t: 'p', id: 'p1', x: Doc.cutAt(text, 9) }));
+  doc = run(doc, secs => Doc.insert(secs, K1, '#p1', { t: 'p', id: 'p2', x: '下一段' }));
+  doc = run(doc, secs => Doc.insert(secs, K1, '#p1', { t: 'c', id: 'a1', x: '他们走错过吗', kind: 'detail', st: 'pending' }));
+  let secs = Doc.view(PARTS(), [], [], doc);
+  assert.deepEqual(shape(secs)[0][1].split(' | ').slice(0, 3), ['p:我们步行暗中跟随。后面还有一句。', 'c:他们走错过吗', 'p:下一段']);
+  assert.deepEqual(Doc.pending(secs, nameOf, 'x1'), [{ id: 'a1', kind: 'detail', text: '他们走错过吗', section: '为什么先停', experience: 'x1', before: '我们步行暗中跟随。后面还有一句。' }]);
+  secs = Doc.view(PARTS(), [{ id: 'a1', details: ['有两个人在出站口走反了'], attach: [], by: '知新' }], [{ id: 'a1', status: 'done' }], doc);
+  assert.deepEqual(secs[0].items.slice(0, 3).map(i => i.t), ['p', 'box', 'p'], '补充原位换掉评论，就在这一段后面');
+  assert.deepEqual(secs[0].items[1].res, ['有两个人在出站口走反了']);
 });
