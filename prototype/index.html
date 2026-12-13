@@ -658,7 +658,9 @@ li.capbox { margin: 4px 0 6px; padding: 0 var(--xr) 0 22px; cursor: default; }
 .pre { margin-top: 6px; padding: 14px 16px; border-radius: 12px; background: var(--wash); }
 .pre p { margin: 0; font-size: 15.5px; line-height: 1.8; color: var(--ink); overflow-wrap: anywhere; }
 .pre p em { margin-left: 10px; font-style: normal; font-size: 13px; color: var(--mute); }
-.pre .from { margin-left: auto; min-width: 0; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; line-height: 1.4; color: var(--mute); }
+/* 出处再长也只占按钮右边剩下的宽度，自己省略（宽度从 0 起、再长到剩下的那么宽，这样它撑不宽这张纸）；「放入」「取消」不被它挤窄、不折行 */
+.pre .bub-b > button { flex: none; white-space: nowrap; }
+.pre .from { flex: 1 1 0; width: 0; min-width: 0; display: inline-flex; justify-content: flex-end; align-items: center; gap: 6px; font-size: 13px; line-height: 1.4; color: var(--mute); }
 .pre .from span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .pre .from > svg { flex: none; width: 14px; height: 14px; }
 .pre .from .ico { width: 16px; height: 16px; border-radius: 4px; }
@@ -2254,7 +2256,7 @@ function capsHtml(k, i, tag = "div", ins = null) {
   if (!i.caps || !i.caps.length) return "";
   const open = i.caps.find(a => CAP === k + "\n" + Doc.capKey(a)), hit = open && attHit(open), from = open && attWhere(open);
   const pre = !open ? "" : `<div class="pre">${open.kind === "table" ? tableHtml(open.rows) : open.kind === "link" ? `<p>${linkHtml(open)}<em>${esc(open.url.replace(/^https?:\/\//, ""))}</em></p>` : `<p>${esc(open.text)}</p>`}
-    <div class="bub-b"><button class="btn sm" data-do="capin" data-b="${esc(Doc.ref(i))}">放入</button><button class="quiet" data-do="capno">取消</button>${from ? `<span class="from">${hit ? tile(hit[1]) : UI.doc}<span>${esc(from)}</span></span>` : ""}</div></div>`;
+    <div class="bub-b"><button class="btn sm" data-do="capin" data-b="${esc(Doc.ref(i))}">放入</button><button class="quiet" data-do="capno">取消</button>${from ? `<span class="from" title="${esc(from)}">${hit ? tile(hit[1]) : UI.doc}<span>${esc(from)}</span></span>` : ""}</div></div>`;
   return `<${tag} class="capbox"${ins == null ? "" : ` data-b="${esc(ins)}"`}><div class="caps">${i.caps.map(a => `<button class="cap${a === open ? " open" : ""}" data-do="cap" data-cap="${esc(Doc.capKey(a))}" aria-expanded="${a === open}">${UI[CAP_ICON[a.kind]]}<span>${esc(a.what)}</span></button>`).join("")}</div>${pre}${ins == null ? "" : INSL}</${tag}>`;
 }
 /* AI 交回的补充。bare 是整节的补充还没认下小标题：灰字小标题也在这一块里，它右边的 × 是整节都不要 */
