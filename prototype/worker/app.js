@@ -4,7 +4,7 @@
 // page() 取网页（index.html）的内容：插件的对话旁面板里放的就是这份网页。
 // notion、github、feishu、flomo 是 Notion、GitHub、飞书、flomo 接口的客户端；login() 取这个浏览器当前登录的知乎账号（没登录是 null），只有线上的入口会传。
 // gdrive 是 Google Drive 的客户端（授权和 Drive MCP），线上的入口才传。
-import { INSTRUCTIONS, GUIDE, PICK_RULES, WRITE_RULES, TOOLS, sourcesNote, connectedNote, halfYear, spanNote } from "./guide.js";
+import { INSTRUCTIONS, GUIDE, PICK_RULES, WRITE_RULES, SUPPLEMENT_RULES, TOOLS, sourcesNote, connectedNote, halfYear, spanNote } from "./guide.js";
 import { APPS, AIS, DEFAULT_AI, AUTH_STATE_MS, FILE_CHARS, buildVoices } from "./store.js";
 import { PAGE_CHARS_FULL } from "./notion.js";
 import { GOOGLE_CALLBACK, GOOGLE_COOKIE } from "./gdrive.js";
@@ -66,7 +66,7 @@ export async function handle(request, sessions, zhihu, page, notion, login, brai
   if (path === "/api/hot") return hot(request, zhihu, url);
   if (path === "/api/quota") return quota(request, zhihu, login);
   if (path === "/api/guess") return guess(request, zhihu, url, login, brain);
-  if ((m = /^\/api\/s\/([^/]+)(?:\/(pick|reset|find|sources|agent|notion|google|github|feishu|flomo|files|link))?$/.exec(path))) return api(request, sessions, m[1], m[2], zhihu, url, clients, login, gdrive);
+  if ((m = /^\/api\/s\/([^/]+)(?:\/(pick|reset|find|sources|asks|agent|notion|google|github|feishu|flomo|files|link))?$/.exec(path))) return api(request, sessions, m[1], m[2], zhihu, url, clients, login, gdrive);
   return json({ error: "not found" }, 404);
 }
 
@@ -213,15 +213,22 @@ async function api(request, sessions, token, action, zhihu, url, clients, login,
     const result = await session.call("reset");
     return result?.invalid ? json({ error: result.invalid }, 409) : json({ ok: true });
   }
+  if (action === "asks") {
+    const body = (await readJson(request)).value;
+    const asks = await session.call("putAsks", body?.qid, body?.asks);
+    return asks?.invalid ? json({ error: asks.invalid }, 400) : json({ ok: true, asks });
+  }
   if (action === "agent") {
     const body = await readJson(request);
-    const message = typeof body.value?.message === "string" ? body.value.message.trim() : "";
     const kind = body.value?.kind ?? "topics";
-    if (!message || message.length > 2000 || !["topics", "writing"].includes(kind)) return json({ error: "请输入 1–2000 字。" }, 400);
+    const supplement = kind === "supplement";
+    const message = (typeof body.value?.message === "string" ? body.value.message.trim() : "") || (supplement ? "按评论补细节" : "");
+    if (supplement && !body.value?.qid) return json({ error: "请选择要补细节的提问。" }, 400);
+    if (!message || message.length > 2000 || !["topics", "writing", "supplement"].includes(kind)) return json({ error: "请输入 1–2000 字。" }, 400);
     // 这个浏览器登录了知乎：把登录绑到这次配对上，知新才读得到作者在知乎上答过的题。Token 只在服务端之间传
-    const me = login && typeof session.saveZhihuAuthorization === "function" ? await login().catch(() => null) : null;
+    const me = !supplement && login && typeof session.saveZhihuAuthorization === "function" ? await login().catch(() => null) : null;
     if (me) await session.saveZhihuAuthorization(me.token, me.expiresAt, me.user && me.user.uid);
-    const result = await session.startAgent({ message, kind });
+    const result = await session.startAgent({ message, kind, ...(supplement ? { qid: body.value.qid } : {}) });
     return result.error ? json({ error: result.error }, result.status) : json({ status: "queued" }, 202);
   }
   // 断开或重新连接自己的 AI。只认知新网页自己发来的请求
@@ -708,9 +715,25 @@ export async function callTool(name, args, ctx) {
       }
 
       case "get_writing_task": {
-        const task = await call("task");
+        const task = await call("takeTask");
         if (task.error) return text(task.error, true);
         const { match: m, experience: e } = task;
+        // 这条经历是用户以前接的另一个 AI 整理的：出处里的对话在那个 AI 里，现在这个 AI 回不去，照实告诉它
+        const elsewhere = x => x.tool && x.tool !== "知新" && (x.ai || DEFAULT_AI) !== task.ai ? { from_other_ai: AIS[x.ai || DEFAULT_AI] } : {};
+        const full = x => ({ id: x.id, title: x.title, ...elsewhere(x), theme: x.theme || undefined, worth: x.worth || undefined, points: x.points && x.points.length ? x.points : undefined, situation: x.situation, change: x.change, practice: x.practice, rejected: x.rejected, outcome: x.outcome, confidence: phaseName[x.phase], sources: x.sources });
+        const list = task.experiences && task.experiences.length ? task.experiences : [e];
+        if (task.asks) {
+          await mark("task", { asks: task.asks.length });
+          const out = {
+            question: { title: m.title, url: m.url },
+            asks: task.asks,
+            angles: task.angles.map(a => ({ heading: a.heading, details: a.details || (a.yours ? [a.yours] : []) })),
+            adds: task.adds,
+            experiences: list.map(full),
+            related_experiences: task.related.map(full),
+          };
+          return text(JSON.stringify(out, null, 1) + "\n\n" + SUPPLEMENT_RULES);
+        }
         let answers = null, changes = [];
         try { answers = (await answersOf(ctx, call, m.id)).answers; } catch (err) { if (!(err instanceof ZhihuError)) throw err; } // 取不到就只用找提问时见过的
         // 全网最近半年和这个提问有关的站外资料，只当“情况变了没有”的提醒；取不到就不给
@@ -720,10 +743,6 @@ export async function callTool(name, args, ctx) {
         const voices = buildVoices(task.seen, answers);
         await call("setVoices", m.id, voices);
         await mark("task", { answers: (answers || (task.seen && task.seen.answer_excerpts) || []).length, voices: voices.length });
-        // 这条经历是用户以前接的另一个 AI 整理的：出处里的对话在那个 AI 里，现在这个 AI 回不去，照实告诉它
-        const elsewhere = x => x.tool && x.tool !== "知新" && (x.ai || DEFAULT_AI) !== task.ai ? { from_other_ai: AIS[x.ai || DEFAULT_AI] } : {};
-        const full = x => ({ id: x.id, title: x.title, ...elsewhere(x), theme: x.theme || undefined, worth: x.worth || undefined, points: x.points && x.points.length ? x.points : undefined, situation: x.situation, change: x.change, practice: x.practice, rejected: x.rejected, outcome: x.outcome, confidence: phaseName[x.phase], sources: x.sources });
-        const list = task.experiences && task.experiences.length ? task.experiences : [e];
         const out = {
           question: { title: m.title, url: m.url, asked: m.asked || undefined, reader: readerName[m.reader], about: m.about || undefined, gap: m.gap || undefined },
           // 配提问时定的侧重面：这个提问的哪一面由哪条经历来答
@@ -742,7 +761,8 @@ export async function callTool(name, args, ctx) {
 
       case "submit_writing_details": {
         const r = await call("putDetails", args);
-        await mark("details", { angles: r.angles.length });
+        await mark("details", { angles: r.angles.length, ...(r.adds.length ? { adds: r.adds.length } : {}) });
+        if (r.adds.length) return text(`已处理 ${r.adds.length} 条评论，请用户回到网页查看补充的细节或需要他回答的问题。不要替他写正文。\n\n网页：${ctx.link}`);
         return text(`已把 ${r.angles.length} 个方面的细节放到网页上，对应的提问是：${r.question.title}\n\n网页：${ctx.link}\n\n告诉用户：细节已经在网页上了，可以回去接着写。正文由他自己写，不要替他写。`);
       }
 

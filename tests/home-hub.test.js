@@ -560,6 +560,7 @@ test('服务端调用的存储方法都在线上放行名单里', async () => {
   for (const name of ['app.js', 'panel.js', 'agent.js'])
     for (const m of (await read(name)).matchAll(/\bcall\("([A-Za-z]+)"/g)) used.add(m[1]);
   assert.ok(used.has('dropAuth') && used.size > 15, '没读到调用');
+  for (const op of ['putAsks', 'takeTask']) assert.ok(used.has(op) && allowed.has(op), op);
   assert.deepEqual([...used].filter(op => !allowed.has(op)), []);
   for (const op of allowed) assert.equal(typeof SessionStore.prototype[op], 'function', op);
 });
