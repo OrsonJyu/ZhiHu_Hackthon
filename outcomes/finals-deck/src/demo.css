@@ -1,0 +1,49 @@
+/* ===== 演示层：作者自己的 AI 窗口、点击提示 ===== */
+:root { --aiw: 372px; }
+html.zxai-on body { padding-right: calc(var(--aiw) + 28px); }
+body { transition: padding-right .45s cubic-bezier(.3, .7, .2, 1); }
+@media (min-width: 1860px) { html.zxai-on body { padding-right: 0; } }
+.zxai { position: fixed; z-index: 60; top: 76px; right: 16px; bottom: 16px; width: var(--aiw); display: flex; flex-direction: column; border-radius: 22px; background: var(--glass-hi); backdrop-filter: blur(26px) saturate(1.4); -webkit-backdrop-filter: blur(26px) saturate(1.4); box-shadow: var(--glass-edge), 0 1px 2px rgba(0, 0, 0, .05), 0 24px 60px -24px rgba(0, 0, 0, .28); font: 13.5px/1.65 var(--sans); color: var(--ink);
+  transform: translateX(calc(100% + 32px)); opacity: 0; transition: transform .5s cubic-bezier(.3, .7, .2, 1), opacity .3s; pointer-events: none; }
+html.zxai-on .zxai { transform: none; opacity: 1; pointer-events: auto; }
+.zxai header { position: static; display: flex; align-items: center; gap: 8px; padding: 14px 16px 12px; box-shadow: 0 1px 0 var(--line); background: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.zxai header .zx-ico { width: 22px; height: 22px; padding: 3px; border-radius: 6px; background: #fff; box-shadow: var(--sh-ico); display: grid; place-items: center; }
+.zxai header .zx-ico + .zx-ico { margin-left: -4px; }
+.zxai header .zx-ico svg { width: 100%; height: 100%; display: block; }
+.zxai header b { font-weight: 600; margin-left: 2px; }
+.zxai header em { margin-left: auto; font-size: 12px; color: var(--mute); }
+.zxai header button { border: 0; background: none; width: 24px; height: 24px; border-radius: 8px; color: var(--mute); font-size: 16px; line-height: 1; }
+.zxai header button:hover { background: var(--hover); }
+.zxai .zx-thread { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; scrollbar-width: none; }
+.zxai .zx-thread::-webkit-scrollbar { display: none; }
+.zxai .zx-sys { align-self: center; font-size: 12px; color: var(--mute); display: flex; align-items: center; gap: 6px; }
+.zxai .zx-sys::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--live); }
+.zxai .zx-me { align-self: flex-end; max-width: 88%; padding: 9px 13px; border-radius: 16px 16px 4px 16px; background: var(--ink); color: var(--on-btn); animation: zx-in .35s both; }
+.zxai .zx-ai { display: flex; flex-direction: column; gap: 9px; animation: zx-in .35s both; }
+.zxai .zx-step { display: grid; grid-template-columns: 16px 1fr; column-gap: 9px; align-items: start; animation: zx-in .3s both; }
+.zxai .zx-step i { width: 14px; height: 14px; margin-top: 4px; border-radius: 50%; box-sizing: border-box; }
+.zxai .zx-step.run i { border: 1.6px solid var(--line); border-top-color: var(--ink-2); animation: zx-spin .8s linear infinite; }
+.zxai .zx-step.ok i { background: var(--live) center / 9px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 6.4l2.3 2.3 4.7-5'/%3E%3C/svg%3E"); }
+.zxai .zx-step.run span { color: var(--ink); }
+.zxai .zx-step span { color: var(--ink-2); }
+.zxai .zx-step code { grid-column: 2; font: 11px/1.5 var(--mono); color: var(--mute); }
+.zxai .zx-out { padding: 10px 13px; border-radius: 4px 16px 16px 16px; background: var(--wash); animation: zx-in .35s both; }
+.zxai .zx-plug { align-self: stretch; padding: 12px 14px; border-radius: 14px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); display: grid; gap: 6px; animation: zx-in .35s both; }
+.zxai .zx-plug b { font-weight: 600; }
+.zxai .zx-plug div { display: flex; gap: 10px; font-size: 12.5px; }
+.zxai .zx-plug span { width: 34px; color: var(--mute); }
+.zxai .zx-plug em, .zxai .zx-plug code { color: var(--ink-2); font-size: 12.5px; }
+.zxai .zx-plug.ok { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--live) 55%, transparent); }
+.zxai footer { display: flex; align-items: flex-end; gap: 8px; padding: 12px 14px 14px; }
+.zxai .zx-box { flex: 1; min-height: 40px; padding: 9px 13px; border-radius: 18px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); }
+.zxai .zx-box .zx-ph { color: var(--mute); }
+.zxai .zx-box.on .zx-ph { display: none; }
+.zxai .zx-box.on { box-shadow: inset 0 0 0 1.5px var(--ink); }
+.zxai .zx-send { width: 32px; height: 32px; margin-bottom: 4px; border-radius: 50%; background: var(--ink); color: var(--on-btn); display: grid; place-items: center; font-size: 15px; opacity: .25; }
+.zxai .zx-box.on + .zx-send { opacity: 1; }
+@keyframes zx-in { from { opacity: 0; transform: translateY(6px); } }
+@keyframes zx-spin { to { transform: rotate(360deg); } }
+/* 一键走下一步时，点在哪里闪一圈 */
+.zxring { position: fixed; z-index: 90; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; pointer-events: none; opacity: 0; background: color-mix(in srgb, var(--ink) 16%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ink) 30%, transparent); }
+.zxring.go { animation: zx-ring .55s ease-out; }
+@keyframes zx-ring { 0% { opacity: 0; transform: scale(.4); } 25% { opacity: 1; } 100% { opacity: 0; transform: scale(3.2); } }

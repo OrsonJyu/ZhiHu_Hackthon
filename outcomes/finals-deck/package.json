@@ -1,0 +1,11 @@
+{
+  "name": "zhixin-finals-deck",
+  "private": true,
+  "description": "知新决赛离线演示的生成脚本",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}
