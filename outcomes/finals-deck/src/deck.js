@@ -7,6 +7,10 @@
   const where = bar.querySelector(".where"), clock = bar.querySelector(".clock");
   const sec = id => dk.querySelector(`.dk-s[data-id="${id}"]`);
   $$("img[data-img]").forEach(e => { e.src = (window.DK_IMG || {})[e.dataset.img] || ""; });
+  /* “问题”那页的 176 个点：第一排 22 个亮着，颜色沿网页那条渐变走 */
+  const RAMP = [[226, 120, 45], [237, 99, 54], [236, 87, 78], [222, 88, 110], [197, 97, 147], [157, 107, 190], [94, 111, 243]];
+  const ramp = t => { const x = t * (RAMP.length - 1), i = Math.min(RAMP.length - 2, Math.floor(x)), f = x - i; return "rgb(" + RAMP[i].map((c, k) => Math.round(c + (RAMP[i + 1][k] - c) * f)).join(",") + ")"; };
+  $$(".dots").forEach(e => { e.innerHTML = Array.from({ length: 176 }, (_, i) => i < 22 ? `<i style="background:${ramp(i / 21)}"></i>` : "<i></i>").join(""); });
   const fit = () => stage.style.setProperty("--k", Math.min(innerWidth / 1600, innerHeight / 900));
   addEventListener("resize", fit); fit();
 
@@ -73,7 +77,7 @@
   });
   setInterval(tick, 500);
 
-  /* 键盘：外面这一层和浏览器窗口里的网页都把按键交到这里 */
+  /* 键盘：外面这一层和右边那块里的网页都把按键交到这里 */
   function key(ev) {
     if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
     const t = ev.target, typing = t && /^(TEXTAREA|INPUT)$/.test(t.tagName || "") && !t.readOnly;

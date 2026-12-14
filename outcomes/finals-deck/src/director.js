@@ -1,4 +1,4 @@
-/* 离线演示的“导演”，跑在浏览器窗口里的真网页这一侧。网页还是 main 上那份，点什么都是它自己的逻辑；这里只做三件事：
+/* 离线演示的“导演”，跑在右边那块真网页这一侧。网页还是 main 上那份，点什么都是它自己的逻辑；这里只做三件事：
    1. 该出网的地方接住：codex:// 和外部链接不跳走，应用授权直接算成功，上传文件用预设的三份。
    2. 驱动左边那个模拟的 ChatGPT 窗口：作者把那句话交给它以后，按真实运行时的顺序调用知新连接器的工具，交回 data.js 里预设的内容，
       交上来的每一条都由真的服务端规则核对后才显示在网页上。
@@ -46,7 +46,8 @@
 
   /* ---------- 左边的 ChatGPT 窗口 ---------- */
   const desk = pd.getElementById("desk"), thread = pd.getElementById("gpt-thread"), box = pd.getElementById("gpt-box");
-  pd.querySelector(".gpt-title span").textContent = D.GPT.title;
+  pd.querySelector(".gpt-title").textContent = D.GPT.title;
+  pd.querySelector(".gpt-logo").innerHTML = ICON.chatgpt;
   pd.querySelector(".gpt-in .ph").textContent = D.GPT.placeholder;
   pd.querySelector(".gpt-row .model").innerHTML = `${esc(D.GPT.model)}<s>${esc(D.GPT.effort)}</s>`;
   const show = on => desk.classList.toggle("gpt-on", on);

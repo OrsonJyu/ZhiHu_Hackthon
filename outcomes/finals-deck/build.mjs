@@ -1,6 +1,6 @@
 // 生成决赛离线演示：一个不出网、双击就能打开的 HTML。
 //   cd outcomes/finals-deck && npm install && npm run build
-// 做法：外面一层是讲解页和一张“桌面”（左边模拟的 ChatGPT 窗口，右边一个浏览器窗口）；浏览器窗口里放的是 main 上的真网页
+// 做法：外面一层是讲解页和一张“桌面”（左边模拟的 ChatGPT 窗口，右边直接是网页，不画浏览器的地址栏）；右边放的是 main 上的真网页
 // prototype/index.html，连同它的服务端（worker 的接口处理和会话存储）打包成浏览器里跑的一份，知乎开放接口换成预设内容。
 // 网页改版以后重新运行一次就跟上。
 import fs from "node:fs";

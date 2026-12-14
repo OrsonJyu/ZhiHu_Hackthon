@@ -1,24 +1,25 @@
-/* Demo 的桌面：两个窗口并排。整块按 1440 宽来排，再按屏幕宽度等比放大缩小，所以在哪块屏幕上看到的都是同一个版面 */
+/* 演示的画面：两块圆角面板并排，放在一张浅灰的底上。整块按 1600 宽来排，再按屏幕宽度等比放大缩小，所以在哪块屏幕上看到的都是同一个版面 */
 html, body { margin: 0; height: 100%; overflow: hidden; background: #fff; color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
 button { font: inherit; color: inherit; cursor: pointer; }
-.desk { position: fixed; inset: 0; background: #ecebe7; overflow: hidden; }
+.desk { position: fixed; inset: 0; background: var(--wash); overflow: hidden; }
 .desk.enter { animation: desk-rise .9s cubic-bezier(.2, .7, .2, 1) both; }
 @keyframes desk-rise { from { opacity: 0; transform: translateY(6%) scale(.93); } }
-.desk-in { position: absolute; left: 0; top: 0; width: 1600px; height: calc(100vh / var(--z, 1)); transform: scale(var(--z, 1)); transform-origin: 0 0; box-sizing: border-box; padding: 10px 10px calc(46px / var(--z, 1)); display: flex; } /* 底下留一条，左下角的导航放在这里，不压着窗口 */
-.win { min-width: 0; background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1px rgba(0, 0, 0, .07), 0 18px 50px -24px rgba(0, 0, 0, .28); }
+/* 底下留一条，左下角的导航放在这里，不压着面板 */
+.desk-in { position: absolute; left: 0; top: 0; width: 1600px; height: calc(100vh / var(--z, 1)); transform: scale(var(--z, 1)); transform-origin: 0 0; box-sizing: border-box; padding: 16px 16px calc(48px / var(--z, 1)); display: flex; }
+.win { min-width: 0; background: #fff; border-radius: 28px; overflow: hidden; box-shadow: 0 0 0 1px rgba(0, 0, 0, .05), 0 30px 60px -40px rgba(0, 0, 0, .22); }
 
-/* 左边：ChatGPT 桌面应用（模拟的） */
+/* 左边：ChatGPT（模拟的） */
 .gpt { flex: none; width: 0; opacity: 0; margin-right: 0; transition: width .7s cubic-bezier(.3, .7, .2, 1), opacity .5s ease .1s, margin-right .7s cubic-bezier(.3, .7, .2, 1); font: 16px/1.7 var(--sans); color: #0d0d0d; }
-.desk.gpt-on .gpt { width: 484px; opacity: 1; margin-right: 10px; }
+.desk.gpt-on .gpt { width: 484px; opacity: 1; margin-right: 16px; }
 .gpt-w { position: relative; width: 484px; height: 100%; display: flex; flex-direction: column; }
 .gi, [data-i] { display: inline-grid; place-items: center; }
 .gi { width: 30px; height: 30px; color: #5d5d5d; }
-.gi.dim { color: #c4c4c4; }
 [data-i] svg { width: 18px; height: 18px; display: block; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.gpt-top { flex: none; display: flex; align-items: center; gap: 4px; height: 52px; padding: 0 12px; }
-.gpt-title { display: flex; align-items: center; gap: 6px; margin: 0 auto 0 12px; font-size: 15px; font-weight: 500; }
-.gpt-title i { color: #8f8f8f; } .gpt-title i svg { width: 14px; height: 14px; }
-.gpt-thread { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 18px 20px; display: flex; flex-direction: column; gap: 14px; scrollbar-width: none; }
+.gpt-top { flex: none; display: flex; align-items: center; gap: 9px; height: 60px; padding: 0 18px 0 22px; }
+.gpt-logo { width: 22px; height: 22px; display: grid; } .gpt-logo svg { width: 100%; height: 100%; display: block; }
+.gpt-top b { font-size: 16px; font-weight: 600; }
+.gpt-title { margin-right: auto; font-style: normal; font-size: 15px; color: #8f8f8f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gpt-thread { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 22px 20px; display: flex; flex-direction: column; gap: 14px; scrollbar-width: none; }
 .gpt-thread::-webkit-scrollbar { display: none; }
 .g-me { align-self: flex-end; max-width: 80%; padding: 10px 18px; border-radius: 22px; background: #f4f4f4; animation: g-in .35s both; }
 .g-work { display: flex; flex-direction: column; gap: 8px; color: #8f8f8f; animation: g-in .35s both; }
@@ -40,18 +41,18 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .g-acts { display: flex; gap: 14px; color: #8f8f8f; margin-top: 2px; } .g-acts svg { width: 16px; height: 16px; }
 .g-sys { align-self: center; display: flex; align-items: center; gap: 7px; font-size: 13px; color: #8f8f8f; animation: g-in .35s both; }
 .g-sys::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--live); }
-/* 添加连接器的那一张设置卡：盖在窗口上，添加完收起 */
+/* 添加连接器的那一张设置卡：盖在面板上，添加完收起 */
 .g-sheet { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; padding: 26px; background: rgba(0, 0, 0, .16); animation: g-fade .3s both; transition: opacity .35s; }
 .g-sheet.out { opacity: 0; }
 @keyframes g-fade { from { opacity: 0; } }
-.g-plug { width: 100%; box-sizing: border-box; padding: 22px 22px 20px; border-radius: 18px; background: #fff; box-shadow: 0 24px 60px -22px rgba(0, 0, 0, .4); display: grid; gap: 12px; animation: g-in .4s both; }
-.g-plug > b { font-size: 16px; font-weight: 600; margin-bottom: 2px; }
+.g-plug { width: 100%; box-sizing: border-box; padding: 24px 24px 22px; border-radius: 24px; background: #fff; box-shadow: 0 24px 60px -22px rgba(0, 0, 0, .4); display: grid; gap: 12px; animation: g-in .4s both; }
+.g-plug > b { font-size: 17px; font-weight: 600; margin-bottom: 2px; }
 .g-plug label { display: grid; gap: 4px; font-size: 12.5px; color: #8f8f8f; }
-.g-plug label span { padding: 8px 12px; border-radius: 10px; background: #f4f4f4; font-size: 14px; color: #0d0d0d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.g-plug label span { padding: 9px 13px; border-radius: 12px; background: #f4f4f4; font-size: 14px; color: #0d0d0d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .g-plug label span.mono { font: 13px/1.6 var(--mono); }
-.g-plug .add { justify-self: end; margin-top: 4px; height: 34px; padding: 0 18px; border-radius: 17px; background: #0d0d0d; color: #fff; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; transition: background .3s; }
+.g-plug .add { justify-self: end; margin-top: 4px; height: 36px; padding: 0 20px; border-radius: 18px; background: #0d0d0d; color: #fff; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; transition: background .3s; }
 .g-plug.ok .add { background: var(--live); }
-.gpt-foot { flex: none; padding: 0 16px 16px; }
+.gpt-foot { flex: none; padding: 0 18px 18px; }
 .gpt-box { border-radius: 26px; box-shadow: 0 0 0 1px #e5e5e5, 0 6px 18px -10px rgba(0, 0, 0, .18); padding: 14px 14px 10px 18px; display: grid; gap: 10px; }
 .gpt-in { min-height: 26px; max-height: 110px; overflow: hidden; }
 .gpt-in .ph { color: #b4b4b4; } .gpt-box.on .gpt-in .ph { display: none; }
@@ -64,19 +65,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
 @keyframes g-spin { to { transform: rotate(360deg); } }
 @keyframes g-shine { to { background-position: -200% 0; } }
 
-/* 右边：浏览器窗口，里面是真网页 */
-.chrome { flex: 1; display: flex; flex-direction: column; }
-.cr-tabs { flex: none; display: flex; align-items: flex-end; gap: 8px; height: 42px; padding: 0 12px; background: #e6e8eb; }
-.lights { align-self: center; display: flex; gap: 8px; margin: 0 6px 0 4px; } .lights i { width: 12px; height: 12px; border-radius: 50%; background: #fe5f57; } .lights i:nth-child(2) { background: #dcdddf; } .lights i:nth-child(3) { background: #28c840; }
-.cr-chev { align-self: center; width: 26px; height: 26px; border-radius: 8px; background: #f3f4f6; color: #3c4043; } .cr-chev svg { width: 13px; height: 13px; }
-.cr-tab { display: flex; align-items: center; gap: 9px; width: 232px; height: 34px; padding: 0 10px 0 12px; box-sizing: border-box; border-radius: 10px 10px 0 0; background: #fff; font-size: 12.5px; color: #1f1f1f; }
-.cr-tab b { font-weight: 400; margin-right: auto; } .cr-tab .x svg { width: 12px; height: 12px; }
-.fav, .cr-me { flex: none; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #ffd054, transparent 60%), radial-gradient(circle at 75% 35%, #ff9e8c, transparent 58%), radial-gradient(circle at 40% 78%, #c8a2ff, transparent 60%), #f3d9d2; }
-.fav { width: 14px; height: 14px; }
-.cr-new { align-self: center; width: 26px; height: 26px; color: #3c4043; } .cr-new svg { width: 14px; height: 14px; }
-.cr-bar { flex: none; display: flex; align-items: center; gap: 4px; height: 42px; padding: 0 10px; box-shadow: 0 1px 0 #e9eaec; position: relative; z-index: 1; }
-.cr-bar .gi { color: #474747; } .cr-bar .gi.dim { color: #c2c4c8; }
-.cr-url { flex: 1; display: flex; align-items: center; gap: 10px; height: 30px; margin: 0 8px; padding: 0 12px 0 8px; border-radius: 15px; background: #eef1f4; font-size: 13.5px; color: #1f1f1f; }
-.cr-url b { font-weight: 400; margin-right: auto; } .cr-url .t { width: 20px; height: 20px; border-radius: 50%; background: #fff; } .cr-url svg { width: 13px; height: 13px; } .cr-url .s svg { width: 15px; height: 15px; }
-.cr-me { width: 22px; height: 22px; margin: 0 4px; background: #d8dadd; }
-#site { flex: 1; min-height: 0; width: 100%; border: 0; display: block; background: var(--paper); }
+/* 右边：知新的网页，直接展示 */
+.web { flex: 1; display: flex; background: var(--paper); }
+#site { flex: 1; min-width: 0; width: 100%; height: 100%; border: 0; display: block; background: var(--paper); }
