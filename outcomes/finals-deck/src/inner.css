@@ -1,0 +1,11 @@
+/* 只在离线演示里加在真网页上的样式 */
+/* 一键走下一步时，点在哪里闪一圈 */
+.zxring { position: fixed; z-index: 90; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; pointer-events: none; opacity: 0; background: color-mix(in srgb, var(--ink) 16%, transparent); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--ink) 38%, transparent); }
+.zxring.go { animation: zx-ring .55s ease-out; }
+@keyframes zx-ring { 0% { opacity: 0; transform: scale(.4); } 25% { opacity: 1; } 100% { opacity: 0; transform: scale(3.2); } }
+/* 图片胶囊（线上还没有，演示里先做出来）：预览和放进正文以后的样子 */
+.pre .pimg { display: block; width: 100%; max-width: 420px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); }
+.mat .mfig { margin: 0; max-width: 460px; }
+.mat .mfig img { display: block; width: 100%; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
+.mat .mfig figcaption { margin-top: 6px; font-size: 13.5px; color: var(--mute); text-align: center; }
+html { scrollbar-width: thin; }

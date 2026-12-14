@@ -1,125 +1,131 @@
-<!-- ===== 讲解层：盖在真网页上面的几页讲解。每页 1600×900，按窗口大小整体缩放 ===== -->
-<div id="dk" class="dk" aria-live="polite">
-  <div class="dk-aura" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<!-- ===== 讲解页：每页 1600×900，按窗口大小整体缩放。白底、字为主，颜色只留给一两处 ===== -->
+<div id="dk" class="dk">
   <div class="dk-stage">
 
     <section class="dk-s s-open" data-id="open">
-      <p class="dk-lead">周日晚上，林舟打开知乎，想写点什么。</p>
-      <div class="ed">
-        <div class="ed-bar"><b>B</b><i>I</i><span>H</span><span>“”</span><span>≡</span></div>
-        <div class="ed-body"><span class="ed-caret"></span><span class="ed-ph">写回答…</span></div>
-        <div class="ed-foot">0 字</div>
-      </div>
-      <span class="th th1" data-at="1">写什么？</span>
-      <span class="th th2" data-at="1">我有什么值得写的？</span>
-      <span class="th th3" data-at="1">真有人想看吗？</span>
-      <p class="dk-after" data-at="2">二十分钟后，他关掉了页面。</p>
+      <p class="kick">周日晚上</p>
+      <h1>陈墨打开知乎，想写点什么。</h1>
+      <div class="ed"><span class="ed-caret"></span><span class="ed-ph">写回答…</span></div>
+      <ul class="thoughts" data-at="1"><li>写什么？</li><li>我有什么值得写的？</li><li>真有人想看吗？</li></ul>
+      <p class="after" data-at="2">二十分钟后，他关掉了页面。</p>
     </section>
 
     <section class="dk-s s-gap" data-id="gap">
-      <h1>不是没东西可写，<br><span class="dk-grad">是不知道自己有东西可写。</span></h1>
-      <ol class="three">
-        <li>不知从何下笔</li>
-        <li>不知道哪段经历值得讲</li>
-        <li>不知道知乎上谁在等它</li>
-      </ol>
+      <h1><span class="mute">不是没东西可写，</span><br>是不知道自己有东西可写。</h1>
       <div class="stat" data-at="1">
-        <b>22<small> / 176</small></b>
-        <p>从业者讲自己用 AI 的第一人称内容里，<br>写成文章的只有这么多</p>
-        <em>知乎开放接口检索公开内容</em>
+        <b>22<small>/ 176</small></b>
+        <p>从业者讲自己用 AI 的 176 条内容里，<br>写成文章的只有 22 条。</p>
       </div>
     </section>
 
     <section class="dk-s s-insight" data-id="insight">
-      <h1>这半年他做的事，其实都留下了</h1>
-      <div class="cols">
-        <div class="col">
-          <header><span class="dk-ic" data-icon="chatgpt"></span><span class="dk-ic" data-icon="codex"></span><span class="dk-ic" data-icon="doubao"></span><b>和 AI 的对话</b></header>
-          <p class="bub"><span class="hl">200 条评测题</span>，标准答案怎么写才好判分？</p>
-          <p class="bub">AI 答错了退款规则，我想定<span class="hl">两条规矩</span>…</p>
-          <p class="bub">带爸妈去<span class="hl">关西 7 天</span>，我妈膝盖不好，怎么排？</p>
+      <h1>这半年做过的事，其实都留着。</h1>
+      <div class="cols3">
+        <div>
+          <h3><span class="ics"><i class="ic" data-icon="chatgpt"></i><i class="ic full" data-icon="codex"></i><i class="ic full" data-icon="doubao"></i></span>和 AI 的对话</h3>
+          <p>“<mark>每一步走掉多少人</mark>？”</p>
+          <p>“<mark>18 万</mark>预算怎么分？”</p>
+          <p>“<mark>前 40 个用户</mark>都不付费？”</p>
         </div>
-        <div class="col">
-          <header><span class="dk-ic" data-icon="notion"></span><span class="dk-ic" data-icon="feishu"></span><span class="dk-ic" data-icon="flomo"></span><span class="dk-ic" data-icon="github"></span><span class="dk-ic" data-icon="gdrive"></span><b>笔记和应用</b></header>
-          <p class="row"><span class="dk-ic sm" data-icon="notion"></span>客服助手复盘：<span class="hl">46% → 78%</span></p>
-          <p class="row"><span class="dk-ic sm" data-icon="flomo"></span>打分表：<span class="hl">留下 7.4，去 6.6</span></p>
-          <p class="row"><span class="dk-ic sm" data-icon="feishu"></span>实习生任务的<span class="hl">验收清单</span></p>
+        <div>
+          <h3><span class="ics"><i class="ic" data-icon="notion"></i><i class="ic" data-icon="feishu"></i><i class="ic" data-icon="flomo"></i><i class="ic" data-icon="github"></i></span>笔记和应用</h3>
+          <p>注册改版复盘：<mark>41% → 68%</mark></p>
+          <p>数据周报：<mark>4 小时 → 20 分钟</mark></p>
+          <p>面试记录：<mark>34 人</mark></p>
         </div>
-        <div class="col">
-          <header><span class="dk-ic file"></span><b>文件</b></header>
-          <p class="row"><span class="dk-ic sm file"></span>工作日志-2026下半年.docx</p>
-          <p class="row"><span class="dk-ic sm file"></span>带爸妈去日本-计划和复盘.pdf</p>
-          <p class="row"><span class="dk-ic sm file"></span>随手记-2026下半年.md</p>
+        <div>
+          <h3><span class="ics"><i class="ic file"></i></span>文件</h3>
+          <p>工作日志-2026下半年.docx</p>
+          <p>装修预算和复盘.pdf</p>
+          <p>小程序用户访谈记录.md</p>
         </div>
       </div>
-      <p class="dk-claim" data-at="1">越来越多的事是和 AI 一起做完的。<br>经历沉在对话、笔记和文件里，<span class="dk-grad">没人发掘。</span></p>
+      <p class="claim" data-at="1">经历沉在对话、笔记和文件里，<b>没人发掘。</b></p>
     </section>
 
     <section class="dk-s s-hero" data-id="hero">
+      <span class="glow" aria-hidden="true"></span>
       <span class="orb"></span>
       <h1>知新</h1>
       <p class="motto">温<b>故</b>而知<b>新</b></p>
       <p class="tag">你做过的事，知乎上正有人在问。</p>
-      <div class="flow"><span>连接经历</span><i></i><span>配上提问</span><i></i><span>写出回答</span></div>
+      <p class="vs" data-at="1">不按热度推题，不替你写。<b>从你做过的事出发。</b></p>
+    </section>
+
+    <section class="dk-s s-feat" data-id="f1">
+      <p class="no"><b>1</b>连接</p>
+      <h1>一次连接，经历都进来。</h1>
+      <div class="cols3">
+        <div><h3><span class="ics"><i class="ic" data-icon="chatgpt"></i><i class="ic full" data-icon="codex"></i><i class="ic full" data-icon="workbuddy"></i><i class="ic full" data-icon="doubao"></i></span>我的 AI</h3><p>加一个连接器，只配一次</p></div>
+        <div><h3><span class="ics"><i class="ic" data-icon="notion"></i><i class="ic" data-icon="feishu"></i><i class="ic" data-icon="github"></i><i class="ic" data-icon="flomo"></i><i class="ic" data-icon="gdrive"></i></span>常用应用</h3><p>授权就接上</p></div>
+        <div><h3><span class="ics"><i class="ic file"></i></span>文件</h3><p>日志、复盘，直接传</p></div>
+      </div>
+    </section>
+
+    <section class="dk-s s-feat" data-id="f2">
+      <p class="no"><b>2</b>配提问</p>
+      <h1>从真实经历出发，配上知乎提问。</h1>
+      <div class="rules">
+        <div><em>筛经历，只留三种</em><ol><li>自己做的</li><li>有分量的</li><li>别人轻易得不到的</li></ol></div>
+        <div><em>配提问，先后看三样</em><ol class="then"><li>对不对得上</li><li>有没有人关注</li><li>角度是不是没人讲</li></ol></div>
+      </div>
+    </section>
+
+    <section class="dk-s s-feat" data-id="f3">
+      <p class="no"><b>3</b>写回答</p>
+      <h1>回到当时的细节，一起写。</h1>
+      <div class="cols3">
+        <div><h3>AI 只给细节</h3><p>灰字点一下，才成为正文</p></div>
+        <div><h3>素材跟着细节走</h3><p>表格、图片、链接、原话</p></div>
+        <div><h3>哪里想补，就在哪里 @</h3><p>AI 只针对这一处回去找</p></div>
+      </div>
     </section>
 
     <section class="dk-s s-tech" data-id="tech">
-      <h1>AI 负责判断，<span class="dk-grad">代码负责把关</span></h1>
-      <div class="routes">
-        <span class="rt"><span class="dk-ic" data-icon="chatgpt"></span><span class="dk-ic" data-icon="codex"></span><span class="dk-ic" data-icon="workbuddy"></span><span class="dk-ic" data-icon="doubao"></span>作者自己的 AI</span>
-        <span class="wire"><code>MCP 连接器 · 9 个工具 · 同一套规则</code></span>
-        <span class="rt"><span class="orb sm"></span>知新 Agent<small>没接 AI 时</small></span>
+      <h1>AI 负责判断，代码负责把关。</h1>
+      <div class="flow">
+        <div class="node"><span class="ics"><i class="ic" data-icon="chatgpt"></i><i class="ic full" data-icon="codex"></i><i class="ic full" data-icon="workbuddy"></i><i class="ic full" data-icon="doubao"></i></span><b>作者自己的 AI</b><small>没接时，知新 Agent 来跑</small></div>
+        <div class="pipe"><span>MCP · 9 个工具</span></div>
+        <div class="node"><span class="orb sm"></span><b>知新服务端</b><small>交来的每一条，核对过才显示</small></div>
+        <div class="pipe"><span>开放接口</span></div>
+        <div class="node"><span class="zh">知</span><b>知乎</b><small>搜索 · 问题推荐 · 回答摘要</small></div>
       </div>
-      <table class="grid">
-        <thead><tr><th></th><th><i>1</i>收集经历</th><th><i>2</i>配提问</th><th><i>3</i>取细节</th></tr></thead>
-        <tbody>
-          <tr><th>AI 判断</th>
-            <td>只留三种事：自己做的、有分量、别人轻易得不到</td>
-            <td>换成读者的问法去搜；先看对不对得上，再看有没有人关注，最后看角度是不是没人讲</td>
-            <td>凭出处回到原始对话和资料，按讲给别人听的顺序排</td></tr>
-          <tr><th>知乎数据</th>
-            <td>你的回答和收藏</td>
-            <td>知乎搜索 · 问题推荐 · 回答摘要 · 热榜</td>
-            <td>全网搜索：近半年情况变了没有</td></tr>
-          <tr data-at="1" class="gate"><th>代码把关</th>
-            <td>一次最多 12 条，每条 1 到 3 个要点；出处要对得上读到的材料</td>
-            <td>没读过回答，不收“现有回答缺什么”；答过的提问直接去掉</td>
-            <td>最多 5 部分，每部分 5 条细节、3 个附件</td></tr>
-        </tbody>
-      </table>
+      <ul class="gates" data-at="1">
+        <li>没读过回答，不收“回答缺什么”</li>
+        <li>答过的提问，直接去掉</li>
+        <li>素材和细节对不上，不挂上去</li>
+      </ul>
+      <p class="live" data-at="1">线上可用　zhihu.tanghao.space　·　176 项自动测试</p>
     </section>
 
     <section class="dk-s s-value" data-id="value">
-      <h1>让经历更容易来到知乎</h1>
-      <div class="people">
-        <div class="pp"><b>知乎的读者</b><span>常看，少答</span><em>从读到答，第一次开口</em></div>
-        <div class="pp"><b>已有的创作者</b><span>找题、读回答、翻资料都靠自己</span><em>写得更勤</em></div>
-        <div class="pp"><b>其他平台的创作者</b><span>内容搬来知乎要重新找题</span><em>带着现成的经验来</em></div>
+      <h1>让经历更容易来到知乎。</h1>
+      <div class="cols3 who">
+        <div><h3>常看少答的读者</h3><p>第一次开口</p></div>
+        <div><h3>已有的创作者</h3><p>写得更勤</p></div>
+        <div><h3>其他平台的创作者</h3><p>带着现成的经验来</p></div>
       </div>
-      <div class="gain" data-at="1">
-        <p>长尾提问，等到了亲历者</p>
-        <span>做法、洞察和后续，正是 AI 写不出、只有本人能讲的部分</span>
-        <i>读到的人想起自己也做过类似的事，成为下一位作者</i>
-      </div>
+      <p class="claim" data-at="1">长尾提问，等到了亲历者。<br><span class="mute">做法、洞察和后续，正是 AI 写不出、只有本人能讲的部分。</span></p>
     </section>
 
     <section class="dk-s s-next" data-id="next">
-      <div class="nx">
-        <div><i>1</i><b>补旧回答</b><span>提醒哪篇该补、读者在追问什么</span></div>
-        <div><i>2</i><b>更多人群和 AI</b><span>医生、律师、老师；更多 AI 和笔记工具</span></div>
-        <div><i>3</i><b>接进知乎的创作入口</b><span>打开编辑框，就看到最近的经历能答哪些提问</span></div>
+      <div class="cols3 nx">
+        <div><p class="no"><b>1</b></p><h3>补旧回答</h3><p>提醒哪篇该补、读者在追问什么</p></div>
+        <div><p class="no"><b>2</b></p><h3>更多人群和 AI</h3><p>医生、律师、老师；更多 AI 和笔记工具</p></div>
+        <div><p class="no"><b>3</b></p><h3>接进知乎的创作入口</h3><p>打开编辑框，就看到最近的经历能答哪些提问</p></div>
       </div>
       <div class="end" data-at="1">
-        <h1>你最近解决了一件什么事？<br><span class="dk-grad">也许它正对着知乎上的某一道题。</span></h1>
-        <p><span class="orb sm"></span>知新　题由它找，笔在你手　<code>zhihu.tanghao.space</code></p>
+        <span class="glow" aria-hidden="true"></span>
+        <h1>你最近解决了一件什么事？<br><span class="grad">也许它正对着知乎上的某一道题。</span></h1>
+        <p class="sig"><span class="orb sm"></span><b>知新</b>题由它找，笔在你手<code>zhihu.tanghao.space</code></p>
       </div>
     </section>
 
-    <section class="dk-s s-fig" data-id="b-arch"><h2>整体架构</h2><img alt="整体架构" data-img="arch"></section>
-    <section class="dk-s s-fig" data-id="b-stages"><h2>三段策略</h2><img alt="三段策略" data-img="stages"></section>
+    <section class="dk-s s-fig" data-id="b-arch"><h2>整体架构</h2><img data-img="arch" alt="知新的整体架构"></section>
+    <section class="dk-s s-fig" data-id="b-stages"><h2>三段策略</h2><img data-img="stages" alt="收集、配提问、取细节三段各自怎么做"></section>
     <section class="dk-s s-cmp" data-id="b-compare">
       <h2>和别的做法比 · 现在的局限</h2>
-      <table class="grid cmp">
+      <table class="cmp">
         <thead><tr><th></th><th>按热度或邀请推题</th><th>AI 代写</th><th>知新</th></tr></thead>
         <tbody>
           <tr><th>从哪里出发</th><td>热度、邀请、写过的内容</td><td>一个题目或关键词</td><td>作者最近做过的事</td></tr>
@@ -136,18 +142,13 @@
   </div>
 </div>
 
-<!-- Demo 每一章开头闪一下的章名 -->
-<div id="dk-chap" class="dk-chap"><span><i></i><em></em></span><b></b></div>
-
-<!-- 左下角：现在在哪一段、计时、切换 -->
+<!-- 左下角：现在在哪一段、计时 -->
 <div id="dk-bar" class="dk-bar">
   <button type="button" data-dk="prev" aria-label="上一步">‹</button>
-  <span class="where"><b></b><em></em></span>
+  <button type="button" class="where" data-dk="toc" aria-label="目录"></button>
   <button type="button" data-dk="next" aria-label="下一步">›</button>
-  <button type="button" data-dk="swap" class="txt"></button>
-  <button type="button" data-dk="time" class="txt clock">0:00</button>
+  <button type="button" class="clock" data-dk="time" aria-label="计时，点一下归零">0:00</button>
 </div>
-<!-- 逐字稿（按 N 显示） -->
-<div id="dk-notes" class="dk-notes" hidden><p></p></div>
-<!-- 目录（按 G 显示） -->
+<!-- 逐字稿（按 N）和目录（按 G） -->
+<div id="dk-notes" class="dk-notes" hidden><p></p><em></em></div>
 <div id="dk-toc" class="dk-toc" hidden></div>
