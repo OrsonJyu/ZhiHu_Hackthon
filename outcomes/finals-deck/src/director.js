@@ -108,10 +108,12 @@
     /* 整理经历、配提问 */
     topics: text => run("topics", async () => {
       await say(text);
+      /* 没走“放进三份文件”那一步就开始了（比如连上 ChatGPT 后先点了弹出的「放入输入框」，或「猜你想答」里的「去回答」）：先放进去，下面要读 */
+      if (!(R().files || []).length) { filed = false; await addFiles(); }
       await work(stepsOf("topics", [
         { tool: "start_topic_search", ms: 1300, run: () => T("start_topic_search") },
         { tool: "list_connected_sources", ms: 800, run: () => T("list_connected_sources") },
-        { tool: "read_connected_source", ms: 800, run: () => T("read_connected_source", { kind: "file", id: "f1" }) },
+        { tool: "read_connected_source", ms: 800, run: () => T("read_connected_source", { kind: "file", id: R().files.find(f => f.name === D.FILES[0].name).id }) },
         { tool: "read_connected_source", ms: 700 },
         { tool: "submit_experience_card", ms: 1500, run: () => T("submit_experience_card", D.CARD) },
         { tool: "find_zhihu_questions", ms: 1300, run: () => T("find_zhihu_questions", { queries: D.QUERIES }) },
@@ -222,8 +224,8 @@
     { ch: 4, id: "link", done: () => put("link"), wait: ready, run: () => peekPut(D.PICK.link) },
     { ch: 4, id: "tozhihu", once: true, run: () => tap('.dock [data-do="tozhihu"]') },
   ];
-  const ran = new Set();
-  const isDone = s => s.once ? ran.has(s.id) : s.done();
+  const ran = new Set(), skipped = new Set();
+  const isDone = s => skipped.has(s.id) || (s.once ? ran.has(s.id) : s.done());
   let stepping = false;
   /* 走下一步。返回 false 表示这一章的步骤都走完了 */
   async function next(ch) {
@@ -231,7 +233,7 @@
     if (busy) { rush = true; return true; } /* AI 还在跑：再按一下是快进 */
     const s = STEPS.find(s => (!ch || s.ch === ch) && !isDone(s));
     if (!s) return false;
-    if (s.wait && !s.wait()) { ran.add(s.id); return next(ch); } /* 前面的条件不在（比如手动走了别的路），跳过这一步 */
+    if (s.wait && !s.wait()) { skipped.add(s.id); return next(ch); } /* 前面的条件不在（比如手动走了别的路），跳过这一步 */
     stepping = true;
     try {
       const ok = await s.run(); if (s.once || !ok) ran.add(s.id); await pause(380);
