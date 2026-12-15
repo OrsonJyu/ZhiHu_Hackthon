@@ -598,3 +598,14 @@ test('传完文件、应用授权回来都不自动让知新整理：要作者�
   // 手动的入口还在：只接了应用或文件时，点这个按钮由知新开始读
   assert.match(page, /case "find":[\s\S]{0,400}sendAgent\(AGENT_ASK\)/);
 });
+
+// 12-16 决赛演示里发现：鼠标停在“猜你想答”的卡片上，卡片上的小图标会闪。原因是悬停时的上移用了 transform 的过渡，
+// 浏览器把整张卡当一张图挪半个像素，细线图标先糊掉再清楚。上移改用 top；别再给这张卡的悬停加 transform
+test('“猜你想答”的卡片：悬停时不用 transform 上移，不然图标会闪', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const page = await readFile(new URL('../prototype/index.html', import.meta.url), 'utf8');
+  const hover = /\.rec:not\(\.sk\):not\(\.skr\):hover \{([^}]*)\}/.exec(page);
+  assert.ok(hover, '找不到 .rec 悬停的那条样式：选择器改了的话，这里跟着改');
+  assert.doesNotMatch(hover[1], /transform|translate/, '悬停时的上移请用 top（.rec 已经是 position: relative），不要用 transform');
+  assert.match(/\.rec \{([^}]*)\}/.exec(page)[1], /transition: top /);
+});

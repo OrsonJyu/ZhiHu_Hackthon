@@ -1,6 +1,6 @@
 // 离线演示的“服务端”：把知新 Worker 自己的接口处理（prototype/worker/app.js 的 handle）和会话存储（store.js）原样打包进网页，
 // 存储放在内存里，知乎开放接口换成 data.js 里的预设内容。网页发出的每个请求都在本页里应答，不出网。
-import { handle } from "../../../prototype/worker/app.js";
+import { handle, callTool } from "../../../prototype/worker/app.js";
 import { SessionStore, Invalid } from "../../../prototype/worker/store.js";
 import * as D from "./data.js";
 
@@ -36,8 +36,29 @@ const tool = async (t, name, args = {}) => {
   return r;
 };
 
+// 知新 Agent 调工具（讲解页“内置的知新”那一块用）：还是 app.js 的 callTool，只是不经连接器，所以不算“接了自己的 AI”；
+// 交来的经历记成知新整理的、按轮记，和 worker/agent.js 里的做法一样
+const agentSession = t => ({
+  async call(op, ...a) {
+    const st = store(t);
+    try {
+      if (op === "putCard") return await st.putCard({ ...a[0], tool: "知新", apps_read: ["Notion", "上传文件"], apps_missing: [] }, false, "demo/0");
+      if (op === "putMatches") return await st.putMatches(a[0], "demo/0");
+      if (op === "spend") return await st.spend(a[0], "demo/0");
+      return await st[op](...a);
+    } catch (e) { if (e instanceof Invalid) return { invalid: e.message }; throw e; }
+  },
+});
+const agentTool = async (t, name, args = {}) => {
+  const r = await callTool(name, args, { session: agentSession(t), zhihu, link: `${ORIGIN}/#s=${t}`, token: t, origin: ORIGIN, ai: "chatgpt" });
+  if (!r || r.isError) throw new Error(name + ": " + JSON.stringify(r).slice(0, 600));
+  return r;
+};
+// 知新 Agent 这一轮的状态（排队、在跑、做完），网页靠它显示“知新正在读……”
+const agentState = async (t, job) => { await storage(t).put("agent", job); await store(t).bump(); };
+
 const ZX = window.ZX = {
-  D, me: null, storage, store, post, rpc, tool, onAgent: null,
+  D, me: null, storage, store, post, rpc, tool, agentTool, agentState, onAgent: null,
   login() { ZX.me = D.ME; },
   connectAI: t => rpc(t, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "codex", title: "ChatGPT" } }),
   snapshot: async t => (await call(new Request(`${ORIGIN}/api/s/${t}`))).json(),

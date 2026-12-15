@@ -55,17 +55,22 @@
 .dk-s .bubble[data-at] { transform: translateY(10px) scale(.94); }
 .s-open[data-step="1"] .bubble, .s-open[data-step="2"] .bubble { transform: none; }
 .bubble.b2 { transition-delay: .28s !important; } .bubble.b3 { transition-delay: .56s !important; }
-.s-open .after { margin-top: 32px; font-size: 42px; font-weight: 700; letter-spacing: -.01em; }
+.s-open .after { margin-top: 32px; font-size: 42px; font-weight: 700; letter-spacing: -.01em; transition-delay: 1s !important; }
 
-/* 问题：22 / 176，右边 176 个点里亮着第一排 */
-.s-gap h1 { font-size: 76px; }
-.stat { margin-top: 64px; }
+/* 亮点一：22 / 176，右边 176 个点里亮着第一排；下面一行是同一次调研里的旁证 */
+.lede { margin-top: 14px; font-size: 30px; color: var(--mute); }
+.stat { margin-top: 34px; }
 .stat .row { display: flex; align-items: center; justify-content: center; gap: 64px; }
 .stat b { font-size: 210px; line-height: 1; font-weight: 700; letter-spacing: -.04em; }
 .stat b small { font-size: 64px; font-weight: 600; color: #c9c6bf; margin-left: 20px; letter-spacing: -.01em; }
 .dots { display: grid; grid-template-columns: repeat(22, 14px); gap: 9px; margin-top: 18px; }
 .dots i { width: 14px; height: 14px; border-radius: 50%; background: #e6e3dd; }
-.stat p { margin-top: 30px; font-size: 26px; color: var(--mute); }
+.stat b { font-size: 190px; }
+.stat p { margin-top: 22px; font-size: 26px; color: var(--mute); }
+.stat .say { margin-top: 8px; font-size: 38px; font-weight: 700; letter-spacing: -.01em; color: var(--ink); }
+.proof { display: flex; justify-content: center; gap: 18px; margin-top: 26px !important; }
+.proof span { display: inline-flex; align-items: center; gap: 12px; height: 54px; padding: 0 24px; border-radius: 999px; background: var(--wash); font-size: 22px; color: var(--ink-2); }
+.proof b { font-size: 24px !important; line-height: 1 !important; font-weight: 700; letter-spacing: 0 !important; color: var(--ink); }
 
 /* 洞察：三处地方，各放几样“留着的东西” */
 .tiles3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 44px; padding: 40px 48px 46px; }
@@ -84,10 +89,26 @@
 
 /* 知新 */
 .glow { position: absolute; z-index: -1; left: 50%; top: 50%; width: 900px; height: 480px; margin: -270px 0 0 -450px; border-radius: 50%; filter: blur(80px); opacity: .5; pointer-events: none; background: radial-gradient(closest-side at 28% 50%, var(--g1), transparent), radial-gradient(closest-side at 50% 40%, var(--g2), transparent), radial-gradient(closest-side at 72% 55%, var(--g4), transparent), radial-gradient(closest-side at 55% 70%, var(--g3), transparent); }
-.s-hero h1 { margin-top: 26px; font-size: 176px; line-height: 1.1; letter-spacing: .04em; margin-right: -.04em; }
-.s-hero .motto { margin-top: 6px; font-size: 34px; letter-spacing: .16em; color: #b9b6ae; } .s-hero .motto b { color: var(--ink); font-weight: 600; }
-.s-hero .tag { margin-top: 48px; font-size: 40px; font-weight: 600; letter-spacing: -.01em; }
-.s-hero .vs { margin-top: 16px; font-size: 30px; color: var(--mute); } .s-hero .vs b { color: var(--ink); font-weight: 600; }
+.brand { display: flex; align-items: center; gap: 30px; }
+.brand .orb { width: 96px; height: 96px; }
+.s-hero h1 { font-size: 132px; line-height: 1.1; letter-spacing: .04em; }
+.s-hero .motto { margin-top: 10px; font-size: 32px; letter-spacing: .12em; color: #b9b6ae; } .s-hero .motto b { color: var(--ink); font-weight: 600; }
+.s-hero .motto i { margin: 0 .5em; font-style: normal; }
+.three { margin-top: 64px; }
+.three .tile { padding: 30px 38px 36px; }
+.three h3 { margin-top: 12px; font-size: 36px; }
+.three .tile p { font-size: 24px; color: var(--mute); }
+/* 里面怎么做的：三步，第三步带着优先级 */
+.steps3 .tile { padding: 30px 38px 38px; }
+.steps3 h3 { margin-top: 12px; font-size: 38px; }
+.steps3 .tile p { font-size: 24px; }
+.rank { margin-top: 12px !important; display: grid; gap: 10px; font-size: 24px; color: var(--ink-2); }
+.rank li { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
+.rank i { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--ink); color: #fff; font-style: normal; font-size: 16px; font-weight: 600; }
+/* 内置的知新：一块真网页，知新自己在整理 */
+.sc-agent { margin-top: 30px; padding: 26px 30px; }
+.shot { position: relative; height: 600px; overflow: hidden; border-radius: 24px; }
+.shot iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
 
 /* 第一步：三种来源，接到知新 */
 .sc-link { display: grid; grid-template-columns: 660px minmax(0, 1fr) 250px; row-gap: 18px; align-items: center; padding: 52px 56px; }
@@ -167,7 +188,9 @@
 .numg { display: block; font-size: 52px; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; }
 .nx h3 { margin-top: 12px; }
 .s-next[data-step="1"] .nx { opacity: .45; }
-.end { margin-top: 48px; }
+.end { margin-top: 40px; }
+.recap { display: flex; justify-content: center; gap: 14px; margin-bottom: 22px !important; }
+.recap span { height: 50px; padding: 0 24px; border-radius: 999px; background: var(--wash); font-size: 24px; line-height: 50px; font-weight: 600; color: var(--ink-2); }
 .end h1 { font-size: 60px; }
 .sig { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 30px; font-size: 26px; color: var(--ink-2); }
 .sig .orb.sm { width: 30px; height: 30px; }
@@ -184,6 +207,21 @@
 .cmp thead th { font-size: 24px; color: var(--mute); }
 .cmp th:first-child { width: 360px; color: var(--mute); font-size: 24px; }
 .cmp td:last-child, .cmp thead th:last-child { color: var(--ink); font-weight: 600; }
+/* 备用：筛经历和配提问，三栏 */
+.rules3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 44px; }
+.rules3 h3 { font-size: 30px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.rules3 h3 small { display: block; margin-top: 4px; font-size: 20px; font-weight: 400; color: var(--mute); }
+.rules3 ol, .rules3 ul { margin-top: 16px !important; display: grid; gap: 14px; font-size: 21px; line-height: 1.5; color: var(--ink-2); }
+.rules3 ol { counter-reset: r; }
+.rules3 ol li { counter-increment: r; position: relative; padding-left: 34px; }
+.rules3 ol li::before { content: counter(r); position: absolute; left: 0; top: 3px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 14px; font-weight: 600; }
+.rules3 ul li { position: relative; padding-left: 34px; }
+.rules3 ul li::before { content: ""; position: absolute; left: 2px; top: 5px; width: 20px; height: 20px; border-radius: 50%; background: var(--live) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.500L19 7.500'/%3E%3C/svg%3E") center / 14px no-repeat; }
+.rules3 b { display: block; font-weight: 600; color: var(--ink); }
+.rules3 .gate { margin-top: 16px; padding: 10px 14px; border-radius: 12px; background: var(--wash); font-size: 19px; color: var(--ink-2); }
+.srcs { margin-top: 26px; font-size: 19px; color: var(--mute); }
+.srcs code, .lim code { font: 17px/1.4 var(--mono); color: var(--ink-2); }
+.s-rules h2 { margin-bottom: 20px; }
 .lim { margin-top: 40px !important; padding-left: 28px !important; list-style: disc !important; font-size: 24px; line-height: 1.9; color: var(--ink-2); }
 
 /* 左下角的一小条：在哪一段、上一步下一步、计时 */

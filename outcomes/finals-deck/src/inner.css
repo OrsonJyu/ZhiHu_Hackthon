@@ -8,4 +8,7 @@
 .mat .mfig { margin: 0; max-width: 460px; }
 .mat .mfig img { display: block; width: 100%; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
 .mat .mfig figcaption { margin-top: 6px; font-size: 13.5px; color: var(--mute); text-align: center; }
+/* 演示“拖动换顺序”时跟着走的那一块影子（真拖的时候是浏览器画的） */
+.zxghost { position: fixed; z-index: 91; box-sizing: border-box; padding: 6px 12px; border-radius: 10px; background: var(--surface); box-shadow: 0 0 0 1px var(--line), 0 18px 40px -16px rgba(0, 0, 0, .35); font-size: 16.5px; line-height: 1.7; color: var(--ink); pointer-events: none; opacity: .96; cursor: grabbing; transition: transform .85s cubic-bezier(.3, .7, .2, 1), opacity .25s; }
+.zxghost.out { opacity: 0; }
 html { scrollbar-width: thin; }

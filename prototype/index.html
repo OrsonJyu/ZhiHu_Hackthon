@@ -376,8 +376,9 @@ button.pick:hover, .pick.next { background: color-mix(in srgb, var(--surface) 60
 
 /* 猜你想答：双列，高低不齐 */
 .cols { columns: 2; column-gap: 20px; }
-.rec { position: relative; break-inside: avoid; margin-bottom: 20px; padding: 24px 28px 22px; border-radius: 18px; border: 1px solid var(--line); background: var(--surface); transition: transform .18s cubic-bezier(.2, .8, .2, 1), box-shadow .18s, border-color .18s; }
-.rec:not(.sk):not(.skr):hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--ink-2) 40%, var(--line)); box-shadow: var(--shadow); }
+/* 悬停时上移用 top，不用 transform：transform 的过渡是把整张卡当一张图挪半个像素，细线图标会糊掉再清楚，看着在闪 */
+.rec { position: relative; top: 0; break-inside: avoid; margin-bottom: 20px; padding: 24px 28px 22px; border-radius: 18px; border: 1px solid var(--line); background: var(--surface); transition: top .18s cubic-bezier(.2, .8, .2, 1), box-shadow .18s, border-color .18s; }
+.rec:not(.sk):not(.skr):hover { top: -2px; border-color: color-mix(in srgb, var(--ink-2) 40%, var(--line)); box-shadow: var(--shadow); }
 .rec.sk { border: 0; }
 .why { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--mute); }
 .why svg { width: 16px; height: 16px; }

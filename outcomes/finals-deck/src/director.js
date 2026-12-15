@@ -44,6 +44,45 @@
   document.addEventListener("drop", ev => { if (ev.target.closest && ev.target.closest("#panel")) { ev.preventDefault(); ev.stopPropagation(); addFiles(); } }, true);
   ZX.onAgent = () => ({ status: 503, error: "离线演示走的是“连接自己的 AI”这条路：先点「我的 AI」。" });
 
+  /* ---------- 讲解页“内置的知新”里的那一块：同一份网页再开一份，不接自己的 AI，只接 Notion 和三份文件 ----------
+     点「用我的经历找提问」以后，知新 Agent 的那一轮按预设内容一步步交回：工具还是服务端的那几个，经历记成知新整理的，
+     出处只留它读得到的（文件和 Notion，没有和 ChatGPT 的对话）。真的知新要连模型服务，这里不连 */
+  if (window.name === "zx-agent") {
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    const card = { ...D.CARD, experiences: D.CARD.experiences.map(e => ({ ...e, sources: e.sources.filter(x => !/对话/.test(x.kind)) })) };
+    ZX.onAgent = async (token, input) => {
+      const A = (name, args) => ZX.agentTool(token, name, args), st = ZX.store(token);
+      const job = { id: "demo", status: "running", kind: "topics", messages: [{ role: "user", text: input.message }], at: Date.now() };
+      await ZX.agentState(token, job);
+      (async () => {
+        try {
+          await wait(900); await st.note("read", { kind: "notion" });
+          const files = (await ZX.snapshot(token)).files || [];
+          await A("list_connected_sources");
+          for (const f of files) { await wait(500); await A("read_connected_source", { kind: "file", id: f.id }); }
+          await wait(1100); await A("submit_experience_card", card);
+          await wait(1200); await A("find_zhihu_questions", { queries: D.QUERIES });
+          await wait(1100); for (const id of D.LOOKED) await A("get_question_answers", { question_id: id });
+          await wait(1100); await A("submit_topic_matches", { matches: D.MATCHES });
+          await ZX.agentState(token, { ...job, status: "done", messages: [...job.messages, { role: "assistant", text: "整理出 5 条经历，配了 7 个提问。" }] });
+        } catch (e) { console.error("demo agent", e); await ZX.agentState(token, { ...job, status: "error" }); }
+      })();
+      return {};
+    };
+    let played = false;
+    const setup = (async () => {
+      ZX.login();
+      for (const f of D.FILES) await ZX.post(`/api/s/${S.token}/files`, { name: f.name, text: f.text });
+      await grant("notion");
+      Object.assign(S, { view: "home" }); save();
+      await loadMe(); await refresh();
+    })();
+    /* 讲到这一页时：点一下「用我的经历找提问」，知新开始读 */
+    P.AgentDemo = { play: async () => { if (played) return; played = true; await setup; await wait(700); const b = $('[data-do="find"]'); if (b) b.click(); await wait(500); window.scrollTo({ top: Math.max(0, $(".srcrow").getBoundingClientRect().top + scrollY - 84), behavior: "smooth" }); /* 这一块不高：把问候语滚上去，来源那一行和下面的进度、经历都看得见 */ } };
+    if (P.onAgentReady) P.onAgentReady();
+    return;
+  }
+
   /* ---------- 左边的 ChatGPT 窗口 ---------- */
   const desk = pd.getElementById("desk"), thread = pd.getElementById("gpt-thread"), box = pd.getElementById("gpt-box");
   pd.querySelector(".gpt-title").textContent = D.GPT.title;
@@ -71,6 +110,8 @@
   async function work(steps, took, out) {
     const blk = push(g("div", "g-work run", `<b><span>Working…</span></b><div class="g-steps"></div>`)), list = blk.querySelector(".g-steps");
     for (const s of steps) {
+      /* 这一步先不做：演示的人去讲解页讲这一段了（hold 是 1），等他回来；回来以后这一步照常速度做完，观众看到的是“刚整理好” */
+      if (s.gate && hold) { if (hold === 1) await new Promise(r => { open = r; }); hold = 0; rush = false; }
       const row = g("div", "g-step run", `<i></i><span>${esc(s.text)}</span>${s.tool ? `<code>知新 · ${s.tool}</code>` : ""}`);
       list.appendChild(row); down();
       await sleep(s.ms || 900);
@@ -88,7 +129,14 @@
   });
   const T = (name, args) => ZX.tool(S.token, name, args || {});
   let busy = null; /* 正在跑的那一轮；同时只跑一轮 */
-  const run = (name, fn) => { if (busy) return busy; busy = (async () => { try { await fn(); } catch (e) { console.error("demo", name, e); note("这一步没走通：" + e.message); } finally { busy = null; rush = false; } })(); return busy; };
+  let hold = 0, open = null; /* hold：1 是去讲解页了、这一轮停在最后一步前面；2 是回来了、到最后一步照常做完。open：正停着，调用它接着走 */
+  const run = (name, fn) => { if (busy) return busy; busy = (async () => { try { await fn(); } catch (e) { console.error("demo", name, e); note("这一步没走通：" + e.message); } finally { busy = null; rush = false; hold = 0; open = null; } })(); return busy; };
+  /* 从讲解页回到演示：后台那一轮还没完就把它收尾（还没跑到最后一步的先快进过去），等它交完再往下 */
+  async function back() {
+    if (!busy) return;
+    if (hold === 1) { hold = 2; if (open) { const go = open; open = null; go(); } else rush = true; }
+    await busy;
+  }
   const stepsOf = (round, tools) => D.GPT.steps[round].map((text, n) => ({ text, ...(tools[n] || {}) }));
 
   const ROUNDS = {
@@ -118,7 +166,7 @@
         { tool: "submit_experience_card", ms: 1500, run: () => T("submit_experience_card", D.CARD) },
         { tool: "find_zhihu_questions", ms: 1300, run: () => T("find_zhihu_questions", { queries: D.QUERIES }) },
         { tool: "get_question_answers", ms: 1500, run: async () => { for (const id of D.LOOKED) await T("get_question_answers", { question_id: id }); } },
-        { tool: "submit_topic_matches", ms: 900, run: () => T("submit_topic_matches", { matches: D.MATCHES }) },
+        { tool: "submit_topic_matches", ms: 1700, gate: true, run: () => T("submit_topic_matches", { matches: D.MATCHES }) },
       ]), D.GPT.took.topics, D.GPT.out.topics);
     }),
     /* 回到当时的对话取细节 */
@@ -195,6 +243,43 @@
   }
   const hasAsk = () => items().some(i => i.t === "c" || i.t === "box");
   const peekPut = async name => { if (!(await tap(() => byText(".docb .cap", name)))) return false; await pause(1300); return tap('[data-do="capin"]'); };
+  /* 下面三步是回答页上的增、删、拖。平时这几个按钮要鼠标移上去才显出来，替你点之前先让它显出来 */
+  const reveal = async el => { if (!el) return null; el.scrollIntoView({ block: "center", behavior: "smooth" }); await pause(450); el.style.opacity = 1; await pause(350); return el; };
+  const paraOf = text => $$(".docb textarea.pt[data-p]").find(e => e.value.startsWith(text)); /* 灰字点成正文时网页会补上句号，所以只比开头 */
+  /* 插入一行自己的话：点两段之间的加号，空行出来以后马上一个字一个字写进去（空行不写字就走开会被网页收掉） */
+  async function addLine() {
+    const from = paraOf(D.PICK.take); if (!from) return false;
+    if (!(await reveal($(".insl", from.closest(".blk"))))) return false;
+    if (!(await tap(() => { const p = paraOf(D.PICK.take); return p && $(".insb", p.closest(".blk")); }))) return false;
+    const line = await waitFor(() => NEWP && $(`[data-p="${CSS.escape(NEWP)}"]`), 1500); if (!line) return false;
+    for (const ch of D.ADD_TEXT) { const el = $(`[data-p="${CSS.escape(NEWP)}"]`); if (!el) return false; el.value += ch; el.dispatchEvent(new InputEvent("input", { bubbles: true, data: ch })); await pause(38); }
+    return true;
+  }
+  /* 删一条灰字：点它右边的 × */
+  async function dropFact() {
+    const fact = byText(".docb .fact", D.PICK.drop.slice(0, 14)); if (!fact) return false;
+    await reveal($(".no", fact));
+    return tap(() => { const f = byText(".docb .fact", D.PICK.drop.slice(0, 14)); return f && $(".no", f); });
+  }
+  /* 拖动换顺序：把刚写的那一行拖到上一段前面。走的是网页自己的拖放逻辑（dragstart、dragover、drop），
+     拖着的那一块跟着鼠标走的影子浏览器不替合成的事件画，这里自己画一个，让人看得出在拖 */
+  async function dragUp() {
+    const mine = paraOf(D.ADD_TEXT), to = paraOf(D.PICK.take); if (!mine || !to) return false;
+    const box = mine.closest(".blk"), dest = to.closest(".blk"), grip = await reveal($(".gut", box)); if (!grip) return false;
+    const r = box.getBoundingClientRect(), d = dest.getBoundingClientRect(), gr = grip.getBoundingClientRect();
+    ring.style.left = gr.left + gr.width / 2 + "px"; ring.style.top = gr.top + gr.height / 2 + "px"; ring.classList.remove("go"); void ring.offsetWidth; ring.classList.add("go");
+    const dt = new DataTransfer(), ev = (type, el, y) => el.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: dt, clientX: d.left + 40, clientY: y }));
+    ev("dragstart", grip, gr.top + 4);
+    const ghost = h("div", "zxghost"); ghost.textContent = D.ADD_TEXT;
+    Object.assign(ghost.style, { left: r.left + "px", top: r.top + "px", width: r.width + "px" }); document.body.appendChild(ghost);
+    await pause(420);
+    ev("dragover", dest, d.top + 3);
+    ghost.style.transform = `translate(16px, ${d.top - r.top - 20}px)`; /* 停在要落下的那条线上，稍微偏右，像是被捏着 */
+    await pause(900);
+    ev("dragover", dest, d.top + 3); ev("drop", dest, d.top + 3); ev("dragend", grip, d.top + 3);
+    ghost.classList.add("out"); setTimeout(() => ghost.remove(), 300);
+    return true;
+  }
   const STEPS = [
     /* 一、落地页和登录 */
     { ch: 1, id: "login", done: () => S.view !== "welcome", run: () => tap(".hero button") },
@@ -205,33 +290,38 @@
     { ch: 2, id: "notion", done: () => !!R().notion_connected, run: () => tap('#panel [data-do="notion"]') },
     { ch: 2, id: "file-panel", done: () => (R().files || []).length > 0 || S.panel === "file", run: () => tap('.slot[data-id="file"]') },
     { ch: 2, id: "files", done: () => (R().files || []).length > 0, run: () => tap('#panel [data-do="choose"]') },
-    /* 三、经历和提问 */
+    /* 三、把那句话交给 ChatGPT。它跑的时候再按一下是去讲解页（见 next），所以“交出去”点过就算走完，不等它真的开始 */
     { ch: 3, id: "go", done: () => !!R().started || S.panel === "go", run: () => tap('[data-do="find"]') },
-    { ch: 3, id: "ask", done: () => !!R().started, run: () => tap('#panel [data-do="opened"]') },
-    { ch: 3, id: "life", once: true, wait: () => !!R().matches, run: () => tap(() => byText('[data-do="select"]', D.PICK.life)) },
-    { ch: 3, id: "work", once: true, wait: () => !!R().matches, run: async () => { const ok = await tap(() => byText('[data-do="select"]', D.PICK.work)); window.scrollTo({ top: 0, behavior: "smooth" }); return ok; } },
-    /* 四、回答 */
-    { ch: 4, id: "pick", done: () => !!S.ans, wait: () => !!R().matches, run: async () => (await tap(`[data-do="pick"][data-id="${QID}"]`)) || tap('[data-do="pick"]') },
-    { ch: 4, id: "recall", done: () => ready() || !!(R().task && R().task.id === QID), wait: () => !!S.ans, run: () => tap('[data-do="recall"]') },
-    { ch: 4, id: "take", done: () => took(D.PICK.take), wait: ready, run: () => tap(() => byText(".docb .fact", D.PICK.take.slice(0, 14))) },
-    { ch: 4, id: "cap", once: true, wait: ready, run: () => tap(() => byText(".docb .cap", D.PICK.table)) },
-    { ch: 4, id: "capin", done: () => put("table"), wait: () => !!$('[data-do="capin"]'), run: () => tap('[data-do="capin"]') },
-    { ch: 4, id: "comment", done: hasAsk, wait: ready, run: comment },
-    { ch: 4, id: "fill", once: true, wait: hasAsk, run: async () => { const pop = '.dpop [data-do="fillcopy"]'; if (!$(pop) && !(await tap('[data-do="fill"]'))) return false; if (!(await waitFor(() => $(pop), 2500))) return false; await pause(600); return tap(pop); } },
-    { ch: 4, id: "use", once: true, wait: () => !!$(".docb .adp"), run: () => tap(".docb .adp") },
-    /* 往下还有两种素材：图片和链接，各是点开看一眼、再放入 */
-    { ch: 4, id: "image", done: () => put("image"), wait: ready, run: () => peekPut(D.PICK.image) },
-    { ch: 4, id: "link", done: () => put("link"), wait: ready, run: () => peekPut(D.PICK.link) },
-    { ch: 4, id: "tozhihu", once: true, run: () => tap('.dock [data-do="tozhihu"]') },
+    { ch: 3, id: "ask", once: true, done: () => !!R().started, run: () => tap('#panel [data-do="opened"]') },
+    /* 四、经历和提问 */
+    { ch: 4, id: "life", once: true, wait: () => !!R().matches, run: () => tap(() => byText('[data-do="select"]', D.PICK.life)) },
+    { ch: 4, id: "work", once: true, wait: () => !!R().matches, run: async () => { const ok = await tap(() => byText('[data-do="select"]', D.PICK.work)); window.scrollTo({ top: 0, behavior: "smooth" }); return ok; } },
+    /* 五、回答 */
+    { ch: 5, id: "pick", done: () => !!S.ans, wait: () => !!R().matches, run: async () => (await tap(`[data-do="pick"][data-id="${QID}"]`)) || tap('[data-do="pick"]') },
+    { ch: 5, id: "recall", done: () => ready() || !!(R().task && R().task.id === QID), wait: () => !!S.ans, run: () => tap('[data-do="recall"]') },
+    { ch: 5, id: "take", done: () => took(D.PICK.take), wait: ready, run: () => tap(() => byText(".docb .fact", D.PICK.take.slice(0, 14))) },
+    { ch: 5, id: "cap", once: true, wait: ready, run: () => tap(() => byText(".docb .cap", D.PICK.table)) },
+    { ch: 5, id: "capin", done: () => put("table"), wait: () => !!$('[data-do="capin"]'), run: () => tap('[data-do="capin"]') },
+    /* 增、删、拖 */
+    { ch: 5, id: "add", once: true, wait: () => ready() && !!paraOf(D.PICK.take), run: addLine },
+    { ch: 5, id: "del", once: true, wait: () => ready() && !!byText(".docb .fact", D.PICK.drop.slice(0, 14)), run: dropFact },
+    { ch: 5, id: "drag", once: true, wait: () => !!paraOf(D.ADD_TEXT) && !!paraOf(D.PICK.take), run: dragUp },
+    { ch: 5, id: "comment", done: hasAsk, wait: ready, run: comment },
+    { ch: 5, id: "fill", once: true, wait: hasAsk, run: async () => { const pop = '.dpop [data-do="fillcopy"]'; if (!$(pop) && !(await tap('[data-do="fill"]'))) return false; if (!(await waitFor(() => $(pop), 2500))) return false; await pause(600); return tap(pop); } },
+    { ch: 5, id: "use", once: true, wait: () => !!$(".docb .adp"), run: () => tap(".docb .adp") },
+    /* 往下还有素材：图片点开看一眼、再放入（链接也是这样放，讲稿里带一句） */
+    { ch: 5, id: "image", done: () => put("image"), wait: ready, run: () => peekPut(D.PICK.image) },
+    { ch: 5, id: "tozhihu", once: true, run: () => tap('.dock [data-do="tozhihu"]') },
   ];
   const ran = new Set(), skipped = new Set();
-  const isDone = s => skipped.has(s.id) || (s.once ? ran.has(s.id) : s.done());
+  const isDone = s => skipped.has(s.id) || ran.has(s.id) || (!!s.done && s.done());
   let stepping = false;
   /* 走下一步。返回 false 表示这一章的步骤都走完了 */
   async function next(ch) {
     if (stepping) return true;
-    if (busy) { rush = true; return true; } /* AI 还在跑：再按一下是快进 */
     const s = STEPS.find(s => (!ch || s.ch === ch) && !isDone(s));
+    /* AI 还在跑：再按一下是快进。这一段的步骤要是都走完了，就不快进：先去下一页讲，这一轮停在最后一步前面，回来再收尾（见 back） */
+    if (busy) { if (s || !ch) { rush = true; return true; } hold = 1; return false; }
     if (!s) return false;
     if (s.wait && !s.wait()) { skipped.add(s.id); return next(ch); } /* 前面的条件不在（比如手动走了别的路），跳过这一步 */
     stepping = true;
@@ -255,7 +345,7 @@
       filed = true;
       show(true);
     }
-    if (ch >= 4) {
+    if (ch >= 4) { /* 从“经历和提问”或更后面开始：经历和提问已经整理好 */
       await T("start_topic_search"); await T("list_connected_sources");
       await T("read_connected_source", { kind: "file", id: "f1" });
       await T("submit_experience_card", D.CARD);
@@ -265,7 +355,7 @@
       mine(ASK);
       push(g("div", "g-work", worked(D.GPT.took.topics)));
       push(answer(D.GPT.out.topics));
-      ["life", "work"].forEach(id => ran.add(id));
+      if (ch >= 5) ["life", "work"].forEach(id => ran.add(id));
     }
     Object.assign(S, { view: "home", tab: ch >= 4 ? "mine" : null });
     save();
@@ -276,6 +366,6 @@
   addEventListener("keydown", ev => { if (P.Deck && P.Deck.key) P.Deck.key(ev); }, true);
 
   P.DK_ICON = ICON;
-  P.Demo = { next, seed, isDone, chapters: 4, busy: () => !!busy || stepping, fast: () => { rush = true; }, steps: STEPS };
+  P.Demo = { next, seed, back, isDone, chapters: 5, busy: () => !!busy || stepping, fast: () => { rush = true; }, steps: STEPS };
   if (P.onDemoReady) P.onDemoReady();
 })();

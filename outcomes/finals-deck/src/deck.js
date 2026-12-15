@@ -1,13 +1,14 @@
-/* 时间线：讲解页和产品演示按 SCRIPT 的顺序排好，从头到尾只按“下一步”。
+/* 时间线：讲解页和产品演示按 SCRIPT 的顺序排好，从头到尾只按“下一步”。每按一下画面都会动：
+   两段演示挨着时，前一段走完的那一下直接走后一段的第一步；AI 在跑、这一段又走完了，那一下是去下一页讲解，回来时那一轮刚好收尾。
    键盘：→ / 空格 / 回车 / PageDown 下一步（演示里是替你点下一个按钮；AI 正在跑时再按是快进），← / PageUp 上一步，
    G 目录（数字键 1–9 直接跳），N 逐字稿，T 计时归零，F 全屏。翻页笔发的是 PageDown / PageUp。 */
 (() => {
   const TL = SCRIPT, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-  const dk = $("#dk"), stage = $(".dk-stage"), desk = $("#desk"), bar = $("#dk-bar"), notes = $("#dk-notes"), toc = $("#dk-toc"), site = $("#site");
+  const dk = $("#dk"), stage = $(".dk-stage"), desk = $("#desk"), bar = $("#dk-bar"), notes = $("#dk-notes"), toc = $("#dk-toc"), site = $("#site"), site2 = $("#site2");
   const where = bar.querySelector(".where"), clock = bar.querySelector(".clock");
   const sec = id => dk.querySelector(`.dk-s[data-id="${id}"]`);
   $$("img[data-img]").forEach(e => { e.src = (window.DK_IMG || {})[e.dataset.img] || ""; });
-  /* “问题”那页的 176 个点：第一排 22 个亮着，颜色沿网页那条渐变走 */
+  /* “亮点一”那页的 176 个点：第一排 22 个亮着，颜色沿网页那条渐变走 */
   const RAMP = [[226, 120, 45], [237, 99, 54], [236, 87, 78], [222, 88, 110], [197, 97, 147], [157, 107, 190], [94, 111, 243]];
   const ramp = t => { const x = t * (RAMP.length - 1), i = Math.min(RAMP.length - 2, Math.floor(x)), f = x - i; return "rgb(" + RAMP[i].map((c, k) => Math.round(c + (RAMP[i + 1][k] - c) * f)).join(",") + ")"; };
   $$(".dots").forEach(e => { e.innerHTML = Array.from({ length: 176 }, (_, i) => i < 22 ? `<i style="background:${ramp(i / 21)}"></i>` : "<i></i>").join(""); });
@@ -17,13 +18,15 @@
   let at = 0, step = 0, t0 = 0, ready = false;
   const item = () => TL[at];
   const label = it => it.kind === "demo" ? "演示 · " + it.name : it.name;
-  /* 下一下会做什么（逐字稿面板里的提词） */
+  /* 逐字稿面板里的提词：现在说哪一句，说完按 → 会出现什么 */
+  const coming = it => it.kind === "demo" && ready ? Demo.steps.find(s => s.ch === it.ch && !Demo.isDone(s)) : null;
+  const line = it => { if (it.kind !== "demo") return it.beats[step][0]; if (!ready) return it.say; const s = coming(it); return s ? (it.cues[s.id] || [])[0] || "" : it.after || ""; };
   const upcoming = it => {
     if (!ready) return "";
-    if (it.kind !== "demo") return step < (it.steps || 0) ? `这一页还有 ${it.steps - step} 次` : "";
-    if (Demo.busy()) return "AI 正在跑，再按一下是快进";
-    const s = Demo.steps.find(s => s.ch === it.ch && !Demo.isDone(s));
-    return s ? "下一下：" + ((it.cues || {})[s.id] || "") : "下一下：进入下一页";
+    if (it.kind !== "demo") return "说完按 →：" + (step < it.steps ? it.beats[step][1] : "下一段");
+    const s = coming(it);
+    if (Demo.busy()) return s ? "AI 正在跑，等它跑完再按 →（再按一下是快进）" : "说完按 →：去下一页讲，AI 在后台接着跑";
+    return "说完按 →：" + (s ? (it.cues[s.id] || [])[1] || "" : "下一段");
   };
   function paint() {
     const it = item(), demo = it.kind === "demo";
@@ -31,7 +34,7 @@
     $$(".dk-s").forEach(s => s.classList.toggle("on", !demo && s.dataset.id === it.id));
     if (!demo) sec(it.id).dataset.step = step;
     where.textContent = label(it);
-    notes.querySelector("p").textContent = it.say || "";
+    notes.querySelector("p").textContent = line(it);
     notes.querySelector("em").textContent = upcoming(it);
     toc.querySelectorAll("button").forEach((b, i) => b.classList.toggle("cur", i === at));
     try { history.replaceState(null, "", "#go=" + at); } catch (e) {}
@@ -39,7 +42,13 @@
   const go = (n, s = 0) => { at = Math.max(0, Math.min(TL.length - 1, n)); step = s; paint(); };
   /* 从讲解页切进产品：桌面从下面升上来 */
   const rise = () => { desk.classList.remove("enter"); void desk.offsetWidth; desk.classList.add("enter"); };
-  const fwd = () => { const from = item(); go(at + 1); if (item().kind === "demo" && from.kind !== "demo") rise(); };
+  /* 进到某一段时要顺带做的事：回到演示，后台那一轮收尾（等它交完才接下一下按键，结果一定在）；讲到“内置的知新”，那一块里的知新开始读 */
+  const arrive = async from => {
+    const it = item();
+    if (it.kind === "demo" && from.kind !== "demo") { rise(); if (ready) await Demo.back(); paint(); }
+    if (it.id === "agent" && window.AgentDemo) AgentDemo.play();
+  };
+  const fwd = () => { const from = item(); go(at + 1); return arrive(from); };
   let moving = false;
   async function next() {
     if (moving) return; moving = true;
@@ -48,10 +57,12 @@
       const it = item();
       if (it.kind === "demo") {
         if (!ready) return;
-        const more = await Demo.next(it.ch);
-        if (!more && at < TL.length - 1) fwd(); else paint();
+        let more = await Demo.next(it.ch);
+        /* 这一段走完了、下一段还是演示：这一下直接走下一段的第一步，不留一下“按了画面不动” */
+        while (!more && at < TL.length - 1 && TL[at + 1].kind === "demo") { go(at + 1); more = await Demo.next(item().ch); }
+        if (!more && at < TL.length - 1) await fwd(); else paint();
       } else if (step < (it.steps || 0)) { step++; paint(); }
-      else if (at < TL.length - 1) fwd();
+      else if (at < TL.length - 1) await fwd();
     } finally { moving = false; }
   }
   function prev() {
@@ -111,6 +122,9 @@
     if (ch >= 2) await Demo.seed(ch);
     ready = true;
     go(n0, TL[n0].kind === "slide" ? step : 0);
+    /* 讲解页“内置的知新”里的那一块：同一份网页再开一份（名字是 zx-agent，director.js 认这个名字），等前面这一份备好了再开 */
+    if (site2) site2.srcdoc = window.PAGE_SRC;
   };
+  window.onAgentReady = () => { if (item().id === "agent") AgentDemo.play(); };
   site.srcdoc = window.PAGE_SRC;
 })();
