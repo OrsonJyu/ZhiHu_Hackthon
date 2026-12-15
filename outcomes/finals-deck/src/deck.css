@@ -67,10 +67,14 @@
 .dots i { width: 14px; height: 14px; border-radius: 50%; background: #e6e3dd; }
 .stat b { font-size: 190px; }
 .stat p { margin-top: 22px; font-size: 26px; color: var(--mute); }
-.stat .say { margin-top: 8px; font-size: 38px; font-weight: 700; letter-spacing: -.01em; color: var(--ink); }
-.proof { display: flex; justify-content: center; gap: 18px; margin-top: 26px !important; }
-.proof span { display: inline-flex; align-items: center; gap: 12px; height: 54px; padding: 0 24px; border-radius: 999px; background: var(--wash); font-size: 22px; color: var(--ink-2); }
-.proof b { font-size: 24px !important; line-height: 1 !important; font-weight: 700; letter-spacing: 0 !important; color: var(--ink); }
+/* 大数字和它的说明排在一起：说明在数字底下，左边对齐 */
+.stat .num { text-align: left; }
+.stat .num p { margin-top: 16px; font-size: 24px; line-height: 1.5; }
+.stat .say { margin-top: 34px; font-size: 38px; font-weight: 700; letter-spacing: -.01em; color: var(--ink); }
+/* 两条旁证：白底胶囊加一层淡投影，字比上面那句小，贴着它 */
+.proof { display: flex; justify-content: center; gap: 16px; margin-top: 16px !important; }
+.proof span { display: inline-flex; align-items: center; gap: 10px; height: 46px; padding: 0 20px; border-radius: 999px; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .04), 0 10px 26px -14px rgba(60, 40, 20, .28); font-size: 19px; color: var(--ink-2); }
+.proof b { font-size: 21px !important; line-height: 1 !important; font-weight: 700; letter-spacing: 0 !important; color: var(--ink); }
 
 /* 洞察：三处地方，各放几样“留着的东西” */
 .tiles3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 44px; padding: 40px 48px 46px; }
@@ -185,12 +189,14 @@
 .pic { display: block; width: 60px; height: 60px; fill: none; stroke: url(#dk-g); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .who h3 { font-size: 34px; }
 .s-value .claim { margin-top: 48px; }
+/* 亮点二的标题 20 个字，刚好比一行宽一点点：不折行，免得最后一个字单独一行 */
+.s-feat[data-id="f1"] h1 { white-space: nowrap; }
 .nx { margin-top: 22px; transition: opacity .6s; }
 .nx .tile { padding: 28px 38px 34px; }
 .numg { display: block; font-size: 52px; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; }
 .nx h3 { margin-top: 12px; }
 .s-next[data-step="1"] .nx { opacity: .45; }
-.end { margin-top: 40px; }
+.end { margin-top: 88px; } /* 和上面的“下一步”拉开，看得出是两部分 */
 .recap { display: flex; justify-content: center; gap: 14px; margin-bottom: 22px !important; }
 .recap span { height: 50px; padding: 0 24px; border-radius: 999px; background: var(--wash); font-size: 24px; line-height: 50px; font-weight: 600; color: var(--ink-2); }
 .end h1 { font-size: 60px; }

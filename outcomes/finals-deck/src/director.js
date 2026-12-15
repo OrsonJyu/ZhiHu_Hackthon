@@ -280,6 +280,29 @@
     ghost.classList.add("out"); setTimeout(() => ghost.remove(), 300);
     return true;
   }
+  /* 写完整：复制去知乎之前，把回答补成写完的样子。剩下的灰字都点成正文，每一节末尾接上作者自己的一段话（data.js 的 FINISH），
+     空行上的提示收起来，再把回答从头到尾过一遍。走的还是网页自己的逻辑：点灰字是 take，往节末的空行里写字会成为一段正文 */
+  async function finishUp() {
+    for (let i = 0; i < 24; i++) { const f = $(".docb .fact"); if (!f) break; f.click(); await sleep(110); }
+    for (const [name, text] of Object.entries(D.FINISH)) {
+      const s = doc().find(s => s.name === name), el = s && $(`[data-w="${CSS.escape(s.k)}"]`);
+      if (!el) continue;
+      el.value = text; el.dispatchEvent(new InputEvent("input", { bubbles: true, data: text }));
+      await sleep(160);
+    }
+    const f = document.activeElement; if (f && /^(TEXTAREA|INPUT)$/.test(f.tagName)) f.blur();
+    document.body.classList.add("zx-full");
+    const top = $(".sheet.doc"); if (!top) return true;
+    const pan = (y, ms) => new Promise(r => {
+      const y0 = scrollY, t0 = performance.now();
+      const step = () => { const t = rush ? 1 : Math.min(1, (performance.now() - t0) / ms), e = t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2; scrollTo(0, y0 + (y - y0) * e); t < 1 ? requestAnimationFrame(step) : r(); };
+      step();
+    });
+    await pan(Math.max(0, top.getBoundingClientRect().top + scrollY - 90), 600);
+    await sleep(500);
+    await pan(document.scrollingElement.scrollHeight - innerHeight, 2600);
+    return true;
+  }
   const STEPS = [
     /* 一、落地页和登录 */
     { ch: 1, id: "login", done: () => S.view !== "welcome", run: () => tap(".hero button") },
@@ -311,6 +334,7 @@
     { ch: 5, id: "use", once: true, wait: () => !!$(".docb .adp"), run: () => tap(".docb .adp") },
     /* 往下还有素材：图片点开看一眼、再放入（链接也是这样放，讲稿里带一句） */
     { ch: 5, id: "image", done: () => put("image"), wait: ready, run: () => peekPut(D.PICK.image) },
+    { ch: 5, id: "finish", once: true, wait: ready, run: finishUp },
     { ch: 5, id: "tozhihu", once: true, run: () => tap('.dock [data-do="tozhihu"]') },
   ];
   const ran = new Set(), skipped = new Set();
