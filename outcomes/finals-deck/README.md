@@ -58,7 +58,7 @@ npm run build
 
 - 无头 Chrome 里用方向键从头按到尾（讲完 41 下，加备用页共 45 下），1440×900 和 1920×1080 各一遍：每按一下画面都变，每一步都走到，没有报错，没有任何联网请求。
 - 讲解页“里面怎么做的”那一段，回来得早（ChatGPT 还没跑到最后一步）和回来得晚两种都试过，回来时结果都在。不看画面连着按也能走到底，不报错。
-- `npm run build` 会核对：逐字稿里每段演示的提词和 `src/director.js` 的步骤名字、顺序一样；每段的字数按每秒 3.5 字念得完；合计不超过 5 分钟。对不上会报错并说明改哪里。
+- `npm run build` 会核对：逐字稿里每段演示的提词和 `src/director.js` 的步骤名字、顺序一样；每段的字数按每秒 3.5 字念得完；合计不超过 5 分钟；讲稿里没有提示性的冒号、破折号和“不是……是……”的句式（主讲人定下的那一句除外）。对不上会报错并说明改哪里。
 - 没有在真实的 Mac、投影或翻页笔上试过，现场彩排时要再走一遍。讲稿的时长是按字数估的，没有真人排练过。
 
 ## 来源
@@ -67,3 +67,4 @@ npm run build
 - 图标：取自网页里已有的图标（ChatGPT、Codex、WorkBuddy、豆包、Notion、GitHub、飞书、flomo、Google Drive 的标志归各自所有）。ChatGPT 窗口和讲解页上的线条图标是自己画的。
 - 备用页的两张图：`outcomes/plan-figures/` 的计划书配图。
 - 打包工具：esbuild（MIT）。
+- 讲稿和讲解页标题的文风：照 [KKKKhazix/human-writing](https://github.com/KKKKhazix/human-writing)（MIT）的规则改过一遍，并用它的 `check_prose.py` 查过；这个 Skill 没有收进仓库。事实和数字没有因此改动。

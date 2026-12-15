@@ -87,6 +87,12 @@ for (const it of main.filter(it => it.kind === "demo")) {
 // 时长：每段的目标秒数要念得完（按 RATE），合计不超过 5 分钟
 const short = main.filter(it => count(it.say) / RATE > it.secs + 0.5).map(it => `「${it.name}」${count(it.say)} 字要念 ${Math.ceil(count(it.say) / RATE)} 秒，目标只有 ${it.secs} 秒`);
 if (short.length) throw new Error("讲稿念不完，删字或加秒数（script.js）：\n  " + short.join("\n  "));
+// 文风：稿子是台上讲的话，不用提示性的冒号和破折号，不用“不是……而是……”先立一个靶子再推翻。
+// 只有 KEEP 这一句是主讲人定下不改的原话，除外
+const KEEP = "他们不是没东西可写，是不知道自己有东西可写。";
+const stiff = main.flatMap(it => (it.kind === "slide" ? it.beats.map(b => b[0]) : [...Object.values(it.cues).map(c => c[0]), it.after || ""]).map(t => [it, t.replace(KEEP, "")]))
+  .filter(([, t]) => /[：:—–]/.test(t) || /(不是|并非|不在于)[^。？！]*[，,]\s*(而是|是|而在于)/.test(t)).map(([it, t]) => `「${it.name}」${t}`);
+if (stiff.length) throw new Error("讲稿里有冒号、破折号，或“不是……是……”的句式。改成直接说的句子（script.js）：\n  " + stiff.join("\n  "));
 if (total > 300) throw new Error(`讲稿目标时长合计 ${mmss(total)}，超过 5 分钟。压 script.js 里各段的 secs 和字数。`);
 // 一拍一拍排出来。两段演示挨着时，前一段最后说的话并到后一段第一拍前面（那一下 → 直接走后一段的第一步）
 const rows = [];
