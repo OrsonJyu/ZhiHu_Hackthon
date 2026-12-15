@@ -141,6 +141,8 @@
 .doc p { position: relative; font-size: 22px; line-height: 1.65; }
 .doc .d { margin-top: 16px; color: #a9a69f; }
 .doc .p { margin-top: 16px; color: var(--ink); }
+/* 正文左边的拖动柄：六个点，和网页上的一样，表示这一段能拖 */
+.doc .grip { position: absolute; left: -22px; top: 10px; width: 10px; height: 16px; background: radial-gradient(circle, #b9b6ae 1.6px, transparent 2px) 0 0 / 5px 5.4px; }
 .chips { position: relative; display: flex; gap: 10px; margin-top: 14px; }
 .chips span { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px 0 13px; border-radius: 999px; background: var(--wash); font-size: 18.5px; color: var(--ink-2); white-space: nowrap; }
 .chips svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
@@ -149,7 +151,7 @@
 .doc .n, .notes li i { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--ink); color: #fff; font-style: normal; font-size: 17px; font-weight: 600; line-height: 1; }
 .doc .n { position: absolute; left: -59px; top: 3px; box-shadow: 0 0 0 4px #fff; }
 .doc .at .n { left: -59px; top: 13px; } .chips .n { top: 5px; }
-.notes { display: grid; gap: 30px; }
+.notes { display: grid; gap: 24px; }
 .notes li { display: grid; grid-template-columns: 30px minmax(0, 1fr); column-gap: 16px; align-items: center; }
 .notes li b { font-size: 26px; font-weight: 600; line-height: 1.35; }
 .notes li span { grid-column: 2; margin-top: 4px; font-size: 20px; color: var(--mute); }
