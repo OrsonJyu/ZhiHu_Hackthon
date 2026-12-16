@@ -318,7 +318,14 @@
     { ch: 3, id: "ask", once: true, done: () => !!R().started, run: () => tap('#panel [data-do="opened"]') },
     /* 四、经历和提问 */
     { ch: 4, id: "life", once: true, wait: () => !!R().matches, run: () => tap(() => byText('[data-do="select"]', D.PICK.life)) },
-    { ch: 4, id: "work", once: true, wait: () => !!R().matches, run: async () => { const ok = await tap(() => byText('[data-do="select"]', D.PICK.work)); window.scrollTo({ top: 0, behavior: "smooth" }); return ok; } },
+    { ch: 4, id: "work", once: true, wait: () => !!R().matches, run: async () => {
+      const ok = await tap(() => byText('[data-do="select"]', D.PICK.work));
+      /* 讲稿这一拍说的是提问卡上的“你的不同”；16:9 的屏上它在最下面被切掉，滚到刚好露出来（16:10 不用滚） */
+      await pause(300);
+      const own = [...document.querySelectorAll("ul.tags.own")].find(e => e.offsetParent);
+      window.scrollTo({ top: own ? Math.max(0, own.getBoundingClientRect().bottom + scrollY + 40 - innerHeight) : 0, behavior: "smooth" });
+      return ok;
+    } },
     /* 五、回答 */
     { ch: 5, id: "pick", done: () => !!S.ans, wait: () => !!R().matches, run: async () => (await tap(`[data-do="pick"][data-id="${QID}"]`)) || tap('[data-do="pick"]') },
     { ch: 5, id: "recall", done: () => ready() || !!(R().task && R().task.id === QID), wait: () => !!S.ans, run: () => tap('[data-do="recall"]') },

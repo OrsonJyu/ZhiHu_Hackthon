@@ -29,6 +29,7 @@ patch('const API0 = /^https?:$/.test(location.protocol) ? "" : "https://zhihu.ta
 patch('(API || location.origin) + "/mcp/"', '"https://zhihu.tanghao.space" + "/mcp/"', "连接器地址显示成正式站的");
 patch('location.href = "/auth/zhihu/login?return_to=" + encodeURIComponent(location.pathname); return;', 'window.ZX.login(); await loadMe(); return;', "知乎登录：直接算登录成功");
 patch("<html lang=\"zh-CN\"", "<html lang=\"zh-CN\" data-theme=\"light\"", "固定浅色");
+patch("const h = new Date().getHours(), hi = ", "const h = 21, hi = ", "问候固定成“晚上好”：故事是周日晚上，决赛在白天");
 // 图片胶囊：线上的附件有 image 这一类，但只是一句提示，不带图。演示里把它做成和表格、链接、原话一样能点开、能放入的胶囊，图用 data.js 里预设的
 patch('  : a.kind === "quote" && a.text ? String(a.text) : "";', '  : a.kind === "quote" && a.text ? String(a.text) : a.kind === "image" && ZX.D.IMAGES[a.what] ? `（图：${a.what}）` : "";', "图片胶囊：放进正文时的字");
 patch('const CAP_ICON = { table: "table", link: "link", quote: "quote" };', 'const CAP_ICON = { table: "table", link: "link", quote: "quote", image: "image" };\nUI.image = svg(\'<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4.500 17l4.500-4 3.500 3 2.500-2 4.500 3.500"/>\');\nconst imgTag = (a, cls) => `<img class="${cls}" src="${esc(ZX.D.IMAGES[a.what])}" alt="${esc(a.what)}">`;', "图片胶囊：图标");
@@ -98,7 +99,7 @@ if (total > 300) throw new Error(`讲稿目标时长合计 ${mmss(total)}，超�
 const rows = [];
 let carry = "";
 main.forEach((it, i) => {
-  const to = main[i + 1], leave = it.leave || (!to ? "讲完了。再按是问答备用页" : to.kind === "demo" ? `切到产品画面（${to.name}）` : `下一页「${to.name}」`);
+  const to = main[i + 1], leave = it.leave || (!to ? "讲完了，停在这页别再按。问答要翻备用页时再按 →" : to.kind === "demo" ? `切到产品画面（${to.name}）` : `下一页「${to.name}」`);
   if (it.kind === "slide") it.beats.forEach((b, n) => rows.push({ it, say: b[0], key: n < it.steps ? b[1] : leave }));
   else {
     Object.values(it.cues).forEach((c, n) => rows.push({ it, say: (n ? "" : carry) + c[0], key: c[1] }));
