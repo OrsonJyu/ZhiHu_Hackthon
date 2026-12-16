@@ -300,7 +300,7 @@
     });
     await pan(Math.max(0, top.getBoundingClientRect().top + scrollY - 90), 600);
     await sleep(500);
-    await pan(document.scrollingElement.scrollHeight - innerHeight, 2600);
+    await pan(document.scrollingElement.scrollHeight - innerHeight, 2000);
     return true;
   }
   const STEPS = [
@@ -317,7 +317,6 @@
     { ch: 3, id: "go", done: () => !!R().started || S.panel === "go", run: () => tap('[data-do="find"]') },
     { ch: 3, id: "ask", once: true, done: () => !!R().started, run: () => tap('#panel [data-do="opened"]') },
     /* 四、经历和提问 */
-    { ch: 4, id: "life", once: true, wait: () => !!R().matches, run: () => tap(() => byText('[data-do="select"]', D.PICK.life)) },
     { ch: 4, id: "work", once: true, wait: () => !!R().matches, run: async () => {
       const ok = await tap(() => byText('[data-do="select"]', D.PICK.work));
       /* 讲稿这一拍说的是提问卡上的“你的不同”；16:9 的屏上它在最下面被切掉，滚到刚好露出来（16:10 不用滚） */
