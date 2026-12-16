@@ -94,7 +94,7 @@ globalThis.SCRIPT = [
   { kind: "slide", id: "b-arch", name: "备用 · 整体架构", backup: true, secs: 0, beats: [
     ["作者自己的 AI（或者知新 Agent）经 MCP 调用知新的工具；知新服务端核对后存进这次会话；知乎的搜索、推荐和回答摘要都走开放接口。"] ] },
   { kind: "slide", id: "b-stages", name: "备用 · 三段策略", backup: true, secs: 0, beats: [
-    ["收集、配提问、取细节三段各自怎么做、交出什么、用到知乎哪些数据；筛选规则和服务端把关在下一页。"] ] },
+    ["收集、配提问、取细节三段各自怎么做、交出什么、用到知乎哪些数据，最下面是服务端逐条核对的几条。"] ] },
   { kind: "slide", id: "b-match", name: "备用 · 筛经历和配提问", backup: true, secs: 0, beats: [
     ["筛经历的三个问题、配提问的门槛和排序，是写给 AI 的规则；右边一栏是服务端用代码核对的，AI 交来不合规则的直接不收。"] ] },
   { kind: "slide", id: "b-compare", name: "备用 · 对比和局限", backup: true, secs: 0, beats: [
