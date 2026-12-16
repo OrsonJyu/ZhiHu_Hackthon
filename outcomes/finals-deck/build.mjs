@@ -132,6 +132,9 @@ const md = ["# 知新 · 决赛逐字稿", "",
   "## 问答备用页", "", `讲完以后继续按 → 就是这 ${TL.length - main.length} 页，也可以按 G 从目录里直接点。`, "",
   ...TL.filter(it => it.backup).map(it => `- ${it.name.replace("备用 · ", "")}：${it.say}`), ""].join("\n");
 if (!process.env.OUT) fs.writeFileSync(path.join(here, "逐字稿.md"), md);
+// 纯文字版：只有主讲人要念的话，一段一段，不带按键和画面说明
+const speech = main.map(it => rows.filter(r => r.it === it && r.say !== "（不用说话）").map(r => r.say).join("")).filter(Boolean).join("\n\n") + "\n";
+if (!process.env.OUT) fs.writeFileSync(path.join(here, "逐字稿-主讲人.txt"), speech);
 // 不出网的检查：除了知乎提问的链接和演示数据里的网址，页面里不该有要加载的外部地址
 const loads = [...html.matchAll(/(?:src|href)=\\?["'](https?:\/\/[^"'\\]+)/g)].map(m => m[1]).filter(u => !/zhihu\.com\/question|zhihu\.tanghao\.space/.test(u));
 console.log(`写好 ${path.relative(root, out)}：${(html.length / 1024).toFixed(0)} KB；讲稿 ${mmss(total)}、${chars} 字、按 ${rows.length} 下` + (loads.length ? `；注意有外部地址：${[...new Set(loads)].slice(0, 5).join(" ")}` : "；没有要加载的外部资源"));
