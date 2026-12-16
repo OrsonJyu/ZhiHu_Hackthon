@@ -29,6 +29,7 @@ patch('const API0 = /^https?:$/.test(location.protocol) ? "" : "https://zhihu.ta
 patch('(API || location.origin) + "/mcp/"', '"https://zhihu.tanghao.space" + "/mcp/"', "连接器地址显示成正式站的");
 patch('location.href = "/auth/zhihu/login?return_to=" + encodeURIComponent(location.pathname); return;', 'window.ZX.login(); await loadMe(); return;', "知乎登录：直接算登录成功");
 patch("<html lang=\"zh-CN\"", "<html lang=\"zh-CN\" data-theme=\"light\"", "固定浅色");
+patch("const h = new Date().getHours(), hi = ", "const h = 21, hi = ", "问候固定成“晚上好”：故事是周日晚上，决赛在白天");
 // 图片胶囊：线上的附件有 image 这一类，但只是一句提示，不带图。演示里把它做成和表格、链接、原话一样能点开、能放入的胶囊，图用 data.js 里预设的
 patch('  : a.kind === "quote" && a.text ? String(a.text) : "";', '  : a.kind === "quote" && a.text ? String(a.text) : a.kind === "image" && ZX.D.IMAGES[a.what] ? `（图：${a.what}）` : "";', "图片胶囊：放进正文时的字");
 patch('const CAP_ICON = { table: "table", link: "link", quote: "quote" };', 'const CAP_ICON = { table: "table", link: "link", quote: "quote", image: "image" };\nUI.image = svg(\'<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4.500 17l4.500-4 3.500 3 2.500-2 4.500 3.500"/>\');\nconst imgTag = (a, cls) => `<img class="${cls}" src="${esc(ZX.D.IMAGES[a.what])}" alt="${esc(a.what)}">`;', "图片胶囊：图标");
@@ -98,7 +99,7 @@ if (total > 300) throw new Error(`讲稿目标时长合计 ${mmss(total)}，超�
 const rows = [];
 let carry = "";
 main.forEach((it, i) => {
-  const to = main[i + 1], leave = it.leave || (!to ? "讲完了。再按是问答备用页" : to.kind === "demo" ? `切到产品画面（${to.name}）` : `下一页「${to.name}」`);
+  const to = main[i + 1], leave = it.leave || (!to ? "讲完了，停在这页别再按。问答要翻备用页时再按 →" : to.kind === "demo" ? `切到产品画面（${to.name}）` : `下一页「${to.name}」`);
   if (it.kind === "slide") it.beats.forEach((b, n) => rows.push({ it, say: b[0], key: n < it.steps ? b[1] : leave }));
   else {
     Object.values(it.cues).forEach((c, n) => rows.push({ it, say: (n ? "" : carry) + c[0], key: c[1] }));
@@ -131,6 +132,9 @@ const md = ["# 知新 · 决赛逐字稿", "",
   "## 问答备用页", "", `讲完以后继续按 → 就是这 ${TL.length - main.length} 页，也可以按 G 从目录里直接点。`, "",
   ...TL.filter(it => it.backup).map(it => `- ${it.name.replace("备用 · ", "")}：${it.say}`), ""].join("\n");
 if (!process.env.OUT) fs.writeFileSync(path.join(here, "逐字稿.md"), md);
+// 纯文字版：只有主讲人要念的话，一段一段，不带按键和画面说明
+const speech = main.map(it => rows.filter(r => r.it === it && r.say !== "（不用说话）").map(r => r.say).join("")).filter(Boolean).join("\n\n") + "\n";
+if (!process.env.OUT) fs.writeFileSync(path.join(here, "逐字稿-主讲人.txt"), speech);
 // 不出网的检查：除了知乎提问的链接和演示数据里的网址，页面里不该有要加载的外部地址
 const loads = [...html.matchAll(/(?:src|href)=\\?["'](https?:\/\/[^"'\\]+)/g)].map(m => m[1]).filter(u => !/zhihu\.com\/question|zhihu\.tanghao\.space/.test(u));
 console.log(`写好 ${path.relative(root, out)}：${(html.length / 1024).toFixed(0)} KB；讲稿 ${mmss(total)}、${chars} 字、按 ${rows.length} 下` + (loads.length ? `；注意有外部地址：${[...new Set(loads)].slice(0, 5).join(" ")}` : "；没有要加载的外部资源"));
