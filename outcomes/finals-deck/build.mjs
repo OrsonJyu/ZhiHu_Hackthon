@@ -46,7 +46,7 @@ page = page.slice(0, end) + `<script>${inline(read("director.js"))}</script>` + 
 const vars = (/:root \{[\s\S]*?\n\}/.exec(real) || [])[0];
 if (!vars) throw new Error("没在网页里找到 :root 的那组变量");
 const dataUri = f => "data:image/jpeg;base64," + fs.readFileSync(path.join(here, "src", f)).toString("base64");
-const imgs = { arch: dataUri("img/arch.jpg"), stages: dataUri("img/stages.jpg") };
+const imgs = { arch: dataUri("img/arch.jpg") };
 const html = `<!doctype html>
 <html lang="zh-CN">
 <head>

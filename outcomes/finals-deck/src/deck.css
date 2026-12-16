@@ -189,6 +189,25 @@
 .pic { display: block; width: 60px; height: 60px; fill: none; stroke: url(#dk-g); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .who h3 { font-size: 34px; }
 .s-value .claim { margin-top: 48px; }
+/* 价值页：从“冷门的提问有人来答”绕回读者那张卡，读到的人成为下一位作者 */
+.loop { display: block; width: 100%; height: 72px; overflow: visible; }
+.loop path { fill: none; stroke: rgba(108, 112, 232, .55); stroke-width: 2; stroke-dasharray: 7 7; stroke-linecap: round; stroke-linejoin: round; }
+.loop path.tip { stroke-dasharray: none; }
+.loop text { font-size: 22px; font-weight: 500; fill: #6a6fd8; text-anchor: middle; }
+/* 备用 · 三段策略：页面里的大字版，代替原来那张整图 */
+.st3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 56px; }
+.st { position: relative; display: flex; flex-direction: column; text-align: left; }
+.st + .st::before { content: ""; position: absolute; left: -38px; top: 14px; width: 20px; height: 20px; border-top: 2px solid #c9c3b8; border-right: 2px solid #c9c3b8; transform: rotate(45deg); }
+.st h3 { font-size: 30px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.st h3 i { display: inline-grid; place-items: center; width: 34px; height: 34px; margin-right: 12px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 19px; font-style: normal; vertical-align: 3px; }
+.st h3 small { display: block; margin-top: 6px; font-size: 20px; font-weight: 400; color: var(--mute); }
+.st ul { margin-top: 16px !important; display: grid; gap: 12px; font-size: 21px; line-height: 1.5; color: var(--ink-2); }
+.st ul li { position: relative; padding-left: 20px; }
+.st ul li::before { content: ""; position: absolute; left: 2px; top: 13px; width: 6px; height: 6px; border-radius: 50%; background: #c9c3b8; }
+.st .out { margin-top: 22px; padding: 14px 18px; border-radius: 14px; background: linear-gradient(100deg, rgba(255, 214, 170, .28), rgba(200, 180, 255, .24)); font-size: 21px; line-height: 1.5; color: var(--ink); }
+.st .out b { display: block; margin-bottom: 2px; font-size: 17px; font-weight: 600; color: #d4622c; }
+.st .zd { margin-top: auto; padding-top: 20px; display: flex; flex-wrap: wrap; gap: 8px; }
+.st .zd span { padding: 6px 12px; border-radius: 999px; background: #eef3ff; color: #2f4fd6; font-size: 17px; white-space: nowrap; }
 /* 亮点二的标题 20 个字，刚好比一行宽一点点：不折行，免得最后一个字单独一行 */
 .s-feat[data-id="f1"] h1 { white-space: nowrap; }
 .nx { margin-top: 22px; transition: opacity .6s; }

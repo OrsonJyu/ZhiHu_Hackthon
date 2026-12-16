@@ -83,8 +83,8 @@ globalThis.SCRIPT = [
   { kind: "slide", id: "tech", name: "技术", secs: 13, beats: [
     ["技术上，判断交给 AI，把关交给代码。没读过已有的回答，就不收“回答缺什么”。作者答过的提问，直接去掉。"],
   ] },
-  { kind: "slide", id: "value", name: "价值", secs: 14, beats: [
-    ["对知乎，三类人的经历更容易进来。常看少答的读者，已有的创作者，别的平台的创作者。冷门的提问，也有做过的人来答。"],
+  { kind: "slide", id: "value", name: "价值", secs: 17, beats: [
+    ["对知乎，三类人的经历更容易进来。常看少答的读者，已有的创作者，别的平台的创作者。冷门的提问，也有做过的人来答。读到的人，又会成为下一位作者。"],
   ] },
   { kind: "slide", id: "next", name: "下一步和总结", secs: 18, beats: [
     ["下一步，补旧回答，接更多行业和更多 AI，再放进知乎的回答框。", "出现三个亮点和结尾那句话"],
@@ -94,7 +94,7 @@ globalThis.SCRIPT = [
   { kind: "slide", id: "b-arch", name: "备用 · 整体架构", backup: true, secs: 0, beats: [
     ["作者自己的 AI（或者知新 Agent）经 MCP 调用知新的工具；知新服务端核对后存进这次会话；知乎的搜索、推荐和回答摘要都走开放接口。"] ] },
   { kind: "slide", id: "b-stages", name: "备用 · 三段策略", backup: true, secs: 0, beats: [
-    ["收集、配提问、取细节三段各自的规则和上限。"] ] },
+    ["收集、配提问、取细节三段各自怎么做、交出什么、用到知乎哪些数据；筛选规则和服务端把关在下一页。"] ] },
   { kind: "slide", id: "b-match", name: "备用 · 筛经历和配提问", backup: true, secs: 0, beats: [
     ["筛经历的三个问题、配提问的门槛和排序，是写给 AI 的规则；右边一栏是服务端用代码核对的，AI 交来不合规则的直接不收。"] ] },
   { kind: "slide", id: "b-compare", name: "备用 · 对比和局限", backup: true, secs: 0, beats: [
