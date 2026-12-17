@@ -155,8 +155,10 @@ export const ADDS = ids => ({ angles: [
   { request: ids[0], heading: DETAIL.angles[1].heading, details: ["从后台找出最近一周填了手机号、却没走完注册的 60 个人，挨个打过去，接通并愿意聊的有 12 个", "不问“你为什么不注册”，只问“你当时下载是想干什么，后来怎么解决的”"] },
 ] });
 
-// Demo 自动走的时候点哪几处（按文字找）：生活的经历、工作的经历、点成正文的那条细节、表格胶囊、图片胶囊、链接胶囊
-export const PICK = { life: "62 平", work: "7 步砍到 3 步", take: F.a2, table: "每一步走掉多少人", image: IMAGE_NAME, link: "上线后写的复盘" };
+// Demo 自动走的时候点哪几处（按文字找）：生活的经历、工作的经历、点成正文的那条细节、删掉的那条细节、表格胶囊、图片胶囊
+export const PICK = { life: "62 平", work: "7 步砍到 3 步", take: F.a2, drop: F.a1, table: "每一步走掉多少人", image: IMAGE_NAME };
+// 作者自己插进正文的一行（演示“插入一行”，写完再拖到上一段前面）。它把 F.a1 的意思用自己的话说了，所以接着删掉 F.a1
+export const ADD_TEXT = "先交代背景：我们是个背单词 App，注册原来要走 7 步。";
 
 // 图片胶囊用的图：一张示意图（改版前 7 步、改版后 3 步的注册页）。换成真的截图时填图片的 data: 地址
 const phone = (x, title, sub, body) => `<g transform="translate(${x} 0)"><text x="150" y="34" text-anchor="middle" font-size="19" font-weight="600" fill="#1a1917">${title}</text><text x="150" y="60" text-anchor="middle" font-size="14" fill="#7f7b73">${sub}</text><rect x="35" y="80" width="230" height="400" rx="30" fill="#fff" stroke="#dedbd3" stroke-width="2"/><rect x="115" y="94" width="70" height="7" rx="3.5" fill="#e6e3dc"/>${body}</g>`;

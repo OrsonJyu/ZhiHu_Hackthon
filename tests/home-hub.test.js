@@ -598,3 +598,15 @@ test('传完文件、应用授权回来都不自动让知新整理：要作者�
   // 手动的入口还在：只接了应用或文件时，点这个按钮由知新开始读
   assert.match(page, /case "find":[\s\S]{0,400}sendAgent\(AGENT_ASK\)/);
 });
+
+// 12-16 决赛演示里发现两回：鼠标停在“猜你想答”的卡片上，先是小图标会闪，改了一次以后边框又对不齐。
+// 两回都是因为悬停时把卡片上移 2px：页面被缩放时这 2px 落不到整像素上，用 transform 挪图标会糊，用 top 挪上下边框会变粗。
+// 悬停只换边框颜色和阴影，卡片不挪位置
+test('“猜你想答”的卡片：悬停时不挪位置，只换边框和阴影', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const page = await readFile(new URL('../prototype/index.html', import.meta.url), 'utf8');
+  const hover = /\.rec:not\(\.sk\):not\(\.skr\):hover \{([^}]*)\}/.exec(page);
+  assert.ok(hover, '找不到 .rec 悬停的那条样式：选择器改了的话，这里跟着改');
+  assert.doesNotMatch(hover[1], /transform|translate|\b(top|bottom|margin|padding)\b/, '悬停时不要挪卡片（transform、top、margin 都不行），只改 border-color 和 box-shadow');
+  assert.match(hover[1], /border-color/); assert.match(hover[1], /box-shadow/);
+});
