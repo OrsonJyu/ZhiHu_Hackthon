@@ -85,6 +85,9 @@ for (const it of main.filter(it => it.kind === "demo")) {
   const want = (stepIds[it.ch] || []).join("、"), got = Object.keys(it.cues).join("、");
   if (want !== got) throw new Error(`script.js 里「${it.name}」的提词和 director.js 第 ${it.ch} 段的步骤对不上。\n  director.js：${want}\n  script.js：${got}\n改成一样的名字和顺序。`);
 }
+// 每一拍都要有话：主讲人说完一句、队友按一下。空着的拍会让队友不知道什么时候按
+const mute = main.flatMap(it => (it.kind === "slide" ? it.beats.map((b, n) => [n + 1, b[0]]) : Object.entries(it.cues).map(([id, c]) => [id, c[0]])).filter(([, t]) => !t.trim()).map(([k]) => `「${it.name}」的 ${k}`));
+if (mute.length) throw new Error("这几拍没有话（script.js）。把主讲人的话切一段过来，或者把这一步并进别的步骤（director.js）：\n  " + mute.join("\n  "));
 // 时长：每段的目标秒数要念得完（按 RATE）
 const short = main.filter(it => count(it.say) / RATE > it.secs + 0.5).map(it => `「${it.name}」${count(it.say)} 字要念 ${Math.ceil(count(it.say) / RATE)} 秒，目标只有 ${it.secs} 秒`);
 if (short.length) throw new Error("讲稿念不完，加秒数（script.js）：\n  " + short.join("\n  "));
@@ -124,7 +127,6 @@ const md = ["# 知新 · 决赛逐字稿", "",
   "- 标着“约 N 秒自己跑完”的三处（加连接器、取细节、补细节），左边的 ChatGPT 在跑：等它跑完（出现 Worked for …）再按下一下。跑的时候再按一下是快进，可以不按。",
   "- 第 3 段演示把那句话交给 ChatGPT 以后，不用等它：下一下 → 切到讲解页讲“里面怎么做的”，再下一下 → 切回来，结果刚好出来。",
   "- 按错了：← 能退回上一页讲解页，演示里已经点过的不会撤回；按 `G` 从目录跳到某一段，会从那一段该有的状态重新开始。",
-  "- 左边写着“（不说话，接着按 →）”的那几下，原稿里没有对应的话：主讲人停一下或接着往下说，队友接着按。",
   "- “原稿：”开头的那一行是主讲人稿子里的小标题，不念。",
   "", "这份稿由 `src/主讲人原稿.txt` 和 `src/script.js` 生成：原稿是主讲人的话，script.js 把它切成一拍一拍。改稿两处一起改，再运行 `npm run build`（会逐字核对）。", "",
   "## 按段的时长", "", "| 段 | 从 | 到 | 目标秒数 | 字数 | 念完要 | 几拍 |", "| --- | --- | --- | --- | --- | --- | --- |",
@@ -136,7 +138,7 @@ const md = ["# 知新 · 决赛逐字稿", "",
     ...(it.part ? [`原稿：**${it.part}**`, ""] : []),
     `### ${i + 1}. ${it.kind === "demo" ? "演示 · " : ""}${it.name}（${mmss(it.from)}–${mmss(it.from + it.secs)}，${it.secs} 秒）`, "",
     "| 第几下 | 主讲人说到这句 | 说完按 →，画面上 |", "| --- | --- | --- |",
-    ...rows.filter(r => r.it === it).map(r => `| ${r.n} | ${r.say || "（不说话，接着按 →）"} | ${r.key} |`), ""]),
+    ...rows.filter(r => r.it === it).map(r => `| ${r.n} | ${r.say} | ${r.key} |`), ""]),
   "## 问答备用页", "", `讲完以后继续按 → 就是这 ${TL.length - main.length} 页，也可以按 G 从目录里直接点。`, "",
   ...TL.filter(it => it.backup).map(it => `- ${it.name.replace("备用 · ", "")}：${it.say}`), ""].join("\n");
 if (!process.env.OUT) fs.writeFileSync(path.join(here, "逐字稿.md"), md);

@@ -329,8 +329,6 @@
     { ch: 5, id: "pick", done: () => !!S.ans, wait: () => !!R().matches, run: async () => (await tap(`[data-do="pick"][data-id="${QID}"]`)) || tap('[data-do="pick"]') },
     { ch: 5, id: "recall", done: () => ready() || !!(R().task && R().task.id === QID), wait: () => !!S.ans, run: () => tap('[data-do="recall"]') },
     { ch: 5, id: "take", done: () => took(D.PICK.take), wait: ready, run: () => tap(() => byText(".docb .fact", D.PICK.take.slice(0, 14))) },
-    { ch: 5, id: "cap", once: true, wait: ready, run: () => tap(() => byText(".docb .cap", D.PICK.table)) },
-    { ch: 5, id: "capin", done: () => put("table"), wait: () => !!$('[data-do="capin"]'), run: () => tap('[data-do="capin"]') },
     /* 增、删、拖 */
     { ch: 5, id: "add", once: true, wait: () => ready() && !!paraOf(D.PICK.take), run: addLine },
     { ch: 5, id: "del", once: true, wait: () => ready() && !!byText(".docb .fact", D.PICK.drop.slice(0, 14)), run: dropFact },
@@ -338,7 +336,8 @@
     { ch: 5, id: "comment", done: hasAsk, wait: ready, run: comment },
     { ch: 5, id: "fill", once: true, wait: hasAsk, run: async () => { const pop = '.dpop [data-do="fillcopy"]'; if (!$(pop) && !(await tap('[data-do="fill"]'))) return false; if (!(await waitFor(() => $(pop), 2500))) return false; await pause(600); return tap(pop); } },
     { ch: 5, id: "use", once: true, wait: () => !!$(".docb .adp"), run: () => tap(".docb .adp") },
-    /* 往下还有素材：图片点开看一眼、再放入（链接也是这样放，讲稿里带一句） */
+    /* 素材放在最后，和讲稿“截图、表格、链接，都能跟着细节放进来”那一句对上：表格、图片各点开看一眼、再放入（链接也是这样放，讲稿里带一句） */
+    { ch: 5, id: "table", done: () => put("table"), wait: ready, run: () => peekPut(D.PICK.table) },
     { ch: 5, id: "image", done: () => put("image"), wait: ready, run: () => peekPut(D.PICK.image) },
     { ch: 5, id: "finish", once: true, wait: ready, run: finishUp },
     { ch: 5, id: "tozhihu", once: true, run: () => tap('.dock [data-do="tozhihu"]') },
